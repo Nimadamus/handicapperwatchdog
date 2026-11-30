@@ -369,13 +369,25 @@ def strip_items(v):
     return v
 
 
+def _roi_fix(v):
+    """TMR research rows arrive with ROI = units / all picks (pushes in); restate every row as units / (W + L) so
+    each figure on HWD matches roi_from and the grading page (ROI_ONE_SOURCE_20261129)."""
+    if isinstance(v, list):
+        return [_roi_fix(x) for x in v]
+    if isinstance(v, dict):
+        v = {k: _roi_fix(x) for k, x in v.items()}
+        if 'roi' in v and 'w' in v and 'l' in v and ('net' in v or 'units' in v):
+            v['roi'] = roi_from(v['w'], v['l'], v.get('net', v.get('units')))
+    return v
+
+
 def build_profile(row, research):
     # The tracker lists history newest first; its order (not a re-sort) is what its streaks and curve use.
     hist = [h for h in (research.get('history') or []) if h.get('result') in ('won', 'lost', 'push')][::-1]
     by_sport = defaultdict(list)
     for h in hist:
         by_sport[h.get('sport') or 'Other'].append(h)
-    prof = {k: strip_items(research.get(k)) for k in KEEP if research.get(k) is not None}
+    prof = {k: _roi_fix(strip_items(research.get(k))) for k in KEEP if research.get(k) is not None}
     prof['curve'] = curve(hist, 200)
     prof['last_results'] = ['W' if h['result'] == 'won' else 'L' if h['result'] == 'lost' else 'P' for h in hist[::-1][:20]]
     prof['sport_detail'] = {s: sport_detail(v) for s, v in sorted(by_sport.items(), key=lambda kv: -len(kv[1]))}
@@ -3600,7 +3612,9 @@ def _write_profile_pages(site, index):
         if r.get('first_pick'):
             graph[0]['dateCreated'] = _dt(r['first_pick'])
         ld = '<script type="application/ld+json">%s</script>' % json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=True).replace('<', '\\u003c')
-        robots = '' if r['picks'] >= PROFILE_INDEX_MIN else '<meta name="robots" content="noindex,follow">\n'
+        # A profile still titled by its #CODE (name not on file) stays out of the index: those thin hash pages
+        # showed up as brand sitelinks in Google (SEO evaluation 30 Nov 2026).
+        robots = '' if r['picks'] >= PROFILE_INDEX_MIN and not _who(r).startswith('#') else '<meta name="robots" content="noindex,follow">\n'
         page = shell
         page = page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../">', 1)
         page = re.sub(r'<title>.*?</title>', lambda m: '<title>%s</title>' % _esc(title), page, count=1)
