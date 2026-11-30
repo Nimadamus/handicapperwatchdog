@@ -121,7 +121,7 @@ def render(rev, st, names, document):
         '<li><a href="%s" rel="nofollow noopener">%s</a> <span class="muted small">accessed %s</span></li>' % (E(s['url']), E(s['title']), E(s['accessed'])) for s in src)
     standards = ('<section class="panel edcard" id="standards"><h2>How we review, corrections and right of reply</h2><div class="prose">'
                  '<p>This review of %s rests on the %d sources listed above, last checked %s. %s can reply or send a correction through our '
-                 '<a href="../contact.html">contact page</a>; changes are dated here. <a href="../about.html">Our standards</a>.</p>'
+                 '<a href="../contact.html">contact page</a>; changes are dated here. <a href="how-we-rate.html">How we rate a service</a> · <a href="../about.html">Our standards</a>.</p>'
                  '</div></section>') % (E(rev['name']), len(src), E(rev['checked']), E(rev['name']))
     side = ('<aside class="rside"><nav class="rtoc" aria-label="On this page"><p class="plate-k">On this page</p>%s</nav>'
             '<div class="sidepro"><p class="plate-k">Watchdog Pro</p><p>Graded records captured before the game starts. Check a handicapper before you pay one.</p>'
