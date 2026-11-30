@@ -7,6 +7,8 @@ Work from worktree `~/hwd-names-1114` (branch names-1114, push `HEAD:main`; main
 - GSC 30 Nov: 268 indexed (was 330), 65 crawled-not-indexed incl all former top reviews, 50 discovered, 0-6 impr/day, 1 ext link.
 - Causes: no authority, scaled content on new domain, anonymous YMYL, "Cappers Watchdog" brand clash, hash-id profile sitelinks, 30-min full rebuilds.
 - He approved all 8 ("all"). LIVE 6040015: thin pages noindex (sports/*, weekly, roi-and-sample-size, sportsbook comparison/espn-bet), footer "Popular reviews" spotlight + not-affiliated-with-Cappers-Watchdog note, honest sitemap lastmod (.cache/lastmod.json hash), byline links About/Contact. Verified live 30 Nov.
+- LIVE 4043423 30 Nov: every TMR ROI row restated units/(W+L) (_roi_fix; live sample.json 147 rows 0 mismatch) + profiles with #CODE name forced noindex. All 1,071 live profiles named; hash sitelinks = stale Google cache.
+- GSC Request indexing 30 Nov (10, quota used): stu-feiner, marc-lawrence-playbook, vegas-dave, juice-reel, pickswise, gold-sheet, docs-sports, wunderdog, the-jewish-sharp, wayne-allyn-root-winningedge. Recheck Dec 8 to 15. Open: outside links (drafts only, sends need his OK, never his full name); phone check of pricing preview.
 - "HWD Review Publish" task DISABLED 30 Nov for 4 weeks (re-enable ~28 Dec). No bulk rewrites.
 - Owner: never his full name anywhere (byline = review team).
 - TMR sync: ROI one formula units/(W+L) like TMR be c712c8c (roi_from in build.py), Nov 28-29 integrity log entry, pricing.html "Preview: what Pro opens" (pricing.js, data/sample.json, graded only).
