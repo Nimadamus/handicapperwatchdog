@@ -15,6 +15,7 @@ Work from worktree `~/hwd-names-1114` (branch names-1114, push `HEAD:main`; main
 - LIVE f0574e6 30 Nov 9:05 AM PST: homepage + cappers show the FULL established board (310) on one list, units high to low, red "Below this line: down money" divider; phone shows record + units. Every graded account already has a full analytics page. Waiting on him: outreach sign-off + OK, Reddit Nobrainerwagers reply OK. Profiles stay OUT of the sitemap (owner said no, 19 Nov).
 - LIVE d2d474a 30 Nov: research/sports.html (results by sport; build totals matched an independent raw tracker count exactly), research hub card, in sitemap, IndexNow 200.
 LIVE 30 Nov: sports/*.html deepened (whole board KPIs per sport, biggest samples, FAQ + FAQPage) and taken off THIN_NOINDEX, now in sitemap.
+LIVE 30 Nov: research/roi-and-sample-size.html deepened (luck band table at minus 110, accounts beyond it, FAQ + FAQPage) and off THIN_NOINDEX. Sportsbook comparison/espn-bet stay noindexed: deepening needs new sourced research.
 - "HWD Review Publish" task DISABLED 30 Nov for 4 weeks (re-enable ~28 Dec). No bulk rewrites.
 - Owner: never his full name anywhere (byline = review team).
 - TMR sync: ROI one formula units/(W+L) like TMR be c712c8c (roi_from in build.py), Nov 28-29 integrity log entry, pricing.html "Preview: what Pro opens" (pricing.js, data/sample.json, graded only).

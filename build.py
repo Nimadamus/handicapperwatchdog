@@ -1098,7 +1098,7 @@ def _write_retired_rating(site):
 
 # 30 Nov 2026 SEO evaluation (owner OK "all"): Google left these short pages "Crawled - currently not indexed". They stay
 # in the menus but leave the index and the sitemap until they are deepened, so the indexed set is only the strongest pages.
-THIN_NOINDEX = ('research/weekly-*.html', 'research/roi-and-sample-size.html',
+THIN_NOINDEX = ('research/weekly-*.html',
                 'sportsbooks/comparison/index.html', 'sportsbooks/espn-bet/index.html')
 # Reviews that earned the most Google impressions (GSC 8 to 14 Nov). Linked from every page footer so they are not
 # buried 2 clicks deep with about 10 internal links each.
@@ -2480,6 +2480,32 @@ def _write_sport_report(site, meta, nice, org, cappers):
     return True
 
 
+def _roi_luck_html(cappers, pct):
+    lk = _luck_study(cappers)
+    rows = ''.join('<tr><td class="l">%s picks</td><td>%+.1f%% to %+.1f%%</td></tr>' % ('{:,}'.format(n), mu - w, mu + w) for n, mu, w in lk['band'])
+    share = lambda k: ('%.1f%%' % (100.0 * lk[k] / lk['est'])) if lk['est'] else 'n/a'
+    return ('<section class="panel"><div class="ph"><h2 style="font-size:18px">How far luck alone can move ROI</h2>'
+            '<span class="muted small">A bettor with no edge at minus 110, 95 times in 100</span></div><div class="tw"><table class="mini"><thead><tr><th class="l">Record size</th><th>ROI range from luck alone</th></tr></thead><tbody>'
+            + rows.replace('%', '%%') + '</tbody></table></div><div class="pb prose"><p>A bettor who picks at random and always pays minus 110 expects %.1f%% ROI. '
+            'The table shows where 95%% of such records land. At 30 picks the range is so wide that a random picker can show a big profit; '
+            'it takes several hundred picks before luck stops explaining a strong number.</p>'
+            '<p>Of the %s accounts on the board with 100 or more graded picks, %s (%s) are above that luck range for their size, and %s (%s) are below it. '
+            'With no skill at all, about 2.5%% would land above by chance. Plus money bettors swing more than this, so for them the range is wider still.</p></div></section>\n') % (
+        lk['mu'], '{:,}'.format(lk['est']), '{:,}'.format(lk['above']), share('above'), '{:,}'.format(lk['below']), share('below'))
+
+
+def _luck_study(cappers):
+    """Luck band for a coin flip bettor at minus 110 (win +0.909, lose 1 unit), and how many established records clear it (30 Nov 2026)."""
+    mu = 0.5 * (100 / 110.0) - 0.5
+    sd = (0.5 * (100 / 110.0) ** 2 + 0.5 - mu * mu) ** 0.5
+    band = [(n, 100 * mu, 196 * sd / n ** 0.5) for n in (30, 50, 100, 250, 500, 1000)]
+    est = [c for c in cappers if c.get('roi') is not None and (c.get('picks') or 0) >= 100]
+    dec = lambda c: max(1, (c.get('w') or 0) + (c.get('l') or 0)) if c.get('w') is not None else c['picks']  # ROI leaves pushes out, so the band uses decided picks
+    above = [c for c in est if c['roi'] > 100 * mu + 196 * sd / dec(c) ** 0.5]
+    below = [c for c in est if c['roi'] < 100 * mu - 196 * sd / dec(c) ** 0.5]
+    return {'mu': 100 * mu, 'band': band, 'est': len(est), 'above': len(above), 'below': len(below)}
+
+
 def _write_research(site, meta, cappers):
     """Original research rebuilt from the live board at every build, so every number is current and recountable."""
     st = _research_stats(cappers)
@@ -2494,6 +2520,7 @@ def _write_research(site, meta, cappers):
     org = {'@type': 'Organization', 'name': 'Handicapper Watchdog', 'url': 'https://handicapperwatchdog.com/'}
     url = 'https://handicapperwatchdog.com/research/roi-and-sample-size.html'
     b = st['bands']
+    lk = _luck_study(cappers)
     small = b[0]
     big = next((x for x in reversed(b) if x['n'] >= 50), b[-1])  # a band of a dozen accounts is too thin to quote
     trows = ''.join('<tr><td class="l">%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s to %s</td><td>%s</td></tr>' % (
@@ -2514,6 +2541,7 @@ def _write_research(site, meta, cappers):
         + '. A big ROI on a short record mostly measures luck, not skill.</p></div></section>\n'
         '<section class="panel"><div class="ph"><h2 style="font-size:18px">ROI by sample size</h2></div><div class="tw"><table class="mini"><thead><tr><th class="l">Graded picks</th><th>Accounts</th><th>Up money</th><th>Median ROI</th><th>Middle 80% of ROI</th><th>ROI beyond &plusmn;20%</th></tr></thead><tbody>'
         + trows + '</tbody></table></div></section>\n'
+        + _roi_luck_html(cappers, pct) +
         '<section class="panel edcard"><h2>Win rate is not the same as profit</h2><div class="prose"><p>Of ' + '{:,}'.format(st['est'])
         + ' accounts with 100 or more graded picks, ' + str(st['win_down']) + ' win at least 52.4% of their bets and are still down money, and ' + str(st['lose_up'])
         + ' win less than half of their bets and are up. Odds decide that: a record built on favorites needs a higher win rate to profit, and plus money bettors can lose more often than not and still come out ahead. Judge a record by units and ROI at the posted odds, not by wins and losses alone.</p></div></section>\n'
@@ -2528,6 +2556,23 @@ def _write_research(site, meta, cappers):
         '<section class="ctaband"><div><h2>Check a record yourself</h2><p class="muted">Sort the free rankings by sample size, units and ROI.</p></div><p><a class="btn" href="../cappers.html">Open the rankings</a> <a class="btn pro" href="../pricing.html">Watchdog Pro</a></p></section>\n'
         '</div>\n<p class="muted small">Updated ' + nice + '. 21+. Gambling problem? Call 1 800 GAMBLER.</p>\n'
         '<script type="application/ld+json">' + ldj + '</script>')
+    faq = [
+        ('How many picks before a handicapper record is reliable?',
+         'At least a few hundred. At standard minus 110 prices, pure luck can move a 100 pick record about %.0f points of ROI either way, '
+         'and a 500 pick record still about %.0f points. Under 100 picks, a big ROI says very little.' % (lk['band'][2][2], lk['band'][4][2])),
+        ('What is a good ROI for a sports handicapper?',
+         'Anything reliably above zero after the price is good. The median account with %s sits at %s ROI, so a long record a few points above break even '
+         'is already better than most. %s' % (big['label'], sg(big['med']), ('None of those accounts shows an ROI beyond plus or minus 20%.' if not big['wild'] else
+         'Only %s of those accounts show an ROI beyond plus or minus 20%%.' % pct(big['wild'])))),
+        ('Why can a handicapper with a winning record lose money?',
+         'Because of the odds. A record built on favorites must win more than half its bets to break even. Of %s accounts with 100 or more graded picks, '
+         '%s win at least 52.4%% of their bets and are still down money.' % ('{:,}'.format(st['est']), st['win_down'])),
+    ]
+    body += ('<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@type': 'FAQPage', 'url': url, 'mainEntity': [
+        {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}).replace('<', '\\u003c') + '</script>')
+    body = body.replace('<section class="panel edcard"><h2>Method and limits</h2>', '<section class="panel edcard"><h2>Common questions</h2><div class="prose">' + ''.join(
+        '<h3 style="font-size:16px;margin:14px 0 4px">%s</h3><p>%s</p>' % (_esc(q), _esc(a)) for q, a in faq) + '</div></section>\n'
+        '<section class="panel edcard"><h2>Method and limits</h2>', 1)
     title = 'Handicapper ROI and Sample Size: What the Data Shows | Handicapper Watchdog'
     desc = 'How ROI spreads by sample size across %s independently graded handicapper accounts. Short records swing wildly. Updated from live data.' % '{:,}'.format(st['rows'])
     with open(os.path.join(folder, 'roi-and-sample-size.html'), 'w', encoding='utf-8', newline='\n') as f:
