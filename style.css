@@ -662,3 +662,7 @@ table.mini tr.drill:hover td.l:first-child::after,table.mini tr.drill:focus-visi
 .pvt td,.pvt th{padding:10px 8px}
 @media (max-width:760px){.pvt .hm{display:none}.pvt td,.pvt th{padding:8px 5px;font-size:12px}}
 @media (max-width:560px){.pvt td,.pvt th{padding:7px 3px;font-size:11px}.pvt td[style]{min-width:0!important}.pvt tr>:first-child:not([colspan]){display:none}.pvt td[colspan]{white-space:normal!important}.pvt .blur{min-width:2.6em}}
+tr.downrow td{padding:8px 12px;text-align:left;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#f87171;background:rgba(248,113,113,.08)!important;border-top:2px solid rgba(248,113,113,.55)}
+@media (max-width:760px){table:has(>#rows) .hm,table:has(>#boardRows) .hm{display:none}table:has(>#rows) td,table:has(>#rows) th,table:has(>#boardRows) td,table:has(>#boardRows) th{padding:10px 6px}}
+@media (max-width:760px){.tw>table:has(>#rows),.tw>table:has(>#boardRows){min-width:0;width:100%}}
+@media (max-width:760px){.tw>table:has(>#rows) tr>:nth-child(4),.tw>table:has(>#rows) tr>:nth-child(8){display:none}}

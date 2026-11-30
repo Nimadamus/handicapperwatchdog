@@ -734,9 +734,12 @@ def _established(cappers):
     return rows
 
 
+DOWN_ROW = '<tr class="downrow"><td colspan="10">Below this line: down money</td></tr>'
+
+
 def _ranked(cappers, limit):
     rows = _established(cappers)
-    body = ''.join(_row(r, i) for i, r in enumerate(rows[:limit], 1))
+    body = ''.join((DOWN_ROW if i > 1 and float(r['units']) < 0 <= float(rows[i - 2]['units']) else '') + _row(r, i) for i, r in enumerate(rows[:limit], 1))
     return body or '<tr><td colspan="10" class="empty">No established records with 100 or more graded picks yet.</td></tr>'
 
 
@@ -3294,14 +3297,14 @@ def stamp_public_pages(site):
         lastmod = datetime.now(timezone.utc).date().isoformat()
     pages = {
         'index.html': {
-            'live': _live(meta), 'board': _ranked(cappers, 10), 'sports': _sports(cappers),
+            'live': _live(meta), 'board': _ranked(cappers, 100000), 'sports': _sports(cappers),
             'reality': _reality(meta, cappers), 'pending': _esc(_pending(meta)),
             'jsonld': _itemlist(cappers, 'https://handicapperwatchdog.com/', 'Top established handicappers by units'),
             'top': _home_top(cappers), 'books': _home_books(), 'bookdate': _home_book_date(), 'recent': _home_reviews(), 'stats': _home_stats(meta, cappers),
             'top3': _home_top3(cappers), 'books3': _home_books3(), 'bookchk': _home_book_date().strip().rstrip('.'), 'sportbar': _home_sportbar(cappers),
         },
         'cappers.html': {
-            'fresh': _fresh(meta), 'rows': _ranked(cappers, 50), 'pending': _esc(_pending(meta)),
+            'fresh': _fresh(meta), 'rows': _ranked(cappers, 100000), 'pending': _esc(_pending(meta)),
             'sportnav': _sport_nav(cappers),
             'jsonld': _itemlist(cappers, 'https://handicapperwatchdog.com/cappers.html', 'Established handicapper rankings'),
         },
@@ -3355,7 +3358,7 @@ def _publish_light_data(site):
     def top(rule, key, n=6):
         for r in sorted((r for r in slim if rule(r)), key=key)[:n]:
             pick[r['id']] = r
-    top(lambda r: r['picks'] >= 100 and r.get('units') is not None, lambda r: -r['picks'], 200)
+    top(lambda r: r['picks'] >= 100 and r.get('units') is not None, lambda r: -r['picks'], 100000)
     top(lambda r: r.get('r30') and r['r30']['picks'] >= 10, lambda r: -r['r30']['net'])
     top(lambda r: r.get('r7') and r['r7']['picks'] >= 5, lambda r: -r['r7']['net'])
     top(lambda r: r['picks'] >= 50 and r.get('roi') is not None, lambda r: -r['roi'])

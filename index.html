@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,700;0,800;1,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="home.css?v=20261125a">
+<link rel="stylesheet" href="home.css?v=20261130a">
 <link rel="preload" as="image" href="husky.webp" type="image/webp" media="(min-width:701px)" fetchpriority="high"><link rel="preload" as="image" href="husky-sm.webp" type="image/webp" media="(max-width:700px)" fetchpriority="high">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-SC607ZYK1F"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-SC607ZYK1F');</script>
@@ -114,6 +114,18 @@
     <nav class="sbar" aria-label="Records by sport"><div class="sbin"><div class="sbl"><!--seo:sportbar--><!--/seo:sportbar--></div><a class="sball" href="cappers.html">Explore All Sports <span aria-hidden="true">&rarr;</span></a></div></nav>
   </section>
 
+  <section class="band ranks" id="rankings" aria-labelledby="ranksH">
+    <div class="in">
+      <div class="sechead row"><h2 id="ranksH">The leaderboard: most units won at the top, biggest losers at the bottom.</h2><a class="herolink" href="cappers.html">Filter and search <span aria-hidden="true">&rarr;</span></a></div>
+      <section class="panel" id="board">
+      <div class="ph"><div class="tabs" id="boardTabs"></div>
+        <select id="boardSport" hidden aria-label="Sport" style="width:auto;min-width:130px"><option value="">All sports</option></select></div>
+      <div class="tw boardscroll"><table><thead id="boardHead"><tr><th class="l">#</th><th class="l">Handicapper</th><th class="hm l">Trend</th><th class="hm">Picks</th><th>Record</th><th class="hm">Win %</th><th>Units</th><th class="hm">ROI</th><th class="hm">Streak</th><th class="hm">Last pick</th></tr></thead><tbody id="boardRows"><!--seo:board--><tr><td colspan="10"><div class="skel"></div></td></tr><!--/seo:board--></tbody></table></div>
+      <div class="tfoot"><span id="boardNote">Established records, 100 or more graded picks, ranked by units won.</span><a class="btn sm ghost" href="cappers.html">Full rankings</a></div>
+    </section>
+    </div>
+  </section>
+
   <section class="xsec" id="explore" aria-labelledby="exploreH">
     <div class="in exin">
       <header class="xhead">
@@ -183,18 +195,6 @@
       <h2 id="trustH">Their Claims. Our Records. You Decide.</h2>
       <div class="c3" id="claims"><div class="skel"></div></div>
       <p class="fine">From accounts we grade, not paid sellers alone. Example claims show common marketing patterns and are not quotes from any seller.</p>
-    </div>
-  </section>
-
-  <section class="band ranks" id="rankings" aria-labelledby="ranksH">
-    <div class="in">
-      <div class="sechead row"><h2 id="ranksH">Who is winning on the record.</h2><a class="herolink" href="cappers.html">All rankings <span aria-hidden="true">&rarr;</span></a></div>
-      <section class="panel" id="board">
-      <div class="ph"><div class="tabs" id="boardTabs"></div>
-        <select id="boardSport" hidden aria-label="Sport" style="width:auto;min-width:130px"><option value="">All sports</option></select></div>
-      <div class="tw"><table><thead id="boardHead"><tr><th class="l">#</th><th class="l">Handicapper</th><th class="hm l">Trend</th><th class="hm">Picks</th><th>Record</th><th class="hm">Win %</th><th>Units</th><th class="hm">ROI</th><th class="hm">Streak</th><th class="hm">Last pick</th></tr></thead><tbody id="boardRows"><!--seo:board--><tr><td colspan="10"><div class="skel"></div></td></tr><!--/seo:board--></tbody></table></div>
-      <div class="tfoot"><span id="boardNote">Established records, 100 or more graded picks, ranked by units won.</span><a class="btn sm ghost" href="cappers.html">Full rankings</a></div>
-    </section>
     </div>
   </section>
 

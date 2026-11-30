@@ -897,3 +897,5 @@ body[data-page="home"] .hd2 .btn.ghost.signin{background:rgba(6,26,56,.65);borde
   .b3 .blogo{width:72px;height:42px}
   .b3 .go{display:block;margin:2px 0 0}
 }
+.ranks #board .boardscroll{max-height:640px;overflow:auto;overscroll-behavior:contain}
+.ranks #board .boardscroll thead th{position:sticky;top:0;z-index:2;background:#0b1626!important}

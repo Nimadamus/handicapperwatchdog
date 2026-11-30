@@ -1,6 +1,7 @@
 (function () {
   'use strict';
   var page = document.body.getAttribute('data-page');
+  var DOWN = '<tr class="downrow"><td colspan="10">Below this line: down money</td></tr>';
   var PRO = './#pro';
   var $ = function (id) { return document.getElementById(id); };
   var fmt = function (n) { return n == null ? 'n/a' : Number(n).toLocaleString('en-US'); };
@@ -396,7 +397,7 @@
     // leaderboard tabs
     var cut = new Date(built - 21 * DAY).toISOString().slice(0, 10);
     var TABS = [
-      ['overall', 'Established', 'all', function (r) { return r.picks >= 100 && r.units != null; }, 'units', 'Established: 100 or more graded picks, ranked by units won. The steadiest list on the site.'],
+      ['overall', 'Established', 'all', function (r) { return r.picks >= 100 && r.units != null; }, 'units', 'Every established record (100 or more graded picks), most units won at the top, biggest losers at the bottom. Scroll the list or click any name for full analytics.'],
       ['r30', 'Last 30 days', 'r30', function (r) { return r.r30 && r.r30.picks >= 10; }, 'units', 'Last 30 days: units won in that window, with at least 10 graded picks in it. Recent form, not a career.'],
       ['r7', 'Last 7 days', 'r7', function (r) { return r.r7 && r.r7.picks >= 5; }, 'units', 'Last 7 days: units won in that window, with at least 5 graded picks in it. One long shot can top this list.'],
       ['roi', 'Best ROI', 'all', function (r) { return r.picks >= 50 && r.roi != null; }, 'roi', 'Best ROI: profit per unit risked, at least 50 graded picks.'],
@@ -420,10 +421,11 @@
         rows.sort(function (a, b) { return (b.x[t[4]] == null ? -1e9 : b.x[t[4]]) - (a.x[t[4]] == null ? -1e9 : a.x[t[4]]); });
         $('boardNote').textContent = t[5];
       }
-      rows = rows.slice(0, 5);
+      if (state.sport || state.tab) rows = rows.slice(0, 25);
+      var unitSort = !state.sport && t[4] === 'units' || !!state.sport;
       $('boardRows').innerHTML = rows.length ? rows.map(function (o, i) {
         var r = o.r, x = o.x, h = link(r);
-        return '<tr class="fade' + (h ? ' go" data-href="' + h : '') + '"><td class="l rk">' + (i + 1) + '</td><td class="l">' + capCell(r) + '</td><td class="hm l">' + (!state.sport && t[2] === 'all' ? spark(r.spark) : '<span class="dim small">all sports only</span>') + '</td><td class="hm">' + fmt(x.picks) +
+        return (unitSort && i && x.units < 0 && rows[i - 1].x.units >= 0 ? DOWN : '') + '<tr class="fade' + (h ? ' go" data-href="' + h : '') + '"><td class="l rk">' + (i + 1) + '</td><td class="l">' + capCell(r) + '</td><td class="hm l">' + (!state.sport && t[2] === 'all' ? spark(r.spark) : '<span class="dim small">all sports only</span>') + '</td><td class="hm">' + fmt(x.picks) +
           '</td><td>' + recTxt(x) + '</td><td class="hm">' + pct(x.win_pct) + '</td><td>' + sgn(x.units, 2) + '</td><td class="hm">' + sgn(x.roi, 1, '%') + '</td><td class="hm">' + strk(r.streak) + '</td><td class="hm muted">' + ago(r.last_pick) + '</td></tr>';
       }).join('') : '<tr><td colspan="10" class="empty">No handicappers qualify for this view yet.</td></tr>';
     }
@@ -482,7 +484,7 @@
 
   // ---------------- rankings ----------------
   function rankings(d) {
-    var M = d.meta, all = d.cappers, PER = 50, pageNo = 1, view = [];
+    var M = d.meta, all = d.cappers, PER = 400, pageNo = 1, view = [];
     var P = new URLSearchParams(location.search);
     $('fresh').textContent = fmt(M.tracked) + ' handicappers with graded picks' + (M.monitored > M.tracked ? ', ' + fmt(M.monitored - M.tracked) + ' more monitored with none graded yet' : '') + '. Updated ' + new Date(M.built_at).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' PT.';
     if (M.live && $('pendNote')) $('pendNote').textContent = fmt(M.live.pending_picks) + ' tracked picks are waiting on a result right now.';
@@ -526,16 +528,17 @@
     }
 
     function draw() {
-      var start = (pageNo - 1) * PER, rows = view.slice(start, start + PER), lifetime = !$('fSport').value && $('fTime').value === 'all';
+      var start = (pageNo - 1) * PER, rows = view.slice(start, start + PER), lifetime = !$('fSport').value && $('fTime').value === 'all', byU = $('fSort').value === 'units';
       $('rows').innerHTML = rows.length ? rows.map(function (o, i) {
-        var r = o.r, x = o.x, h = link(r);
-        return '<tr' + (h ? ' class="go" data-href="' + h + '"' : '') + '><td class="l rk">' + (start + i + 1) + '</td><td class="l">' + capCell(r) + '</td><td class="hm l">' + (lifetime ? spark(r.spark) : '<span class="dim small">all sports only</span>') + '</td><td>' + fmt(x.picks) +
+        var r = o.r, x = o.x, h = link(r), prev = i ? rows[i - 1] : start ? view[start - 1] : null;
+        return (byU && prev && x.units < 0 && prev.x.units >= 0 ? DOWN : '') + '<tr' + (h ? ' class="go" data-href="' + h + '"' : '') + '><td class="l rk">' + (start + i + 1) + '</td><td class="l">' + capCell(r) + '</td><td class="hm l">' + (lifetime ? spark(r.spark) : '<span class="dim small">all sports only</span>') + '</td><td>' + fmt(x.picks) +
           '</td><td>' + recTxt(x) + '</td><td class="hm">' + pct(x.win_pct) + '</td><td>' + sgn(x.units, 2) + '</td><td>' + sgn(x.roi, 1, '%') + '</td><td class="hm">' + strk(r.streak) + '</td><td class="hm muted">' + ago(r.last_pick) + '</td></tr>';
       }).join('') : '<tr><td colspan="10" class="empty">No handicappers match these filters. Try a smaller minimum or another timeframe.</td></tr>';
       var pages = Math.max(1, Math.ceil(view.length / PER));
       $('count').textContent = fmt(view.length) + ' handicappers' + ($('fSport').value ? ' · ' + $('fSport').value + ' records only' : $('fTime').value !== 'all' ? ' · ' + $('fTime').selectedOptions[0].text : '');
       $('pg').textContent = pageNo + ' / ' + pages;
       $('prev').disabled = pageNo <= 1; $('next').disabled = pageNo >= pages;
+      document.querySelector('.pager').hidden = pages < 2;
     }
 
     ['fSport', 'fTime', 'fSort', 'fMin', 'fRoi', 'fWin', 'fUnits', 'fAct'].forEach(function (id) { $(id).addEventListener('change', apply); });
