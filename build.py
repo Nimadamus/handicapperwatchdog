@@ -1122,6 +1122,18 @@ def _seo_pass(site):
     have = {s for s, _ in SPOTLIGHT_REVIEWS if os.path.isfile(os.path.join(site, 'reviews', s + '.html'))}
     block = ('<p>Popular reviews: %s</p><p>%s</p>' % (
         ' · '.join('<a href="/reviews/%s.html">%s</a>' % (s, _esc(n)) for s, n in SPOTLIGHT_REVIEWS if s in have), _esc(BRAND_NOTE)))
+    # Every review gets steady internal links: each page's footer lists 6 more reviews, picked by a stable hash of
+    # (page, review) so the set never shuffles between builds and a new review only moves the pages it ranks on.
+    pool = []
+    rdir = os.path.join(site, 'reviews')
+    for f in sorted(os.listdir(rdir)) if os.path.isdir(rdir) else []:
+        slug = f[:-5]
+        if not f.endswith('.html') or f == 'index.html' or slug in have:
+            continue
+        with open(os.path.join(rdir, f), encoding='utf-8') as fh:
+            m = re.search(r'<h1[^>]*>([^<]+?) review\s*<', fh.read(60000))
+        if m:
+            pool.append((slug, m.group(1).strip()))
     for root, _dirs, files in os.walk(site):
         for name in files:
             if not name.endswith('.html'):
@@ -1131,8 +1143,11 @@ def _seo_pass(site):
                 html = f.read()
             if 'class="foot"' not in html or 'Popular reviews:' in html or '<p>21+.' not in html:
                 continue
+            page = os.path.relpath(path, site).replace(os.sep, '/')
+            pick = sorted(((hashlib.md5((page + '|' + s).encode()).hexdigest(), s, n) for s, n in pool if 'reviews/%s.html' % s != page))[:6]
+            more = '<p>More reviews: %s</p>' % ' · '.join('<a href="/reviews/%s.html">%s</a>' % (s, _esc(n)) for _h, s, n in pick) if pick else ''
             with open(path, 'w', encoding='utf-8', newline='') as f:
-                f.write(html.replace('<p>21+.', block + '<p>21+.', 1))
+                f.write(html.replace('<p>21+.', block.replace('</p><p>', '</p>' + more + '<p>', 1) + '<p>21+.', 1))
 
 
 def _noindex(path):
