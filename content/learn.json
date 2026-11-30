@@ -277,6 +277,10 @@
         {
           "h": "The cheapest edge: a better price",
           "html": "<p>Everything above points to one practical habit. Lowering your break even is often easier than raising your win rate. Moving from minus 110 to minus 105 drops break even from 52.38% to 51.22%, more than a full point.</p>\n<p>Here is what that looks like over a season of 500 one unit bets with a 53% win rate. That is 265 wins and 235 losses.</p>\n<ul><li>At minus 110, each win pays 0.909 units. 265 wins pay 240.9 units, minus 235 lost, for a profit of 5.9 units.</li>\n<li>At minus 105, each win pays 0.952 units. 265 wins pay 252.4 units, minus 235 lost, for a profit of 17.4 units.</li></ul>\n<p>Same picks, same results, almost three times the profit. That is why bettors compare books before every wager. Our <a href='../sportsbooks/comparison/'>sportsbook comparison</a> covers the major US books.</p>\n<p>The same logic works in reverse when you follow someone else. If a handicapper posts a pick at minus 110 and the line has moved to minus 120 by the time you bet, your break even has jumped from 52.38% to 54.55%. A record that was profitable at the posted price can be break even or worse at yours. Our guide to <a href='../learn/closing-line-value.html'>closing line value</a> explains how price movement tells you who is really beating the market, and the guide to <a href='../learn/units-and-roi.html'>units and ROI</a> shows how we turn all of this into one comparable number for each record on the <a href='../cappers.html'>rankings</a>.</p>"
+        },
+        {
+          "h": "See it in our reviews",
+          "html": "<p>The break even line decides most of our reviews. <a href='../reviews/wunderdog.html'>Wunderdog</a> keeps its own long run archive, and those totals sit just above break even. <a href='../reviews/porter-picks.html'>Porter Picks</a> posts a win rate whose 95% range runs from about 45% to 68%, against about 52% needed. <a href='../reviews/sportsline.html'>SportsLine</a> expert records mostly land between 51% and 55%, close to the 52.4% line once you do the math.</p>"
         }
       ],
       "faq": [
@@ -429,6 +433,10 @@
         {
           "h": "A checklist for any record",
           "html": "<ol><li><b>Count the graded picks first.</b> Under 100, read the record as a hint. Under 50, read it as noise.</li>\n<li><b>Size the luck.</b> Divide 95 by the square root of the pick count to get a rough typical ROI swing in percent. If the claimed ROI is less than two of those swings, luck can explain it.</li>\n<li><b>Look for time.</b> Prefer records that cover more than one season. A record built in six weeks has not met a cold spell yet.</li>\n<li><b>Check the prices.</b> A win rate means little without the <a href='../learn/break-even-win-rate.html'>break even rate</a> of the prices taken, and the ROI should be graded at those prices, as covered in <a href='../learn/units-and-roi.html'>units and ROI</a>.</li>\n<li><b>Ignore the streak.</b> Look at the expected by chance figure, not the streak itself.</li>\n<li><b>Give it a test window.</b> If you follow someone, decide your stake and the number of picks you will judge them on before you start.</li></ol>"
+        },
+        {
+          "h": "See it in our reviews",
+          "html": "<p>Missing sample sizes come up again and again. <a href='../reviews/cappertek.html'>CapperTek</a> shows tracked records, so check the all time view and the number of picks before trusting one. <a href='../reviews/unabated.html'>Unabated</a> quotes a 96% figure with no sample size or survey date. <a href='../reviews/winning-points.html'>Winning Points</a> publishes success rates with no log, dates or sample size anywhere on the site.</p>"
         }
       ],
       "faq": [
@@ -503,6 +511,10 @@
         {
           "h": "How to track CLV yourself",
           "html": "<p>You do not need special software to start. A simple spreadsheet works.</p>\n<ol><li>For every bet, record the date, the market, the price you took and the book.</li>\n<li>Just before the game starts, record the closing price on both sides at a sharp, high limit book.</li>\n<li>Convert your price and the closing price to implied probability. Remove the vig from the close by dividing each side by the total.</li>\n<li>Your CLV for the bet is the fair closing probability minus the probability implied by your price. Positive means you beat the close.</li>\n<li>Average it over every bet, and review it every 100 bets, alongside your <a href='../learn/units-and-roi.html'>units and ROI</a>.</li></ol>\n<p>If your average CLV is positive over a few hundred bets and your results are flat or slightly negative, keep going. You are likely running below your true edge. If your CLV is negative and your results are good, be careful. You may be on a lucky run that the prices say will not last.</p>\n<p>When you judge a handicapper, apply the same thinking. Ask whether their posted prices tend to be better than where the lines close, and whether you can actually get those prices. Pair that with the <a href='../learn/break-even-win-rate.html'>break even rate</a> of the prices taken and a long enough record, and you have the three tests that matter most.</p>"
+        },
+        {
+          "h": "See it in our reviews",
+          "html": "<p>Some sellers quote closing line numbers and some tools help you track them. <a href='../reviews/dr-bob-sports.html'>Dr. Bob Sports</a> publishes an average closing line value figure for its NFL Best Bets; the review shows where that number comes from. <a href='../reviews/oddsshark-picks.html'>OddsShark</a> once showed the same computer picks at opening and closing lines, and the closing number was much lower. <a href='../reviews/unabated.html'>Unabated</a> sells tools built for bettors who track closing line value.</p>"
         }
       ],
       "faq": [
