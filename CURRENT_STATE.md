@@ -10,6 +10,7 @@ Work from worktree `~/hwd-names-1114` (branch names-1114, push `HEAD:main`; main
 - LIVE 4043423 30 Nov: every TMR ROI row restated units/(W+L) (_roi_fix; live sample.json 147 rows 0 mismatch) + profiles with #CODE name forced noindex. All 1,071 live profiles named; hash sitelinks = stale Google cache.
 - GSC Request indexing 30 Nov (10, quota used): stu-feiner, marc-lawrence-playbook, vegas-dave, juice-reel, pickswise, gold-sheet, docs-sports, wunderdog, the-jewish-sharp, wayne-allyn-root-winningedge. Recheck Dec 8 to 15. Open: outside links (drafts only, sends need his OK, never his full name); phone check of pricing preview.
 - LIVE da1909d 30 Nov: every footer lists 6 more reviews (stable md5 of page+slug); review median inbound links 5 -> 327. LIVE c7215f2: pricing preview pick log fits 390px (date hidden on phone). Outside links plan + drafts: Desktop\Reports\HWD_Outside_Links_Plan_2026-11-30.md (awaiting his sign-off + OK).
+- LIVE ec348f2 30 Nov: break-even, CLV and sample-size guides gained a "See it in our reviews" section linking 9 reviews. LIVE febb34f: every review links how-we-rate.html and about.html.
 - "HWD Review Publish" task DISABLED 30 Nov for 4 weeks (re-enable ~28 Dec). No bulk rewrites.
 - Owner: never his full name anywhere (byline = review team).
 - TMR sync: ROI one formula units/(W+L) like TMR be c712c8c (roi_from in build.py), Nov 28-29 integrity log entry, pricing.html "Preview: what Pro opens" (pricing.js, data/sample.json, graded only).
