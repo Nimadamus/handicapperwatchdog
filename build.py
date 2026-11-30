@@ -200,6 +200,20 @@ def rec(r):
 
 # ---------- per sport breakdowns computed from the pick history ----------
 
+def roi_from(w, l, units):
+    """ROI_ONE_SOURCE_20261129, same as TrustMyRecord (be c712c8c): units won / (W + L) x 100, pushes excluded,
+    so record, units and ROI can never disagree. The upstream profile ROI (priced picks only) is not used."""
+    risked = int(w or 0) + int(l or 0)
+    if not risked or units is None:
+        return None
+    return round(100 * float(units) / risked, 2)
+
+
+def _roi_rec(record, units):
+    w, l, _ = rec(record) if record else (0, 0, 0)
+    return roi_from(w, l, units)
+
+
 def agg(rows):
     w = sum(1 for r in rows if r['result'] == 'won')
     l = sum(1 for r in rows if r['result'] == 'lost')
@@ -208,7 +222,7 @@ def agg(rows):
     net = sum(float(r.get('pl') or 0) for r in rows)
     priced = [r['odds'] for r in rows if r.get('odds') is not None]
     return {'picks': len(rows), 'w': w, 'l': l, 'p': p, 'net': round(net, 2), 'risked': round(risked, 2),
-            'roi': round(100 * net / risked, 2) if risked else None,
+            'roi': roi_from(w, l, net),
             'win_pct': round(100 * w / (w + l), 1) if w + l else None,
             'avg_odds': round(sum(priced) / len(priced)) if priced else None}
 
@@ -585,8 +599,8 @@ def summary(x):
     lp = x.get('last_pick_at') or ''
     out = {'id': mask(x['slug']), 'source': x.get('source_label') or x['source'], 'w': w, 'l': l, 'p': p,
             'picks': int(x['graded']), 'win_pct': x.get('win_rate'), 'units': None if x.get('units') is None else round(float(x['units']), 2),
-            'roi': x.get('roi'), 'streak': int(x.get('streak') or 0), 'sports': [k for k, _ in sports],
-            'by_sport': {k: {'record': v.get('record'), 'picks': v.get('graded'), 'units': v.get('units'), 'roi': v.get('roi'),
+            'roi': roi_from(w, l, x.get('units')), 'streak': int(x.get('streak') or 0), 'sports': [k for k, _ in sports],
+            'by_sport': {k: {'record': v.get('record'), 'picks': v.get('graded'), 'units': v.get('units'), 'roi': _roi_rec(v.get('record'), v.get('units')),
                              'win_pct': v.get('win_rate')} for k, v in sports},
             'last_pick': lp[:10] or None}
     nm = name_for(x['slug'])
@@ -1389,7 +1403,7 @@ def _write_guides(site, meta, cappers):
 <p class="muted">Every number on this site comes from a pick that was posted in public before the game started. A handicapper does not send us a record. We grade the posts ourselves.</p></div></div>
 <div class="how">
 <div class="panel pb"><span class="n">01</span><b>Captured from public posts</b><p>Picks are read from public posts on X, Covers, Reddit, TheRX, Sportsbook Review and Predictem, with the time each one was posted. A pick posted after the game starts is not counted.</p></div>
-<div class="panel pb"><span class="n">02</span><b>Graded on the final score</b><p>Straight bets are graded against the final score. One unit is risked on each pick at the posted price. When a post has no price, a reference price is used where one exists. A pick with no price at all still counts as a win or a loss but adds no units, and each profile shows how many such picks it has. Pushes are pushes. Held, duplicate and unreviewed posts are left out.</p></div>
+<div class="panel pb"><span class="n">02</span><b>Graded on the final score</b><p>Straight bets are graded against the final score. One unit is risked on each pick at the posted price. When a post has no price, a reference price is used where one exists. A pick with no price at all still counts as a win or a loss but adds no units, and each profile shows how many such picks it has. Pushes are pushes. ROI is units won divided by graded wins plus losses, pushes left out, so the record, the units and the ROI always agree. Held, duplicate and unreviewed posts are left out.</p></div>
 <div class="panel pb"><span class="n">03</span><b>Sample size is part of the record</b><p>Under 20 picks is a small sample. From 20 to 99 is developing. 100 or more is established. The free homepage and the rankings open on established records, because a short hot streak is not a career.</p></div>
 </div>
 <section class="panel" style="margin-bottom:18px"><div class="pb">
@@ -1406,6 +1420,7 @@ def _write_guides(site, meta, cappers):
 <p>A record is only as good as the reading of each post. When a check finds picks whose stored bet does not match the post, they are held out of every public record until reviewed. The post, the price and the grade are kept exactly as they were, and nothing is regraded without review.</p>
 <ul>
 <li><b>November 3, 2026.</b> Every price of plus 150 or longer was compared with the market price when it was posted and with the original post. 278 picks were held, mostly player props, futures and combined bets that had been read as a team moneyline (a post like &ldquo;Darnell Washington +300&rdquo; is a player bet, not the Washington Huskies). The same check recomputed the long shot grades from final scores: every one that could be recomputed was correct under the grading rules. The problem was reading the post, not grading it.</li>
+<li><b>November 28 and 29, 2026.</b> A moneyline and a spread on the same team in the same game now count as one pick, the earliest one posted, and the same side posted again at a new line counts once. Sportsbook odds boards, bet percentage reports, other people&rsquo;s picks being reposted, parlay legs and results recaps that had been read as new picks were held out. College basketball cards tagged #NCAAB or #CBB that had been read as football were moved to the right sport. ROI now uses one formula everywhere: units won divided by wins plus losses.</li>
 </ul>
 <p><a href="research/odds-and-profit.html">How the price decides profit</a></p>
 </div></section>''' % (pending, f'{tracked:,}', f'{graded:,}', f'{up:,}', f'{est:,}'))
@@ -1462,6 +1477,8 @@ def _write_guides(site, meta, cappers):
 <tr><td class="l">Advanced filters, and compare up to four records</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Handicapper names and links to their public accounts</td><td>Yes</td><td>Yes</td></tr>
 </tbody></table></div></section>
+<section class="panel" id="preview" style="margin:0 0 18px"><div class="ph"><h2 style="font-size:15px">Preview: what Pro opens</h2></div>
+<div class="pb" id="pvBody"><p class="muted">Pro opens the complete graded pick log on every profile, the exact picks behind every stat row, advanced filters and side by side compare. A live example from a tracked account loads here.</p></div></section>
 <section class="panel" style="margin-bottom:28px"><div class="pb">
 <h2>Names are public</h2>
 <p>Every record shows the account name and a link to the public account it was captured from. Names and every profile breakdown are free for everyone. Pro adds the complete pick logs behind them.</p>

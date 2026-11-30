@@ -3,6 +3,15 @@
 Work from worktree `~/hwd-names-1114` (branch names-1114, push `HEAD:main`; main = deploy, site rebuilds every 30 min).
 
 
+## 30 Nov SEO EVALUATION (read only): Desktop\Reports\HWD_SEO_Evaluation_2026-11-30.md
+- GSC 30 Nov: 268 indexed (was 330), 65 crawled-not-indexed incl all former top reviews, 50 discovered, 0-6 impr/day, 1 ext link.
+- Causes: no authority, scaled content on new domain, anonymous YMYL, "Cappers Watchdog" brand clash, hash-id profile sitelinks, 30-min full rebuilds.
+- He approved all 8 ("all"). LIVE 6040015: thin pages noindex (sports/*, weekly, roi-and-sample-size, sportsbook comparison/espn-bet), footer "Popular reviews" spotlight + not-affiliated-with-Cappers-Watchdog note, honest sitemap lastmod (.cache/lastmod.json hash), byline links About/Contact. Verified live 30 Nov.
+- "HWD Review Publish" task DISABLED 30 Nov for 4 weeks (re-enable ~28 Dec). No bulk rewrites.
+- Owner: never his full name anywhere (byline = review team).
+- TMR sync: ROI one formula units/(W+L) like TMR be c712c8c (roi_from in build.py), Nov 28-29 integrity log entry, pricing.html "Preview: what Pro opens" (pricing.js, data/sample.json, graded only).
+- OPEN: outside links plan (sends need his OK + sign-off), GSC recheck Dec 8-15 then Request indexing top 10 reviews.
+
 ## 25 Nov SEO DIAGNOSIS (read only, nothing changed) — BREAK 25 Nov
 - Report: Desktop\HWD_SEO_Diagnosis_2026-11-25.md. Key review pages "Crawled - currently not indexed" (crawls Nov 19-22); impressions 0 on Nov 16, 2-15/day since.
 - Causes: 1 external link (own TMR) on 1-month domain, Nov 13-16 sitewide churn, scaled profiles/thin hubs, 30-min refresh rewrites every Last-Modified + sitemap lastmod, weak internal links to reviews.
