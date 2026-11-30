@@ -76,7 +76,7 @@ def render(rev, st, names, document):
     hero = ('<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span>'
             '<a href="index.html">Reviews</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>'
             '<section class="edhero"><div class="herol"><div><p class="eyebrow">%s</p><h1>%s</h1><p class="lede">%s</p>'
-            '<p class="byline">By the Handicapper Watchdog editorial desk · Checked %s · <a href="#standards">How we review</a></p></div>' + legend + '</div>'
+            '<p class="byline">By the Handicapper Watchdog review team · Checked %s · <a href="#standards">How we review</a> · <a href="../about.html">Who runs this site</a> · <a href="../contact.html">Right of reply</a></p></div>' + legend + '</div>'
             '<aside class="plate"><div class="seal" aria-hidden="true"><b>NV</b><span>%s</span></div>'
             '<p class="plate-k">Watchdog status</p><p class="plate-v">%s</p><p class="muted small">%s</p>'
             '<ul class="checks">%s</ul></aside></section>') % (

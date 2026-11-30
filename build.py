@@ -1067,10 +1067,82 @@ def _write_retired_rating(site):
         f.write(html)
 
 
+# 30 Nov 2026 SEO evaluation (owner OK "all"): Google left these short pages "Crawled - currently not indexed". They stay
+# in the menus but leave the index and the sitemap until they are deepened, so the indexed set is only the strongest pages.
+THIN_NOINDEX = ('sports/*.html', 'research/weekly-*.html', 'research/roi-and-sample-size.html',
+                'sportsbooks/comparison/index.html', 'sportsbooks/espn-bet/index.html')
+# Reviews that earned the most Google impressions (GSC 8 to 14 Nov). Linked from every page footer so they are not
+# buried 2 clicks deep with about 10 internal links each.
+SPOTLIGHT_REVIEWS = (('stu-feiner', 'Stu Feiner'), ('juice-reel', 'Juice Reel'), ('wayne-allyn-root-winningedge', 'Wayne Allyn Root'),
+                     ('covers-expert-picks', 'Covers experts'), ('sharp-football-analysis', 'Sharp Football Analysis'),
+                     ('the-jewish-sharp', 'The Jewish Sharp'), ('vegas-dave', 'Vegas Dave'), ('pickswise', 'Pickswise'),
+                     ('marc-lawrence-playbook', 'Marc Lawrence Playbook'), ('brandon-lang', 'Brandon Lang'))
+BRAND_NOTE = 'Handicapper Watchdog is independent and is not affiliated with Cappers Watchdog or with any pick seller we review.'
+
+
+def _seo_pass(site):
+    """Last pass over the built pages: noindex the thin pages, add the review spotlight and brand note to every footer."""
+    import glob
+    for pattern in THIN_NOINDEX:
+        for path in glob.glob(os.path.join(site, pattern.replace('/', os.sep))):
+            if _noindex(path):
+                continue
+            with open(path, encoding='utf-8', newline='') as f:
+                html = f.read()
+            if '<meta charset="utf-8">' in html:
+                html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex,follow">', 1)
+                with open(path, 'w', encoding='utf-8', newline='') as f:
+                    f.write(html)
+    have = {s for s, _ in SPOTLIGHT_REVIEWS if os.path.isfile(os.path.join(site, 'reviews', s + '.html'))}
+    block = ('<p>Popular reviews: %s</p><p>%s</p>' % (
+        ' · '.join('<a href="/reviews/%s.html">%s</a>' % (s, _esc(n)) for s, n in SPOTLIGHT_REVIEWS if s in have), _esc(BRAND_NOTE)))
+    for root, _dirs, files in os.walk(site):
+        for name in files:
+            if not name.endswith('.html'):
+                continue
+            path = os.path.join(root, name)
+            with open(path, encoding='utf-8', newline='') as f:
+                html = f.read()
+            if 'class="foot"' not in html or 'Popular reviews:' in html or '<p>21+.' not in html:
+                continue
+            with open(path, 'w', encoding='utf-8', newline='') as f:
+                f.write(html.replace('<p>21+.', block + '<p>21+.', 1))
+
+
 def _noindex(path):
     with open(path, encoding='utf-8') as f:
         head = f.read(8000).lower()
     return 'name="robots"' in head and 'noindex' in head
+
+
+LASTMOD_CACHE = os.path.join(HERE, '.cache', 'lastmod.json')
+# Clock times, ISO stamps and ?v= cache busters change on every 30 minute build without the page saying anything new.
+_VOLATILE = re.compile(r'\d{4}-\d{2}-\d{2}T[\d:.+-]+Z?|\d{1,2}:\d{2}(?::\d{2})?\s*(?:[AaPp]\.?[Mm]\.?)?(?:\s*[A-Z]{2,4})?|\?v=[\w.-]+')
+
+
+def _load_lastmods():
+    try:
+        with open(LASTMOD_CACHE, encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_lastmods(seen):
+    os.makedirs(os.path.dirname(LASTMOD_CACHE), exist_ok=True)
+    with open(LASTMOD_CACHE, 'w', encoding='utf-8') as f:
+        json.dump(seen, f, separators=(',', ':'))
+
+
+def _hashed_lastmod(seen, filename, path, today):
+    """lastmod for a page with no dateModified of its own: the date its content last really changed (30 Nov 2026)."""
+    with open(path, 'rb') as f:
+        digest = hashlib.sha1(_VOLATILE.sub('', f.read().decode('utf-8', 'replace')).encode('utf-8')).hexdigest()
+    old = seen.get(filename)
+    if old and old[0] == digest and old[1] <= today:
+        return old[1]
+    seen[filename] = [digest, today]
+    return today
 
 
 def _write_sitemap(site, lastmod):
@@ -1098,6 +1170,7 @@ def _write_sitemap(site, lastmod):
             elif folder == 'sportsbooks' and os.path.isdir(path) and os.path.isfile(os.path.join(path, 'index.html')):
                 entries.append((folder + '/' + name + '/index.html',
                                 'https://handicapperwatchdog.com/sportsbooks/' + name + '/', freq, priority))
+    seen = _load_lastmods()
     for filename, loc, freq, priority in entries:
         path = os.path.join(site, filename.replace('/', os.sep))
         if not os.path.isfile(path) or _noindex(path):
@@ -1106,8 +1179,9 @@ def _write_sitemap(site, lastmod):
             mod = re.search(r'"dateModified":\s*"(\d{4}-\d{2}-\d{2})', f.read())
         # A page that states its own dateModified (reviews, articles) reports that date, not the build date,
         # so lastmod changes only when the content does. Never later than the build date.
-        page_mod = mod.group(1) if mod and mod.group(1) <= lastmod else lastmod
+        page_mod = mod.group(1) if mod and mod.group(1) <= lastmod else _hashed_lastmod(seen, filename, path, lastmod)
         lines.append('  <url><loc>%s</loc><lastmod>%s</lastmod><changefreq>%s</changefreq><priority>%s</priority></url>' % (loc, page_mod, freq, priority))
+    _save_lastmods(seen)
     lines.append('</urlset>')
     with open(os.path.join(site, 'sitemap.xml'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines) + '\n')
@@ -3208,6 +3282,7 @@ def stamp_public_pages(site):
     _write_legal(site, meta)
     _write_pro_legal(site)
     _write_retired_rating(site)
+    _seo_pass(site)
     _write_sitemap(site, lastmod)
 
 
