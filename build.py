@@ -1099,7 +1099,7 @@ def _write_retired_rating(site):
 # 30 Nov 2026 SEO evaluation (owner OK "all"): Google left these short pages "Crawled - currently not indexed". They stay
 # in the menus but leave the index and the sitemap until they are deepened, so the indexed set is only the strongest pages.
 THIN_NOINDEX = ('research/weekly-*.html',
-                'sportsbooks/comparison/index.html', 'sportsbooks/espn-bet/index.html')
+                'sportsbooks/espn-bet/index.html')
 # Reviews that earned the most Google impressions (GSC 8 to 14 Nov). Linked from every page footer so they are not
 # buried 2 clicks deep with about 10 internal links each.
 SPOTLIGHT_REVIEWS = (('stu-feiner', 'Stu Feiner'), ('juice-reel', 'Juice Reel'), ('wayne-allyn-root-winningedge', 'Wayne Allyn Root'),
@@ -3108,6 +3108,49 @@ document.getElementById('revq').addEventListener('input', function () {
         raise SystemExit('a review page carried a numeric rating')
 
 
+def _cmp_deep(doc, reviews, checked, schema):
+    """Comparison page depth (30 Nov 2026): per book standing and an FAQ, every answer composed from the cited cells in content/sportsbooks.json."""
+    cell = lambda b, k: ((b.get('compare') or {}).get(k) or 'Not documented on this check').rstrip('.')
+    cards = ''.join(
+        '<div class="panel" style="padding:14px 16px"><h3 style="font-size:16px;margin:0 0 4px"><a href="../%s/">%s</a></h3>'
+        '<p class="muted small" style="margin:0 0 8px">%s</p><p style="margin:0 0 8px">%s</p>'
+        '<p class="small" style="margin:0 0 4px"><b>Supported:</b> %s</p><p class="small" style="margin:0"><b>Not supported:</b> %s</p></div>' % (
+            b['slug'], _esc(b['name']), _esc(b['status']), _esc(b['dek']),
+            _esc((b.get('pros') or ['Nothing beyond the operator pages cited.'])[0]), _esc((b.get('cons') or ['Nothing flagged on this check.'])[0]))
+        for b in reviews)
+    odds_w = next((w['weight'] for w in doc['weights'] if w['label'].lower().startswith('odds')), None)
+    per = lambda k: ' '.join('%s: %s.' % (b['name'], cell(b, k)) for b in reviews)
+    faq = [
+        ('Which of these sportsbooks is available in the most states?',
+         'Going only by each operator\'s own pages, read %s. %s A list that was not fully captured is not counted as small; it is counted as unknown.' % (checked, per('States the operator named'))),
+        ('Which sportsbook has the best odds?',
+         'Watchdog has not measured it for any of the five. Odds and pricing would carry %s of a score, and it needs a dated sample of the same markets at the same time. '
+         'Until that exists, no book is called the best price, and no overall score is published.' % (('%d%%' % odds_w) if odds_w else 'a large share')),
+        ('Which sportsbooks document limits and self exclusion?', per('Responsible gambling tools')),
+        ('What deposit and withdrawal methods do they accept?',
+         'Deposits. %s Withdrawals. %s' % (per('Deposit methods'), per('Withdrawal methods'))),
+        ('Is there a best sportsbook overall?',
+         'Not on this site. An overall number would hide the categories nobody measured. Pick on the facts that matter to you: whether the book is live where you are, '
+         'the tools it documents, and the cashier. Then compare prices on the same game across books before every bet.'),
+    ]
+    ld = json.dumps({'@context': 'https://schema.org', '@type': 'FAQPage', 'url': 'https://handicapperwatchdog.com/sportsbooks/comparison/', 'mainEntity': [
+        {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}, ensure_ascii=True).replace('<', '\\u003c')
+    return (
+        '<section class="panel edcard" style="margin-top:18px"><h2>Where each book stands</h2>'
+        '<p class="muted small">From the same check, %s. The full sourced reading is on each review.</p>'
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:10px">%s</div></section>'
+        '<section class="panel edcard" style="margin-top:18px"><h2>How to use this comparison</h2><div class="prose">'
+        '<p>Start with the first two rows. A sportsbook is only useful if it is legal and live where you are standing when you bet, and the operator pages read for this check say you must be physically inside a listed state.</p>'
+        '<p>Then read the tools row. Deposit, loss and time limits, timeouts and self exclusion are the controls that protect a bankroll, and they differ more than the ads suggest.</p>'
+        '<p>Price is the part no table here settles. The same bet can cost more at one book than another on the same day. If you follow a handicapper, the posted odds on their picks are what decide '
+        'whether a winning record is a profitable one. See <a href="../../learn/break-even-win-rate.html">the break even win rate guide</a> and '
+        '<a href="../../research/odds-and-profit.html">how odds decide profit</a>.</p></div></section>'
+        '<section class="panel edcard" style="margin-top:18px"><h2>Sportsbook comparison questions</h2><div class="prose">%s</div></section>'
+        '<script type="application/ld+json">%s</script>%s'
+    ) % (_esc(checked), cards, ''.join('<h3 style="font-size:16px;margin:14px 0 4px">%s</h3><p>%s</p>' % (_esc(q), _esc(a)) for q, a in faq), ld,
+         schema('Sportsbook Comparison', 'Five U.S. sportsbooks compared on the facts Watchdog could verify.', 'https://handicapperwatchdog.com/sportsbooks/comparison/', 'Compare'))
+
+
 def _write_sportsbook_pages(site, written):
     """Sportsbook research pages. Facts come from content/sportsbooks.json. No numeric score."""
     import pathlib
@@ -3262,9 +3305,10 @@ def _write_sportsbook_pages(site, written):
         '});'
         '</script>'
     ) % (_esc(checked), picks, head, ''.join(body_rows))
+    compare += _cmp_deep(doc, reviews, checked, schema)
     save('comparison',
          'Sportsbook Comparison | Handicapper Watchdog',
-         'Compare DraftKings, FanDuel, bet365, Fanatics, and BetMGM on the facts Watchdog could verify. Last checked 27 Oct 2026. No numeric scores.',
+         'Compare DraftKings, FanDuel, bet365, Fanatics, and BetMGM side by side: states, limits, cashier and support, from each operator\'s own pages. No paid scores.',
          compare)
 
     cards = []
@@ -3301,7 +3345,6 @@ def _write_sportsbook_pages(site, written):
         '<button type="button" class="on" data-filter="all">All</button>'
         '<button type="button" data-filter="mapped">Operator list read</button>'
         '<button type="button" data-filter="partial">List incomplete</button>'
-        '<button type="button" data-filter="promo">Promotion quoted</button>'
         '<button type="button" data-filter="status">Status notes</button>'
         '</div>'
         '<div class="fld" style="max-width:320px;margin:0 0 14px"><label for="sbstate">State on a verified list</label>'

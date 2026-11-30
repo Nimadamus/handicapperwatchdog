@@ -217,10 +217,10 @@
       "mark": "365",
       "kind": "review",
       "title": "bet365 Sportsbook Research | Handicapper Watchdog",
-      "description": "The 18 states and D.C. on bet365's own U.S. state page, what that page says about live betting and a current new-customer offer, and what was not measured. Checked 27 Oct 2026.",
-      "dek": "bet365 publishes a shorter U.S. map than FanDuel, with launch dates and a new-customer offer that closes 23 Nov 2026. The offer is the operator's, not ours.",
+      "description": "The 18 states and D.C. on bet365's own U.S. state page, what that page says about live betting, a new-customer offer that has since closed, and what was not measured. Checked 27 Oct 2026.",
+      "dek": "bet365 publishes a shorter U.S. map than FanDuel, with launch dates. The new-customer offer read on 27 Oct 2026 closed on 23 Nov 2026, and no current offer is quoted.",
       "status": "Operating. Operator state page read.",
-      "filters": ["mapped", "promo"],
+      "filters": ["mapped"],
       "states_complete": true,
       "states": ["Arizona", "Colorado", "Washington, D.C.", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maryland", "Michigan", "Missouri", "New Jersey", "North Carolina", "Ohio", "Pennsylvania", "Tennessee", "Virginia", "West Virginia"],
       "pros": [
@@ -248,7 +248,7 @@
           "The hub links to odds pages. Those prices were not saved or compared. Odds and pricing stay Not scored."
         ]},
         {"title": "Mobile application", "body": [
-          "The new-customer offer on this page is claimed in the bet365 app, and the page says the app is on iOS and Android. A web sportsbook exists. The offer itself is not available as a desktop claim. Usability was not tested. Mobile experience stays Not scored. The documented fact is that at least one current offer is app only."
+          "The new-customer offer on this page is claimed in the bet365 app, and the page says the app is on iOS and Android. A web sportsbook exists. The offer itself is not available as a desktop claim. Usability was not tested. Mobile experience stays Not scored. The documented fact is that the offer read on that check was app only."
         ]},
         {"title": "Deposits and withdrawals", "body": [
           "The offer requires a deposit of at least $10 in the seven days before it is claimed. No national list of deposit brands, withdrawal methods, or payout times was opened. Deposits and withdrawals stay Not scored, apart from that minimum on this one promotion and the location rule attached to it."
@@ -268,13 +268,13 @@
         ]},
         {"title": "Promotions", "body": [
           "The states hub was carrying one new-customer offer on 27 Oct 2026: bet $10 and get $200 in bonus bets, win or lose. It is the operator's offer. Watchdog does not pay it and has no bet365 referral link.",
-          "The terms that were readable say a new customer has to deposit at least $10 in the prior seven days, claim the offer in the app within 30 days of registration, and have at least $10 in qualifying bets settle within 30 days of the claim. The bonus is $200 in bonus bets. The stake is not returned with bonus-bet winnings. Straight bets shorter than -500 do not count, and at least one leg of a parlay has to be -500 or longer. Bets on both sides of a market are restricted so only the largest side counts. Cashed out bets, boosts, and some pushes do not count. Bonus bets cannot be used on teasers or boosts. The offer closes to new customers at 8:59 a.m. on 23 Nov 2026. Illinois and any other state exception that is not in this block were not given a separate reading. If the app shows different terms, the app is the offer."
+          "The terms that were readable say a new customer has to deposit at least $10 in the prior seven days, claim the offer in the app within 30 days of registration, and have at least $10 in qualifying bets settle within 30 days of the claim. The bonus is $200 in bonus bets. The stake is not returned with bonus-bet winnings. Straight bets shorter than -500 do not count, and at least one leg of a parlay has to be -500 or longer. Bets on both sides of a market are restricted so only the largest side counts. Cashed out bets, boosts, and some pushes do not count. Bonus bets cannot be used on teasers or boosts. That offer closed to new customers at 8:59 a.m. on 23 Nov 2026 and is shown only as a record of the check. Illinois and any other state exception that is not in this block were not given a separate reading. If the app shows different terms, the app is the offer."
         ]},
         {"title": "Who it may suit", "body": [
           "A reader who is in one of the 18 states or in D.C., and who wants a book that prints launch dates and a single readable new-customer offer, can use this page as a map. A reader outside that list, or a reader who wants a tested cashier and a measured price, cannot. The offer is not a reason to bet, and the bonus stake is not cash."
         ]},
         {"title": "Verdict", "body": [
-          "bet365 gave this check a complete operator list and one current offer with an end time. The cashier, the support desk, the license file, and the price comparison are still empty. The editorial score is Not scored."
+          "bet365 gave this check a complete operator list and one offer with an end time, which closed on 23 Nov 2026. The cashier, the support desk, the license file, and the price comparison are still empty. The editorial score is Not scored."
         ]}
       ],
       "compare": {
@@ -286,7 +286,7 @@
         "Withdrawal methods": "Not documented on this check",
         "Customer support": "Not documented on this check",
         "Responsible gambling tools": "Exclusion list is mentioned. Tools were not inventoried.",
-        "Promotion quoted": "Operator offer: bet $10, get $200 in bonus bets. Closes 8:59 a.m. 23 Nov 2026. Not a Watchdog offer.",
+        "Promotion quoted": "None current. The offer read on 27 Oct 2026 closed 23 Nov 2026.",
         "Editorial score": "Not scored"
       },
       "sources": [
