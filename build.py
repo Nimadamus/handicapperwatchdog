@@ -1098,7 +1098,7 @@ def _write_retired_rating(site):
 
 # 30 Nov 2026 SEO evaluation (owner OK "all"): Google left these short pages "Crawled - currently not indexed". They stay
 # in the menus but leave the index and the sitemap until they are deepened, so the indexed set is only the strongest pages.
-THIN_NOINDEX = ('sports/*.html', 'research/weekly-*.html', 'research/roi-and-sample-size.html',
+THIN_NOINDEX = ('research/weekly-*.html', 'research/roi-and-sample-size.html',
                 'sportsbooks/comparison/index.html', 'sportsbooks/espn-bet/index.html')
 # Reviews that earned the most Google impressions (GSC 8 to 14 Nov). Linked from every page footer so they are not
 # buried 2 clicks deep with about 10 internal links each.
@@ -1585,20 +1585,88 @@ def _sport_analysis(cappers, sport):
         out.append('The top three hold %d%% of the units won by the profitable records here.' % round(100.0 * sum(winners[:3]) / sum(winners)))
     ctx = _SPORT_CONTEXT.get(sport)
     paras = ''.join('<p>%s</p>' % t for t in out) + ('<p>%s</p>' % _esc(ctx) if ctx else '')
-    return '<section class="panel prose"><h2>What these %s records show</h2>%s</section>' % (_esc(sport), paras)
+    return '<section class="panel prose" style="margin-top:18px"><h2>What these %s records show</h2>%s</section>' % (_esc(sport), paras)
+
+
+def _sport_deep(cappers, sport, study):
+    """Deeper sport page (30 Nov 2026): whole board context for the sport, the biggest samples, FAQ with FAQPage markup."""
+    year = datetime.now(PT).year
+    url = 'https://handicapperwatchdog.com/sports/%s.html' % _sport_slug(sport)
+    out, faq = [], []
+    row = next((r for r in study if r['label'] == sport), None)
+    main = [r for r in study if not r.get('other')]
+    pct = lambda a, b: '%d%%' % round(100 * a / b) if b else 'n/a'
+    if row:
+        rank = sorted(main, key=lambda r: -r['roi']).index(row) + 1 if row in main else None
+        rec = '%s-%s%s' % ('{:,}'.format(row['w']), '{:,}'.format(row['l']), '-' + '{:,}'.format(row['p']) if row['p'] else '')
+        txt = ('Across every public account with at least 5 graded %s picks, the board holds %s %s picks with a combined record of %s, '
+               '%s units, %+.1f%% per unit risked.' % (_esc(sport), '{:,}'.format(row['n']), _esc(sport), rec, _signed(row['units'], 1), row['roi']))
+        if rank and len(main) > 1:
+            txt += ' That ranks %s of the %d major sports Watchdog tracks.' % (('first' if rank == 1 else 'last' if rank == len(main) else 'number %d' % rank), len(main))
+        sub = ''
+        if row['accts']:
+            sub = ('%s accounts have 50 or more %s picks, and %s of them are up money in %s. ' % (
+                '{:,}'.format(row['accts']), _esc(sport), pct(row['up'], row['accts']), _esc(sport)))
+        kp = ('<div class="kpis k4" style="margin:10px 0 14px">'
+              '<div class="kpi"><b>' + '{:,}'.format(row['n']) + '</b><span>Graded ' + _esc(sport) + ' picks</span></div>'
+              '<div class="kpi"><b>%.1f%%</b><span>Win rate, pushes left out</span></div>' % row['win']
+              + '<div class="kpi"><b>%+.1f%%</b><span>Return per unit risked</span></div>' % row['roi']
+              + '<div class="kpi"><b>' + pct(row['up'], row['accts']) + '</b><span>Accounts with 50+ picks that are up</span></div></div>')
+        out.append('<section class="panel edcard"><h2>How the whole board does in ' + _esc(sport) + '</h2>' + kp + '<div class="prose"><p>' + txt + '</p><p>' + sub
+                   + 'The leaders in the table above are the exception, not the norm. Compare every sport in <a href="../research/sports.html">which sports handicappers win and lose money on</a>.</p></div></section>')
+        faq.append(('Do %s handicappers make money?' % sport,
+                    'As a group they finish close to break even. Every graded public %s pick combined comes to %+.1f%% per unit risked over %s picks. '
+                    '%s of accounts with 50 or more %s picks are up money in %s.' % (sport, row['roi'], '{:,}'.format(row['n']), pct(row['up'], row['accts']), sport, sport)))
+    big = sorted((x for x in _sport_leaders(cappers, sport) if int(x[2][0] or 0) >= 100 and len(x[2]) > 2 and _num(x[2][2]) is not None),
+                 key=lambda x: -int(x[2][0]))[:8]
+    if len(big) >= 4:
+        trs = ''.join('<tr><td class="l">%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+            _cap_cell(r, '../'), '{:,}'.format(int(raw[0])), _signed(u, 2), _signed(raw[2], 1, '%')) for u, r, raw in big)
+        out.append('<section class="panel"><div class="ph"><h2 style="font-size:18px">The biggest ' + _esc(sport) + ' samples</h2>'
+                   '<span class="muted small">Most graded ' + _esc(sport) + ' picks, where luck explains the least</span></div>'
+                   '<div class="tw"><table class="mini"><thead><tr><th class="l">Handicapper</th><th>Picks</th><th>Units</th><th>ROI</th></tr></thead><tbody>'
+                   + trs + '</tbody></table></div>'
+                   '<p class="muted small" style="margin:0;padding:12px 16px">A short hot run can top the units table. A large sample that still shows a positive ROI is harder to fake. '
+                   'See <a href="../research/do-hot-handicappers-stay-hot.html">do hot handicappers stay hot</a>.</p></section>')
+    lead = _sport_leaders(cappers, sport)
+    if lead:
+        u, r, raw = lead[0]
+        roi = (' (%+.1f%% ROI)' % float(raw[2])) if len(raw) > 2 and _num(raw[2]) is not None else ''
+        faq.insert(0, ('Who is the best %s handicapper in %d?' % (sport, year),
+                       'By units won among public accounts with %d or more graded %s picks, %s leads with %s units on %s picks%s. '
+                       'Units reward volume, so check the sample size and ROI beside it before trusting any leader.' % (
+                           _SPORT_MIN, sport, _who(r['id']), '%+.2f' % u, '{:,}'.format(int(raw[0])), roi)))
+    faq.append(('How are these %s records graded?' % sport,
+                'Only picks posted in public before the game starts count. Each is graded on the final score at the posted odds, one unit risked, '
+                'and every pick stays on the record. Nothing is self reported.'))
+    faq.append(('How many %s picks before a record means anything?' % sport,
+                'Records under 100 picks swing widely on luck alone. This page lists accounts from %d picks, but treat anything under 100 as an early read '
+                'and weigh ROI on a large sample above a hot streak.' % _SPORT_MIN))
+    if faq:
+        out.append('<section class="panel edcard"><h2>' + _esc(sport) + ' handicapper questions</h2><div class="prose">'
+                   + ''.join('<h3 style="font-size:16px;margin:14px 0 4px">%s</h3><p>%s</p>' % (_esc(q), _esc(a)) for q, a in faq) + '</div></section>')
+        ld = json.dumps({'@context': 'https://schema.org', '@type': 'FAQPage', 'url': url, 'mainEntity': [
+            {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}).replace('<', '\\u003c')
+        out.append('<script type="application/ld+json">' + ld + '</script>')
+    others = [x for x in _sport_pages(cappers) if x != sport]
+    if others:
+        out.append('<p class="muted small" style="margin:14px 0">Other sports: ' + ' &middot; '.join(
+            '<a href="%s.html">%s</a>' % (_sport_slug(x), _esc(x)) for x in others) + ' &middot; <a href="../research/">All research</a></p>')
+    return '<div class="edstack" style="margin:18px 0">' + '\n'.join(out) + '</div>'
 
 
 def _write_sport_pages(site, cappers):
     dest = os.path.join(site, 'sports')
     os.makedirs(dest, exist_ok=True)
     keep = set()
+    study = sport_study(cappers)
     for sport in _sport_pages(cappers):
         slug = _sport_slug(sport)
         keep.add(slug + '.html')
         leaders = _sport_leaders(cappers, sport)
         title = 'Top %s Handicappers %d: Graded Records Ranked by Units' % (sport, datetime.now(PT).year)
-        desc = 'Graded %s records for public handicappers, shown by name. Ranked by units, %d or more %s picks.' % (
-            sport, _SPORT_MIN, sport)
+        desc = ('Best %s handicappers ranked by units on independently graded public picks, %d or more %s picks each, '
+                'with how the whole board does in %s and the biggest samples.' % (sport, _SPORT_MIN, sport, sport))
         body = '''<div class="sportband s-%s" aria-hidden="true"></div>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="../cappers.html">Rankings</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>
 <div class="pagehead"><div><div class="eyebrow">%s records</div><h1>%s handicapper records</h1>
@@ -1607,10 +1675,11 @@ def _write_sport_pages(site, cappers):
 <section class="panel"><div class="tw"><table><thead><tr><th class="l">#</th><th class="l">Handicapper</th><th>Picks</th><th>Record</th><th>Win %%</th><th>Units</th><th>ROI</th></tr></thead>
 <tbody>%s</tbody></table></div></section>
 %s
-<section class="proband" style="grid-template-columns:1fr auto"><div><span class="lock">Watchdog Pro</span><h2>Found a %s record worth following?</h2></div>
+%s
+<section class="proband" style="grid-template-columns:1fr auto"><div><span class="lock">Watchdog Pro</span><h2>Found an %s record worth following?</h2></div>
 <a class="btn pro" href="../pricing.html">See pricing</a></section>''' % (
             _sport_slug(sport), _esc(sport), _esc(sport), _esc(sport), len(leaders), _SPORT_MIN, _esc(sport), _esc(sport),
-            _sport_table(cappers, sport), _sport_analysis(cappers, sport), _esc(sport))
+            _sport_table(cappers, sport), _sport_analysis(cappers, sport), _sport_deep(cappers, sport, study), _esc(sport))
         html = _document(1, '', title, desc, 'https://handicapperwatchdog.com/sports/%s.html' % slug, body)
         with open(os.path.join(dest, slug + '.html'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(html)
