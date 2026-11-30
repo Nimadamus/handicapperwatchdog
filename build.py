@@ -1098,8 +1098,7 @@ def _write_retired_rating(site):
 
 # 30 Nov 2026 SEO evaluation (owner OK "all"): Google left these short pages "Crawled - currently not indexed". They stay
 # in the menus but leave the index and the sitemap until they are deepened, so the indexed set is only the strongest pages.
-THIN_NOINDEX = ('research/weekly-*.html',
-                'sportsbooks/espn-bet/index.html')
+THIN_NOINDEX = ('research/weekly-*.html',)
 # Reviews that earned the most Google impressions (GSC 8 to 14 Nov). Linked from every page footer so they are not
 # buried 2 clicks deep with about 10 internal links each.
 SPOTLIGHT_REVIEWS = (('stu-feiner', 'Stu Feiner'), ('juice-reel', 'Juice Reel'), ('wayne-allyn-root-winningedge', 'Wayne Allyn Root'),
@@ -3231,6 +3230,14 @@ def _write_sportsbook_pages(site, written):
             rels.append('<a class="rel" href="../%s/"><span>%s</span><b>%s</b></a>' % (slug, label, _esc(other['name'])))
         related = '<section class="edsec"><h2>Related</h2><div class="relrow">%s</div></section>' % ''.join(rels) if rels else ''
         plate = 'Not scored' if book['kind'] == 'review' else 'Not a live book'
+        bchk = book.get('checked') or checked
+        bfaq = [(x['q'], x['a']) for x in book.get('faq') or []]
+        faq_html = ('<section class="edsec"><h2>Questions</h2><div class="faqs">%s</div></section>' % ''.join(
+            '<details class="faq"><summary>%s</summary><p>%s</p></details>' % (_esc(q), _esc(a)) for q, a in bfaq)) if bfaq else ''
+        faq_ld = ('<script type="application/ld+json">%s</script>' % json.dumps({'@context': 'https://schema.org', '@type': 'FAQPage',
+                  'url': 'https://handicapperwatchdog.com/sportsbooks/%s/' % book['slug'], 'mainEntity': [
+                      {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in bfaq]},
+                  ensure_ascii=True).replace('<', '\\u003c')) if bfaq else ''
         canonical = 'https://handicapperwatchdog.com/sportsbooks/%s/' % book['slug']
         body = (
             '<nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span>'
@@ -3250,9 +3257,9 @@ def _write_sportsbook_pages(site, written):
         ) % (
             _esc(book['name']),
             'Status' if book['kind'] == 'status' else 'Sportsbook research',
-            _esc(book['name']), _esc(book['dek']), _esc(checked), _mark(book['mark']), plate, _esc(book['status']),
-            _esc(checked), split, sections, _esc(checked), source_list(book['sources']), related,
-            schema(book['title'], book['description'], canonical, book['name']))
+            _esc(book['name']), _esc(book['dek']), _esc(bchk), _mark(book['mark']), plate, _esc(book['status']),
+            _esc(bchk), split, sections + faq_html, _esc(bchk), source_list(book['sources']), related,
+            schema(book['title'], book['description'], canonical, book['name']) + faq_ld)
         save(book['slug'], book['title'], book['description'], body)
 
     method = (
