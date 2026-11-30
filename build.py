@@ -2219,14 +2219,14 @@ def _svg_winrate(rows):
     return ''.join(g)
 
 
-def _svg_roi(rows):
+def _svg_roi(rows, aria='Return on investment by price band', W=640, left=128):
     """Bars from zero: ROI by price band. Blue up, orange down, every bar labeled with its value."""
-    W, rh, left, right, top = 640, 34, 128, 70, 14
+    rh, right, top = 34, 70, 14
     H = top + rh * len(rows) + 14
     m = max(6.0, max(abs(r['roi']) for r in rows))
     mid = left + (W - left - right) / 2
     sc = (W - left - right) / 2 / m
-    g = ['<svg class="chart" viewBox="0 0 %d %d" role="img" aria-label="Return on investment by price band">' % (W, H),
+    g = ['<svg class="chart" viewBox="0 0 %d %d" role="img" aria-label="%s">' % (W, H, _esc(aria)),
          '<line x1="%.1f" x2="%.1f" y1="%d" y2="%d" class="cz"/>' % (mid, mid, top - 4, H - 8)]
     for i, r in enumerate(rows):
         y = top + rh * i + 7
@@ -2317,6 +2317,100 @@ def _write_odds_report(site, meta, nice, org, cappers):
                           url, body))
     return True
 
+def sport_study(cappers):
+    """Per sport totals over every published account (an account counts in a sport once it has 5 graded picks there)."""
+    agg = {}
+    for c in _public(cappers):
+        for sp, v in (c.get('bs') or {}).items():
+            if not isinstance(v, list) or len(v) < 5 or v[1] is None:
+                continue
+            m = re.fullmatch(r'(\d+)-(\d+)(?:-(\d+))?', str(v[4] or ''))
+            if not m:
+                continue
+            a = agg.setdefault(sp, [0, 0, 0, 0, 0.0, 0, 0])  # picks, w, l, p, units, accounts 50+, of them up
+            a[0] += int(v[0] or 0)
+            a[1] += int(m[1])
+            a[2] += int(m[2])
+            a[3] += int(m[3] or 0)
+            a[4] += float(v[1])
+            if int(v[0] or 0) >= 50:
+                a[5] += 1
+                a[6] += float(v[1]) > 0
+    rows, rest = [], [0, 0, 0, 0, 0.0, 0, 0]
+    for sp, a in agg.items():
+        if a[1] + a[2] >= 1000:
+            rows.append(dict(label=sp, n=a[0], w=a[1], l=a[2], p=a[3], units=a[4], accts=a[5], up=a[6]))
+        else:
+            rest = [x + y for x, y in zip(rest, a)]
+    if rest[1] + rest[2] >= 100:
+        rows.append(dict(label='Other leagues', n=rest[0], w=rest[1], l=rest[2], p=rest[3], units=rest[4], accts=rest[5], up=rest[6], other=True))
+    for r in rows:
+        dec = r['w'] + r['l']
+        r['win'], r['roi'] = 100 * r['w'] / dec, 100 * r['units'] / dec
+    rows.sort(key=lambda r: (r.get('other', False), -r['roi']))
+    return rows
+
+
+def _write_sport_report(site, meta, nice, org, cappers):
+    """Research: which sports public handicappers make or lose money on. Aggregates only, no account named."""
+    rows = sport_study(cappers)
+    main = [r for r in rows if not r.get('other')]
+    if len(main) < 4:
+        return False
+    total = sum(r['n'] for r in rows)
+    graded = int(meta.get('graded_picks') or 0)
+    up = [r for r in main if r['roi'] > 0]
+    down = [r for r in main if r['roi'] <= 0]
+    lst = lambda rs: ', '.join('%s %+.1f%%' % (_esc(r['label']), r['roi']) for r in rs)
+    lead = ''
+    if up:
+        lead += 'Public picks made money in %s (%s). ' % (' and '.join(_esc(r['label']) for r in up) if len(up) <= 2 else 'these sports', lst(up))
+    if down:
+        lead += 'They lost money in %s (%s). ' % (' and '.join(_esc(r['label']) for r in down) if len(down) <= 2 else 'every other major sport', lst(down))
+    ranked = [r for r in main if r['accts'] >= 10]
+    best = max(ranked, key=lambda r: r['up'] / r['accts'])
+    worst = min(ranked, key=lambda r: r['up'] / r['accts'])
+    pct = lambda a, b: '%d%%' % round(100 * a / b) if b else 'n/a'
+    url = 'https://handicapperwatchdog.com/research/sports.html'
+    built = str(meta.get('built_at') or '')[:10]
+    ldj = json.dumps({'@context': 'https://schema.org', '@type': 'Article', 'headline': 'Which sports do handicappers win and lose money on?', 'url': url,
+                      'dateModified': built, 'author': org, 'publisher': org, 'isBasedOn': 'https://handicapperwatchdog.com/data/index.json'}).replace('<', '\\u003c')
+    trows = ''.join('<tr><td class="l">%s</td><td>%+.1f%%</td><td>%+.1f</td><td>%.1f%%</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+        _esc(r['label']) if r.get('other') else '<a href="../sports/%s.html">%s</a>' % (_sport_slug(r['label']), _esc(r['label'])),
+        r['roi'], r['units'], r['win'], '{:,}'.format(r['n']), '%d-%d%s' % (r['w'], r['l'], '-%d' % r['p'] if r['p'] else ''),
+        '{:,}'.format(r['accts']), pct(r['up'], r['accts']) if r['accts'] else 'n/a') for r in rows)
+    body = (
+        '<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="./">Research</a><span aria-hidden="true">/</span><span aria-current="page">Results by sport</span></nav>\n'
+        '<div class="pagehead"><div><div class="eyebrow">Watchdog research</div><h1>Which sports do handicappers win and lose money on?</h1>\n'
+        '<p class="muted">' + '{:,}'.format(total) + ' independently graded public picks, totaled by sport. Recounted at each site update. Last update ' + nice + '.</p></div></div>\n'
+        '<div class="edstack">\n'
+        '<section class="panel edcard answer"><h2>The finding</h2><div class="prose"><p>' + lead + '</p><p>Every major sport landed within a few points of break even. '
+        'No sport makes the average public pick a meaningful winner, and the gap between sports is far smaller than the gap between individual records inside each one.</p></div></section>\n'
+        '<section class="panel"><div class="ph"><h2 style="font-size:18px">Return on investment by sport</h2><span class="muted small">Units won per unit risked</span></div><div class="pb">'
+        '<div class="chartwrap" style="overflow:visible">' + _svg_roi(main, 'Return on investment by sport', 440, 84).replace('class="chart"', 'class="chart" style="min-width:0;max-width:560px"', 1) + '</div></div></section>\n'
+        '<section class="panel"><div class="ph"><h2 style="font-size:18px">The numbers</h2></div><div class="tw"><table class="mini"><thead><tr><th class="l">Sport</th><th>ROI</th><th>Units</th><th>Won</th><th>Picks</th><th>Record</th><th>Accounts with 50+ picks</th><th>Of them up</th></tr></thead><tbody>'
+        + trows + '</tbody></table></div></section>\n'
+        '<section class="panel edcard"><h2>What it means if you buy picks</h2><div class="prose"><ul>'
+        '<li><b>' + pct(best['up'], best['accts']) + ' of handicappers with 50 or more ' + _esc(best['label']) + ' picks are up in ' + _esc(best['label'])
+        + '</b>, the best share of any major sport. In ' + _esc(worst['label']) + ' it is ' + pct(worst['up'], worst['accts']) + '.</li>'
+        '<li>A seller who is up overall can still be losing in the sport you care about. Every Watchdog profile splits the record by sport, so check the sport you plan to bet before you pay.</li>'
+        '<li>Win rate alone means little, because the win rate needed depends on the price taken. At minus 110 it is 52.4%; on moneylines it moves with every price. See <a href="odds-and-profit.html">why a 70% win rate can lose money</a>.</li>'
+        '<li>A small edge for the crowd is not an edge for any one seller. See <a href="do-hot-handicappers-stay-hot.html">do hot handicappers stay hot</a> before trusting a hot run in any sport.</li></ul></div></section>\n'
+        '<section class="panel edcard"><h2>Method and limits</h2><div class="prose"><ul>'
+        '<li>Source: the per sport records of every public account Watchdog grades. An account counts in a sport once it has at least 5 graded picks there. That covers ' + '{:,}'.format(total) + ' of ' + '{:,}'.format(graded) + ' graded picks; the rest are accounts with only a handful of picks in a sport.</li>'
+        '<li>Picks were posted in public before the start and graded on the final score at the posted price, one unit risked. ROI is units won divided by wins plus losses. Pushes are left out of win rates.</li>'
+        '<li>Sports with fewer than 1,000 decided picks are combined as other leagues and left out of the chart.</li>'
+        '<li>These are accounts that post in public on the platforms Watchdog monitors, not all bettors. Results describe the past. They are not a prediction or betting advice.</li></ul></div></section>\n'
+        + _research_paths(cappers, kind='largest') +
+        '</div>\n<p class="muted small">Updated ' + nice + '. 21+. Gambling problem? Call 1 800 GAMBLER.</p>\n'
+        '<script type="application/ld+json">' + ldj + '</script>')
+    with open(os.path.join(site, 'research', 'sports.html'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(_document(1, 'research/', 'Which Sports Do Handicappers Lose Money On? Results by Sport | Handicapper Watchdog',
+                          'Public handicapper results by sport: %s graded picks totaled for NFL, college football, NBA, NHL, MLB and college basketball, with ROI and the share of accounts up.' % '{:,}'.format(total),
+                          url, body))
+    return True
+
+
 def _write_research(site, meta, cappers):
     """Original research rebuilt from the live board at every build, so every number is current and recountable."""
     st = _research_stats(cappers)
@@ -2372,6 +2466,7 @@ def _write_research(site, meta, cappers):
     persisted = _write_persist(site, meta, nice, org, cappers)
     man = _write_today(site, meta, cappers)
     odds_ok = _write_odds_report(site, meta, nice, org, cappers)
+    sports_ok = _write_sport_report(site, meta, nice, org, cappers)
     weeks = sorted(man.get('weekly') or [], reverse=True)
     hub = (
         '<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span aria-current="page">Research</span></nav>\n'
@@ -2380,6 +2475,7 @@ def _write_research(site, meta, cappers):
         '<section class="featgrid" style="margin-bottom:18px"><a class="featcard" href="today.html" style="text-decoration:none;color:inherit"><span>&#9679;</span><p><b>Today on the board</b><br>Ranking moves, newly graded picks, streaks with the odds of luck, and league notes. Updated through the day.</p></a>\n'
         + ''.join('<a class="featcard" href="weekly-%s.html" style="text-decoration:none;color:inherit"><span>W</span><p><b>Weekly report: week ending %s</b><br>League results, best and worst weeks, and ranking moves.</p></a>\n' % (w, datetime.fromisoformat(w).strftime('%B %d, %Y').replace(' 0', ' ')) for w in weeks[:4]) +
         ('<a class="featcard" href="odds-and-profit.html" style="text-decoration:none;color:inherit"><span>New</span><p><b>Why a 70% win rate can lose money</b><br>How the price a handicapper takes decides profit, across every graded public pick.</p></a>\n' if odds_ok else '') +
+        ('<a class="featcard" href="sports.html" style="text-decoration:none;color:inherit"><span>New</span><p><b>Which sports do handicappers win and lose money on?</b><br>Every graded public pick totaled by sport, with the share of accounts up in each.</p></a>\n' if sports_ok else '') +
         '<a class="featcard" href="roi-and-sample-size.html" style="text-decoration:none;color:inherit"><span>01</span><p><b>How much does a handicapper&rsquo;s ROI mean after 30 picks?</b><br>ROI spread by sample size, win rate versus profit, and sport by sport results.</p></a>\n'
         + (('<a class="featcard" href="do-hot-handicappers-stay-hot.html" style="text-decoration:none;color:inherit"><span>02</span><p><b>Do hot handicappers stay hot?</b><br>First half of each record against the second half, for every account with 100 or more graded picks.</p></a>\n') if persisted else '') +
         '<a class="featcard" href="../the-board.html" style="text-decoration:none;color:inherit"><span>' + ('03' if persisted else '02') + '</span><p><b>How many handicappers are up?</b><br>The share of established accounts with a winning record.</p></a></section>'
@@ -3671,6 +3767,7 @@ SEO_TITLES = {
     'learn/verified-handicapper-records.html': 'What a Verified Handicapper Record Should Really Mean',
     'learn/what-bettors-say-about-handicappers.html': 'What Bettors Say About Online Handicappers: 165 Reviews',
     'research/odds-and-profit.html': 'Why a 70% Win Rate Can Lose Money: Odds and ROI Data',
+    'research/sports.html': 'Which Sports Do Handicappers Lose Money On? Data by Sport',
     'research/roi-and-sample-size.html': 'Handicapper ROI and Sample Size: What the Data Shows',
     'research/today.html': 'Today on the Board: Handicapper Moves and Streaks',
     'reviews/cappertek.html': 'CapperTek Review: Is CapperTek a Scam? | Watchdog',
