@@ -13,6 +13,7 @@ Work from worktree `~/hwd-names-1114` (branch names-1114, push `HEAD:main`; main
 - LIVE ec348f2 30 Nov: break-even, CLV and sample-size guides gained a "See it in our reviews" section linking 9 reviews. LIVE febb34f: every review links how-we-rate.html and about.html.
 - 30 Nov 7:16 AM PST: on-page audit of 139 indexable pages clean (titles, descs, h1, canonical, JSON-LD, alt); IndexNow 139 ok.
 - LIVE f0574e6 30 Nov 9:05 AM PST: homepage + cappers show the FULL established board (310) on one list, units high to low, red "Below this line: down money" divider; phone shows record + units. Every graded account already has a full analytics page. Waiting on him: outreach sign-off + OK, Reddit Nobrainerwagers reply OK. Profiles stay OUT of the sitemap (owner said no, 19 Nov).
+- LIVE d2d474a 30 Nov: research/sports.html (results by sport; build totals matched an independent raw tracker count exactly), research hub card, in sitemap, IndexNow 200.
 - "HWD Review Publish" task DISABLED 30 Nov for 4 weeks (re-enable ~28 Dec). No bulk rewrites.
 - Owner: never his full name anywhere (byline = review team).
 - TMR sync: ROI one formula units/(W+L) like TMR be c712c8c (roi_from in build.py), Nov 28-29 integrity log entry, pricing.html "Preview: what Pro opens" (pricing.js, data/sample.json, graded only).
