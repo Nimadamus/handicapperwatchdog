@@ -42,6 +42,27 @@
     return '<div class="notice" style="margin-top:14px"><b>Getting started</b> <span class="muted small">' + done + ' of ' + list.length + ' done</span><ol style="margin:8px 0 0 18px;padding:0">' +
       list.map(function (x) { return '<li style="margin:4px 0' + (x[0] ? ';opacity:.6' : '') + '">' + (x[0] ? '&#10003; ' : '') + x[1] + '</li>'; }).join('') + '</ol></div>';
   }
+  // Since your last visit: compares the public graded index now with a snapshot kept in this browser.
+  // A new visit starts after 6 hours away, so reloading keeps showing the same changes. Graded results only.
+  function since(ids, by, sg) {
+    var K = 'hwd_since_v1', now = Date.now(), st = {};
+    try { st = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { st = {}; }
+    var snap = {}; ids.forEach(function (id) { var c = by[id]; if (c) snap[id] = [+c.w || 0, +c.l || 0, +c.p || 0, +c.units || 0]; });
+    if (!st.curAt || now - st.curAt > 216e5) { if (st.cur) { st.base = st.cur; st.baseAt = st.curAt; } st.cur = snap; st.curAt = now; }
+    try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) {}
+    var head = '<h2 style="font-size:16px;margin:18px 0 8px">Since your last visit</h2>';
+    if (!st.base) return head + '<p class="muted small">Come back after the next games are graded and this shows every new win, loss and unit change for the records you follow.</p>';
+    var rows = ids.map(function (id) {
+      var b = st.base[id], c = by[id]; if (!b || !c) return '';
+      var dw = (+c.w || 0) - b[0], dl = (+c.l || 0) - b[1], dp = (+c.p || 0) - b[2], du = Math.round(((+c.units || 0) - b[3]) * 100) / 100;
+      if (dw + dl + dp <= 0) return '';
+      return '<li style="margin:4px 0"><b>' + esc(c.name || ('#' + String(c.id).slice(0, 6).toUpperCase())) + '</b>: ' + (dw + dl + dp) + ' newly graded (' +
+        dw + '-' + dl + (dp ? '-' + dp : '') + '), ' + sg(du, 2, 'u') + '</li>';
+    }).join('');
+    var when = new Date(st.baseAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    return head + (rows ? '<ul style="margin:0;padding-left:18px">' + rows + '</ul>' : '<p class="muted small">No newly graded picks from the records you follow.</p>') +
+      '<p class="muted small" style="margin:6px 0 0">Compared with your visit on ' + esc(when) + '.</p>';
+  }
   // Records you follow: ids from /api/follows, figures from the public graded index (graded picks only, never pending).
   function followed() {
     var fw = document.getElementById('fw'); if (!fw || !HWD.follows) return;
@@ -59,7 +80,7 @@
             (c.last_pick ? ', last graded ' + esc(c.last_pick) : '') + '</span></div>';
         });
         if (!cards.length) return;
-        fw.innerHTML = '<h2 style="font-size:16px;margin:18px 0 8px">Records you follow</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">' +
+        fw.innerHTML = since(ids, by, sg) + '<h2 style="font-size:16px;margin:18px 0 8px">Records you follow</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">' +
           cards.join('') + '</div><p class="muted small" style="margin:8px 0 0">Graded results only, never a pick before its game. Updated every 30 minutes.</p>';
       });
     }).catch(function () {});
