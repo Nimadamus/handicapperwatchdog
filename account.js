@@ -42,6 +42,28 @@
     return '<div class="notice" style="margin-top:14px"><b>Getting started</b> <span class="muted small">' + done + ' of ' + list.length + ' done</span><ol style="margin:8px 0 0 18px;padding:0">' +
       list.map(function (x) { return '<li style="margin:4px 0' + (x[0] ? ';opacity:.6' : '') + '">' + (x[0] ? '&#10003; ' : '') + x[1] + '</li>'; }).join('') + '</ol></div>';
   }
+  // Records you follow: ids from /api/follows, figures from the public graded index (graded picks only, never pending).
+  function followed() {
+    var fw = document.getElementById('fw'); if (!fw || !HWD.follows) return;
+    HWD.follows().then(function (ids) {
+      if (!ids.length) return;
+      return fetch('data/index.json?v=' + Math.floor(Date.now() / 6e4)).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+        var by = {}; (d.cappers || []).forEach(function (c) { by[c.id] = c; });
+        var sg = function (v, dd, suf) { v = +v || 0; return (v > 0 ? '+' : v < 0 ? '&minus;' : '') + Math.abs(v).toFixed(dd) + (suf || ''); };
+        var cards = ids.map(function (id) { return by[id]; }).filter(Boolean).sort(function (a, b) { return String(b.last_pick || '').localeCompare(String(a.last_pick || '')); }).map(function (c) {
+          var nm = esc(c.name || ('#' + String(c.id).slice(0, 6).toUpperCase()));
+          var head = c.profile ? '<a href="handicappers/' + encodeURIComponent(c.id) + '.html"><b>' + nm + '</b></a>' : '<b>' + nm + '</b>';
+          return '<div style="border:1px solid var(--line,#e3e6eb);border-radius:10px;padding:12px">' + head +
+            '<div style="font-size:18px;font-weight:700;margin:4px 0">' + sg(c.units, 2, 'u') + '</div><span class="muted small">' +
+            esc(c.w + '-' + c.l + (c.p ? '-' + c.p : '')) + ', ' + (+c.picks || 0).toLocaleString() + ' graded picks, ROI ' + sg(c.roi, 1, '%') +
+            (c.last_pick ? ', last graded ' + esc(c.last_pick) : '') + '</span></div>';
+        });
+        if (!cards.length) return;
+        fw.innerHTML = '<h2 style="font-size:16px;margin:18px 0 8px">Records you follow</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">' +
+          cards.join('') + '</div><p class="muted small" style="margin:8px 0 0">Graded results only, never a pick before its game. Updated every 30 minutes.</p>';
+      });
+    }).catch(function () {});
+  }
   function signedIn(s, msg) {
     nav(s);
     var status = s.pro ? (s.cancel_at_period_end ? 'Active, ends ' + day(s.period_end) : s.payment_failed ? 'Payment failed, Stripe is retrying' : 'Active, renews ' + day(s.period_end)) :
@@ -53,9 +75,11 @@
       '<div class="notice" style="margin-top:14px"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="dg"' + (s.digest ? ' checked' : '') + '><span><b>Free weekly email</b><br><span class="muted small">Every Monday: graded results of the accounts you follow. Never picks before a game.</span></span></label>' +
       '<label style="display:flex;gap:10px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="dgr"' + (s.digest_reviews ? ' checked' : '') + '><span>Include new review pages on pick sellers</span></label><p class="muted small" id="dgmsg" style="margin:6px 0 0"></p></div>' +
       '<div id="gs">' + steps(s) + '</div>' +
+      '<div id="fw"></div>' +
       (s.payment_failed ? '<div class="notice">Your last payment did not go through. Update your card in billing to keep Pro.</div>' : '') +
       '<div class="row" style="margin-top:16px">' + (s.pro || s.status && s.status !== 'none' ? '<button class="btn" id="bill" type="button">Manage billing</button>' : '<a class="btn pro" href="pricing.html">Get Watchdog Pro</a>') +
       '<a class="btn ghost" href="cappers.html">Open rankings</a><button class="btn ghost" id="out" type="button">Sign out</button></div></div>';
+    followed();
     var al = document.getElementById('alrt');
     if (al) al.onchange = function () { al.disabled = true; var m = document.getElementById('alrtmsg');
       fetch(HWD.api + '/api/alerts', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ on: al.checked }) })
