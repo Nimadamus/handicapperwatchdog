@@ -1,9 +1,10 @@
-# Handicapper Watchdog: CURRENT STATE (saved 2026-11-15 ~11:45 AM PST)
+# Handicapper Watchdog: CURRENT STATE (saved 2026-11-30 5:20 PM PST, break; resume = "hwd seo LFG")
 
 Work from worktree `~/hwd-names-1114` (branch names-1114, push `HEAD:main`; main = deploy, site rebuilds every 30 min).
 
 
 ## 30 Nov SEO EVALUATION (read only): Desktop\Reports\HWD_SEO_Evaluation_2026-11-30.md
+- NEXT 30 Nov (resume here): (1) waiting on Nima: outreach sign-off line + OK to send (Desktop\Reports\HWD_Outside_Links_Plan_2026-11-30.md), OK on the Reddit Nobrainerwagers reply; (2) GSC recheck 1 to 8 Dec (profile warning, discovered pages); (3) BetRivers stays withheld until an operator page names sportsbook states; (4) keep deepening thin pages with FAQ + sourced facts.
 - GSC 30 Nov: 268 indexed (was 330), 65 crawled-not-indexed incl all former top reviews, 50 discovered, 0-6 impr/day, 1 ext link.
 - Causes: no authority, scaled content on new domain, anonymous YMYL, "Cappers Watchdog" brand clash, hash-id profile sitelinks, 30-min full rebuilds.
 - He approved all 8 ("all"). LIVE 6040015: thin pages noindex (sports/*, weekly, roi-and-sample-size, sportsbook comparison/espn-bet), footer "Popular reviews" spotlight + not-affiliated-with-Cappers-Watchdog note, honest sitemap lastmod (.cache/lastmod.json hash), byline links About/Contact. Verified live 30 Nov.
