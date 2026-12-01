@@ -3107,6 +3107,10 @@ document.getElementById('revq').addEventListener('input', function () {
         raise SystemExit('a review page carried a numeric rating')
 
 
+def _nw(n):
+    return {5: 'five', 6: 'six', 7: 'seven', 8: 'eight'}.get(n, str(n))
+
+
 def _cmp_deep(doc, reviews, checked, schema):
     """Comparison page depth (30 Nov 2026): per book standing and an FAQ, every answer composed from the cited cells in content/sportsbooks.json."""
     cell = lambda b, k: ((b.get('compare') or {}).get(k) or 'Not documented on this check').rstrip('.')
@@ -3123,8 +3127,8 @@ def _cmp_deep(doc, reviews, checked, schema):
         ('Which of these sportsbooks is available in the most states?',
          'Going only by each operator\'s own pages, read %s. %s A list that was not fully captured is not counted as small; it is counted as unknown.' % (checked, per('States the operator named'))),
         ('Which sportsbook has the best odds?',
-         'Watchdog has not measured it for any of the five. Odds and pricing would carry %s of a score, and it needs a dated sample of the same markets at the same time. '
-         'Until that exists, no book is called the best price, and no overall score is published.' % (('%d%%' % odds_w) if odds_w else 'a large share')),
+         'Watchdog has not measured it for any of the %s. Odds and pricing would carry %s of a score, and it needs a dated sample of the same markets at the same time. '
+         'Until that exists, no book is called the best price, and no overall score is published.' % (_nw(len(reviews)), ('%d%%' % odds_w) if odds_w else 'a large share')),
         ('Which sportsbooks document limits and self exclusion?', per('Responsible gambling tools')),
         ('What deposit and withdrawal methods do they accept?',
          'Deposits. %s Withdrawals. %s' % (per('Deposit methods'), per('Withdrawal methods'))),
@@ -3147,7 +3151,7 @@ def _cmp_deep(doc, reviews, checked, schema):
         '<section class="panel edcard" style="margin-top:18px"><h2>Sportsbook comparison questions</h2><div class="prose">%s</div></section>'
         '<script type="application/ld+json">%s</script>%s'
     ) % (_esc(checked), cards, ''.join('<h3 style="font-size:16px;margin:14px 0 4px">%s</h3><p>%s</p>' % (_esc(q), _esc(a)) for q, a in faq), ld,
-         schema('Sportsbook Comparison', 'Five U.S. sportsbooks compared on the facts Watchdog could verify.', 'https://handicapperwatchdog.com/sportsbooks/comparison/', 'Compare'))
+         schema('Sportsbook Comparison', '%s U.S. sportsbooks compared on the facts Watchdog could verify.' % _nw(len(reviews)).capitalize(), 'https://handicapperwatchdog.com/sportsbooks/comparison/', 'Compare'))
 
 
 def _write_sportsbook_pages(site, written):
@@ -3283,6 +3287,8 @@ def _write_sportsbook_pages(site, written):
          method)
 
     reviews = [b for b in books if b['kind'] == 'review']
+    own = [b for b in reviews if b.get('checked') and b['checked'] != checked]
+    cmp_chk = checked + ''.join(', and %s on %s' % (b['name'], b['checked']) for b in own)
     head = '<tr><th class="l">Factor</th>' + ''.join('<th>%s</th>' % _esc(b['name']) for b in reviews) + '</tr>'
     body_rows = []
     for key in doc['compare_keys']:
@@ -3311,11 +3317,11 @@ def _write_sportsbook_pages(site, written):
         '  });'
         '});'
         '</script>'
-    ) % (_esc(checked), picks, head, ''.join(body_rows))
-    compare += _cmp_deep(doc, reviews, checked, schema)
+    ) % (_esc(cmp_chk), picks, head, ''.join(body_rows))
+    compare += _cmp_deep(doc, reviews, cmp_chk, schema)
     save('comparison',
          'Sportsbook Comparison | Handicapper Watchdog',
-         'Compare DraftKings, FanDuel, bet365, Fanatics, and BetMGM side by side: states, limits, cashier and support, from each operator\'s own pages. No paid scores.',
+         'Compare DraftKings, FanDuel, bet365, Fanatics, BetMGM and Caesars side by side: states, limits, cashier and support, from each operator\'s own pages. No paid scores.',
          compare)
 
     cards = []
@@ -3359,7 +3365,7 @@ def _write_sportsbook_pages(site, written):
         '<p class="muted small" id="sbstatehelp">A partial list stays on screen. Missing from that list is not a finding that the book is absent.</p></div>'
         '<div class="sbgrid" id="sbgrid">%s</div>'
         '<section class="panel" style="margin-bottom:18px"><div class="pb prose"><h2>Checked, and not given a review</h2><ul>%s</ul>'
-        '<p><a href="comparison/">Compare the five reviews</a> · <a href="how-we-score/">Scoring method</a> · <a href="justbet.html">JustBet</a> · <a href="../reviews/index.html">Handicapper reviews</a> · <a href="../how-we-grade.html">How handicapper records are graded</a> · <a href="../cappers.html">Rankings</a></p>'
+        '<p><a href="comparison/">Compare the six reviews</a> · <a href="how-we-score/">Scoring method</a> · <a href="justbet.html">JustBet</a> · <a href="../reviews/index.html">Handicapper reviews</a> · <a href="../how-we-grade.html">How handicapper records are graded</a> · <a href="../cappers.html">Rankings</a></p>'
         '</div></section>'
         '<script>'
         '(function () {'
@@ -4007,6 +4013,8 @@ def _seo_finish(site):
 
 def main():
     raw = extract(get(BASE + '?cb=' + secrets.token_hex(4)), '__ATW_DATA')
+    if raw is None:  # 30 Nov 2026: TMR moved the board data out of the page into atw-board.json
+        raw = json.loads(get(BASE + 'atw-board.json?cb=' + secrets.token_hex(4)))
     rows = [x for x in raw.get('handicappers', []) if x.get('source') in ALLOWED]  # every account gets a profile page
     graded_rows = sum(1 for x in rows if int(x.get('graded') or 0) > 0)
     if graded_rows < 100:
