@@ -1216,7 +1216,7 @@ def _noindex(path):
 
 LASTMOD_CACHE = os.path.join(HERE, '.cache', 'lastmod.json')
 # Clock times, ISO stamps and ?v= cache busters change on every 30 minute build without the page saying anything new.
-_VOLATILE = re.compile(r'\d{4}-\d{2}-\d{2}T[\d:.+-]+Z?|\d{1,2}:\d{2}(?::\d{2})?\s*(?:[AaPp]\.?[Mm]\.?)?(?:\s*[A-Z]{2,4})?|\?v=[\w.-]+')
+_VOLATILE = re.compile(r'\d{4}-\d{2}-\d{2}T[\d:.+-]+Z?|\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:[AaPp]\.?[Mm]\.?)?(?:\s*[A-Z]{2,4})?|\?v=[\w.-]+')
 
 
 def _load_lastmods():
