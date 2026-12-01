@@ -49,6 +49,23 @@ except Exception:
 DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 
+def pt_day(iso):
+    """Calendar date in Pacific time for an ISO timestamp (UTC slicing showed evening picks on the next day).
+    A bare YYYY-MM-DD date is already a calendar day and is returned unchanged."""
+    s = str(iso or '').strip()
+    if not s:
+        return None
+    if len(s) == 10:
+        return s
+    try:
+        t = datetime.fromisoformat(s.replace('Z', '+00:00'))
+    except ValueError:
+        return s[:10]
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    return t.astimezone(PT).strftime('%Y-%m-%d')
+
+
 # Watchdog Pro data (full graded pick ledgers, eligible pending picks) is published only encrypted, never names or links.
 # Each capper file has its own AES-GCM key HMAC(HWD_PRO_KEY, 'capper:' + id); the pending feed uses HMAC(HWD_PRO_KEY, 'pending').
 # The API hands a key only to a signed in Pro account. Without HWD_PRO_KEY nothing Pro is written at all.
@@ -394,7 +411,7 @@ def build_profile(row, research):
     prof['generated_at'] = research.get('generated_at')
     fd = {r.get('key'): r for r in (research.get('form_days') or [])}
     months = research.get('month') or []
-    first = min((h.get('posted') or h.get('game') or '' for h in hist), default='')[:10] or None
+    first = pt_day(min((h.get('posted') or h.get('game') or '' for h in hist), default=''))
     prof['extra'] = {
         'r7': trim(fd.get('Last 7 days')), 'r30': trim(fd.get('Last 30 days')), 'first_pick': first,
         'spark': [round(v, 1) for v in curve(hist, 24)],
@@ -614,7 +631,7 @@ def summary(x):
             'roi': roi_from(w, l, x.get('units')), 'streak': int(x.get('streak') or 0), 'sports': [k for k, _ in sports],
             'by_sport': {k: {'record': v.get('record'), 'picks': v.get('graded'), 'units': v.get('units'), 'roi': _roi_rec(v.get('record'), v.get('units')),
                              'win_pct': v.get('win_rate')} for k, v in sports},
-            'last_pick': lp[:10] or None}
+            'last_pick': pt_day(lp)}
     nm = name_for(x['slug'])
     if nm:
         out['name'], out['src'] = nm[0], nm[1]
@@ -825,6 +842,45 @@ def _home_top3(cappers, limit=3):
                         '' if roi is None else (' neg' if roi < 0 else ''),
                         'n/a' if roi is None else ('%+.1f%%' % roi)))
     return ''.join(rows) or '<li class="t3none">No established records with 100 or more graded picks yet.</li>'
+
+
+STALE_CHECK_DAYS = 30
+
+
+def stale_checks(root=None, today=None, days=STALE_CHECK_DAYS):
+    """Check dates the homepage shows (sportsbook edition date, service review dates) that are older than `days`.
+    The build prints them so a re-check is scheduled; it never rewrites a date, since only a real re-check may move one.
+    Returns [(what, iso_date, age_days)]."""
+    root = root or os.path.join(HERE, 'content')
+    today = today or datetime.now(PT).date()
+    out = []
+
+    def age(iso):
+        try:
+            return (today - datetime.strptime(str(iso)[:10], '%Y-%m-%d').date()).days
+        except ValueError:
+            return None
+    try:
+        with open(os.path.join(root, 'sportsbooks.json'), encoding='utf-8') as f:
+            sb = json.load(f)
+        a = age(sb.get('checked_iso') or '')
+        if a is not None and a > days:
+            out.append(('sportsbooks edition', sb.get('checked_iso'), a))
+    except (OSError, ValueError):
+        pass
+    v2 = os.path.join(root, 'reviews_v2')
+    for name in sorted(os.listdir(v2)) if os.path.isdir(v2) else []:
+        if name.endswith('.json'):
+            try:
+                with open(os.path.join(v2, name), encoding='utf-8') as f:
+                    r = json.load(f)
+            except (OSError, ValueError):
+                continue
+            iso = r.get('updated_iso') or r.get('checked_iso') or ''
+            a = age(iso)
+            if a is not None and a > days:
+                out.append(('review ' + str(r.get('slug') or name[:-5]), iso, a))
+    return out
 
 
 def _home_books3(limit=3):
@@ -1506,6 +1562,12 @@ def _write_guides(site, meta, cappers):
 <tr><td class="l">Advanced filters, and compare up to four records</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Handicapper names and links to their public accounts</td><td>Yes</td><td>Yes</td></tr>
 </tbody></table></div></section>
+<section class="panel" style="margin:0 0 18px"><div class="ph"><h2 style="font-size:15px">Your first ten minutes of Pro</h2></div><div class="pb"><ol style="margin:0 0 0 18px;padding:0">
+<li style="margin:4px 0"><b>Open a complete pick log.</b> Every established record (100 or more graded picks) opens to its full graded history: game, pick, odds, result, units and post time.</li>
+<li style="margin:4px 0"><b>Click any stat row.</b> A row such as NBA spreads opens the exact picks behind it, so you can see whether it was a few long shots or a steady run.</li>
+<li style="margin:4px 0"><b>Filter and compare.</b> Sport, bet type and dates, and up to four records side by side.</li>
+<li style="margin:4px 0"><b>Follow the records you read.</b> Your account page lists your first steps, and the free weekly email sends their graded results.</li></ol>
+<p class="muted small" style="margin:8px 0 0">Pro shows graded history only. It never shows a pick before its game and does not tell you what to bet.</p></div></section>
 <section class="panel" id="preview" style="margin:0 0 18px"><div class="ph"><h2 style="font-size:15px">Preview: what Pro opens</h2></div>
 <div class="pb" id="pvBody"><p class="muted">Pro opens the complete graded pick log on every profile, the exact picks behind every stat row, advanced filters and side by side compare. A live example from a tracked account loads here.</p></div></section>
 <section class="panel" style="margin-bottom:28px"><div class="pb">
@@ -1513,7 +1575,7 @@ def _write_guides(site, meta, cappers):
 <p>Every record shows the account name and a link to the public account it was captured from. Names and every profile breakdown are free for everyone. Pro adds the complete pick logs behind them.</p>
 <p>%s</p>
 <p>Watchdog Pro is not a verified badge. A handicapper cannot pay to be ranked higher, to be featured, or to receive a label that the record is legitimate.</p>
-<p class="billnote"><b>Who bills you:</b> Handicapper Watchdog is operated by TrustMyRecord. Stripe receipts and the billing portal show the TrustMyRecord business name, and it may appear on your card statement.</p>
+<p class="billnote"><b>Who bills you:</b> Handicapper Watchdog is operated by TrustMyRecord. Your card statement shows HANDICAPPER WATCHDOG. Stripe receipts and the billing portal show the TrustMyRecord business name.</p>
 <p class="muted small">Prices are in US dollars. Cancel any time from your account page. Subscriptions are covered by the <a href="pro-terms.html">Watchdog Pro subscription terms</a> and the <a href="pro-privacy.html">Watchdog Pro privacy notice</a>. Records are past results, not predictions or a guarantee. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
 <p><a href="cappers.html">Look at the free board first</a> · <a href="how-we-grade.html">How a record is graded</a> · <a href="reviews/index.html">Handicapper reviews</a></p>
 </div></section>
@@ -4011,6 +4073,39 @@ def _seo_finish(site):
                 f.write(html)
 
 
+_PROFILE_A = re.compile(r'<a\b[^>]*?href="(?:[^"]*?/)?handicappers/([0-9a-f]{10})\.html(?:#[^"]*)?"[^>]*>(.*?)</a>', re.S)
+
+
+def _unlink_missing_profiles(site):
+    """Carried forward pages (weekly reports) can name an account whose profile was later removed, which left 404 links.
+    Any link to handicappers/<id>.html with no file in this build is reduced to its text. Returns {page: [ids]}."""
+    hdir = os.path.join(site, 'handicappers')
+    have = set(f[:-5] for f in os.listdir(hdir) if f.endswith('.html')) if os.path.isdir(hdir) else set()
+    fixed = {}
+    for root, _, files in os.walk(site):
+        for fn in files:
+            if not fn.endswith('.html'):
+                continue
+            path = os.path.join(root, fn)
+            with open(path, encoding='utf-8') as f:
+                html = f.read()
+            gone = []
+
+            def sub(m):
+                if m.group(1) in have:
+                    return m.group(0)
+                gone.append(m.group(1))
+                return '<span class="gone">%s</span>' % m.group(2)
+            out = _PROFILE_A.sub(sub, html)
+            if gone:
+                with open(path, 'w', encoding='utf-8', newline='\n') as f:
+                    f.write(out)
+                fixed[os.path.relpath(path, site).replace(os.sep, '/')] = gone
+    for page, ids in sorted(fixed.items()):
+        print('unlinked %d removed profile link(s) on %s: %s' % (len(ids), page, ', '.join(sorted(set(ids)))))
+    return fixed
+
+
 def main():
     raw = extract(get(BASE + '?cb=' + secrets.token_hex(4)), '__ATW_DATA')
     if raw is None:  # 30 Nov 2026: TMR moved the board data out of the page into atw-board.json
@@ -4228,6 +4323,9 @@ def main():
         with open(os.path.join(SITE, 'data', 'sample.json'), 'w', encoding='utf-8') as f:
             json.dump(sample_full, f, separators=(',', ':'))
     _write_profile_pages(SITE, index)
+    _unlink_missing_profiles(SITE)
+    for what, iso, a in stale_checks():
+        print("STALE CHECK DATE: %s checked %s, %d days ago; schedule a re-check (dates move only after a real re-check)" % (what, iso, a))
     stamp_public_pages(SITE)
     _seo_finish(SITE)
     _publish_light_data(SITE)

@@ -12,6 +12,7 @@
       '<form id="lf" class="row"><input id="em" type="email" required placeholder="you@example.com" autocomplete="email" aria-label="Email"><button class="btn" type="submit">Email me a link</button></form><p class="muted small" id="lm"></p></div>';
     document.getElementById('lf').addEventListener('submit', function (e) {
       e.preventDefault();
+      if (window.HWD && HWD.checkEmail && !HWD.checkEmail(document.getElementById('em'), document.getElementById('lm'))) return;
       var b = this.querySelector('button'); b.disabled = true;
       HWD.login(document.getElementById('em').value).then(function (d) {
         b.disabled = false;
@@ -25,16 +26,33 @@
     if (extra && extra.classList.contains('ghost')) extra.textContent = s.signed_in ? 'Account' : 'Sign in';
     if (cta && s.pro) { cta.textContent = 'Pro account'; cta.href = 'account.html'; if (extra && extra.classList.contains('ghost')) extra.remove(); }
   }
+  // Preview a1201: plain words for every Stripe status (was the raw code, e.g. "Not active (past_due)"), and a short
+  // first-steps list so a new account knows what to do next. Each step reads state the account page already has.
+  var STATUS_WORDS = { past_due: 'Payment overdue, Stripe is retrying', unpaid: 'Ended, payment did not go through', canceled: 'Ended',
+    incomplete: 'Checkout not finished', incomplete_expired: 'Checkout expired', trialing: 'Trial', paused: 'Paused' };
+  function steps(s) {
+    var n = s.follows || 0, list = [
+      [n >= 3, n >= 3 ? 'You follow ' + n + ' accounts.' : 'Follow 3 accounts you read. Open any profile from the <a href="cappers.html" style="text-decoration:underline">rankings</a> and press Follow.' + (n ? ' (' + n + ' so far)' : '')],
+      [!!s.digest, s.digest ? 'Weekly email is on.' : 'Turn on the free weekly email below. It lands every Monday with graded results only.'],
+      s.pro ? [true, 'Pro is active: every profile opens its complete graded pick log, the picks behind each stat row, filters and compare.']
+            : [false, 'Compare records before you pay anyone: <a href="compare.html" style="text-decoration:underline">compare two accounts</a>, then see what <a href="pricing.html" style="text-decoration:underline">Watchdog Pro</a> opens.']
+    ];
+    var done = list.filter(function (x) { return x[0]; }).length;
+    if (done === list.length) return '';
+    return '<div class="notice" style="margin-top:14px"><b>Getting started</b> <span class="muted small">' + done + ' of ' + list.length + ' done</span><ol style="margin:8px 0 0 18px;padding:0">' +
+      list.map(function (x) { return '<li style="margin:4px 0' + (x[0] ? ';opacity:.6' : '') + '">' + (x[0] ? '&#10003; ' : '') + x[1] + '</li>'; }).join('') + '</ol></div>';
+  }
   function signedIn(s, msg) {
     nav(s);
     var status = s.pro ? (s.cancel_at_period_end ? 'Active, ends ' + day(s.period_end) : s.payment_failed ? 'Payment failed, Stripe is retrying' : 'Active, renews ' + day(s.period_end)) :
-      (s.status && s.status !== 'none' ? 'Not active (' + esc(s.status) + ')' : 'No subscription');
+      (s.status && s.status !== 'none' ? (STATUS_WORDS[s.status] || 'Not active') : 'No subscription');
     box.innerHTML = '<div class="ph"><h1>Your account</h1><span class="lock">' + (s.pro ? 'Watchdog Pro' : 'Free') + '</span></div><div class="pb">' +
       (msg ? '<div class="notice ok">' + esc(msg) + '</div>' : '') +
       '<ul class="facts"><li><span>Email</span><b>' + esc(s.email) + '</b></li><li><span>Plan</span><b>' + (s.plan === 'annual' ? '$499 a year' : s.plan === 'monthly' ? '$49.99 a month' : 'None') + '</b></li>' +
       '<li><span>Status</span><b>' + status + '</b></li><li><span>Following</span><b>' + (s.follows || 0) + ' accounts</b></li></ul>' +
       '<div class="notice" style="margin-top:14px"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="dg"' + (s.digest ? ' checked' : '') + '><span><b>Free weekly email</b><br><span class="muted small">Every Monday: graded results of the accounts you follow. Never picks before a game.</span></span></label>' +
       '<label style="display:flex;gap:10px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="dgr"' + (s.digest_reviews ? ' checked' : '') + '><span>Include new review pages on pick sellers</span></label><p class="muted small" id="dgmsg" style="margin:6px 0 0"></p></div>' +
+      '<div id="gs">' + steps(s) + '</div>' +
       (s.payment_failed ? '<div class="notice">Your last payment did not go through. Update your card in billing to keep Pro.</div>' : '') +
       '<div class="row" style="margin-top:16px">' + (s.pro || s.status && s.status !== 'none' ? '<button class="btn" id="bill" type="button">Manage billing</button>' : '<a class="btn pro" href="pricing.html">Get Watchdog Pro</a>') +
       '<a class="btn ghost" href="cappers.html">Open rankings</a><button class="btn ghost" id="out" type="button">Sign out</button></div></div>';
@@ -45,7 +63,7 @@
         .catch(function () { al.disabled = false; al.checked = !al.checked; m.textContent = 'Could not save. Try again.'; }); };
     var dg = document.getElementById('dg'), dgr = document.getElementById('dgr');
     var saveDg = function () { dg.disabled = dgr.disabled = true; var m = document.getElementById('dgmsg');
-      HWD.digest(dg.checked, dgr.checked).then(function (d) { dg.disabled = dgr.disabled = false; if (d.error) { m.textContent = d.error; return; } dg.checked = !!d.digest; dgr.checked = !!d.digest_reviews; m.textContent = d.digest ? 'Weekly email on.' : 'Weekly email off.'; })
+      HWD.digest(dg.checked, dgr.checked).then(function (d) { dg.disabled = dgr.disabled = false; if (d.error) { m.textContent = d.error; return; } dg.checked = !!d.digest; dgr.checked = !!d.digest_reviews; s.digest = !!d.digest; var gs = document.getElementById('gs'); if (gs) gs.innerHTML = steps(s); m.textContent = d.digest ? 'Weekly email on.' : 'Weekly email off.'; })
         .catch(function () { dg.disabled = dgr.disabled = false; m.textContent = 'Could not save. Try again.'; }); };
     if (dg) { dg.onchange = saveDg; dgr.onchange = saveDg; }
     var bill = document.getElementById('bill');

@@ -59,7 +59,57 @@
     store('hwd_return', JSON.stringify({ to: location.pathname + location.search, at: Date.now() }));
   });
 
+  // Email typo check (preview a1201): the domain of a typed address is compared with common mail domains. A likely typo
+  // (gmail.con, gmial.com, yaho.com, hotmal.com, icloud.co) returns the corrected address; otherwise null. Never blocks:
+  // the first submit shows the suggestion, a second submit with the same text sends it as typed.
+  var MAILDOM = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'aol.com', 'live.com', 'msn.com', 'me.com', 'comcast.net', 'protonmail.com', 'proton.me', 'att.net', 'sbcglobal.net', 'verizon.net', 'ymail.com', 'mac.com', 'googlemail.com'];
+  // real domains that sit one or two edits from a listed one; typed exactly, they are never 'corrected'
+  var REALDOM = ['mail.com', 'gmx.com', 'gmx.net', 'yahoo.ca', 'yahoo.co.uk', 'hotmail.ca', 'hotmail.co.uk', 'outlook.ca', 'live.ca', 'rocketmail.com', 'aim.com', 'email.com', 'zoho.com', 'yandex.com', 'cox.net', 'charter.net', 'bellsouth.net', 'frontier.com', 'shaw.ca', 'rogers.com', 'telus.net'];
+  var TLDFIX = { con: 'com', cmo: 'com', ocm: 'com', vom: 'com', xom: 'com', comm: 'com', cm: 'com', om: 'com', co: 'com', nte: 'net', ner: 'net', nt: 'net' };
+  function lev(a, b) {
+    var m = a.length, n = b.length, d = [], i, j;
+    for (i = 0; i <= m; i++) d[i] = [i];
+    for (j = 1; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[m][n];
+  }
+  function emailTypo(addr) {
+    var s = String(addr || '').trim().toLowerCase(), at = s.lastIndexOf('@');
+    if (at < 1 || at === s.length - 1) return null;
+    var user = s.slice(0, at), dom = s.slice(at + 1).replace(/\.+$/, '');
+    if (MAILDOM.indexOf(dom) >= 0 || REALDOM.indexOf(dom) >= 0) return null;
+    var parts = dom.split('.'), tld = parts[parts.length - 1];
+    var fixed = parts.length > 1 && TLDFIX[tld] ? parts.slice(0, -1).concat(TLDFIX[tld]).join('.') : dom;
+    if (MAILDOM.indexOf(fixed) >= 0) return user + '@' + fixed;
+    var best = null, bd = 3;
+    MAILDOM.forEach(function (m) { var k = lev(fixed, m); if (k < bd) { bd = k; best = m; } });
+    // one edit on a short domain, or up to two on a longer one; an unrelated real domain (work.com) is left alone
+    if (best && (bd === 1 || (bd === 2 && best.length >= 9))) return user + '@' + best;
+    if (/^gmail\.[a-z]+$/.test(fixed) && fixed !== 'gmail.com') return user + '@gmail.com';
+    return null;
+  }
+  function checkEmail(input, note) {
+    var v = input.value.trim(), sug = emailTypo(v);
+    if (!sug || input.getAttribute('data-typo-ok') === v) return true;
+    input.setAttribute('data-typo-ok', v);
+    if (note) {
+      note.innerHTML = '';
+      note.appendChild(document.createTextNode('Did you mean '));
+      var fix = document.createElement('a'); fix.href = '#'; fix.style.textDecoration = 'underline'; fix.textContent = sug;
+      fix.onclick = function (e) { e.preventDefault(); input.value = sug; input.setAttribute('data-typo-ok', sug); note.textContent = 'Fixed. Press the button again to send.'; input.focus(); };
+      note.appendChild(fix);
+      note.appendChild(document.createTextNode('? Press the button again to keep ' + v + '.'));
+    }
+    input.focus();
+    return false;
+  }
+
   window.HWD = {
+    emailTypo: emailTypo,
+    checkEmail: checkEmail,
     ready: ready,
     returnTo: function () {
       try { var r = JSON.parse(read('hwd_return') || 'null'); if (r && Date.now() - r.at < 864e5 && /^\/[^/]/.test(r.to) && r.to.indexOf('//') < 0) return r.to; } catch (e) {}
@@ -105,7 +155,7 @@
           f.innerHTML = '<input type="email" required placeholder="you@example.com" autocomplete="email" aria-label="Email"><input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true"><button class="btn sm" type="submit">Email me</button><p class="muted small" style="flex-basis:100%;margin:6px 0 0">Every Monday: this account’s graded results for the week. Never picks before a game. Free, stop any time.</p>';
           host.appendChild(f);
           f.addEventListener('submit', function (e) {
-            e.preventDefault(); var sb = f.querySelector('button'); sb.disabled = true;
+            e.preventDefault(); if (!checkEmail(f.querySelector('input[type=email]'), f.querySelector('p'))) return; var sb = f.querySelector('button'); sb.disabled = true;
             self.signup(f.querySelector('input[type=email]').value, id, false, f.website.value).then(function (d) {
               f.querySelector('p').textContent = d.message || d.error || 'Something went wrong. Try again.'; sb.disabled = !!d.ok;
               if (d.ok && window.gtag) gtag('event', 'alerts_signup');

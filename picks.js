@@ -1,11 +1,57 @@
-// PENDING_OFF_20261114: this site publishes no pending picks (owner decision, 14 Nov 2026). The page keeps its address and
-// sends readers to the graded board and the rankings.
+// PENDING_OFF_20261114: this site publishes no pending picks (owner decision, 14 Nov 2026). The page lists the most
+// recently GRADED picks of established records (100 or more graded picks), read from the same free profile ledgers
+// every profile already shows (data/p/<id>.json, 10 newest graded picks each). Nothing pending, no post text or links.
 (function () {
   'use strict';
   var root = document.getElementById('picksRoot');
   if (!root) return;
-  root.innerHTML = '<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Today&rsquo;s graded picks</span></nav>' +
-    '<div class="pagehead"><div><div class="eyebrow">Graded picks</div><h1>Today&rsquo;s graded picks</h1>' +
-    '<p class="muted">Every pick on this site has a final score. Each one was captured from a public post before its game started and is shown with the account name and record.</p>' +
-    '<p style="margin:14px 0 0"><a class="btn pro" href="research/today.html">See today&rsquo;s board</a> <a class="btn ghost" href="cappers.html">Rankings</a></p></div></div>';
+  var MAX_ACCOUNTS = 40, DAYS_BACK = 2, CONC = 6;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var sgn = function (v, d) { return v == null ? 'n/a' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d); };
+  var odds = function (o) { return o == null ? '' : (o > 0 ? '+' : '') + o; };
+  var day = function (iso) { return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }); };
+  var head = '<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Latest graded picks</span></nav>' +
+    '<div class="pagehead"><div><div class="eyebrow">Graded picks</div><h1>Latest graded picks</h1>' +
+    '<p class="muted">The newest graded picks from established records (100 or more graded picks). Each pick was captured from a public post before its game started and has a final score. Dates are game dates in Pacific time.</p>' +
+    '<p style="margin:14px 0 0"><a class="btn pro" href="research/today.html">Today on the board</a> <a class="btn ghost" href="cappers.html">Rankings</a></p></div></div>';
+  root.innerHTML = head + '<div id="pkBody" class="muted" style="margin:24px 0">Loading graded picks&hellip;</div>';
+  var body = function () { return document.getElementById('pkBody'); };
+  var fail = function () { body().innerHTML = 'Graded picks could not be loaded right now. The <a href="cappers.html">rankings</a> and every profile still show each record.'; };
+
+  fetch('data/index.json?v=' + Math.floor(Date.now() / 6e4)).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+    var est = (d.cappers || []).filter(function (r) { return r.profile && r.tier === 'established' && r.last_pick && r.units != null; });
+    if (!est.length) { fail(); return; }
+    var newest = est.reduce(function (m, r) { return r.last_pick > m ? r.last_pick : m; }, '');
+    var cut = new Date(new Date(newest + 'T12:00:00Z') - DAYS_BACK * 864e5).toISOString().slice(0, 10);
+    // last_pick is the newest post day; a game can fall a day or two after its post, so accounts are picked from a wider window
+    var cutPost = new Date(new Date(cut + 'T12:00:00Z') - 2 * 864e5).toISOString().slice(0, 10);
+    var pick = est.filter(function (r) { return r.last_pick >= cutPost; }).sort(function (a, b) { return b.last_pick.localeCompare(a.last_pick) || b.picks - a.picks; }).slice(0, MAX_ACCOUNTS);
+    var rows = [], i = 0, live = 0;
+    var next = function () {
+      if (i >= pick.length) { if (!live) render(); return; }
+      var r = pick[i++]; live++;
+      fetch('data/p/' + r.id + '.json').then(function (x) { return x.ok ? x.json() : null; }).then(function (p) {
+        ((p && p.ledger) || []).forEach(function (g) { if (g.d && g.d >= cut && g.r) rows.push({ c: r, g: g }); });
+      }).catch(function () {}).then(function () { live--; next(); });
+    };
+    var render = function () {
+      if (!rows.length) { fail(); return; }
+      rows.sort(function (a, b) { return b.g.d.localeCompare(a.g.d) || (b.c.units - a.c.units); });
+      var w = 0, l = 0, p = 0, net = 0;
+      rows.forEach(function (x) { if (x.g.r === 'W') w++; else if (x.g.r === 'L') l++; else p++; net += x.g.pl || 0; });
+      var tr = rows.map(function (x) {
+        var c = x.c, g = x.g, rc = g.r === 'W' ? 'up' : g.r === 'L' ? 'dn' : '';
+        return '<tr><td class="l">' + esc(day(g.d)) + '</td><td class="l"><a href="handicappers/' + esc(c.id) + '.html">' + esc(c.name || ('#' + c.id.slice(0, 6))) + '</a><small class="muted"> ' +
+          esc(c.w + '-' + c.l + (c.p ? '-' + c.p : '')) + ', ' + sgn(c.units, 1) + 'u</small></td><td class="l hm">' + esc(g.sp) + '</td><td class="l">' + esc(g.pk) +
+          '<small class="muted"> ' + esc(g.m) + '</small></td><td>' + esc(odds(g.o)) + '</td><td class="' + rc + '">' + esc(g.r) + (g.f ? ' <small class="muted">' + esc(g.f) + '</small>' : '') +
+          '</td><td class="' + rc + '">' + sgn(g.pl, 2) + '</td></tr>';
+      }).join('');
+      body().className = '';
+      body().innerHTML = '<p class="muted small">' + rows.length + ' graded picks from ' + pick.length + ' established records with a game since ' + esc(day(cut)) +
+        '. Together: ' + w + '-' + l + (p ? '-' + p : '') + ', ' + sgn(net, 2) + ' units at 1 unit each. Records update every 30 minutes.</p>' +
+        '<div class="tblwrap"><table class="tbl"><thead><tr><th class="l">Game</th><th class="l">Handicapper</th><th class="l hm">Sport</th><th class="l">Pick</th><th>Odds</th><th>Result</th><th>Units</th></tr></thead><tbody>' +
+        tr + '</tbody></table></div>';
+    };
+    for (var k = 0; k < CONC; k++) next();
+  }).catch(fail);
 })();

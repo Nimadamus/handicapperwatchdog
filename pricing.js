@@ -26,6 +26,7 @@
       b.addEventListener('click', function () {
         var addr = email && box && box.style.display !== 'none' ? email.value.trim() : '';
         if (box && box.style.display !== 'none' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr)) { show('Enter your email to open secure checkout.'); email && email.focus(); return; }
+        if (box && box.style.display !== 'none' && HWD.checkEmail && !HWD.checkEmail(email, note)) { note.hidden = false; return; }
         btns.forEach(function (x) { x.disabled = true; });
         b.textContent = 'Opening secure checkout';
         var plan = b.getAttribute('data-plan'), val = plan === 'annual' ? 499 : 49.99;
