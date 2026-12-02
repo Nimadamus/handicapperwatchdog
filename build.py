@@ -4330,7 +4330,8 @@ def main():
                     json.dump(top, f)
             elif os.path.exists(cp):
                 top = json.load(open(cp))
-                if time.time() - os.path.getmtime(cp) > 6 * 3600:
+                top = top if 'sports' in top else None
+                if top and time.time() - os.path.getmtime(cp) > 6 * 3600:
                     top = None  # stale picks are never shown
             if top:
                 with open(os.path.join(SITE, 'data', 'x', 'consensus.bin'), 'w') as f:

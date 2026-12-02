@@ -5,7 +5,9 @@ import html, json, re, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = 'https://contests.covers.com'
-CONTEST = '40c2ea89-6c99-49af-bc57-b4a9002c159f'
+SPORTS = [('NFL', '40c2ea89-6c99-49af-bc57-b4a9002c159f'), ('NBA', '7a0ed7ca-559f-4a15-8dd2-b4de00a01048'),
+          ('NCAAB', '0ef08844-2274-43cc-9793-b4dd00fa4bb2'), ('NCAAF', '00e524de-cec6-4d58-8292-b4a9002ac076'),
+          ('NHL', '6f6317dc-76a1-4ef5-b007-b4d300bd58ba'), ('MLB', 'e5713952-9e16-4e14-8534-b3f100a8d9ae')]
 UA = 'Mozilla/5.0 (compatible; HWDResearch/0.1)'
 
 
@@ -29,7 +31,7 @@ def parse_leaderboard(page):
         wlt = re.match(r'(\d+)-(\d+)(?:-(\d+))?', tds[2])
         if not wlt:
             continue
-        out.append({'cid': m.group(1), 'rank': int(tds[0]), 'w': int(wlt.group(1)), 'l': int(wlt.group(2)),
+        out.append({'cid': m.group(1), 'name': tds[1], 'rank': int(tds[0]), 'w': int(wlt.group(1)), 'l': int(wlt.group(2)),
                     't': int(wlt.group(3) or 0), 'pct': tds[3], 'units': tds[4]})
     return out
 
@@ -50,14 +52,14 @@ def parse_pending(page):
     return picks
 
 
-def fetch_top(n=100):
+def fetch_sport(contest, n=100, names=False):
     rows = []
     for pg in (1, 2, 3):
         if len(rows) >= n:
             break
-        rows += parse_leaderboard(_get('/kingofcovers/overallleaderboard/fullleaderboard/%s?seasonPhase=FullSeason&pageSize=50&pageNum=%d' % (CONTEST, pg)))
+        rows += parse_leaderboard(_get('/kingofcovers/overallleaderboard/fullleaderboard/%s?seasonPhase=FullSeason&pageSize=50&pageNum=%d' % (contest, pg)))
     rows = rows[:n]
-    if len(rows) < n * 0.9:
+    if len(rows) < min(n, 20):
         return None
 
     def one(c):
@@ -66,7 +68,7 @@ def fetch_top(n=100):
         res = list(ex.map(one, rows))
     cons, cmap = [], {}
     for c, picks in zip(rows, res):
-        cons.append({'rank': c['rank'], 'w': c['w'], 'l': c['l'], 't': c['t'], 'pct': c['pct'], 'units': c['units'], 'picks': picks})
+        cons.append(({'name': c['name']} if names else {}) | {'rank': c['rank'], 'w': c['w'], 'l': c['l'], 't': c['t'], 'pct': c['pct'], 'units': c['units'], 'picks': picks})
         for p in picks:
             m = re.match(r'^(.*?)\s*([+-]?\d+(?:\.\d+)?)?$', p['pick'])
             side, line = m.group(1).strip(), m.group(2)
@@ -82,15 +84,26 @@ def fetch_top(n=100):
         e['line'] = max(set(ln), key=ln.count) if ln else None
         consensus.append(e)
     consensus.sort(key=lambda e: (-e['n'], sum(e['ranks'])))
-    return {'fetched_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'size': len(rows),
-            'contestants': cons, 'consensus': consensus}
+    return {'size': len(rows), 'contestants': cons, 'consensus': consensus}
+
+
+def fetch_top(n=100, names=False):
+    out = {}
+    for sp, cid in SPORTS:
+        try:
+            d = fetch_sport(cid, n, names)
+        except Exception:
+            d = None
+        if d and any(c['picks'] for c in d['contestants']):
+            out[sp] = d
+    if not out:
+        return None
+    return {'fetched_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'sports': out}
 
 
 if __name__ == '__main__':
     d = fetch_top()
     if not d:
         raise SystemExit('FAILED')
-    print(d['size'], 'contestants,', sum(len(c['picks']) for c in d['contestants']), 'picks,', len(d['consensus']), 'distinct')
-    for e in d['consensus'][:8]:
-        print(e['n'], e['d'], e['m'], '|', e['side'])
-    json.dump(d, open('contest_top_test.json', 'w'))
+    for sp, x in d['sports'].items():
+        print(sp, x['size'], 'contestants,', sum(len(c['picks']) for c in x['contestants']), 'picks,', len(x['consensus']), 'distinct;', x['consensus'][0]['n'], x['consensus'][0]['m'], x['consensus'][0]['side'])
