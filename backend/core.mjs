@@ -759,14 +759,14 @@ If you did not write to us, ignore this email.`);  // never echo the visitor's t
       if (!acct) return err(401, 'Sign in to Watchdog Pro.');
       if (!entitlement(acct).pro) return err(402, 'Watchdog Pro is required.');
       const id = url.searchParams.get('id') || '';
-      if (!/^([0-9a-f]{10}|pending)$/.test(id)) return err(400, 'Bad id.');
+      if (!/^([0-9a-f]{10}|pending|consensus)$/.test(id)) return err(400, 'Bad id.');
       // Counted in memory per Worker instance, not in KV: KV's free tier allows 1,000 writes a day and every
       // profile a subscriber opens asks for a key. A best effort cap per instance is enough to stop bulk copying.
       const rk = acct.id + ':' + Math.floor(now() / 3600), n = (KEY_COUNTS.get(rk) || 0) + 1;
       if (KEY_COUNTS.size > 5000) KEY_COUNTS.clear();
       KEY_COUNTS.set(rk, n);
       if (n > KEY_RATE) return err(429, 'Too many requests. Try again later.');
-      const key = await hmac(env.HWD_PRO_KEY, id === 'pending' ? 'pending' : 'capper:' + id);
+      const key = await hmac(env.HWD_PRO_KEY, (id === 'pending' || id === 'consensus') ? id : 'capper:' + id);
       return json({ key: b64(key) });
     }
 

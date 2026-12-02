@@ -175,6 +175,7 @@
         }); };
       });
     },
+    consensus: function () { if (!this._cons) this._cons = open('data/x/consensus.bin', 'consensus'); return this._cons; },
     pending: function () { if (!this._pending) this._pending = open('data/x/pending.bin', 'pending'); return this._pending; }
   };
 

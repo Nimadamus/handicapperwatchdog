@@ -37,7 +37,7 @@ KEY = (os.environ.get('HWD_MASK_KEY') or secrets.token_hex(16)).encode()
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.cache', 'profiles')
 SITE = os.path.join(HERE, '_site')
-STATIC = ('index.html', 'home.css', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'style.css', 'app.js', 'capper.js',
+STATIC = ('index.html', 'home.css', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'style.css', 'app.js', 'capper.js',
           'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'CNAME', 'robots.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
 PROFILE_TTL = int(os.environ.get('HWD_PROFILE_TTL', str(6 * 3600)))
 MAX_FETCH = int(os.environ.get('HWD_MAX_FETCH', '400'))
@@ -1565,6 +1565,7 @@ def _write_guides(site, meta, cappers):
 <section class="panel" style="margin:0 0 18px"><div class="ph"><h2 style="font-size:15px">Your first ten minutes of Pro</h2></div><div class="pb"><ol style="margin:0 0 0 18px;padding:0">
 <li style="margin:4px 0"><b>Open a complete pick log.</b> Every established record (100 or more graded picks) opens to its full graded history: game, pick, odds, result, units and post time.</li>
 <li style="margin:4px 0"><b>Click any stat row.</b> A row such as NBA spreads opens the exact picks behind it, so you can see whether it was a few long shots or a steady run.</li>
+<li style="margin:4px 0"><b>Top handicapper picks.</b> The open picks of the 100 best contest handicappers by record, and the consensus where they agree, refreshed about every 30 minutes.</li>
 <li style="margin:4px 0"><b>Filter and compare.</b> Sport, bet type and dates, and up to four records side by side.</li>
 <li style="margin:4px 0"><b>Follow the records you read.</b> Your account page lists your first steps, and the free weekly email sends their graded results.</li></ol>
 <p class="muted small" style="margin:8px 0 0">Pro shows graded history only. It never shows a pick before its game and does not tell you what to bet.</p></div></section>
@@ -4313,6 +4314,29 @@ def main():
         meta['pro']['pending_count'] = len(board)  # only picks tied to a ranked ID are published
         with open(os.path.join(SITE, 'data', 'x', 'pending.bin'), 'w') as f:
             f.write(seal('pending', {'baked_at': pend['board_baked_at'], 'built_at': meta['built_at'], 'picks': board}))
+    if PRO_KEY:  # Pro only: pending picks of the top 100 contest handicappers + consensus. Last good copy kept in .cache.
+        try:
+            sys.path.insert(0, os.path.join(HERE, 'tools'))
+            import contest_top
+            cp = os.path.join(HERE, '.cache', 'contest_top.json')
+            top = None
+            try:
+                top = contest_top.fetch_top(100)
+            except Exception as e:
+                print('contest_top fetch failed:', type(e).__name__)
+            if top:
+                os.makedirs(os.path.dirname(cp), exist_ok=True)
+                with open(cp, 'w') as f:
+                    json.dump(top, f)
+            elif os.path.exists(cp):
+                top = json.load(open(cp))
+                if time.time() - os.path.getmtime(cp) > 6 * 3600:
+                    top = None  # stale picks are never shown
+            if top:
+                with open(os.path.join(SITE, 'data', 'x', 'consensus.bin'), 'w') as f:
+                    f.write(seal('consensus', top))
+        except Exception as e:
+            print('contest_top skipped:', type(e).__name__)
     with open(os.path.join(SITE, 'data', 'index.json'), 'w', encoding='utf-8') as f:
         json.dump({'meta': meta, 'cappers': index}, f, separators=(',', ':'))
     if sample_full:  # the one fully opened account shown on the homepage as the Pro sample
