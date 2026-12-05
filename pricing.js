@@ -68,7 +68,7 @@
       ' ROI. Graded picks only, never a pick before its game. Past results, not predictions.</p>' +
       '<h3 style="font-size:14px;margin:16px 0 8px">1. The complete graded pick log</h3>' +
       '<p class="small muted">Free profiles show the latest ' + led.length + '. Pro opens every one of the ' + fmt(s.picks) + ', with the price, the final score and how long before the start it was posted.</p>' +
-      '<div class="tw"><table class="mini pvt">' + head + '<tbody>' + led.slice(0, 4).map(row).join('') + blurRow + blurRow +
+      '<div class="tw"><table class="mini pvt">' + head + '<tbody>' + led.slice(0, window.HWD_PV_ROWS || 4).map(row).join('') + blurRow + blurRow +
       '<tr><td class="l" colspan="8"><span class="lock">Watchdog Pro</span> ' + fmt(more) + ' more graded picks in this log</td></tr></tbody></table></div>';
     if (sp && spRows.length) {
       html += '<h3 style="font-size:14px;margin:18px 0 8px">2. The picks behind any stat</h3>' +

@@ -4131,6 +4131,8 @@ def main():
     for f in STATIC:
         if os.path.exists(os.path.join(HERE, f)):
             shutil.copy(os.path.join(HERE, f), SITE)
+    if os.environ.get('HWD_CONV') == '1':   # conversion preview script, absent from the default build
+        shutil.copy(os.path.join(HERE, 'conv.js'), SITE)
 
     now = time.time()
     fetched = failed = published = unreconciled = behind = 0

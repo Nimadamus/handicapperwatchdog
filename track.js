@@ -52,6 +52,12 @@
     ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove'].forEach(function (t) { addEventListener(t, fire, { capture: true, passive: true }); });
     timer = setInterval(function () { if (document.visibilityState === 'visible' && ++shown >= 2) fire(); }, 1000);
   }
+  // conversion preview, off unless this device opted in with ?conv=1 (?conv=0 clears); never loaded for ordinary visitors
+  try {
+    var cq = /[?&]conv=(\d)/.exec(location.search), cl = store('localStorage');
+    if (cq && cl) { cq[1] === '1' ? cl.setItem('hwd_conv', '1') : cl.removeItem('hwd_conv'); }
+    if (cl && cl.getItem('hwd_conv') === '1') { var cs = document.createElement('script'); cs.src = 'conv.js'; document.head.appendChild(cs); }
+  } catch (e) { /* storage blocked */ }
   window.HWDT = { ev: function (e) { var v = get('sessionStorage', 'hwd_v') || visit; send(e, { s: v.s, l: v.l }); }, attr: attr };
 
   function slot(el) {
