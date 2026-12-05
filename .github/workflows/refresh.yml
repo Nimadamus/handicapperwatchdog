@@ -34,6 +34,9 @@ jobs:
           HWD_MASK_KEY: ${{ secrets.HWD_MASK_KEY }}
           HWD_PRO_KEY: ${{ secrets.HWD_PRO_KEY }}
           HWD_EXPORT_TOKEN: ${{ secrets.HWD_EXPORT_TOKEN }}
+          HWD_PREVIEW_SEO: "1"
+          HWD_PREVIEW_EMBED: "1"
+          HWD_CONV: "1"
       - name: Integrity and privacy audit (a privacy leak blocks the deploy)
         run: python tools/audit_profiles.py --live
         env:
