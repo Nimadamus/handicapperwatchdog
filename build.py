@@ -4340,6 +4340,11 @@ def main():
             print('contest_top skipped:', type(e).__name__)
     with open(os.path.join(SITE, 'data', 'index.json'), 'w', encoding='utf-8') as f:
         json.dump({'meta': meta, 'cappers': index}, f, separators=(',', ':'))
+    # AUTH_EMBED_1205 (preview, OFF by default): free record widget files. Set HWD_PREVIEW_EMBED=1 to publish /embed/.
+    if os.environ.get('HWD_PREVIEW_EMBED') == '1' and os.path.isdir(os.path.join(HERE, 'embed')):
+        shutil.copytree(os.path.join(HERE, 'embed'), os.path.join(SITE, 'embed'), dirs_exist_ok=True)
+        import subprocess
+        subprocess.run([sys.executable, os.path.join(HERE, 'tools', 'embed_gen.py'), SITE], check=True)
     if sample_full:  # the one fully opened account shown on the homepage as the Pro sample
         for k in ('teams_backing', 'teams_fading'):
             sample_full[k] = sorted(sample_full.get(k) or [], key=lambda x: -(x.get('picks') or 0))[:6]
