@@ -2659,6 +2659,12 @@ def _write_research(site, meta, cappers):
     odds_ok = _write_odds_report(site, meta, nice, org, cappers)
     sports_ok = _write_sport_report(site, meta, nice, org, cappers)
     weeks = sorted(man.get('weekly') or [], reverse=True)
+    # RESEARCH_STATIC_1205: four dated research pages (Dec 5 2026 snapshot, method and limits on each page) shipped as files
+    _rs = os.path.join(HERE, 'research_static')
+    if os.path.isdir(_rs):
+        os.makedirs(os.path.join(site, 'research'), exist_ok=True)
+        for _n in os.listdir(_rs):
+            shutil.copy(os.path.join(_rs, _n), os.path.join(site, 'research', _n))
     hub = (
         '<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span aria-current="page">Research</span></nav>\n'
         '<div class="pagehead"><div><div class="eyebrow">Research</div><h1>Watchdog research</h1>\n'
@@ -2668,6 +2674,10 @@ def _write_research(site, meta, cappers):
         ('<a class="featcard" href="odds-and-profit.html" style="text-decoration:none;color:inherit"><span>New</span><p><b>Why a 70% win rate can lose money</b><br>How the price a handicapper takes decides profit, across every graded public pick.</p></a>\n' if odds_ok else '') +
         ('<a class="featcard" href="sports.html" style="text-decoration:none;color:inherit"><span>New</span><p><b>Which sports do handicappers win and lose money on?</b><br>Every graded public pick totaled by sport, with the share of accounts up in each.</p></a>\n' if sports_ok else '') +
         '<a class="featcard" href="roi-and-sample-size.html" style="text-decoration:none;color:inherit"><span>01</span><p><b>How much does a handicapper&rsquo;s ROI mean after 30 picks?</b><br>ROI spread by sample size, win rate versus profit, and sport by sport results.</p></a>\n'
+        + '<a class="featcard" href="sample-size.html" style="text-decoration:none;color:inherit"><span>New</span><p><b>How many accounts look profitable at each sample size?</b><br>Share of accounts in profit by number of graded picks, against what luck alone produces, with 95% intervals.</p></a>\n'
+        + '<a class="featcard" href="hot-hand.html" style="text-decoration:none;color:inherit"><span>New</span><p><b>Did October&rsquo;s best records carry into November?</b><br>October leaders against what they did next, with the selection effect and the uncertainty stated.</p></a>\n'
+        + '<a class="featcard" href="favorites-vs-underdogs.html" style="text-decoration:none;color:inherit"><span>New</span><p><b>Favorites and underdogs: what the pooled records show</b><br>Results by odds band and how much a few big wins carry.</p></a>\n'
+        + '<a class="featcard" href="state-of-records.html" style="text-decoration:none;color:inherit"><span>New</span><p><b>State of handicapper records: December 2026</b><br>Where public records stand, and what the data cannot show.</p></a>\n'
         + (('<a class="featcard" href="do-hot-handicappers-stay-hot.html" style="text-decoration:none;color:inherit"><span>02</span><p><b>Do hot handicappers stay hot?</b><br>First half of each record against the second half, for every account with 100 or more graded picks.</p></a>\n') if persisted else '') +
         '<a class="featcard" href="../the-board.html" style="text-decoration:none;color:inherit"><span>' + ('03' if persisted else '02') + '</span><p><b>How many handicappers are up?</b><br>The share of established accounts with a winning record.</p></a></section>'
         + _research_findings(cappers))

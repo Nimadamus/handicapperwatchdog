@@ -1,0 +1,6 @@
+band,accounts,pct_profitable,units_per_pick,units_per_pick_B,breakeven_bettor_pct_profitable,coinflip_with_margin_pct_profitable,median_units
+5-19,869,45.11,-0.0259,-0.0259,50.09,44.2,-0.29
+20-49,488,45.9,-0.0136,-0.0136,50.18,39.59,-0.69
+50-99,300,47.0,-0.0054,-0.0054,50.16,34.66,-0.64
+100-249,250,46.8,-0.0087,-0.0087,50.02,28.09,-0.73
+250-plus,73,54.79,-0.0007,-0.0007,50.24,18.82,1.58
