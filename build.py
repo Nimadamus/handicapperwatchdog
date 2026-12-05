@@ -3813,7 +3813,7 @@ def _profile_read(r, c, rec_s, units_s, roi_s, board=None):
                 board['n'], PROFILE_INDEX_MIN, _ordinal(rank), round(better),
                 ' (the middle account is at %+.1f%%)' % board['med_roi'] if board.get('med_roi') is not None else ''))
     sp = [x for x in (r.get('spark') or []) if isinstance(x, (int, float))]
-    if len(sp) >= 8:
+    if len(sp) >= 8 and not SEO_PREVIEW:  # HWD_PREVIEW_SEO: the 25 point spark understates peak and drawdown; the stats table and prose use the full ledger
         peak, cur, low = max(sp), sp[-1], min(sp)
         at = sp.index(peak)
         dd = max(max(sp[:k + 1]) - sp[k] for k in range(len(sp)))
@@ -3833,9 +3833,11 @@ def _profile_read(r, c, rec_s, units_s, roi_s, board=None):
         if bv[1] > 0 > wv[1]:
             out.append('%s carried the record (%+.2f units on %d picks) while %s cost %.2f units on %d picks.' % (bk, bv[1], bv[0], wk, -wv[1], wv[0]))
         elif bv[1] > 0:
-            out.append('Every sport broken out on this profile is ahead; %s leads with %+.2f units on %d picks.' % (bk, bv[1], bv[0]))
+            out.append(('%s is the best of the sports broken out on this profile at %+.2f units on %d picks.' if SEO_PREVIEW  # HWD_PREVIEW_SEO: index bs is a subset of sports, so no universal claim
+                        else 'Every sport broken out on this profile is ahead; %s leads with %+.2f units on %d picks.') % (bk, bv[1], bv[0]))
         else:
-            out.append('No sport broken out on this profile is ahead; %s lost least (%+.2f units on %d picks) and %s lost most (%+.2f on %d).' % (
+            out.append(('Among the sports broken out on this profile, %s lost least (%+.2f units on %d picks) and %s lost most (%+.2f on %d).' if SEO_PREVIEW
+                        else 'No sport broken out on this profile is ahead; %s lost least (%+.2f units on %d picks) and %s lost most (%+.2f on %d).') % (
                 bk, bv[1], bv[0], wk, wv[1], wv[0]))
         top = max(v[0] for k, v in bs)
         if top / n >= 0.6:

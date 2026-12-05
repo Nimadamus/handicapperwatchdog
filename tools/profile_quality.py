@@ -17,7 +17,17 @@ from datetime import date, datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import profile_seo  # noqa: E402
 
-MIN_PICKS = int(os.environ.get('HWD_SEO_MIN_PICKS') or 75)  # hard gate: graded picks (staged: 100, then 75, then 50)
+def _stage_min():
+    """min_picks of the current stage in tools/seo_rollout.json, only when that file says enabled (off by default)."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'seo_rollout.json'), encoding='utf-8') as f:
+            c = json.load(f)
+        return int(c['stages'][int(c['current'])]['min_picks']) if c.get('enabled') else None
+    except (OSError, ValueError, KeyError, IndexError):
+        return None
+
+
+MIN_PICKS = int(os.environ.get('HWD_SEO_MIN_PICKS') or _stage_min() or 75)  # hard gate: graded picks (staged 100, 75, 50 via seo_rollout.json, off by default)
 STALE_DAYS = 45         # hard gate: last graded pick no older than this
 PROMOTE, DEMOTE = 70, 60
 WEIGHTS = {'sample': 35, 'breadth': 15, 'fresh': 20, 'name': 10, 'prose': 10, 'accuracy': 10}

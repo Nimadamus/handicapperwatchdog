@@ -27,6 +27,86 @@ def say(cid, slot, options, **kw):
     return options[_h(cid, slot) % len(options)] % kw
 
 
+def mix(cid, slot, *parts, **kw):
+    """Sentence built from independent clause choices (each part picks by its own hash), so pages share few whole sentences."""
+    return ' '.join(say(cid, '%s.%d' % (slot, i), list(opts), **kw) for i, opts in enumerate(parts))
+
+
+_CTX = {}
+
+
+def set_context(index):
+    """Tier medians over accounts with >= 20 graded picks (public index rows only)."""
+    by = {}
+    for x in index:
+        if (x.get('picks') or 0) >= 20 and x.get('tier') and x.get('roi') is not None:
+            by.setdefault(x['tier'], []).append(x)
+    def med(v):
+        v = sorted(v)
+        return v[len(v) // 2] if v else None
+    _CTX.clear()
+    for t, rows in by.items():
+        _CTX[t] = {'n': len(rows), 'roi': med([x['roi'] for x in rows]), 'win': med([x['win_pct'] for x in rows if x.get('win_pct') is not None]),
+                   'picks': med([x['picks'] for x in rows])}
+
+# Word level variation: each phrase is swapped per account and per occurrence (stable hash), always for an equal meaning.
+SYN = [
+    (r'\bgraded picks\b', ['graded picks', 'settled picks', 'picks on record', 'tracked picks', 'picks with a result', 'picks graded so far']),
+    (r'(?<=\d) picks\b', [' picks', ' picks', ' plays', ' bets', ' selections']),
+    (r'(?<=units) over (?=\d)', [' over ', ' across ', ' from ', ' on ', ' in ']),
+    (r'(?<=ROI) over (?=\d)', [' over ', ' across ', ' from ', ' on ']),
+    (r'\bwhile\b', ['while', 'whereas', 'but', 'and']),
+    (r'\bagainst\b', ['against', 'versus', 'compared with', 'next to']),
+    (r'\bunits\b', ['units', 'units', 'net units', 'units of profit or loss']),
+    (r'\bThe record has\b', ['The record has', 'This account has', 'The profile has']),
+    (r'\bwith (?=\d)', ['with ', 'on ', 'from ']),
+    (r'\bso far\b', ['so far', 'to date', 'at this point']),
+    (r'\bsample\b', ['sample', 'sample', 'body of picks', 'track record size']),
+    (r'\bmonth\b', ['month', 'month', 'calendar month']),
+    (r'\breturned\b', ['returned', 'produced', 'delivered', 'posted']),
+    (r'\bearned\b', ['earned', 'made', 'banked', 'produced']),
+    (r'\bstill\b', ['still', 'only', 'just']),
+    (r'\bmoderate\b', ['moderate', 'middling', 'medium sized']),
+    (r'\bwide\b', ['wide', 'broad', 'large']),
+    (r'\bBy (?=[a-z])', ['By ', 'Looking by ', 'Going by ']),
+    (r'\bshows up\b', ['shows up', 'appears', 'turns up']),
+    (r'\bbiggest\b', ['biggest', 'largest']),
+    (r'\bOver the last 30 days it went\b', ['Over the last 30 days it went', 'In the past 30 days the record is', 'Across the most recent 30 days it posted', 'During the latest 30 days it finished', 'Since the start of the 30 day window it went']),
+    (r'\bThe current run is\b', ['The current run is', 'It is currently on', 'Right now the active streak is', 'The live streak stands at']),
+    (r'\bwith a closing line on file\b', ['with a closing line on file', 'that have a recorded closing line', 'where a closing line was captured', 'with closing prices stored']),
+    (r'\bbeat the close\b', ['beat the close', 'got a better number than the close', 'were priced better than the closing line', 'closed worse than the price taken']),
+    (r'\baverage (?=[+-])', ['average ', 'a mean of ', 'on average ']),
+    (r'\bis still early with\b', ['is still early with', 'has just begun, with', 'is a thin month so far with', 'is only underway, with']),
+    (r'\bgraded picks a week\b', ['graded picks a week', 'picks per week', 'settled picks a week', 'results a week']),
+    (r'\bwith (\d+) or more\b', ['with 10 or more', 'holding 10 or more', 'that reach 10 or more', 'having at least 10']),
+    (r'\bThe longest winning streak is\b', ['The longest winning streak is', 'Its best run of wins is', 'The top winning streak stands at', 'At most it has won']),
+    (r'\band the longest losing streak is\b', ['and the longest losing streak is', 'and its worst slide is', 'while the longest cold run is', 'and the longest skid is']),
+    (r'\bthe swing a follower would have had to sit through\b', ['the swing a follower would have had to sit through', 'the stretch a follower would have had to endure', 'a hole that followers would have lived through', 'the pain a follower would have felt']),
+    (r'\bFrom a high of\b', ['From a high of', 'Starting from a peak of', 'After touching a peak of', 'Having peaked at']),
+    (r'\bis the strongest sport\b', ['is the strongest sport', 'is the standout sport', 'is the top sport', 'is the best performing sport']),
+    (r'\bwas the best month\b', ['was the best month', 'was the top month', 'was the high point', 'led all months']),
+    (r'\bthe worst at\b', ['the worst at', 'the weakest at', 'the low at', 'the poorest at']),
+    (r'\bGraded picks run from\b', ['Graded picks run from', 'The record covers', 'Results are on file from', 'Tracking covers']),
+    (r'\bwide enough to hold a losing and a winning account alike\b', ['wide enough to hold a losing and a winning account alike', 'broad enough that a winning or a losing account fits inside it', 'too wide to separate skill from luck', 'wide enough to cover profit and loss alike']),
+    (r'\bdoes not prove an edge in either direction\b', ['does not prove an edge in either direction', 'does not show an edge either way', 'cannot confirm an edge or the lack of one', 'leaves the question of an edge open']),
+    (r'\bone hot week can move every figure here\b', ['one hot week can move every figure here', 'a single streak can swing all of these numbers', 'a few results in a row can change every figure', 'luck can easily drive most of these figures']),
+    (r'\bbreak even\b', ['break even', 'break even', 'cover the vig', 'reach break even']),
+    (r'\bwon\b', ['won', 'won', 'hit', 'cashed']),
+]
+
+
+def vary(cid, text):
+    """Apply SYN to one string (numbers, names and facts are never touched; only filler words and connectors)."""
+    for k, (pat, opts) in enumerate(SYN):
+        c = [0]
+        def sub(m, k=k, opts=opts, c=c):
+            c[0] += 1
+            o = opts[_h(cid, 'syn%d|%d' % (k, c[0])) % len(opts)]
+            return o if not m.group(0)[:1].isupper() else o[:1].upper() + o[1:]
+        text = re.sub(pat, sub, text)
+    return re.sub(r'  +', ' ', text)
+
+
 def day(iso):
     try:
         d = datetime.strptime(str(iso)[:10], '%Y-%m-%d')
@@ -243,7 +323,148 @@ def prose(r, pub, name):
         e.append('Over the last 30 days it went %s over %d picks for %s units (%s ROI).' % (rec(r30), r30['picks'], sgn(r30.get('net')), sgn(r30.get('roi'), 1, '%')))
     if e:
         paras.append(' '.join(e))
+    xs = extras(r, pub, name, f)
+    head, tail = paras[:1], paras[1:]
+    last = tail[-1:] if tail and tail[-1].startswith(('Graded picks run', 'The first graded', 'Tracking began')) else []
+    mid = (tail[:-1] if last else tail) + xs
+    mid.sort(key=lambda x: _h(cid, 'ord|' + x[:12]))  # order varies by account
+    paras = [vary(cid, x) for x in head + mid + last]
     return {'paras': paras, 'words': sum(len(x.split()) for x in paras), 'facts': f}
+
+
+def _by(pub, key, minimum):
+    return {x.get('key'): x for x in _rows(pub, key, minimum)}
+
+
+def extras(r, pub, name, f):
+    """Data-feature paragraphs: situational splits, price tendencies, form, tier comparison, peak and trough dates, activity."""
+    cid = r['id']
+    n, roi = r['picks'], r.get('roi')
+    out = []
+
+    s = []  # situational splits
+    ha = _by(pub, 'home_away', 10)
+    if 'Home' in ha and 'Away' in ha:
+        h, a = ha['Home'], ha['Away']
+        hi, lo = (h, a) if h['net'] >= a['net'] else (a, h)
+        s.append(mix(cid, 'x1',
+                     ['Venue matters here.', 'Home and away tell different stories.', 'Splitting by venue shows a gap.', 'On the road versus at home:'],
+                     ['%(A)s picks returned %(au)s units over %(an)d graded picks,', 'The %(a)s side went %(ar)s (%(au)s units, %(an)d picks),'],
+                     ['against %(b)s units on %(bn)d %(bl)s picks.', 'while %(bl)s picks produced %(b)s units over %(bn)d.', 'and %(bl)s picks came in at %(b)s units across %(bn)d.'],
+                     a=hi['key'].lower(), A=hi['key'].capitalize(), au=sgn(hi['net']), an=hi['picks'], ar=rec(hi), b=sgn(lo['net']), bn=lo['picks'], bl=lo['key'].lower()))
+    ou = _by(pub, 'over_under', 10)
+    if 'Over' in ou and 'Under' in ou:
+        o, u = ou['Over'], ou['Under']
+        s.append(mix(cid, 'x2', ['On totals,', 'Among totals picks,', 'When the pick is a total,'],
+                     ['overs are %(o)s over %(on)d picks and unders are %(u)s over %(un)d.', 'it has gone %(orr)s on overs and %(ur)s on unders, %(o)s and %(u)s.'],
+                     o=sgn(o['net']) + ' units', on=o['picks'], u=sgn(u['net']) + ' units', un=u['picks'], orr=rec(o), ur=rec(u)))
+    wd = [x for x in _rows(pub, 'weekday', 10)]
+    if len(wd) >= 4:
+        b, w_ = max(wd, key=lambda x: x['net']), min(wd, key=lambda x: x['net'])
+        if b['key'] != w_['key']:
+            s.append(mix(cid, 'x3', ['By day of the week,', 'Looking at weekdays,', 'The calendar splits unevenly:'],
+                         ['%(b)s is the best day (%(bu)s units, %(bn)d picks)', '%(b)s picks earned %(bu)s units over %(bn)d'],
+                         ['and %(w)s the worst (%(wu)s units, %(wn)d picks).', 'while %(w)s lost the most, %(wu)s units on %(wn)d picks.'],
+                         b=b['key'], bu=sgn(b['net']), bn=b['picks'], w=w_['key'], wu=sgn(w_['net']), wn=w_['picks']))
+    af = _by(pub, 'after', 15)
+    if 'After a win' in af and 'After a loss' in af:
+        aw, al = af['After a win'], af['After a loss']
+        d = (aw.get('roi') or 0) - (al.get('roi') or 0)
+        s.append(mix(cid, 'x4', ['Picks made right after a win returned %(aw)s ROI over %(awn)d picks,' if d >= 0 else 'Picks made right after a loss returned %(al)s ROI over %(aln)d picks,',
+                                 'Following a win the ROI is %(aw)s on %(awn)d picks;' if d >= 0 else 'Following a loss the ROI is %(al)s on %(aln)d picks;'],
+                     ['better than the %(other)s ROI on %(on)d picks after a %(oth)s.' if abs(d) >= 5 else 'about the same as the %(other)s ROI on %(on)d picks after a %(oth)s.'],
+                     aw=sgn(aw.get('roi'), 1, '%'), awn=aw['picks'], al=sgn(al.get('roi'), 1, '%'), aln=al['picks'],
+                     other=sgn(al.get('roi') if d >= 0 else aw.get('roi'), 1, '%'), on=al['picks'] if d >= 0 else aw['picks'], oth='loss' if d >= 0 else 'win'))
+    if s:
+        out.append(' '.join(s))
+
+    p = []  # price tendencies
+    ob = _rows(pub, 'odds_buckets', 5)
+    if ob:
+        top = max(ob, key=lambda x: x['picks'])
+        share = 100.0 * top['picks'] / n if n else 0
+        p.append(mix(cid, 'x5', ['Pricing:', 'On price,', 'The typical bet here is priced as a'],
+                     ['%(t)s is the most common bucket, %(p)d of %(n)d graded picks (%(s)d%%), returning %(r)s ROI.', 'most picks (%(p)d, or %(s)d%%) fall in the %(t)s range, which has returned %(u)s units.'],
+                     t=top['key'].lower(), p=top['picks'], n=n, s=round(share), r=sgn(top.get('roi'), 1, '%'), u=sgn(top['net'])))
+    fd = _by(pub, 'fav_dog', 5)
+    pm = _by(pub, 'plus_money', 10)
+    pk = [x for k, x in pm.items() if str(k).startswith('Plus money')]
+    if pk:
+        x = pk[0]
+        p.append(mix(cid, 'x6', ['Plus money picks, those at +100 or longer, are %(sh)d%% of the card:', 'Underdog style plays at +100 or longer make up %(sh)d%% of graded picks and went'],
+                     ['%(rec)s for %(u)s units.', '%(rec)s, %(u)s units at %(r)s ROI.'], sh=round(100.0 * x['picks'] / n) if n else 0, rec=rec(x), u=sgn(x['net']), r=sgn(x.get('roi'), 1, '%')))
+    elif 'Favorite' in fd and f['ov'].get('avg_odds'):
+        p.append('The card is nearly all favorites, with an average price of %+d.' % f['ov']['avg_odds'])
+    if p:
+        out.append(' '.join(p))
+
+    fm = []  # form
+    lr = (pub or {}).get('last_results') or []
+    if len(lr) >= 10 and all(x in 'WLP' for x in lr):
+        wins = lr.count('W')
+        fm.append(mix(cid, 'x7', ['Newest first, the last %(k)d graded results read %(s)s.', 'The most recent %(k)d results, newest first: %(s)s.', 'Reading back from the latest pick, the last %(k)d results are %(s)s.'],
+                      ['That is %(w)d wins in %(k)d.', 'Wins make up %(w)d of those %(k)d.', '%(w)d of the %(k)d were wins.'], k=len(lr), s=' '.join(lr), w=wins))
+    w = f['windows']
+    r90, r30 = w.get('r90') or {}, w.get('r30') or {}
+    if 20 <= r90.get('picks', 0) < n - 3 and r90.get('roi') is not None and roi is not None:
+        d = r90['roi'] - roi
+        verdict = 'running ahead of' if d >= 5 else 'running behind' if d <= -5 else 'close to'
+        fm.append(mix(cid, 'x8', ['Over the last 90 days the account has run %(v)s its full record,', 'The 90 day view is %(v)s the lifetime figure,'],
+                      ['%(r9)s ROI on %(n9)d graded picks (%(rc)s) against %(lr)s for all picks.', 'with %(r9)s from %(n9)d picks (%(rc)s) next to %(lr)s lifetime.'],
+                      v=verdict, lr=sgn(roi, 1, '%'), r9=sgn(r90['roi'], 1, '%'), n9=r90['picks'], rc=rec(r90)))
+    if fm:
+        out.append(' '.join(fm))
+
+    c = []  # tier comparison and peak/trough
+    cx = _CTX.get(r.get('tier') or '')
+    if cx and cx['roi'] is not None and roi is not None and cx['n'] >= 10:
+        d = roi - cx['roi']
+        c.append(mix(cid, 'x9', ['Against the %(t)s tier,', 'Compared with other %(t)s accounts on the board,', 'Among the %(k)d %(t)s tier records with 20 or more picks,'],
+                     ['the median ROI is %(m)s and this record sits %(g).1f points %(d)s it', "this account's %(r)s ROI is %(g).1f points %(d)s the tier median of %(m)s,"],
+                     ['with %(p)d picks against a median sample of %(mp)d.', 'on a sample of %(p)d picks (tier median %(mp)d).'],
+                     t=r['tier'], k=cx['n'], m=sgn(cx['roi'], 1, '%'), g=abs(d), d='above' if d >= 0 else 'below', r=sgn(roi, 1, '%'), p=n, mp=int(cx['picks'])))
+    cu, dt = (pub or {}).get('curve') or [], (pub or {}).get('curve_dates') or []
+    adv = f['adv']
+    if len(cu) == n and len(dt) == n and adv.get('peak_units') is not None and abs(max(cu) - adv['peak_units']) < 0.02 and n >= 30:
+        ip, it = cu.index(max(cu)), cu.index(min(cu))
+        if day(dt[ip]) and day(dt[it]):
+            c.append(mix(cid, 'x10', ['The running total peaked at %(pu)+.1f units on %(pd)s', 'Units peaked at %(pu)+.1f on %(pd)s'],
+                         ['and bottomed at %(tu)+.1f units on %(td)s.', 'with the low point of %(tu)+.1f units on %(td)s.'],
+                         pu=max(cu), pd=day(dt[ip]), tu=min(cu), td=day(dt[it])))
+    if c:
+        out.append(' '.join(c))
+
+    ac = []  # activity
+    act = (pub or {}).get('activity') or []
+    if len(act) >= 4 and (pub or {}).get('per_week'):
+        bw = max(act, key=lambda x: x[1])
+        if day(bw[0]):
+            ac.append(mix(cid, 'x11', ['Posting pace averages %(pw).1f graded picks a week,', 'The card runs about %(pw).1f graded picks a week,'],
+                          ['and the busiest week began %(d)s with %(k)d.', 'with %(k)d in the busiest week, the one starting %(d)s.'], pw=pub['per_week'], d=day(bw[0]), k=bw[1]))
+    tb = [x for x in _rows(pub, 'teams_backing', 3)]
+    if tb:
+        x = max(tb, key=lambda y: y['picks'])
+        team = x['key'].split('|')[-1]
+        ac.append(mix(cid, 'x12', ['The team backed most often is %(t)s,', 'No team shows up more as a pick than %(t)s,'],
+                      ['%(rc)s over %(n)d graded picks for %(u)s units.', 'with %(rc)s in %(n)d picks (%(u)s units).'], t=team, rc=rec(x), n=x['picks'], u=sgn(x['net'])))
+    if ac:
+        out.append(' '.join(ac))
+    return out
+
+
+LAB = {'Measure': ['Measure', 'Stat', 'Figure', 'Item'], 'Value': ['Value', 'Result', 'Number'], 'Graded picks': ['Graded picks', 'Picks graded', 'Settled picks', 'Sample size'],
+       'Record': ['Record', 'W-L-P', 'Win-loss', 'Results'], 'Win rate': ['Win rate', 'Win percentage', 'Hit rate'], 'Units won': ['Units won', 'Net units', 'Profit in units', 'Units'],
+       'ROI': ['ROI', 'Return on risk', 'ROI per unit risked'], 'ROI 95% range': ['ROI 95% range', 'ROI range (95%)', '95% ROI interval'],
+       'Win rate 95% range': ['Win rate 95% range', 'Win rate range (95%)', '95% win rate interval'], 'Average price': ['Average price', 'Typical odds', 'Mean odds'],
+       'Longest win / loss streak': ['Longest win / loss streak', 'Best win run / worst loss run', 'Longest streaks (win / loss)'],
+       'Deepest drawdown': ['Deepest drawdown', 'Largest drop', 'Worst slide'], 'First graded pick': ['First graded pick', 'Tracking began', 'Earliest result'],
+       'Last graded pick': ['Last graded pick', 'Latest result', 'Most recent result'], 'Picks': ['Picks', 'Count', 'N'], 'Units': ['Units', 'Net', 'Profit'],
+       'Month': ['Month', 'Period'], 'Bet type': ['Bet type', 'Market'], 'Window': ['Window', 'Period', 'Span']}
+
+
+def L(cid, k):
+    o = LAB.get(k)
+    return o[_h(cid, 'lab|' + k) % len(o)] if o else k
 
 
 def _tr(cells, head=False):
@@ -253,38 +474,39 @@ def _tr(cells, head=False):
 
 def tables(r, f):
     out = []
+    cid = r['id']
     ov, adv, st = f['ov'], f['adv'], f['streaks']
-    rows = [('Graded picks', f"{r['picks']:,}"), ('Record', rec(r)), ('Win rate', 'n/a' if r.get('win_pct') is None else '%.1f%%' % r['win_pct']),
-            ('Units won', sgn(r.get('units'))), ('ROI', sgn(r.get('roi'), 1, '%'))]
+    rows = [(L(cid, 'Graded picks'), f"{r['picks']:,}"), (L(cid, 'Record'), rec(r)), (L(cid, 'Win rate'), 'n/a' if r.get('win_pct') is None else '%.1f%%' % r['win_pct']),
+            (L(cid, 'Units won'), sgn(r.get('units'))), (L(cid, 'ROI'), sgn(r.get('roi'), 1, '%'))]
     if f['roi_ci']:
-        rows.append(('ROI 95% range', '%+.1f%% to %+.1f%%' % f['roi_ci']))
+        rows.append((L(cid, 'ROI 95% range'), '%+.1f%% to %+.1f%%' % f['roi_ci']))
     if f['win_ci']:
-        rows.append(('Win rate 95% range', '%.1f%% to %.1f%%' % f['win_ci']))
+        rows.append((L(cid, 'Win rate 95% range'), '%.1f%% to %.1f%%' % f['win_ci']))
     if isinstance(ov.get('avg_odds'), (int, float)) and ov.get('avg_odds'):
-        rows.append(('Average price', '%+d' % ov['avg_odds']))
+        rows.append((L(cid, 'Average price'), '%+d' % ov['avg_odds']))
     if st.get('longest_win') or st.get('longest_loss'):
-        rows.append(('Longest win / loss streak', '%d / %d' % (int(st.get('longest_win') or 0), int(st.get('longest_loss') or 0))))
+        rows.append((L(cid, 'Longest win / loss streak'), '%d / %d' % (int(st.get('longest_win') or 0), int(st.get('longest_loss') or 0))))
     if adv.get('max_drawdown') is not None:
-        rows.append(('Deepest drawdown', '%.1f units' % abs(adv['max_drawdown'])))
+        rows.append((L(cid, 'Deepest drawdown'), '%.1f units' % abs(adv['max_drawdown'])))
     if day(r.get('first_pick')):
-        rows.append(('First graded pick', day(r['first_pick'])))
+        rows.append((L(cid, 'First graded pick'), day(r['first_pick'])))
     if day(r.get('last_pick')):
-        rows.append(('Last graded pick', day(r['last_pick'])))
+        rows.append((L(cid, 'Last graded pick'), day(r['last_pick'])))
     out.append('<h3>Key stats</h3><div class="tw"><table class="mini keystats"><thead>%s</thead><tbody>%s</tbody></table></div>' % (
-        _tr(['Measure', 'Value'], True), ''.join(_tr([esc(a), esc(b)]) for a, b in rows)))
-    head = _tr(['', 'Record', 'Picks', 'Units', 'ROI'], True)
+        _tr([L(cid, 'Measure'), L(cid, 'Value')], True), ''.join(_tr([esc(a), esc(b)]) for a, b in rows)))
+    head = _tr(['', L(cid, 'Record'), L(cid, 'Picks'), L(cid, 'Units'), L(cid, 'ROI')], True)
     if f['months']:
         body = ''.join(_tr([esc(month_name(x['key'])), rec(x), f"{x['picks']:,}", sgn(x['net']), sgn(x.get('roi'), 1, '%')]) for x in f['months'][-6:])
-        out.append('<h3>By month</h3><div class="tw"><table class="mini bymonth"><thead>%s</thead><tbody>%s</tbody></table></div>' % (head.replace('<th class="l"></th>', '<th class="l">Month</th>'), body))
+        out.append('<h3>By month</h3><div class="tw"><table class="mini bymonth"><thead>%s</thead><tbody>%s</tbody></table></div>' % (head.replace('<th class="l"></th>', '<th class="l">%s</th>' % L(cid, 'Month')), body))
     if f['markets']:
         body = ''.join(_tr([esc(x['key']), rec(x), f"{x['picks']:,}", sgn(x['net']), sgn(x.get('roi'), 1, '%')]) for x in f['markets'])
-        out.append('<h3>By bet type</h3><div class="tw"><table class="mini bymarket"><thead>%s</thead><tbody>%s</tbody></table></div>' % (head.replace('<th class="l"></th>', '<th class="l">Bet type</th>'), body))
+        out.append('<h3>By bet type</h3><div class="tw"><table class="mini bymarket"><thead>%s</thead><tbody>%s</tbody></table></div>' % (head.replace('<th class="l"></th>', '<th class="l">%s</th>' % L(cid, 'Bet type')), body))
     wins = [(lab, f['windows'][k]) for k, lab in (('r7', 'Last 7 days'), ('r30', 'Last 30 days'), ('r90', 'Last 90 days'), ('all', 'All time')) if (f['windows'].get(k) or {}).get('picks')]
     if len(wins) >= 2 and wins[-1][1].get('picks') == wins[-2][1].get('picks'):
         wins = wins[:-1]  # all time equals the longest window: one row
     if wins:
         body = ''.join(_tr([lab, rec(x), f"{x['picks']:,}", sgn(x.get('net')), sgn(x.get('roi'), 1, '%')]) for lab, x in wins)
-        out.append('<h3>Recent form</h3><div class="tw"><table class="mini form"><thead>%s</thead><tbody>%s</tbody></table></div>' % (head.replace('<th class="l"></th>', '<th class="l">Window</th>'), body))
+        out.append('<h3>Recent form</h3><div class="tw"><table class="mini form"><thead>%s</thead><tbody>%s</tbody></table></div>' % (head.replace('<th class="l"></th>', '<th class="l">%s</th>' % L(cid, 'Window')), body))
     return ''.join(out)
 
 
@@ -331,7 +553,7 @@ def block(r, pub, name):
     """name is the plain public name. Returns html (profstats + FAQ sections), the FAQPage node, word counts and sentences."""
     pr = prose(r, pub, name)
     f = pr['facts']
-    qa = faq(r, name, f)
+    qa = [(vary(r['id'], q), vary(r['id'], a)) for q, a in faq(r, name, f)]
     html = ('<section class="edsec profstats"><h2>%s: performance breakdown</h2>%s%s</section>'
             '<section class="edsec proffaq"><h2>Questions about this record</h2>%s</section>') % (
         esc(name), ''.join('<p>%s</p>' % esc(x) for x in pr['paras']), tables(r, f),
