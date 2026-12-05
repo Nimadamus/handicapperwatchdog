@@ -1260,7 +1260,7 @@ def _write_sitemap(site, lastmod):
         for name in sorted(os.listdir(folder_dir)):
             path = os.path.join(folder_dir, name)
             if name.endswith('.html') and os.path.isfile(path):
-                if folder == 'handicappers' and name != 'index.html':
+                if folder == 'handicappers' and name != 'index.html' and not SEO_PREVIEW:  # HWD_PREVIEW_SEO lists the gated profiles (noindex ones are skipped below)
                     continue  # profile pages are templated records; only the directory goes in the sitemap
                 loc ='https://handicapperwatchdog.com/' + folder + '/' + name
                 if folder in ('sportsbooks', 'learn', 'research', 'handicappers') and name == 'index.html':
@@ -3710,6 +3710,48 @@ def _publish_light_data(site):
 PROFILE_INDEX_MIN = 100  # 20 Nov 2026: only established samples are indexable (thin template pages hurt the whole site)
 DIRECTORY_MIN = 20  # the directory still lists every account with a real sample
 
+# --- HWD_PREVIEW_SEO (OFF unless the environment sets HWD_PREVIEW_SEO=1; the default build never touches this block) ---
+SEO_PREVIEW = os.environ.get('HWD_PREVIEW_SEO') == '1'
+
+
+def _seo_plan(site, index):
+    """Quality-gated indexing decisions and unique profile content (tools/profile_quality.py, tools/profile_seo.py)."""
+    sys.path.insert(0, os.path.join(HERE, 'tools'))
+    import profile_quality
+    import profile_seo
+    today = datetime.now(timezone.utc).date()
+    try:
+        today = datetime.strptime(os.environ.get('HWD_SEO_TODAY') or '', '%Y-%m-%d').date()
+    except ValueError:
+        pass
+    state_path = os.path.join(HERE, '.cache', 'seo_index_state.json')
+    try:
+        with open(state_path, encoding='utf-8') as f:
+            state = json.load(f)
+    except (OSError, ValueError):
+        state = {}
+    plan = profile_quality.plan(index, lambda cid: _public_profile(site, cid), _who, today, state)
+    if os.environ.get('HWD_SEO_SAVE_STATE') == '1':
+        os.makedirs(os.path.dirname(state_path), exist_ok=True)
+        profile_quality.save_state(plan, state_path)
+    return plan, profile_seo
+
+
+def _seo_related(r, index, plan):
+    """Up to 4 indexable profiles in the same sport and tier (stable order), for the profile page."""
+    top = (r.get('sports') or [None])[0]
+    pool = [p for p in index if p['id'] != r['id'] and plan.get(p['id'], {}).get('index') and top in (p.get('sports') or [])[:2] and p.get('tier') == r.get('tier')]
+    pool.sort(key=lambda p: (-p['picks'], p['id']))
+    start = int(hashlib.md5(r['id'].encode()).hexdigest(), 16) % max(len(pool), 1)
+    return [pool[(start + k) % len(pool)] for k in range(min(4, len(pool)))]
+def _seo_links(site, index):
+    """Internal links pass (reviews, sport pages, research pages, profiles); see tools/seo_links.py."""
+    plan, _gen = _seo_plan(site, index)
+    sys.path.insert(0, os.path.join(HERE, 'tools'))
+    import seo_links
+    return seo_links.apply(site, index, plan, _who)
+# --- end HWD_PREVIEW_SEO ---
+
 
 def _day(iso):
     try:
@@ -3906,6 +3948,7 @@ def _write_profile_pages(site, index):
         return 'n/a' if r.get('roi') is None else '%+.1f%%' % r['roi']
 
     names = collections.Counter(_who_long(r) for r in index if r['picks'] >= PROFILE_INDEX_MIN)
+    seo_plan, seo_gen = _seo_plan(site, index) if SEO_PREVIEW else ({}, None)  # HWD_PREVIEW_SEO
     for n, r in enumerate(index):
         cid, c = r['id'], code(r)
         w, wl = _who(r), _who_long(r)  # public name, or the Watchdog ID while the name is not on file
@@ -3941,6 +3984,12 @@ def _write_profile_pages(site, index):
         pub = _public_profile(site, cid)
         body += _profile_recent(pub, _esc(w))  # inside #prof: capper.js replaces it with the same public ledger when scripts run
         facts = _profile_facts(r, pub, _esc(w), sport_slugs) + _profile_read(r, _esc(wl), record(r), units(r), roi(r), board)
+        seo_blk = None
+        if SEO_PREVIEW and graded and pub and r.get('picks', 0) >= 20:  # HWD_PREVIEW_SEO: server-rendered unique stats + FAQ + related profiles
+            seo_blk = seo_gen.block(r, pub, w)
+            rel = _seo_related(r, index, seo_plan)
+            facts += seo_blk['html'] + ('<section class="edsec profrel"><h2>Similar records</h2><p>%s</p></section>' % ' '.join(
+                '<a href="handicappers/%s.html">%s (%s)</a>' % (p['id'], _esc(_who(p)), record(p)) for p in rel) if rel else '')
         more = (('<div class="wrap profkeep">%s</div>' % facts) if facts else '') + (
                 '<section class="wrap profmore" aria-label="More handicapper records"><h2>More graded records</h2><p>%s</p>'
                 '<p><a href="handicappers/">Handicapper directory</a> · <a href="cappers.html">Rankings</a> · <a href="how-we-grade.html">How we grade</a></p></section>') % ' '.join(
@@ -3958,10 +4007,14 @@ def _write_profile_pages(site, index):
             graph[0]['dateModified'] = _dt(r['last_pick'])
         if r.get('first_pick'):
             graph[0]['dateCreated'] = _dt(r['first_pick'])
+        if seo_blk:  # HWD_PREVIEW_SEO
+            graph.append(seo_blk['faq_ld'])
         ld = '<script type="application/ld+json">%s</script>' % json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=True).replace('<', '\\u003c')
         # A profile still titled by its #CODE (name not on file) stays out of the index: those thin hash pages
         # showed up as brand sitelinks in Google (SEO evaluation 30 Nov 2026).
         robots = '' if r['picks'] >= PROFILE_INDEX_MIN and not _who(r).startswith('#') else '<meta name="robots" content="noindex,follow">\n'
+        if SEO_PREVIEW:  # HWD_PREVIEW_SEO: the quality gate decides, not the pick count alone
+            robots = '' if seo_plan.get(cid, {}).get('index') else '<meta name="robots" content="noindex,follow">\n'
         page = shell
         page = page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../">', 1)
         page = re.sub(r'<title>.*?</title>', lambda m: '<title>%s</title>' % _esc(title), page, count=1)
