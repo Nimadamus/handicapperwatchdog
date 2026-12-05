@@ -1,5 +1,5 @@
 {
-  "enabled": false,
+  "enabled": true,
   "note": "Staged rollout of the profile index gate. Off by default: while enabled is false the gate uses HWD_SEO_MIN_PICKS or 75. Set enabled true and move current from 0 to 1 to 2 by hand, one step per build cycle, after the exit checks below hold. The env var HWD_SEO_MIN_PICKS always wins. Nothing here changes the default build, which never imports the gate.",
   "current": 0,
   "stages": [
