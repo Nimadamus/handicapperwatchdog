@@ -96,6 +96,24 @@ if days is not None:
                          'checkout_starts': tot.get('checkout', 0), 'checkout_cancels': tot.get('cancel', 0),
                          'purchases_stripe': rep['first_payments_30d']}
     rep['visits_by_source'] = top(by_src); rep['visits_by_landing'] = top(by_land); rep['offer_clicks_by_slot'] = top(by_slot)
+# visit classes (human / unengaged / bot / ai-fetcher / internal; chatgpt.com = ai-referral). Exists from the day the class beacon deploys;
+# before that 'classes' is empty and the funnel above is NOT split by user agent.
+try:
+    r = urllib.request.Request('https://api.handicapperwatchdog.com/api/ev/summary?days=30&classes=1', headers={'x-alerts-token': S['ALERTS_TOKEN'], 'user-agent': 'hwd-metrics'})
+    cls = json.load(urllib.request.urlopen(r, timeout=60)).get('classes') or {}
+except Exception as e:
+    cls = {}
+if cls:
+    vc, ai = {}, {}
+    for day in cls.values():
+        for k, n in day.items():
+            ev, c, g = (k.split(' ', 2) + ['', ''])[:3]
+            if ev == 'land': vc[c] = vc.get(c, 0) + n
+            if ev == 'engaged': vc['engaged_' + c] = vc.get('engaged_' + c, 0) + n
+            if ev == 'land' and g == 'ai-referral': ai[c] = ai.get(c, 0) + n
+    rep['visit_classes_30d'] = vc; rep['ai_referral_by_class_30d'] = ai
+else:
+    rep['visit_classes_30d'] = 'not collected yet (class beacon not deployed); funnel_30d visits are NOT split human/bot'
 won = [c for c in sessions if c['status'] == 'complete']
 rep['purchases_by_source_30d'] = {}
 for c in won:

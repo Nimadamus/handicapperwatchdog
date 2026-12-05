@@ -3,6 +3,21 @@
   var root = document.getElementById('prof');
   var id = new URLSearchParams(location.search).get('id') || document.body.getAttribute('data-cid') || '';
   var PRO = 'pricing.html';
+  // Conversion preview (off unless ?conv=1 was opened once on this device, ?conv=0 clears): the Pro prompt built from this profile's own real counts.
+  var CONV = (function () { try { var q = /[?&]conv=(\d)/.exec(location.search); if (q) { q[1] === '1' ? localStorage.setItem('hwd_conv', '1') : localStorage.removeItem('hwd_conv'); } return localStorage.getItem('hwd_conv') === '1'; } catch (e) { return /[?&]conv=1/.test(location.search); } })();
+  function convUnl(p, o, L) {
+    var shown = L.length, total = +o.picks || 0, locked = Math.max(0, total - shown), sd = p.sport_detail || {};
+    var top = Object.keys(sd).map(function (n) { return [n, sd[n].overall]; }).filter(function (x) { return x[1] && x[1].picks > 0; }).sort(function (a, b) { return b[1].picks - a[1].picks; })[0];
+    var rows = [];
+    if (locked > 0) rows.push('<b>' + fmt(locked) + ' more graded picks</b> in this log: game, pick, odds, result, units, how early it was posted (free shows the latest ' + fmt(shown) + ')');
+    else rows.push('<b>The full log</b> is already free to read here: all ' + fmt(total) + ' graded picks');
+    if (top) rows.push('<b>The ' + fmt(top[1].picks) + ' ' + esc(top[0]) + ' picks</b> behind the ' + esc(top[0]) + ' row (' + rec(top[1]) + ', ' + sgn(top[1].net, 2) + ' units): click the row to open them');
+    rows.push('<b>Filters</b> by sport, bet type, price and date, and <b>compare</b> up to four records side by side');
+    rows.push('<b>Top handicapper picks</b> and the consensus between the best 100 records');
+    return '<div class="unl" data-conv="1"><span class="lock">Watchdog Pro</span><b>Free shows the proof. Pro lets you work with it.</b>' +
+      '<p>Free on this page: ' + fmt(shown) + ' latest picks, every chart and every stat row. Pro adds, for ' + esc(p.summary.name || 'this account') + ':</p><ul>' + rows.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ul>' +
+      '<p>$49.99 a month or $499 a year. Past results, not predictions.</p><a class="btn pro" style="width:100%" href="' + PRO + '" data-offer="profile">See what Pro opens</a></div>';
+  }
   var fmt = function (n) { return n == null ? 'n/a' : Number(n).toLocaleString('en-US'); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var sgn = function (v, d, suf) { if (v == null) return '<span class="dim">n/a</span>'; var n = +v; return '<span class="' + (n > 0 ? 'pos' : n < 0 ? 'neg' : '') + '">' + (n > 0 ? '+' : '') + n.toFixed(d) + (suf || '') + '</span>'; };
@@ -182,7 +197,7 @@
       '<div class="pmeta"><span class="badge ' + t[0] + '" title="' + t[2] + '">' + t[1] + '</span>' +
       (s.sports || []).slice(0, 4).map(function (x) { return '<a class="badge" href="' + sportHref(x) + '">' + esc(x) + '</a>'; }).join('') + '</div>' +
       '<p class="muted small" style="margin:8px 0 0">' + statusTag(p.status) + ' Tracked since ' + day(s.first_pick) + ' · last graded game ' + day(p.last_game || s.last_pick) + ' · verified through ' + day(p.generated_at) + (p.newer > 0 ? ' · ' + fmt(p.newer) + ' newer graded pick' + (p.newer === 1 ? '' : 's') + ' in the rankings join this breakdown at a coming update' : '') + '</p></div></div></div>' +
-      '<div class="unl"><span class="lock">Watchdog Pro</span><b>See every pick behind these numbers</b><p>Every chart and breakdown on this page is free. Watchdog Pro adds:</p><ul><li>The complete log of all ' + fmt(o.picks) + ' graded picks</li><li>Click any stat row to see the exact picks behind it</li><li>Search and filter the full history</li></ul><p>$49.99 a month or $499 a year.</p><a class="btn pro" style="width:100%" href="' + PRO + '">View Watchdog Pro</a></div></section>';
+(CONV ? convUnl(p, o, p.ledger || []) :       '<div class="unl"><span class="lock">Watchdog Pro</span><b>See every pick behind these numbers</b><p>Every chart and breakdown on this page is free. Watchdog Pro adds:</p><ul><li>The complete log of all ' + fmt(o.picks) + ' graded picks</li><li>Click any stat row to see the exact picks behind it</li><li>Search and filter the full history</li></ul><p>$49.99 a month or $499 a year.</p><a class="btn pro" style="width:100%" href="' + PRO + '">View Watchdog Pro</a></div>') + '</section>';
 
     var _sm = ((o.w || 0) + (o.l || 0)) < 10, _hid = '<span class="dim" title="Fewer than 10 decided picks: percentage hidden">n&lt;10</span>';
     h += kpis([[rec(o), 'Record'], [sgn(o.net, 2), 'Units won'], [_sm ? _hid : sgn(o.roi, 1, '%'), 'ROI'], [_sm ? _hid : pct(o.win_pct), 'Win %'], [fmt(o.picks), 'Graded picks'],
@@ -243,7 +258,7 @@
         '<div class="tw"><table class="mini ledger"><thead><tr><th class="l">Date</th><th class="l hg">Sport</th><th class="l hg">Game</th><th class="l">Pick</th><th>Odds</th><th class="hm">Risk</th><th>Result</th><th class="hm">Final</th><th>Units</th><th class="hm">Before start</th></tr></thead><tbody id="lrows"></tbody></table></div>' +
         '<div class="tfoot"><span id="lcount" class="muted small"></span><div class="pager"><button class="btn sm ghost" id="lprev" type="button">Previous</button><span id="lpg"></span><button class="btn sm ghost" id="lnext" type="button">Next</button></div></div>'
         : '<div class="empty small">No graded picks to list yet.</div>') +
-      '<div class="lockfoot" id="lockfoot"><span class="lock">Watchdog Pro</span><span>The complete log of all ' + fmt(o.picks) + ' graded picks, and the picks behind every stat row, are in Watchdog Pro.</span><a class="btn sm pro" href="' + PRO + '">View Watchdog Pro</a></div></div>' +
+      '<div class="lockfoot" id="lockfoot"><span class="lock">Watchdog Pro</span><span>' + (CONV ? fmt(Math.max(0, (+o.picks || 0) - L.length)) + ' more graded picks and the picks behind every stat row open in Watchdog Pro.' : 'The complete log of all ' + fmt(o.picks) + ' graded picks, and the picks behind every stat row, are in Watchdog Pro.') + '</span><a class="btn sm pro" href="' + PRO + '">View Watchdog Pro</a></div></div>' +
       '<p class="note">Posted shows how long before the start the pick was captured. Odds are the posted price when the post had one; picks without a price count in the record but not in units.</p></section>';
 
     root.innerHTML = h;

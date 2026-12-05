@@ -13,6 +13,14 @@
     try { r = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; } catch (e) { r = ''; }
     return !r ? 'direct' : /handicapperwatchdog\.com$/.test(r) ? 'internal' : r;
   }
+  // Owner/internal exclusion: open any page once with ?hwd_internal=1 on a device to mark it internal (?hwd_internal=0 clears it).
+  // The flag lives in localStorage on that device only; visits from it are counted as 'internal' and never as human traffic.
+  try {
+    var iq = new URLSearchParams(location.search).get('hwd_internal');
+    if (iq === '1') put('localStorage', 'hwd_internal', 1);
+    else if (iq === '0') { var ls = store('localStorage'); if (ls) ls.removeItem('hwd_internal'); }
+  } catch (e) { /* storage blocked */ }
+  var INTERNAL = get('localStorage', 'hwd_internal') === 1;
   var visit = get('sessionStorage', 'hwd_v');
   if (!visit) {   // first page of this visit: where it came from and where it landed
     visit = { s: source(), l: page };
@@ -22,7 +30,7 @@
   }
   function send(e, extra) {
     if (!API) return;
-    var b = JSON.stringify(Object.assign({ e: e }, extra || {}));
+    var b = JSON.stringify(Object.assign({ e: e }, extra || {}, INTERNAL ? { x: 1 } : {}));
     try { if (navigator.sendBeacon && navigator.sendBeacon(API + '/api/ev', b)) return; } catch (x) { /* fall through */ }
     try { fetch(API + '/api/ev', { method: 'POST', body: b, keepalive: true, credentials: 'omit' }); } catch (x) { /* never block the page */ }
   }
@@ -31,6 +39,25 @@
     var ft = get('localStorage', 'hwd_ft') || visit, slot = get('sessionStorage', 'hwd_slot');
     return { s: ft.s, l: ft.l, slot: slot || 'none' };
   }
+  // Human signal: one 'engaged' beacon per visit on the first real interaction, or after 2 s of the tab actually visible.
+  // Bots that never run JS send nothing; headless runs that load but never interact stay 'unengaged' on the server.
+  if (!get('sessionStorage', 'hwd_eng')) {
+    var engaged = false, shown = 0, timer = null;
+    var fire = function () {
+      if (engaged) return; engaged = true; clearInterval(timer);
+      ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove'].forEach(function (t) { removeEventListener(t, fire, true); });
+      put('sessionStorage', 'hwd_eng', 1);
+      send('engaged', { s: visit.s, l: visit.l });
+    };
+    ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove'].forEach(function (t) { addEventListener(t, fire, { capture: true, passive: true }); });
+    timer = setInterval(function () { if (document.visibilityState === 'visible' && ++shown >= 2) fire(); }, 1000);
+  }
+  // conversion preview, off unless this device opted in with ?conv=1 (?conv=0 clears); never loaded for ordinary visitors
+  try {
+    var cq = /[?&]conv=(\d)/.exec(location.search), cl = store('localStorage');
+    if (cq && cl) { cq[1] === '1' ? cl.setItem('hwd_conv', '1') : cl.removeItem('hwd_conv'); }
+    if (cl && cl.getItem('hwd_conv') === '1') { var cs = document.createElement('script'); cs.src = 'conv.js'; document.head.appendChild(cs); }
+  } catch (e) { /* storage blocked */ }
   window.HWDT = { ev: function (e) { var v = get('sessionStorage', 'hwd_v') || visit; send(e, { s: v.s, l: v.l }); }, attr: attr };
 
   function slot(el) {

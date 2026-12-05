@@ -46,7 +46,7 @@ const kvPut = (env, k, v, ttl) => env.KV.put(k, JSON.stringify(v), ttl ? { expir
 
 // ---------- first party funnel counters (no personal data: event, traffic source host, landing path, offer slot) ----------
 // Aggregate daily counts only, keyed by Pacific date, kept 120 days. Read back with GET /api/ev/summary (alerts token).
-const EVENTS = new Set(['land', 'pricing', 'offer_click', 'checkout', 'cancel']);
+const EVENTS = new Set(['land', 'pricing', 'offer_click', 'checkout', 'cancel', 'engaged']);
 const BOTS = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|embedly|monitor/i;
 const tag = (v, n) => String(v || '').toLowerCase().replace(/[^a-z0-9./|_-]/g, '').slice(0, n);
 const ptDate = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
@@ -54,8 +54,38 @@ export function attribution(a) {
   a = a && typeof a === 'object' ? a : {};
   return { src: tag(a.s, 40) || 'unknown', landing: tag(a.l, 60) || 'unknown', slot: tag(a.slot, 60) || 'none' };
 }
-async function countEvent(env, body, ua) {
-  if (!body || !EVENTS.has(body.e) || BOTS.test(ua || '')) return false;
+// ---------- visit classes (human / bot / ai-fetcher / internal) kept in a PARALLEL record 'evc:<date>' ----------
+// The legacy 'ev:' record above is unchanged. 'evc:' keys are "<event> <class> <source group>" where class is one of
+// human (engaged beacon: first interaction or >2 s visible), unengaged (JS ran, no interaction: bot-like or bounce),
+// bot (crawler/headless user agent), ai-fetcher (GPTBot, ChatGPT-User ...), internal (owner flag ?hwd_internal=1 or listed IP).
+const AI_FETCHERS = /chatgpt-user|gptbot|oai-searchbot|perplexity|claudebot|claude-web|anthropic-ai|google-extended|bytespider|ccbot|cohere|youbot|meta-externalagent|amazonbot|applebot-extended/i;
+export function uaClass(ua) {
+  ua = String(ua || '');
+  if (AI_FETCHERS.test(ua)) return 'ai-fetcher';
+  if (!ua || BOTS.test(ua) || /python-requests|curl\/|wget|go-http|okhttp|axios|node-fetch|scrapy|httpclient|phantomjs/i.test(ua)) return 'bot';
+  return 'browser';
+}
+export function sourceGroup(src) { return /^(chatgpt\.com|chat\.openai\.com)$/.test(src || '') ? 'ai-referral' : (src || 'unknown'); }
+export function visitClass(e, ua, internal) {
+  if (internal) return 'internal';
+  const u = uaClass(ua);
+  if (u !== 'browser') return u;
+  return e === 'engaged' ? 'human' : e === 'land' ? 'unengaged' : 'human';
+}
+async function countClass(env, body, ua, ip) {
+  const internalIps = String(env.HWD_INTERNAL_IPS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const internal = body.x === 1 || body.x === '1' || (ip && internalIps.includes(ip));
+  const a = attribution(body), key = 'evc:' + ptDate();
+  const day = (await kvGet(env, key)) || {};
+  const k = [body.e, visitClass(body.e, ua, internal), sourceGroup(a.src)].join(' ');
+  if (!(k in day) && Object.keys(day).length >= 400) return;
+  day[k] = (day[k] || 0) + 1;
+  await kvPut(env, key, day, 120 * 86400);
+}
+async function countEvent(env, body, ua, ip) {
+  if (!body || !EVENTS.has(body.e)) return false;
+  try { await countClass(env, body, ua, ip); } catch { /* class counters never block the legacy counter */ }
+  if (body.e === 'engaged' || BOTS.test(ua || '') || body.x === 1 || body.x === '1') return false;   // legacy record: unchanged semantics, human-agent events only
   const a = attribution(body), key = 'ev:' + ptDate();
   const day = (await kvGet(env, key)) || {};
   const k = [body.e, a.src, body.e === 'land' ? a.landing : body.e === 'offer_click' ? a.slot : '-'].join(' ');
@@ -484,7 +514,9 @@ async function route(req, env, deps) {
       if (!env.ALERTS_TOKEN || !safeEqual(t, env.ALERTS_TOKEN)) return err(401, 'no');
       const n = Math.min(120, Math.max(1, parseInt(url.searchParams.get('days') || '30', 10) || 30)), out = {};
       for (let i = 0; i < n; i++) { const d = ptDate(Date.now() - i * 86400000); const v = await kvGet(env, 'ev:' + d); if (v) out[d] = v; }
-      return json({ days: out });
+      const cls = {};
+      if (url.searchParams.get('classes') === '1') for (let i = 0; i < n; i++) { const d = ptDate(Date.now() - i * 86400000); const v = await kvGet(env, 'evc:' + d); if (v) cls[d] = v; }
+      return json(url.searchParams.get('classes') === '1' ? { days: out, classes: cls } : { days: out });
     }
 
     // every other POST must come from our own pages
@@ -504,7 +536,7 @@ async function route(req, env, deps) {
     if (path === '/api/ev' && req.method === 'POST') {
       let body = null;
       try { body = JSON.parse((await req.text()).slice(0, 2000)); } catch { body = null; }
-      return json({ ok: await countEvent(env, body, req.headers.get('user-agent')) });
+      return json({ ok: await countEvent(env, body, req.headers.get('user-agent'), req.headers.get('cf-connecting-ip')) });
     }
 
     if (path === '/api/me' && req.method === 'GET') {
