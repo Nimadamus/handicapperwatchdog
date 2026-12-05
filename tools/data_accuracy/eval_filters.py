@@ -15,10 +15,10 @@ def weighted(rows, M, pred):
     var = sum((M["pop"][s] / tot) ** 2 * (lambda p, n: p * (1 - p) / max(n - 1, 1))(sum(pred(r) for r in v) / len(v), len(v)) for s, v in byS.items())
     return round(100 * est, 2), round(196 * math.sqrt(var), 2)
 
-def run(pop_path, review_dir, use=None, alt_policy="strict"):
+def run(pop_path, review_dir, use=None, alt_policy="strict", only=None):
     P = {p["id"]: p for p in load_pop(pop_path)}
     L, S, G = load(review_dir)
-    R = [r for r in S["rows"] if r["id"] in P]
+    R = [r for r in S["rows"] if r["id"] in P and (only is None or r["id"] in only)]
     for r in R:
         p = P[r["id"]]; r["lab"] = L[r["id"]]["label"]; r["cat"] = L[r["id"]].get("category") or ""
         r["flags"] = {k: fn(p) for k, fn in F.ALL.items()}

@@ -7,7 +7,7 @@ from common import *
 ap = argparse.ArgumentParser()
 ap.add_argument("pop"); ap.add_argument("out"); ap.add_argument("--seed", type=int, default=20261205)
 ap.add_argument("--target", type=int, default=1230); ap.add_argument("--exclude", default="")
-ap.add_argument("--calib", default=""); ap.add_argument("--batches", type=int, default=4)
+ap.add_argument("--calib", default=""); ap.add_argument("--floor", type=int, default=25); ap.add_argument("--batches", type=int, default=4)
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
 P = [p for p in load_pop(a.pop) if p["status"] != "pending" and p["platform"] != "covers_koc"]
@@ -21,7 +21,7 @@ for p in P: pop[stratum(p)].append(p["id"])
 N = len(P)
 elig = {k: [i for i in v if i not in excl] for k, v in pop.items()}
 random.seed(a.seed)
-alloc = {k: min(len(elig[k]), 25) for k in pop}
+alloc = {k: min(len(elig[k]), a.floor) for k in pop}
 rest = a.target - sum(alloc.values())
 for k in pop: alloc[k] = min(len(elig[k]), alloc[k] + round(rest * len(pop[k]) / N))
 byid = {p["id"]: p for p in P}
