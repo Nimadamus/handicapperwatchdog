@@ -16,7 +16,7 @@ def lnk(c): return '<a href="../handicappers/%s.html">%s</a>' % (c['id'], e(nm(c
 def pct(x, d=1): return 'n/a' if x is None else ('%+.' + str(d) + 'f%%') % x
 HEAD = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s | Handicapper Watchdog</title><meta name="robots" content="noindex"><link rel="stylesheet" href="../style.css"><style>.wrap{max-width:820px;margin:0 auto;padding:24px 16px}table{border-collapse:collapse;width:100%%;margin:12px 0}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}.cav{color:var(--muted);font-size:13px}</style></head><body><main class="wrap">'
 FOOT = '</main></body></html>'
-def table(head, rows): return '<table><thead><tr>%s</tr></thead><tbody>%s</tbody></table>' % (''.join('<th>%s</th>' % h for h in head), ''.join('<tr>%s</tr>' % ''.join('<td>%s</td>' % c for c in r) for r in rows))
+def table(head, rows): return '<div style="overflow-x:auto"><table><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (''.join('<th>%s</th>' % h for h in head), ''.join('<tr>%s</tr>' % ''.join('<td>%s</td>' % c for c in r) for r in rows))
 def verif(prefix):
     rs = [c for c in R['checks'] if any(c['name'].startswith(p) for p in prefix)]
     return '<h2>Number verification</h2><p class="cav">Every headline number was computed twice by independent code paths (A: plain Python, B: pandas or exact math). Tolerance is shown.</p>' + table(['Number', 'A', 'B', 'Status'], [[e(c['name']), '%.3f' % c['A'], '%.3f' % c['B'], c['status']] for c in rs])
