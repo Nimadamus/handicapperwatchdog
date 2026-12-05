@@ -19,7 +19,7 @@
     }
     var label = { annual: 'Subscribe yearly, $499', monthly: 'Subscribe monthly, $49.99' };
     btns.forEach(function (b) { b.disabled = false; b.textContent = label[b.getAttribute('data-plan')] || 'Subscribe'; });
-    document.getElementById('planNote').textContent = 'Secure checkout by Stripe. Cancel any time from your account page.';
+    document.getElementById('planNote').textContent = 'Secure checkout by Stripe.';
     var box = document.getElementById('buyerBox'), email = document.getElementById('buyerEmail');
     if (box && !s.signed_in) box.style.display = 'block';
     btns.forEach(function (b) {
