@@ -7,7 +7,7 @@ from common import *
 ap = argparse.ArgumentParser()
 ap.add_argument("pop"); ap.add_argument("out"); ap.add_argument("--seed", type=int, default=20261205)
 ap.add_argument("--target", type=int, default=1230); ap.add_argument("--exclude", default="")
-ap.add_argument("--calib", default=""); ap.add_argument("--floor", type=int, default=25); ap.add_argument("--batches", type=int, default=4)
+ap.add_argument("--calib", default=""); ap.add_argument("--floor", type=int, default=25); ap.add_argument("--batches", type=int, default=4); ap.add_argument("--ncalib", type=int, default=60); ap.add_argument("--win", default="")
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
 P = [p for p in load_pop(a.pop) if p["status"] != "pending" and p["platform"] != "covers_koc"]
@@ -15,6 +15,11 @@ excl = set()
 for f in glob.glob(a.exclude) if a.exclude else []:
     for l in open(f, encoding="utf-8"):
         if l.strip(): excl.add(int(json.loads(l)["id"]))
+WIN = {}
+if a.win:
+    import gzip
+    for l in gzip.open(a.win, "rt", encoding="utf-8"):
+        d = json.loads(l); WIN[d["id"]] = d.get("win")
 acct_n = collections.Counter(p["acct"] for p in P)
 pop = collections.defaultdict(list)
 for p in P: pop[stratum(p)].append(p["id"])
@@ -29,6 +34,10 @@ rows = []
 for k in sorted(pop):
     for i in random.sample(sorted(elig[k]), alloc[k]):
         p = byid[i]; ctx, found = context(p)
+        w = WIN.get(i)
+        if w:
+            fr = (p["frag"] or "").strip(); j = w.find(fr[:60]) if fr else -1
+            if j >= 0: ctx, found = w[max(0, j - 300): j + len(fr) + 300], True
         rg, how = regrade(p) if p["status"] != "pending" else (None, "pending")
         rows.append({"id": i, "stratum": k, "acct_size": asize(acct_n[p["acct"]]), "acct_n": acct_n[p["acct"]], "handle": p["handle"], "platform": p["platform"],
                      "account_id": p["acct"], "league": p["league"], "market": p["market"], "period": p["period"], "selection": p["selection"], "side": p["side"],
@@ -51,7 +60,7 @@ if a.calib:
         calib.append({"id": i, "gold": lab, "stratum": "CALIB", "handle": r["handle"], "platform": r["platform"], "league": r["league"], "market": r["market"],
                       "period": r["period"], "selection": r["selection"], "line": r["line"], "odds": r["odds"], "odds_status": r["odds_status"], "status": r["status"],
                       "event": r["event"], "score": r["score"], "start": r["start"], "posted_at": r["posted_at"], "fragment": r["fragment"], "ctx": r["ctx"]})
-    random.Random(a.seed + 1).shuffle(calib); calib = calib[:60]
+    random.Random(a.seed + 1).shuffle(calib); calib = calib[:a.ncalib]
 json.dump({"meta": meta, "rows": rows}, open(os.path.join(a.out, "sample_1205.json"), "w", encoding="utf-8"), ensure_ascii=False)
 json.dump(calib, open(os.path.join(a.out, "calib_1205_gold.json"), "w", encoding="utf-8"), ensure_ascii=False)
 allitems = [dict(r, gold=None) for r in rows] + calib

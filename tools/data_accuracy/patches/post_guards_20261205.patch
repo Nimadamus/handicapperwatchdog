@@ -1,0 +1,35 @@
+--- a/app/parse_rules.py	2026-12-05 03:23:05.939249700 -0800
++++ b/app/parse_rules.py	2026-12-05 03:36:56.273082300 -0800
+@@ -4346,6 +4346,23 @@
+     return None
+ 
+ 
++# GUARD_20261205 (data accuracy round 3): an alternate line, ladder, bought half point or teaser written IN the pick's own
++# fragment is not the posted game line; the stored line would be wrong. Replay on 2,958 labelled picks: 64% of the
++# 39 held were labelled wrong (validation half 16 of 24); 134 of 116,348 public picks match (0.12%). Held, never dropped.
++PG5_ALT = re.compile(r"alt(?:ernate|ernative)?\.?\s*-?\s*(?:line|spread|total|run\s*line|puck\s*line)|alt\s*-?\s*line|alternate|ladder|buy(?:ing)?\s+(?:a\s+)?(?:half\s*)?point|bought\s+(?:a\s+)?half|teaser|tzr", re.I)
++
++
++def post_guards_20261205(picks):
++    """(kept picks, review rows): hold picks whose own fragment says alt line / teaser / bought point."""
++    keep, held = [], []
++    for p in picks:
++        if PG5_ALT.search(p.get("raw_fragment") or ""):
++            held.append({"line": p.get("raw_fragment"), "reason": "the pick line itself names an alternate line, ladder, bought point or teaser; the stored line may not be the posted game line"})
++        else:
++            keep.append(p)
++    return keep, held
++
++
+ def post_guards_20261014(picks, body, post, all_events, window_amap):
+     """ROOTCAUSE_20261014: (kept picks, review rows)."""
+     lines = _pg_lines(body)
+@@ -5249,6 +5266,8 @@
+         if picks:
+             picks, _pg_held = post_guards_20261014(picks, body_text or text, post, all_events, alias_map(window_events + ahead_all))
+             skipped = _pg_held + skipped
++            picks, _pg5_held = post_guards_20261205(picks)  # GUARD_20261205
++            skipped = _pg5_held + skipped
+         held = []
+         _recap_why, _recap_set = recap_banner_lines(body_text or text)
+         for p in picks:
