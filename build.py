@@ -1529,7 +1529,7 @@ def _write_guides(site, meta, cappers):
 </div></section>
 %s
 <section class="proband"><div><span class="lock">Watchdog Pro</span><h2>Act on the records that are up</h2>
-<p class="muted" style="margin:0">$49.99 a month, or $499 a year. Cancel any time. <a href="pricing.html">See Watchdog Pro</a></p></div>
+<p class="muted" style="margin:0">$49.99 a month, or $499 a year. <a href="pricing.html">See Watchdog Pro</a></p></div>
 <div class="feats"><div class="feat"><b>Complete pick logs</b><span>Every graded pick behind every record: game, pick, odds, result, units and post time.</span></div>
 <div class="feat"><b>Names you can check</b><span>Every record shows the account name and links to the public account, so you can read the posts yourself.</span></div></div>
 </section>''' % (pending, f'{tracked:,}', f'{graded:,}', est_pct, f'{up:,}', f'{est:,}',
@@ -1541,7 +1541,7 @@ def _write_guides(site, meta, cappers):
                       '''<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Pricing</span></nav>
 <div class="pagehead"><div><div class="eyebrow">Watchdog Pro</div><h1>Research the record, then see what comes next</h1>
 <p class="muted">The free site shows every ranking and every profile&rsquo;s full analytics: charts, sport and market breakdowns, prices, teams and calendar. Watchdog Pro adds the complete graded pick log and the exact picks behind every stat. Both plans include the same features.</p>
-<p class="pcnote" style="margin:10px 0 0"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe. Cancel any time from your account page.</span></p></div></div>
+<p class="pcnote" style="margin:10px 0 0"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span></p></div></div>
 <p class="disclosure" id="notice" hidden></p>
 <div class="fld" id="buyerBox" style="display:none;max-width:360px;margin:0 0 14px"><label for="buyerEmail">Email for your Watchdog Pro account</label><input id="buyerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
 <section class="plans">
@@ -1549,7 +1549,7 @@ def _write_guides(site, meta, cappers):
 <p>Twelve months at $49.99 is $599.88. Annual is $499, so the year costs $100.88 less. That is $41.58 a month, billed once.</p>
 <button class="btn pro full" type="button" data-plan="annual" disabled>Subscribe yearly, $499</button></div>
 <div class="plan"><div class="eyebrow">Monthly</div><div class="amt"><b>$49.99</b><span>a month</span></div>
-<p>Same Pro access, billed every month. Cancel and access runs through the month already paid.</p>
+<p>Same Pro access, billed every month.</p>
 <button class="btn ghost full" type="button" data-plan="monthly" disabled>Subscribe monthly, $49.99</button></div>
 </section>
 <section class="panel" style="margin:0 0 18px"><div class="ph"><h2 style="font-size:15px">Free and Pro</h2></div>
@@ -1577,7 +1577,7 @@ def _write_guides(site, meta, cappers):
 <p>%s</p>
 <p>Watchdog Pro is not a verified badge. A handicapper cannot pay to be ranked higher, to be featured, or to receive a label that the record is legitimate.</p>
 <p class="billnote"><b>Who bills you:</b> Handicapper Watchdog is operated by TrustMyRecord. Your card statement shows HANDICAPPER WATCHDOG. Stripe receipts and the billing portal show the TrustMyRecord business name.</p>
-<p class="muted small">Prices are in US dollars. Cancel any time from your account page. Subscriptions are covered by the <a href="pro-terms.html">Watchdog Pro subscription terms</a> and the <a href="pro-privacy.html">Watchdog Pro privacy notice</a>. Records are past results, not predictions or a guarantee. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
+<p class="muted small">Prices are in US dollars. Subscriptions are covered by the <a href="pro-terms.html">Watchdog Pro subscription terms</a> and the <a href="pro-privacy.html">Watchdog Pro privacy notice</a>. Records are past results, not predictions or a guarantee. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
 <p><a href="cappers.html">Look at the free board first</a> · <a href="how-we-grade.html">How a record is graded</a> · <a href="reviews/index.html">Handicapper reviews</a></p>
 </div></section>
 <script src="pro.js"></script>
