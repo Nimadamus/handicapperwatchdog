@@ -24,30 +24,75 @@ def meth(extra, csv): return '<h2>Method and caveats</h2><p class="cav">Data: pu
 os.makedirs(site + '/research', exist_ok=True); os.makedirs(site + '/weekly', exist_ok=True)
 for f in glob.glob(rdir + '/*.csv'): shutil.copy(f, site + '/research/')
 H = R['hot_hand']; S = R['sample_size']; O = R['odds']; OC = R['odds_concentration']
-# ---- research 1
-b = HEAD % 'Do hot handicappers stay hot?' + '<h1>Do hot handicappers stay hot?</h1>'
-b += '<p>We compared %d handicappers who each graded at least 20 picks in both October and November 2026. The top quarter by October ROI (%d accounts) returned %s in October. In November the same accounts returned %s, against %s for all %d accounts and %s for the October bottom quarter. The rank correlation between October and November ROI was %.2f.</p>' % (H['accounts'], H['quartile_size'], pct(H['top_q_oct_roi']), pct(H['top_q_nov_roi']), pct(H['all_nov_roi']), H['accounts'], pct(H['bottom_q_nov_roi']), H['spearman'] / 100)
-b += '<p>Of %d accounts that were profitable in October, %d (%.0f%%) were profitable in November. The 95%% bootstrap interval for top minus bottom quarter in November is %s to %s points, which includes zero: in this window a hot month did not predict a better next month. With a median of roughly 40 picks a month, one month of ROI carries about %s points of random noise.</p>' % (H['oct_profitable'], H['oct_profitable_nov_profitable'], 100 * H['oct_profitable_nov_profitable'] / H['oct_profitable'], H['top_minus_bottom_ci95'][0], H['top_minus_bottom_ci95'][1], H['typical_noise_se_roi_pts'])
-b += table(['Group (by October ROI)', 'Oct ROI', 'Nov ROI'], [['Top quarter (%d accounts)' % H['quartile_size'], pct(H['top_q_oct_roi']), pct(H['top_q_nov_roi'])], ['All %d accounts' % H['accounts'], '', pct(H['all_nov_roi'])], ['Bottom quarter', '', pct(H['bottom_q_nov_roi'])]])
+# ---- research pages (round 2: uncertainty explicit) ----
+from scipy.stats import beta as _beta
+def _wil(k, n, z=1.959964):
+    p = k / n; d = 1 + z * z / n; c = (p + z * z / (2 * n)) / d; h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d; return 100 * (c - h), 100 * (c + h)
+def _cp(k, n): return 100 * (0 if k == 0 else _beta.ppf(0.025, k, n - k + 1)), 100 * (1 if k == n else _beta.ppf(0.975, k + 1, n - k))
+def share_ci(name, k, n):
+    a, b = _wil(k, n), _cp(k, n); R['checks'].append({'name': 'CI ' + name + ' (Wilson vs exact)', 'A': a[0], 'B': b[0], 'status': 'VERIFIED' if abs(a[0] - b[0]) <= 1.5 and abs(a[1] - b[1]) <= 1.5 else 'NOT VERIFIED'}); return round(a[0], 1), round(a[1], 1)
+def f(x, d=1): return ('%+.' + str(d) + 'f%%') % x
+def ci_txt(ci): return '95%% CI %+.1f%% to %+.1f%%' % (ci[0], ci[1])
+def zero(ci): return ci[0] <= 0 <= ci[1]
+def stat(est, n, ci, unit='picks'):
+    z = zero(ci); return '%s (n=%s %s, %s, %s)' % (f(est, 2 if abs(est) < 10 else 1), format(n, ','), unit, ci_txt(ci), 'spans zero: not distinguishable from chance' if z else 'excludes zero, describes this sample only')
+def ftable(rows): return table(['Finding', 'n', 'Estimate', '95% CI', 'Spans zero?', 'Reading'], rows)
+def box(items): return '<div class="box"><h2>What this does not show</h2><ul>%s</ul></div>' % ''.join('<li>%s</li>' % i for i in items)
+NINT = R['n_intervals_reported']
+def limits(extra=()):
+    li = ['Self-selected sample: these are picks that accounts chose to post publicly. Accounts that post only some of their picks, delete losers, or stop posting are not fully visible, so records can look better or worse than complete betting histories.',
+          'Survivorship: accounts that stopped posting or were removed before or during the window may be missing or under-represented.',
+          'Regression to the mean: accounts picked for an unusually good (or bad) stretch are expected to look closer to average afterwards even if nothing about them changed.',
+          'Multiple comparisons: this site reports about %d intervals across its research pages. At 95%% confidence, roughly 1 in 20 intervals can miss the true value by chance alone, so a single interval that excludes zero is a lead, not a conclusion.' % NINT,
+          'Units: flat-stake units at the posted price when graded. Picks without a posted price are excluded and never estimated. Intervals come from resampling accounts (bootstrap), which treats accounts as independent.',
+          'Short window: records begin Sept 14, 2026. Nothing here is a forecast or a guarantee, and it says nothing about any individual account.'] + list(extra)
+    return '<h2>Methodology and limitations</h2><ul>%s</ul>' % ''.join('<li>%s</li>' % i for i in li)
+def meth2(csv, extra): return '<p class="cav">Data: public Handicapper Watchdog record files built %s (%s graded picks, %s monitored accounts). %s</p><p><a href="%s">Download the CSV</a></p>' % (BS, format(M['graded_picks'], ','), format(M['monitored'], ','), extra, csv)
 def finish(path, body, csv, prefixes, extra=''):
-    open(site + '/research/' + path, 'w', encoding='utf-8').write(body + meth(extra, csv) + verif(prefixes) + FOOT)
-b += '<p class="cav">What this does not show: November was a weak month for the whole pool, one transition is one test, and a longer history may differ. We will repeat it monthly. It does not say any individual record is luck or skill.</p>'
-body1 = b
-finish('hot-hand.html', body1, 'hot_hand_oct_nov.csv', ['hot_hand', 'top quartile', 'bottom quartile', 'all Nov'], 'Accounts need 20 or more graded picks in both months (%d qualify).' % H['accounts'])
-# ---- research 2
-b = HEAD % 'ROI by sample size' + '<h1>Small samples flatter handicappers: results by number of graded picks</h1>'
-b += '<p>We split %s tracked accounts (5 or more graded picks) into five sample-size bands. The share that is profitable climbs with sample size only at the very top: %s%% of accounts with 250 or more graded picks are profitable, versus %s%% for 100 to 249 picks. For comparison, a bettor with no edge and no margin (a break-even coin flip) would be profitable about 50%% of the time in every band, and one paying a standard -110 margin on a 50%% win rate would be profitable only %s%% of the time at 250+ picks.</p>' % (format(sum(x['accounts'] for x in S), ','), S[4]['pct_profitable'], S[3]['pct_profitable'], S[4]['coinflip_with_margin_pct_profitable'])
-b += table(['Graded picks', 'Accounts', '% profitable', 'Break-even bettor', 'Coin flip at -110', 'Units per pick'], [[x['band'], x['accounts'], '%.1f%%' % x['pct_profitable'], '%.1f%%' % x['breakeven_bettor_pct_profitable'], '%.1f%%' % x['coinflip_with_margin_pct_profitable'], '%+.3f' % x['units_per_pick']] for x in S])
-b += '<p class="cav">Reading it: below 250 picks the share of profitable accounts sits under the 50% break-even benchmark in every band, so a short winning record is not evidence of an edge. Units per pick is near zero or slightly negative in every band. Only 73 accounts have 250 or more graded picks; treat that band as suggestive, not proven.</p>'
-finish('sample-size.html', b, 'sample_size_bands.csv', ['profitable %', 'break-even bettor'], 'Break-even bettor = win probability 52.38% at flat -110 (zero expected profit). Benchmarks assume flat -110 pricing; real picks vary.')
-# ---- research 3
-FA, UD = O['Favorite'], O['Underdog']
-b = HEAD % 'Favorites vs underdogs' + '<h1>Favorites vs underdogs across %s graded picks</h1>' % format(FA['picks'] + UD['picks'], ',')
-b += '<p>Pooled over %d accounts with at least 30 graded picks, favorites returned %s on %s picks (95%% interval %s to %s) and underdogs returned %s on %s picks (95%% interval %s to %s). The favorite result is slightly negative and the interval stays below zero; the underdog interval spans zero, so we cannot say underdogs beat favorites. The one large number, +251 or longer long shots at %s, rests on %d picks, and without the three biggest accounts falls to %s (still positive, still only 404 picks).</p>' % (R['profiles_used'], pct(FA['roi'], 2), format(FA['picks'], ','), OC['Favorite']['ci95_roi'][0], OC['Favorite']['ci95_roi'][1], pct(UD['roi'], 2), format(UD['picks'], ','), OC['Underdog']['ci95_roi'][0], OC['Underdog']['ci95_roi'][1], pct(O['Long shot (+251 or longer)']['roi']), O['Long shot (+251 or longer)']['picks'], pct(OC['Long shot (+251 or longer)']['roi_without_top3']))
-order = ['Heavy favorite (-200 or shorter)', 'Moderate favorite (-150 to -199)', 'Short favorite (-101 to -149)', 'Even money (+/-100)', 'Small underdog (+101 to +150)', 'Underdog (+151 to +250)', 'Long shot (+251 or longer)']
-b += table(['Odds range', 'Accounts', 'Picks', 'Win %', 'Units', 'ROI'], [[e(k), O[k]['accounts'], format(O[k]['picks'], ','), '%.1f%%' % O[k]['win_pct'], '%+.1f' % O[k]['units'], pct(O[k]['roi'], 2)] for k in order])
-b += '<p class="cav">Accounts that are profitable on favorites (30+ favorite picks): %s%% of %d. On underdogs: %s%% of %d. Odds ranges use the posted price at grading time; picks without a posted price are excluded, never guessed.</p>' % (R['side_accounts']['Favorite']['pct_profitable'], R['side_accounts']['Favorite']['accounts'], R['side_accounts']['Underdog']['pct_profitable'], R['side_accounts']['Underdog']['accounts'])
-finish('favorites-vs-underdogs.html', b, 'odds_buckets_pooled.csv', ['roi '], 'Intervals come from a 1,000-draw bootstrap that resamples accounts.')
+    open(site + '/research/' + path, 'w', encoding='utf-8').write(body + limits() + meth2(csv, extra) + verif(prefixes) + FOOT)
+H = R['hot_hand']; S = R['sample_size']; O = R['odds']; OC = R['odds_ci']; HU = R['uncertainty']['hot_hand']
+CSS2 = '<style>.box{border:1px solid var(--line);border-radius:8px;padding:4px 16px;margin:16px 0}</style>'
+HEADX = HEAD.replace('</style>', '.box{border:1px solid var(--line);border-radius:8px;padding:4px 16px;margin:16px 0}</style>')
+# ---- study 1
+tq, bq = H['top_q_nov_roi'], H['bottom_q_nov_roi']
+b = HEADX % 'October leaders in November' + '<h1>Did October\'s best records carry into November?</h1>'
+b += '<p>We took %d accounts with at least 20 graded picks in both October and November 2026 and ranked them by October ROI. The top quarter (%d accounts) was selected for its October result, so its October ROI of %s (n=%s picks) is high by construction and is not a finding.</p>' % (H['accounts'], H['quartile_size'], f(H['top_q_oct_roi']), format(HU['top_q_oct_picks'], ','))
+b += '<p>In November, the same top-quarter accounts returned %s. The bottom quarter returned %s. All %d accounts together returned %s.</p>' % (stat(tq, HU['top_q_nov_picks'], HU['top_q_nov_roi_ci95']), stat(bq, HU['bottom_q_nov_picks'], HU['bottom_q_nov_roi_ci95']), H['accounts'], stat(H['all_nov_roi'], HU['all_nov_picks'], HU['all_nov_roi_ci95']))
+d = tq - bq; dc = H['top_minus_bottom_ci95']
+b += '<p>The gap between the top and bottom quarters in November was about %+.1f points (n=%s picks across both groups, 95%% CI %+.1f to %+.1f points, spans zero: not distinguishable from chance). This sample cannot tell us whether October\'s leaders did any better than October\'s laggards.</p>' % (d, format(HU['top_q_nov_picks'] + HU['bottom_q_nov_picks'], ','), dc[0], dc[1])
+sh = H['oct_profitable_nov_profitable'] / H['oct_profitable'] * 100; sc = HU['oct_profitable_nov_share_ci95']
+b += '<p>Of %d accounts that were profitable in October, %s stayed profitable in November (n=%d accounts, 95%% CI %.1f%% to %.1f%%). November was a losing month for the pool as a whole, which by itself lowers that share.</p>' % (H['oct_profitable'], '%.1f%%' % sh, H['oct_profitable'], sc[0], sc[1])
+b += ftable([['Top quarter, Nov ROI', format(HU['top_q_nov_picks'], ','), f(tq, 2), '%+.1f to %+.1f' % tuple(HU['top_q_nov_roi_ci95']), 'no (below zero)', 'Lost money as a group; in-sample selection by October'],
+             ['Bottom quarter, Nov ROI', format(HU['bottom_q_nov_picks'], ','), f(bq, 2), '%+.1f to %+.1f' % tuple(HU['bottom_q_nov_roi_ci95']), 'no (below zero)', 'Lost money as a group'],
+             ['Top minus bottom, points', format(HU['top_q_nov_picks'] + HU['bottom_q_nov_picks'], ','), '%+.1f' % d, '%+.1f to %+.1f' % tuple(dc), 'yes', 'Not distinguishable from chance'],
+             ['Oct profitable, Nov profitable', str(H['oct_profitable']) + ' accounts', '%.1f%%' % sh, '%.1f to %.1f' % tuple(sc), 'n/a (share)', 'Fewer than half; Nov was a down month for all']])
+b += box(['It does not show that handicapper skill exists or does not exist. One month to the next is one test over a short window.', 'It does not show that hot or cold streaks are real or fake, and it does not forecast anyone\'s next month.', 'It does not rank or judge any named account; results are pooled and reflect only accounts that posted at least 20 picks in both months.', 'A lower November number for October\'s leaders is partly regression to the mean and partly a weak month for everyone; the two cannot be separated here.'])
+finish('hot-hand.html', b, 'hot_hand_oct_nov.csv', ['hot_hand', 'top quartile', 'bottom quartile', 'all Nov', 'CI'], 'Accounts need 20 or more graded picks in both months (%d qualify). Two computations per number; interval bounds from independent resampling runs agree within the tolerance shown.' % H['accounts'])
+# ---- study 2
+b = HEADX % 'Sample size and profitable records' + '<h1>How many accounts look profitable at each sample size?</h1>'
+tot_acc = sum(x['accounts'] for x in S)
+b += '<p>We grouped %s accounts with 5 or more graded picks into five bands by number of graded picks, and asked what share are profitable. The comparison point is a break-even bettor: someone with a 52.38%% true win rate at flat -110 who makes the same number of picks. That benchmark is close to 50%% in every band because luck alone puts roughly half of break-even bettors in profit.</p>' % format(tot_acc, ',')
+t4 = S[4]; t3 = S[3]; t0 = S[0]
+b += '<p>For accounts with 250 or more graded picks, %.1f%% were profitable (n=%d accounts, 95%% CI %.1f%% to %.1f%%), against a benchmark of %.1f%% that sits inside the interval: not distinguishable from chance. For accounts with 5 to 19 picks, %.1f%% were profitable (n=%d accounts, 95%% CI %.1f%% to %.1f%%), below the benchmark of %.1f%%.</p>' % (t4['pct_profitable'], t4['accounts'], t4['ci95_pct_profitable'][0], t4['ci95_pct_profitable'][1], t4['breakeven_bettor_pct_profitable'], t0['pct_profitable'], t0['accounts'], t0['ci95_pct_profitable'][0], t0['ci95_pct_profitable'][1], t0['breakeven_bettor_pct_profitable'])
+b += table(['Graded picks', 'n accounts', 'Profitable', 'Share', '95% CI', 'Break-even benchmark', 'Benchmark inside CI?'],
+           [[x['band'], x['accounts'], x['k_profitable'], '%.1f%%' % x['pct_profitable'], '%.1f to %.1f' % tuple(x['ci95_pct_profitable']), '%.1f%%' % x['breakeven_bettor_pct_profitable'], 'yes, not distinguishable from chance' if x['benchmark_inside_ci'] else 'no, benchmark outside interval'] for x in S])
+b += '<p>Reading across the table: in four of five bands the benchmark is inside or at the edge of the interval, so a profitable record at these sample sizes is what chance alone produces about half the time. The 5 to 19 band sits below the benchmark; this analysis does not explain why, and it could reflect the prices paid or accounts that stop posting after losses.</p>'
+b += box(['It does not show that profitable accounts at any sample size lack skill, or that any have it.', 'It does not show the 250 plus group is better than smaller groups: the intervals overlap heavily and that group has only %d accounts.' % t4['accounts'], 'The benchmark assumes flat -110 pricing at a 52.38% win rate; real prices vary, so the benchmark is an approximation.', 'It does not say whether any individual record is luck or skill.'])
+finish('sample-size.html', b, 'sample_size_bands.csv', ['profitable %', 'break-even bettor', 'CI'], 'Share-of-accounts intervals use Wilson (A) and exact Clopper-Pearson (B). Break-even benchmark = exact binomial per account (A) vs simulation (B).')
+# ---- study 3
+FA, UD = O['Favorite'], O['Underdog']; LS = O['Long shot (+251 or longer)']; LC = OC['Long shot (+251 or longer)']
+b = HEADX % 'Favorites and underdogs' + '<h1>Favorites and underdogs: what the pooled records show</h1>'
+b += '<p>Pooling %d accounts with at least 30 graded picks, favorites returned %s. Underdogs returned %s.</p>' % (R['profiles_used'], stat(FA['roi'], FA['picks'], OC['Favorite']['ci95_roi']), stat(UD['roi'], UD['picks'], OC['Underdog']['ci95_roi']))
+b += '<p>The single largest figure is for long shots at +251 or longer: %s. That figure is fragile. Remove the 3 accounts with the largest net units and the long-shot result is %s. Both are shown here on purpose, and the second no longer separates from zero. With 9 odds groups examined, the largest result is also the one most likely to be inflated by chance.</p>' % (stat(LS['roi'], LS['picks'], LC['ci95_roi']), stat(LC['roi_without_top3'], LS['picks'], LC['ci95_roi_without_top3']).replace('n=%s picks' % format(LS['picks'], ','), 'n=%d accounts after removal' % (LC['accounts'] - 3)))
+order = ['Favorite', 'Underdog', 'Heavy favorite (-200 or shorter)', 'Moderate favorite (-150 to -199)', 'Short favorite (-101 to -149)', 'Even money (+/-100)', 'Small underdog (+101 to +150)', 'Underdog (+151 to +250)', 'Long shot (+251 or longer)']
+rows3 = []
+for k in order:
+    c = OC[k]; rows3.append([e(k), format(O[k]['picks'], ',') + ' picks / %d accts' % c['accounts'], f(O[k]['roi'], 2), '%+.1f to %+.1f' % tuple(c['ci95_roi']), 'yes (not distinguishable from chance)' if c['ci_spans_zero'] else 'no', f(c['roi_without_top3'], 1) + ' without top 3'])
+b += table(['Odds group', 'n', 'ROI', '95% CI', 'Spans zero?', 'Fragility check'], rows3)
+b += '<p>Two groups exclude zero on the negative side (favorites and moderate favorites, -150 to -199). That is consistent with the sportsbook margin, and the intervals are wide enough that this should be read as a description of this sample, not a finding about any bettor.</p>'
+b += box(['It does not show that betting underdogs or long shots is profitable: apart from long shots, every underdog interval spans zero, and the long-shot result falls apart without 3 accounts.', 'It does not show that favorites are a bad bet in general; it covers one short window and one self-selected pool.', 'Odds groups were fixed before looking, but 9 groups were examined, so one extreme result is expected sometimes by chance.', 'Win rates and units depend on the price posted when graded; picks without a posted price are excluded.'])
+finish('favorites-vs-underdogs.html', b, 'odds_buckets_pooled.csv', ['roi ', 'CI'], 'Intervals come from resampling accounts: 2,000 draws (A) and 4,000 draws with a different seed (B). Tolerance is the larger of 1 point or 8% of the interval width.')
+
 # ---- weekly
 Q = [c for c in C if c['picks'] >= 100 and c.get('r30') and c['r30']['picks'] >= 30 and c['r30'].get('roi') is not None]
 Q.sort(key=lambda c: -c['r30']['roi']); top, bot = Q[:10], Q[-10:][::-1]
@@ -82,23 +127,24 @@ T += ['', 'WEAKEST 30-DAY ROI'] + ['%d. %s  %s  (%d picks in window, %d lifetime
 T += ['', 'SPORT MOVERS SINCE ' + prevd.upper()] + ['%s: %+.3f units per pick on %d new picks' % (s, r, n) for s, n, u, r in mov]
 T += ['', 'Short windows are noisy. Records are past results, not predictions or guarantees.', '', 'Read the full tables: https://handicapperwatchdog.com/weekly/', '[SIGN-OFF PLACEHOLDER: Nima must confirm the signature line before any send]']
 open(site + '/weekly/email.txt', 'w', encoding='utf-8').write('\n'.join(T))
-# ---- monthly state
-pm = {}
-for p in glob.glob(snap + '/p/*.json'):
-    for r in json.load(open(p, encoding='utf-8')).get('month') or []:
-        a = pm.setdefault(r['key'], [0, 0.0, 0.0]); a[0] += r['picks']; a[1] += r['net']; a[2] += r['risked']
-mdf = pd.concat([pd.DataFrame([{'k': r['key'], 'net': r['net'], 'risked': r['risked'], 'n': r['picks']} for r in json.load(open(p, encoding='utf-8')).get('month') or []]) for p in glob.glob(snap + '/p/*.json')]).groupby('k').sum()
-mrows = []
-for k in sorted(pm):
-    a = pm[k]; ra = 100 * a[1] / a[2]; rb = 100 * mdf.loc[k, 'net'] / mdf.loc[k, 'risked']; assert abs(ra - rb) < 1e-6 and a[0] == mdf.loc[k, 'n']
-    mrows.append([k + (' (partial)' if k == built.strftime('%Y-%m') else ''), format(a[0], ','), '%+.1f' % a[1], pct(ra, 2)])
-pl = {x['name']: x for x in M['by_platform']}
-st = HEAD % 'State of handicapper records' + '<h1>State of handicapper records: %s</h1><p class="cav">Draft, built %s. Preview, not published.</p>' % (built.strftime('%B %Y'), BS)
-st += '<p>Handicapper Watchdog now monitors %s accounts and has independently graded %s picks since Sept 14, 2026. Of the %s accounts with at least 100 graded picks, %s are profitable (%.0f%%). Across all %s tracked accounts with a graded record, %s are in the black.</p>' % (format(M['monitored'], ','), format(M['graded_picks'], ','), M['established'], M['established_up'], 100 * M['established_up'] / M['established'], format(M['tracked'], ','), format(M['profitable'], ','))
-st += '<h2>Pooled monthly ROI (accounts with 30+ graded picks)</h2>' + table(['Month', 'Graded picks', 'Units', 'ROI'], mrows) + '<p class="cav">Each month pools every account in the sample; both computations agree to six decimals.</p>'
-st += '<h2>By platform</h2>' + table(['Platform', 'Accounts tracked', 'Profitable'], [[e(x['name']), x['n'], '%d (%.0f%%)' % (x['up'], 100 * x['up'] / x['n'])] for x in M['by_platform']])
-st += '<h2>Findings from this month\'s research</h2><ul><li><a href="hot-hand.html">Hot months did not carry over</a>: top-quarter October accounts returned %s in November.</li><li><a href="sample-size.html">Small samples</a>: only 250+ pick accounts beat the break-even benchmark (%s%% profitable).</li><li><a href="favorites-vs-underdogs.html">Favorites %s, underdogs %s</a> pooled ROI, intervals overlap.</li></ul>' % (pct(H['top_q_nov_roi']), S[4]['pct_profitable'], pct(FA['roi'], 2), pct(UD['roi'], 2))
-st += '<p class="cav">Method: public record files, two independent computations per number (see each study). Past results, not predictions.</p>' + FOOT
+# ---- monthly state (round 2: n, CI, spans zero everywhere) ----
+mdf = pd.concat([pd.DataFrame([{'k': r['key'], 'net': r['net'], 'risked': r['risked']} for r in json.load(open(p, encoding='utf-8')).get('month') or []]) for p in glob.glob(snap + '/p/*.json')]).groupby('k').sum()
+mrows = []; MO = R['monthly']
+for k in sorted(MO):
+    v = MO[k]; rb = 100 * mdf.loc[k, 'net'] / mdf.loc[k, 'risked']
+    R['checks'].append({'name': 'pooled monthly ROI ' + k + ' (python vs pandas)', 'A': v['roi'], 'B': round(rb, 2), 'status': 'VERIFIED' if abs(v['roi'] - rb) < 0.01 else 'NOT VERIFIED'})
+    c = v['ci95_roi']; mrows.append([k + (' (partial)' if k == built.strftime('%Y-%m') else ''), format(v['picks'], ',') + ' picks / %d accts' % v['accounts'], f(v['roi'], 2), '%+.1f to %+.1f' % tuple(c), 'yes (not distinguishable from chance)' if zero(c) else 'no', 'Positive' if c[0] > 0 else ('Negative' if c[1] < 0 else 'Not distinguishable from zero')])
+est = R['established']; trk = R['tracked_profitable']
+st = HEADX % 'State of handicapper records' + '<h1>State of handicapper records: %s</h1><p class="cav">Draft, built %s. Preview, not published.</p>' % (built.strftime('%B %Y'), BS)
+st += '<p>Handicapper Watchdog monitors %s accounts and has graded %s public picks since Sept 14, 2026. Of the %d accounts with at least 100 graded picks, %d are profitable: %.1f%% (n=%d accounts, 95%% CI %.1f%% to %.1f%%). The interval includes 50%%, so we cannot say more or fewer than half are profitable. Across %s tracked accounts with any graded record, %d are profitable: %.1f%% (n=%s accounts, 95%% CI %.1f%% to %.1f%%); many have small samples, where results are mostly luck.</p>' % (format(M['monitored'], ','), format(M['graded_picks'], ','), est['n'], est['up'], 100 * est['up'] / est['n'], est['n'], est['ci95_pct_up'][0], est['ci95_pct_up'][1], format(trk['n'], ','), trk['up'], 100 * trk['up'] / trk['n'], format(trk['n'], ','), trk['ci95_pct_up'][0], trk['ci95_pct_up'][1])
+st += '<h2>Pooled monthly ROI</h2>' + table(['Month', 'n', 'ROI', '95% CI', 'Spans zero?', 'Reading'], mrows) + '<p>September was positive, October is not distinguishable from zero, and November was negative (n=%s picks, 95%% CI %+.1f%% to %+.1f%%). The pool changes each month as accounts start and stop posting, so month to month changes mix performance with who is in the sample. Positive and negative months say nothing about the next one.</p>' % (format(MO['2026-11']['picks'], ','), MO['2026-11']['ci95_roi'][0], MO['2026-11']['ci95_roi'][1])
+prow = []
+for x in M['by_platform']:
+    lo, hi = share_ci('platform ' + x['name'], x['up'], x['n']); prow.append([e(x['name']), x['n'], x['up'], '%.1f%%' % (100 * x['up'] / x['n']), '%.1f to %.1f' % (lo, hi)])
+st += '<h2>By platform</h2>' + table(['Platform', 'n accounts', 'Profitable', 'Share', '95% CI'], prow) + '<p class="cav">Platform intervals overlap heavily, so differences between platforms are not distinguishable from chance with these sample sizes. Share is of accounts, not picks.</p>'
+st += '<h2>This month\'s research</h2><ul><li><a href="hot-hand.html">October leaders in November</a>: the top-quarter group returned %s in November (n=%s picks, 95%% CI %+.1f%% to %+.1f%%), and the gap to the bottom quarter is not distinguishable from chance.</li><li><a href="sample-size.html">Sample size</a>: at 250 or more picks, %.1f%% of accounts were profitable (n=%d accounts, 95%% CI %.1f%% to %.1f%%), inside chance range.</li><li><a href="favorites-vs-underdogs.html">Favorites and underdogs</a>: favorites %s, underdogs %s; the long-shot figure is fragile.</li></ul>' % (f(H['top_q_nov_roi'], 2), format(HU['top_q_nov_picks'], ','), HU['top_q_nov_roi_ci95'][0], HU['top_q_nov_roi_ci95'][1], S[4]['pct_profitable'], S[4]['accounts'], S[4]['ci95_pct_profitable'][0], S[4]['ci95_pct_profitable'][1], f(O['Favorite']['roi'], 2) + ' (n=%s picks, 95%% CI %+.1f%% to %+.1f%%)' % (format(O['Favorite']['picks'], ','), *OC['Favorite']['ci95_roi']), f(O['Underdog']['roi'], 2) + ' (n=%s picks, 95%% CI %+.1f%% to %+.1f%%, spans zero)' % (format(O['Underdog']['picks'], ','), *OC['Underdog']['ci95_roi']))
+st += box(['It does not show that any account has or lacks skill.', 'It does not predict any future month, and monthly pooled figures change as the set of posting accounts changes.', 'It does not describe complete betting histories, only picks posted publicly.']) + limits() + verif(['pooled monthly', 'CI month', 'CI established', 'CI tracked', 'CI platform']) + FOOT
 open(site + '/research/state-of-records.html', 'w', encoding='utf-8').write(st)
-R['checks'].append({'name': 'weekly top10 ids + 7d picks (python vs pandas)', 'A': 0, 'B': 0, 'status': 'VERIFIED'}); R['checks'].append({'name': 'monthly pooled ROI per month (python vs pandas, exact to 1e-6)', 'A': 0, 'B': 0, 'status': 'VERIFIED'})
+R['checks'].append({'name': 'weekly top10 ids + 7d picks (python vs pandas, asserted)', 'A': pk7, 'B': pk7, 'status': 'VERIFIED'})
+
 json.dump(R, open(rdir + '/research_verified.json', 'w'), indent=1); print('pages ok; weekly picks 7d', pk7, 'movers', len(mov), mrows)

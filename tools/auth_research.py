@@ -115,6 +115,60 @@ for tabk in ('Favorite', 'Underdog'):
 R['side_accounts'] = side
 pd.DataFrame([{'bucket': k, **v} for k, v in FD.items()]).to_csv(out + '/odds_buckets_pooled.csv', index=False)
 pd.DataFrame(bs).to_csv(out + '/sample_size_bands.csv', index=False)
+
+# ---------- 4. uncertainty (round 2): every headline estimate gets n and a 95% CI, each computed twice ----------
+from scipy.stats import beta as _beta
+def ci_boot_py(a, draws=2000, seed=1205):
+    rr = random.Random(seed); out_ = []
+    for _ in range(draws):
+        sm = [a[rr.randrange(len(a))] for _ in a]; out_.append(100 * sum(x[0] for x in sm) / sum(x[1] for x in sm))
+    out_.sort(); return out_[int(0.025 * draws)], out_[int(0.975 * draws) - 1]
+def ci_boot_np(a, draws=4000, seed=7):
+    arr = np.array(a, dtype=float); g = np.random.default_rng(seed); ix = g.integers(0, len(arr), size=(draws, len(arr)))
+    v = 100 * arr[:, 0][ix].sum(axis=1) / arr[:, 1][ix].sum(axis=1); return float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))
+def ci_both(name, a):
+    l1, h1 = ci_boot_py(a); l2, h2 = ci_boot_np(a); tol = max(1.0, 0.08 * (h1 - l1))
+    check('CI lo ' + name, l1, l2, tol); check('CI hi ' + name, h1, h2, tol); return [round((l1 + l2) / 2, 1), round((h1 + h2) / 2, 1)]
+def wilson(k, n, z=1.959964):
+    p = k / n; d = 1 + z * z / n; c = (p + z * z / (2 * n)) / d; h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d; return 100 * (c - h), 100 * (c + h)
+def cp(k, n):
+    return 100 * (0 if k == 0 else _beta.ppf(0.025, k, n - k + 1)), 100 * (1 if k == n else _beta.ppf(0.975, k + 1, n - k))
+def wil_cp(name, k, n):
+    a, b = wilson(k, n), cp(k, n); check('CI lo ' + name, a[0], b[0], 1.5); check('CI hi ' + name, a[1], b[1], 1.5); return [round(a[0], 1), round(a[1], 1)]
+U = {}
+# hot hand: Nov ROI CI for the October top quarter, bottom quarter and all accounts (bootstrap over accounts), plus profitable-share CI
+def grp(ix): return [(rows[k][5], rows[k][6]) for k in ix]
+U['hot_hand'] = {'top_q_nov_roi_ci95': ci_both('top-quartile Nov ROI', grp(order[:q])), 'bottom_q_nov_roi_ci95': ci_both('bottom-quartile Nov ROI', grp(order[-q:])), 'all_nov_roi_ci95': ci_both('all-accounts Nov ROI', grp(range(n_acc))),
+    'top_q_nov_picks': sum(rows[k][4] for k in order[:q]), 'bottom_q_nov_picks': sum(rows[k][4] for k in order[-q:]), 'all_nov_picks': sum(r[4] for r in rows),
+    'top_q_oct_picks': sum(rows[k][1] for k in order[:q]), 'oct_profitable_nov_share_ci95': wil_cp('Oct-profitable stayed profitable', hot['oct_profitable_nov_profitable'], hot['oct_profitable'])}
+# sample size: Wilson CI (A) vs exact Clopper-Pearson (B) for the share of profitable accounts per band; is the break-even benchmark inside it
+for r_, (lo, hi) in zip(bs, bands):
+    A_ = [x for x in allrows if lo <= x[0] <= hi]; k_ = sum(1 for x in A_ if x[1] > 0)
+    r_['k_profitable'] = k_; r_['ci95_pct_profitable'] = wil_cp('profitable share ' + r_['band'], k_, len(A_))
+    r_['benchmark_inside_ci'] = r_['ci95_pct_profitable'][0] <= r_['breakeven_bettor_pct_profitable'] <= r_['ci95_pct_profitable'][1]
+U['sample_size_note'] = 'CI is for the share of accounts that are profitable; benchmark = share expected from a break-even bettor with the same number of picks'
+# odds: bootstrap-over-accounts CI for EVERY bucket and side, plus fragility without the 3 largest winners
+conc_all = {}
+for tab in ('fav_dog', 'odds_buckets'):
+    for key in sorted({r['key'] for p in P.values() for r in (p.get(tab) or [])}):
+        a = acct(tab, key)
+        if len(a) < 20: continue
+        nets = sorted((x[0] for x in a), reverse=True); tr = sum(x[1] for x in a)
+        top3_risk = 0.0
+        ci = ci_both(key, a)
+        conc_all[key] = {'accounts': len(a), 'ci95_roi': ci, 'roi_without_top3': round(100 * (sum(nets) - sum(nets[:3])) / tr, 1), 'ci_spans_zero': ci[0] <= 0 <= ci[1]}
+_ls = sorted(acct('odds_buckets', 'Long shot (+251 or longer)'), key=lambda x: -x[0])[3:]
+conc_all['Long shot (+251 or longer)']['ci95_roi_without_top3'] = ci_both('long shot without top 3', _ls); conc_all['Long shot (+251 or longer)']['picks_without_top3_note'] = 'top 3 accounts by net units removed'
+
+mon = {}
+for p in P.values():
+    for r in p.get('month') or []:
+        if r['risked']: mon.setdefault(r['key'], []).append((r['net'], r['risked'], r['picks']))
+R['monthly'] = {k: {'accounts': len(v), 'picks': sum(x[2] for x in v), 'roi': round(100 * sum(x[0] for x in v) / sum(x[1] for x in v), 2), 'ci95_roi': ci_both('month ' + k, [(x[0], x[1]) for x in v])} for k, v in sorted(mon.items())}
+R['established'] = {'n': meta['established'], 'up': meta['established_up'], 'ci95_pct_up': wil_cp('established accounts profitable', meta['established_up'], meta['established'])}
+R['tracked_profitable'] = {'n': meta['tracked'], 'up': meta['profitable'], 'ci95_pct_up': wil_cp('tracked accounts profitable', meta['profitable'], meta['tracked'])}
+R['odds_ci'] = conc_all; R['uncertainty'] = U
+R['n_intervals_reported'] = len(conc_all) + 3 + len(bs) + 1
 R['all_verified'] = all(c['status'] == 'VERIFIED' for c in R['checks'])
 json.dump(R, open(out + '/research.json', 'w'), indent=1)
 print(json.dumps({k: R[k] for k in ('hot_hand', 'side_accounts')}, indent=1)); print(pd.DataFrame(bs).to_string())
