@@ -231,12 +231,13 @@
   function addNav() {
     var nav = document.getElementById('snav'); if (!nav || nav.querySelector('a[href$="#explore"]')) return;
     var a = document.createElement('a'); a.className = 'tab'; a.href = location.pathname + location.search + '#explore'; a.textContent = 'Explore';
-    var ch = nav.querySelector('a[href$="#charts"]'); if (ch && ch.nextSibling) nav.insertBefore(a, ch.nextSibling); else nav.appendChild(a);
+    nav.appendChild(a);
   }
   function onProfile(e) {
     S.p = e.detail.p; S.id = e.detail.id; S.ledger = null; S.asc = [];
-    var charts_ = document.getElementById('charts'); if (!charts_ || document.getElementById('explore')) return;
-    var sec = document.createElement('section'); sec.className = 'sec'; sec.id = 'explore'; charts_.after(sec); addNav();
+    var all = document.querySelectorAll('section.sec'), last = all[all.length - 1]; if (!last || document.getElementById('explore')) return;
+    /* placed after every original section so the original header, cards, charts and ledger keep their live look */
+    var sec = document.createElement('section'); sec.className = 'sec'; sec.id = 'explore'; last.after(sec); addNav();
     readHash();
     if (isLocal && /[?&]demo=pro(&|$)/.test(location.search)) { S.demo = true; S.ledger = demoLedger(S.p, S.id); S.asc = A.asc(S.ledger, true); }
     mount();

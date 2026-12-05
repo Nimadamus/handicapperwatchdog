@@ -142,8 +142,20 @@ def extract(html, var):
     return json.JSONDecoder().raw_decode(html[m.end():].lstrip())[0]
 
 
+# PREVIEW_NAMES_BEGIN (preview only: HWD_PREVIEW_NAMES=1 uses live slugs and public names from a file outside the repo; default OFF)
+PREVIEW = {'ids': {}, 'names': {}}
+if os.environ.get('HWD_PREVIEW_NAMES') == '1':
+    try:
+        with open(os.environ.get('HWD_PREVIEW_NAMES_FILE') or os.path.expanduser('~/hwd_growth_1130/impl/parity/names_overlay.json'), encoding='utf-8') as _f:
+            PREVIEW = json.load(_f)
+    except Exception as _e:
+        print('preview names unavailable:', type(_e).__name__, file=sys.stderr)
+# PREVIEW_NAMES_END
+
+
 def mask(slug):
-    return hmac.new(KEY, slug.encode(), hashlib.sha256).hexdigest()[:10]
+    m = hmac.new(KEY, slug.encode(), hashlib.sha256).hexdigest()[:10]
+    return PREVIEW['ids'].get(m, m)
 
 
 # NAMES_20261114: handicapper names are public again (owner decision, 14 Nov 2026). content/names.bin is the tracker's
@@ -169,6 +181,9 @@ def load_names():
         _NAMES = {}
         if os.environ.get('HWD_NAMES') == '0':
             return _NAMES
+        if PREVIEW['names']:
+            _NAMES = PREVIEW['names']
+            return _NAMES
         try:
             with open(NAMES_FILE, encoding='ascii') as f:
                 _NAMES = unseal('names', f.read().strip())
@@ -179,7 +194,7 @@ def load_names():
 
 def name_for(slug):
     """(display name, platform label, profile link or None) for a tracked account, or None when it is not in the names file."""
-    v = load_names().get(slug)
+    v = load_names().get(mask(slug) if PREVIEW["names"] else slug)
     if not v or not isinstance(v[1], str):
         return None
     plat, handle = str(v[0] or ''), re.sub(r'\s+', ' ', v[1]).strip().lstrip('@')[:40]
