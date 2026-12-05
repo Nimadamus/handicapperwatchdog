@@ -1,0 +1,36 @@
+{
+  "enabled": false,
+  "note": "Staged rollout of the profile index gate. Off by default: while enabled is false the gate uses HWD_SEO_MIN_PICKS or 75. Set enabled true and move current from 0 to 1 to 2 by hand, one step per build cycle, after the exit checks below hold. The env var HWD_SEO_MIN_PICKS always wins. Nothing here changes the default build, which never imports the gate.",
+  "current": 0,
+  "stages": [
+    {
+      "name": "stage 1",
+      "min_picks": 100,
+      "exit_checks": [
+        "seo_validate failures = 0 and duplicate titles = 0",
+        "nearest neighbour Jaccard median under 0.30",
+        "at least 14 days elapsed",
+        "Search Console: no rise in crawled not indexed on the indexable set"
+      ]
+    },
+    {
+      "name": "stage 2",
+      "min_picks": 75,
+      "exit_checks": [
+        "same checks as stage 1",
+        "indexed share of stage 1 profiles at least 50 percent, read from Search Console URL inspection"
+      ]
+    },
+    {
+      "name": "stage 3",
+      "min_picks": 50,
+      "exit_checks": [
+        "same checks as stage 2",
+        "hold here; a lower floor needs a new decision"
+      ]
+    }
+  ],
+  "promote_score": 70,
+  "demote_score": 60,
+  "stale_days": 45
+}
