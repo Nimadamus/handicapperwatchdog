@@ -39,6 +39,16 @@
         row('Z score vs break even', function (o) { var a = o.p && o.p.advanced; return sgn(a && a.z && a.z.z, 2); }) + row('Profitable months', function (o) { return o.c.months ? o.c.months_up + ' of ' + o.c.months : '<span class="dim">n/a</span>'; }) +
         row('Best sport', best) + row('Tracked since', function (o) { return esc(o.c.first_pick || 'n/a'); }) +
         '</tbody></table></div>';
+      // CSV export: the cells shown in the table above, nothing added
+      var tb = box.querySelector('table');
+      if (tb) {
+        var ex = document.createElement('p'); ex.style.cssText = 'margin:10px 16px'; ex.innerHTML = '<button class="btn sm ghost" id="cmpcsv" type="button">Export CSV</button>'; box.appendChild(ex);
+        document.getElementById('cmpcsv').onclick = function () {
+          var q = function (v) { v = String(v).replace(/\s+/g, ' ').trim(); if (/^[=+@]/.test(v)) v = "'" + v; return /[",]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+          var lines = [].map.call(tb.rows, function (tr) { return [].map.call(tr.cells, function (c) { var t = c.cloneNode(true); [].forEach.call(t.querySelectorAll('[data-rm]'), function (x) { x.remove(); }); var v = t.textContent.trim(); return q(v === 'n/a' ? '' : v); }).join(','); });
+          var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' })); a.download = 'watchdog-compare.csv'; document.body.appendChild(a); a.click(); a.remove();
+        };
+      }
       box.querySelectorAll('[data-rm]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); go(ids.filter(function (x) { return x !== a.getAttribute('data-rm'); })); }; });
       hook(idx, nm);
     });
