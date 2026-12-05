@@ -44,7 +44,7 @@
       rows.map(function (r) {
         var small = r.picks < 10;
         return '<tr' + (r.dk ? ' class="drill" data-dk="' + esc(r.dk) + '" data-lab="' + esc(first + ': ' + String(r.key).replace('|', ' · ')) + '" tabindex="0" title="See the picks behind this row"' : '') + (small ? ' style="opacity:.62"' : '') + '><td class="l">' + label(r.key) + (small ? ' <span class="badge sm" title="Fewer than 10 picks">small</span>' : '') + '</td><td>' + fmt(r.picks) + '</td><td>' + rec(r) +
-          '</td><td class="hm">' + pct(r.win_pct) + '</td><td>' + sgn(r.net, 2) + '</td><td>' + sgn(r.roi, 1, '%') + '</td><td class="hm bc" style="padding-left:0">' + roiBar(r.roi) + '</td><td class="hm ao">' + odds(r.avg_odds) + '</td></tr>';
+          '</td><td class="hm">' + (small ? '<span class="dim" title="Fewer than 10 picks: percentage hidden">n&lt;10</span>' : pct(r.win_pct)) + '</td><td>' + sgn(r.net, 2) + '</td><td>' + (small ? '<span class="dim" title="Fewer than 10 picks: percentage hidden">n&lt;10</span>' : sgn(r.roi, 1, '%')) + '</td><td class="hm bc" style="padding-left:0">' + (small ? '' : roiBar(r.roi)) + '</td><td class="hm ao">' + odds(r.avg_odds) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
   function facts(list) { return '<ul class="facts">' + list.map(function (f) { return '<li><span>' + f[0] + '</span><b class="num">' + f[1] + '</b></li>'; }).join('') + '</ul>'; }
@@ -184,7 +184,8 @@
       '<p class="muted small" style="margin:8px 0 0">' + statusTag(p.status) + ' Tracked since ' + day(s.first_pick) + ' · last graded game ' + day(p.last_game || s.last_pick) + ' · verified through ' + day(p.generated_at) + (p.newer > 0 ? ' · ' + fmt(p.newer) + ' newer graded pick' + (p.newer === 1 ? '' : 's') + ' in the rankings join this breakdown at a coming update' : '') + '</p></div></div></div>' +
       '<div class="unl"><span class="lock">Watchdog Pro</span><b>See every pick behind these numbers</b><p>Every chart and breakdown on this page is free. Watchdog Pro adds:</p><ul><li>The complete log of all ' + fmt(o.picks) + ' graded picks</li><li>Click any stat row to see the exact picks behind it</li><li>Search and filter the full history</li></ul><p>$49.99 a month or $499 a year.</p><a class="btn pro" style="width:100%" href="' + PRO + '">View Watchdog Pro</a></div></section>';
 
-    h += kpis([[rec(o), 'Record'], [sgn(o.net, 2), 'Units won'], [sgn(o.roi, 1, '%'), 'ROI'], [pct(o.win_pct), 'Win %'], [fmt(o.picks), 'Graded picks'],
+    var _sm = ((o.w || 0) + (o.l || 0)) < 10, _hid = '<span class="dim" title="Fewer than 10 decided picks: percentage hidden">n&lt;10</span>';
+    h += kpis([[rec(o), 'Record'], [sgn(o.net, 2), 'Units won'], [_sm ? _hid : sgn(o.roi, 1, '%'), 'ROI'], [_sm ? _hid : pct(o.win_pct), 'Win %'], [fmt(o.picks), 'Graded picks'],
       [odds(o.avg_odds), 'Avg odds'], [strk(ost.current), 'Current streak'], [s.r30 ? sgn(s.r30.net, 2) : '<span class="dim">n/a</span>', 'Last 30 days']]);
 
     var secs = [['overview', 'Overview'], ['charts', 'Charts'], ['sports', 'Sports'], ['markets', 'Markets'], ['situations', 'Sides and prices'], ['teams', 'Teams'], ['calendar', 'Calendar'], ['picks', 'Pick ledger']];
@@ -197,7 +198,7 @@
       panel('Consistency', '<div class="pb">' + facts([['Profitable months', months ? (s.months_up || 0) + ' of ' + months : 'n/a'], ['Longest win run', fmt(ost.longest_win)], ['Longest losing run', fmt(ost.longest_loss)],
         ['Max drawdown', sgn(a.max_drawdown, 2, 'u')], ['Peak', sgn(a.peak_units, 2, 'u')]]) + '</div>') + '</div></div>' +
       '<div class="g2">' + panel('Performance by period', table(p.form_days, 'Window'), '<span class="muted small">By game date</span>') +
-        panel('Tracking', '<div class="pb">' + facts([['Watchdog ID', '#' + esc(c)], ['First tracked pick', day(s.first_pick)], ['Most recent graded game', day(p.last_game || s.last_pick)], ['Monitoring status', statusTag(p.status, 1)],
+        panel('Tracking', '<div class="pb">' + facts([['Watchdog ID', '#' + esc(c)], ['Stake / unit size', '<span class="dim">Not posted</span>'], ['First tracked pick', day(s.first_pick)], ['Most recent graded game', day(p.last_game || s.last_pick)], ['Monitoring status', statusTag(p.status, 1)],
           ['Graded picks', fmt(o.picks)], ['Picks per week', p.per_week == null ? 'n/a' : (+p.per_week).toFixed(1)], ['Avg units risked', p.avg_risk == null ? 'n/a' : (+p.avg_risk).toFixed(2)]]) +
           '</div>') + '</div>' +
       strengths(p) +
@@ -246,6 +247,7 @@
       '<p class="note">Posted shows how long before the start the pick was captured. Odds are the posted price when the post had one; picks without a price count in the record but not in units.</p></section>';
 
     root.innerHTML = h;
+    try { document.dispatchEvent(new CustomEvent('hwd:profile', { detail: { p: p, id: id } })); } catch (e) {}  /* parity: explore.js */
     hookCharts();
     ledger(L);
     afterRender(p);
@@ -343,6 +345,7 @@
   function unlock(s, o) {
     HWD.capper(s.id).then(function (d) {
       FULL = d.ledger || []; DRILL = d.drill || null;
+      try { document.dispatchEvent(new CustomEvent('hwd:ledger', { detail: { ledger: FULL } })); } catch (e) {}  /* parity: explore.js */
       ledger(d.ledger || []);
       var hd = document.getElementById('lhead'); if (hd) hd.textContent = 'All ' + fmt((d.ledger || []).length) + ' graded picks';
       var lf = document.getElementById('lockfoot'); if (lf) lf.innerHTML = '<span class="lock">Watchdog Pro</span><span>Full graded log unlocked for your account.</span>';

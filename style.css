@@ -666,3 +666,7 @@ tr.downrow td{padding:8px 12px;text-align:left;font-size:12px;font-weight:700;le
 @media (max-width:760px){table:has(>#rows) .hm,table:has(>#boardRows) .hm{display:none}table:has(>#rows) td,table:has(>#rows) th,table:has(>#boardRows) td,table:has(>#boardRows) th{padding:10px 6px}}
 @media (max-width:760px){.tw>table:has(>#rows),.tw>table:has(>#boardRows){min-width:0;width:100%}}
 @media (max-width:760px){.tw>table:has(>#rows) tr>:nth-child(4),.tw>table:has(>#rows) tr>:nth-child(8){display:none}}
+/* parity explorer */
+#explore .ex-bar{margin:0;padding:12px 16px 0}#explore .ex-kpis{margin:10px 16px 0}#explore .panel .panel{margin:0}#explore #ex-out>.panel,#explore #ex-out>.g2{margin-top:12px}
+#explore .ex-share input{background:var(--s1);border:1px solid var(--line);color:var(--text,#e8eef6);border-radius:8px;padding:8px 10px;font-size:13px}
+@media(max-width:640px){#explore .ex-bar{grid-template-columns:1fr!important}}

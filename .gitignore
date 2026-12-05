@@ -7,3 +7,4 @@ tools/*.log
 node_modules/
 tools/hwd_metrics_weekly.log
 _preview/
+tests/parity/out/
