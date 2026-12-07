@@ -99,6 +99,8 @@ def main():
     print(f'{today} week {week}: {len(due)} due', flush=True)
     if not due:
         return
+    if not a.dry_run:   # prove that marking works before the first email leaves
+        post(f'{API}/api/digest/sent', {'week': week, 'id': '0' * 10}, {'x-alerts-token': tok})
     by_id = {c['id']: c for c in get(SITE + '/data/index.json?digest=' + str(today))['cappers']}
     reviews = new_reviews()
     sent = skipped = failed = 0
@@ -119,7 +121,10 @@ def main():
                 continue
         else:
             skipped += 1
-        post(f'{API}/api/digest/sent', {'week': week, 'id': acct['id']}, {'x-alerts-token': tok})
+        try:
+            post(f'{API}/api/digest/sent', {'week': week, 'id': acct['id']}, {'x-alerts-token': tok})
+        except Exception as e:   # stop: without the marker a rerun would mail this person twice
+            sys.exit(f"STOPPED: could not mark {acct['id']} as sent for {week} ({str(e)[:120]}); {sent} sent. Mark it before any rerun.")
     print(f'sent {sent}, nothing to say {skipped}, failed {failed}', flush=True)
 
 
