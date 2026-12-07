@@ -519,6 +519,28 @@ async function route(req, env, deps) {
       return json(url.searchParams.get('classes') === '1' ? { days: out, classes: cls } : { days: out });
     }
 
+    // Before the origin check: the mail script sends no Origin header and was answered 403 (7 Dec 2026).
+    if ((path === '/api/digest/list' && req.method === 'GET') || (path === '/api/digest/sent' && req.method === 'POST')) {
+      const t = req.headers.get('x-alerts-token') || '';
+      if (!env.ALERTS_TOKEN || !safeEqual(t, env.ALERTS_TOKEN)) return err(401, 'no');
+      if (req.method === 'POST') {
+        const b = await req.json().catch(() => ({}));
+        if (!/^\d{4}-W\d{2}$/.test(String(b.week || '')) || !/^[A-Za-z0-9_-]{8,40}$/.test(String(b.id || ''))) return err(400, 'bad');
+        await env.KV.put('dg:' + b.week + ':' + b.id, '1', { expirationTtl: 21 * DAY });
+        return json({ ok: true });
+      }
+      const week = url.searchParams.get('week') || '';
+      if (!/^\d{4}-W\d{2}$/.test(week)) return err(400, 'week like 2026-W47');
+      const out = [];
+      for (const id of (await kvGet(env, 'digestset')) || []) {
+        const a = await kvGet(env, 'acct:' + id);
+        if (!a || !a.digest || !a.confirmed || await env.KV.get('dg:' + week + ':' + id)) continue;
+        out.push({ id, email: a.email, follows: a.follows || [], reviews: !!a.digest_reviews,
+          unsub: `${env.API_URL || 'https://api.handicapperwatchdog.com'}/api/alerts/off?a=${id}&s=${await unsubSig(env, id)}` });
+      }
+      return json({ week, accounts: out });
+    }
+
     // every other POST must come from our own pages
     if (req.method === 'POST') {
       const origin = req.headers.get('origin');
@@ -697,27 +719,6 @@ If you did not ask for this, ignore this email and nothing will be sent.`);
       await setDigest(env, acct, !!b.on);
       return json({ digest: acct.digest, digest_reviews: !!acct.digest_reviews });
     }
-    if ((path === '/api/digest/list' && req.method === 'GET') || (path === '/api/digest/sent' && req.method === 'POST')) {
-      const t = req.headers.get('x-alerts-token') || '';
-      if (!env.ALERTS_TOKEN || !safeEqual(t, env.ALERTS_TOKEN)) return err(401, 'no');
-      if (req.method === 'POST') {
-        const b = await req.json().catch(() => ({}));
-        if (!/^\d{4}-W\d{2}$/.test(String(b.week || '')) || !/^[A-Za-z0-9_-]{8,40}$/.test(String(b.id || ''))) return err(400, 'bad');
-        await env.KV.put('dg:' + b.week + ':' + b.id, '1', { expirationTtl: 21 * DAY });
-        return json({ ok: true });
-      }
-      const week = url.searchParams.get('week') || '';
-      if (!/^\d{4}-W\d{2}$/.test(week)) return err(400, 'week like 2026-W47');
-      const out = [];
-      for (const id of (await kvGet(env, 'digestset')) || []) {
-        const a = await kvGet(env, 'acct:' + id);
-        if (!a || !a.digest || !a.confirmed || await env.KV.get('dg:' + week + ':' + id)) continue;
-        out.push({ id, email: a.email, follows: a.follows || [], reviews: !!a.digest_reviews,
-          unsub: `${env.API_URL || 'https://api.handicapperwatchdog.com'}/api/alerts/off?a=${id}&s=${await unsubSig(env, id)}` });
-      }
-      return json({ week, accounts: out });
-    }
-
     // Support: the site has no inbox, so the form mails the owner with the customer as reply-to and keeps a copy in KV.
     if (path === '/api/contact' && req.method === 'POST') {
       const b = await req.json().catch(() => ({}));

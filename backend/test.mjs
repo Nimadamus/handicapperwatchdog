@@ -646,3 +646,13 @@ test('free alerts: sign up, confirm by link, follow without Pro, weekly list onc
   for (let i = 0; i < 23; i++) await t.call('POST', '/api/follows', { id: 'abcdef' + String(i).padStart(4, '0') });
   assert.equal((await t.call('POST', '/api/follows', { id: 'abcdef9999' })).status, 400); // free cap 25
 });
+
+// tools/send_digest.py and tools/send_daily.py are scripts: they send the token and no Origin header.
+const script = (t, method, path, body, token = 'tok') => handle(new Request(SITE + path, { method, headers: { 'content-type': 'application/json', 'x-alerts-token': token },
+  body: body ? JSON.stringify(body) : undefined }), t.env, { fetch: t.S.fetch });
+test('the weekly sender can mark an address sent without a browser origin; a wrong token cannot', async () => {
+  const t = setup({ ALERTS_TOKEN: 'tok' });
+  assert.equal((await script(t, 'POST', '/api/digest/sent', { week: '2026-W50', id: 'abcdefgh1234' })).status, 200);
+  assert.equal(await t.env.KV.get('dg:2026-W50:abcdefgh1234'), '1');
+  assert.equal((await script(t, 'POST', '/api/digest/sent', { week: '2026-W50', id: 'abcdefgh1234' }, 'nope')).status, 401);
+});
