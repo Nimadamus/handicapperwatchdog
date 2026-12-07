@@ -3,7 +3,9 @@
 Called from build.py (_write_editorial). Board numbers in the copy come only from the public board rows.
 """
 import json, math, re, statistics, zlib
+from collections import Counter
 from html import escape
+from urllib.parse import urlsplit
 
 
 def E(s):
@@ -107,9 +109,9 @@ def logo(slug, name, logos, small=False):
     if m:
         size = ' width="%d" height="%d"' % (m['w'], m['h']) if m.get('w') else ''
         return '<span class="rlogo %s%s"><img src="../logos/%s" alt="%s logo"%s%s></span>' % (
-            m['bg'], ' wide' if m.get('w') and m['w'] > 2.2 * m['h'] else '', E(m['file']), E(name), size, ' loading="lazy"' if small else '')
+            m['bg'], '' if not m.get('w') or m['w'] <= 2.2 * m['h'] else ' wide xw' if m['w'] > 4.5 * m['h'] else ' wide', E(m['file']), E(name), size, ' loading="lazy"' if small else '')
     ini = initials(name)
-    return '<span class="rlogo ini n%d" aria-hidden="true"><b>%s</b>%s</span>' % (len(ini), E(ini), '' if small else '<i>%s</i>' % E(re.sub(r'\s*\([^)]*\)', '', name) or name))
+    return '<span class="rlogo ini n%d" aria-hidden="true"><b>%s</b></span>' % (len(ini), E(ini))
 
 
 def num(v, places=2):
@@ -138,7 +140,7 @@ def performance(rev):
     if led:
         n = led['w'] + led['l'] + led['p']
         return {'basis': 'reconstructed', 'w': led['w'], 'l': led['l'], 'p': led['p'], 'n': n, 'units': led['units'],
-                'roi': led['roi_label'], 'span': '%s to %s' % (led['since'], led['through']), 'groups': led['seasons'], 'glabel': 'Season',
+                'roi': '%s%%' % num(100 * led['units'] / led['risked'], 1), 'risked': led['risked'], 'basisnote': led['staking'], 'span': '%s to %s' % (led['since'], led['through']), 'groups': led['seasons'], 'glabel': 'Season',
                 'groups2': led.get('sports'), 'curve': led['curve'], 'plays': None, 'be': BREAK_EVEN, 'benote': 'needed at -110 odds'}
     t = rev.get('record_table')
     if not t:
@@ -174,8 +176,14 @@ def performance(rev):
     m = re.search(r'a return of ([+-]\d+\.\d)%', told)
     roi = float(m.group(1)) if m and abs(float(m.group(1)) - roi) < .15 else roi
     full = len(imp) >= .9 * len(plays)
+    blind = sum(r[h['Odds']].startswith('not shown') for r in rows)
+    note = 'One unit is risked on every play, %s.' % (
+        'at the odds shown with it' if not blind else 'graded at -110 because no odds were shown' if blind == len(plays)
+        else 'at the odds shown with it. %d of the %d plays showed no odds and %s graded at -110' % (blind, len(plays), 'was' if blind == 1 else 'were'))
+    if len(plays) >= MIN_PLAYS:
+        note += ' ROI is the units won or lost divided by the %d units risked%s.' % (len(plays), ', pushes included' if c[2] else '')
     return {'basis': 'tracked', 'w': c[0], 'l': c[1], 'p': c[2], 'n': len(plays), 'units': round(tot, 2),
-            'roi': '%s%%' % num(roi, 1) if len(plays) >= MIN_PLAYS else None,
+            'roi': '%s%%' % num(roi, 1) if len(plays) >= MIN_PLAYS else None, 'risked': len(plays), 'basisnote': note,
             'span': '%s to %s' % (re.sub(r' \d\d:\d\d [AP]M', '', plays[0][2]), re.sub(r' \d\d:\d\d [AP]M', '', plays[-1][2])),
             'groups': sorted(([k] + v for k, v in by.items()), key=lambda g: -(g[1] + g[2] + g[3])), 'glabel': 'League', 'groups2': None,
             'curve': curve, 'plays': plays, 'be': sum(imp) / len(imp) if full else BREAK_EVEN,
@@ -192,26 +200,90 @@ def wilson(w, n, z=1.96):
     return (m - s) / d, (m + s) / d
 
 
+TONES = (('up', 'Positive'), ('mx', 'Mixed'), ('ev', 'Neutral'), ('dn', 'Negative'))
+INDEPENDENT = (('Customer report', 'Customer reports'), ('Forum post', 'Forum posts'), ('Forum allegation', 'Forum allegations, unproven'))
+
+
+def reports(rev):
+    """Entries written by someone other than the seller or us. Testimonials the seller picked and our own notes do not count."""
+    return [c for c in rev['customers'] if c['type'] in dict(INDEPENDENT)]
+
+
+def ribbon(pf):
+    what, how = (('Independently reconstructed', 'from results the seller publishes') if pf['basis'] == 'reconstructed'
+                 else ('Watchdog tracked sample', 'of plays posted before the start'))
+    return '<span><b>%s</b> %s</span><em>%s</em>' % (what, how, E(pf['span']))
+
+
 def stat_strip(rev, pf):
-    def cell(ic, big, label, cls=''):
-        return '<li class="%s">%s<div><b>%s</b><span>%s</span></div></li>' % (cls, icon(ic), E(big), E(label))
+    def cell(big, label, cls=''):
+        return '<li class="%s"><b>%s</b><span>%s</span></li>' % (cls, E(str(big)), E(label))
     if pf:
         few = pf['n'] < MIN_PLAYS
-        rate = None if few else '%.1f%%' % (100 * pf['w'] / (pf['w'] + pf['l']))
-        cells = (cell('bars', '{:,}'.format(pf['n']), 'Plays rebuilt' if pf['basis'] == 'reconstructed' else 'Graded plays')
-                 + cell('list', wlp(pf['w'], pf['l'], pf['p']), 'Won, lost, push' if pf['p'] else 'Won, lost')
-                 + cell('cup', num(pf['units']), 'Units', pnl(pf['units']))
-                 + cell('target', rate or 'Too few', 'Win rate' if rate else 'plays for a win rate', '' if rate else 'na')
-                 + cell('coins', pf['roi'] or 'Too few', 'ROI' if pf['roi'] else 'plays for an ROI', pnl(pf['units']) if pf['roi'] else 'na'))
-        rib = ('<b>Independently reconstructed</b> from results the seller publishes' if pf['basis'] == 'reconstructed'
-               else '<b>Watchdog tracked sample</b> of plays posted before the start')
-        rib += '<em>%s</em>' % E(pf['span'])
+        cells = (cell(wlp(pf['w'], pf['l'], pf['p']), 'Won, lost, push' if pf['p'] else 'Won, lost')
+                 + (cell('Too few', 'plays for a win rate', 'na') if few else cell('%.1f%%' % (100 * pf['w'] / (pf['w'] + pf['l'])), 'Win rate'))
+                 + cell(num(pf['units']), 'Units', pnl(pf['units']))
+                 + (cell(pf['roi'], 'ROI', pnl(pf['units'])) if pf['roi'] else cell('Too few', 'plays for an ROI', 'na'))
+                 + cell('{:,}'.format(pf['n']), 'Plays rebuilt' if pf['basis'] == 'reconstructed' else 'Graded plays'))
+        rib = ribbon(pf)
     else:
-        cells = (cell('doc', len(rev['sources']), 'Sources read') + cell('quote', len(rev['claims']), 'Seller claims quoted')
-                 + cell('people', len(rev['customers']), 'Customer and forum entries') + cell('tag', len(rev['pricing']), 'Offers listed')
-                 + (cell('bars', sampled(rev), 'Plays sampled, too few to rate') if sampled(rev) else cell('bars', 'None yet', 'Graded plays', 'na')))
-        rib = '<b>No performance numbers</b> %s. The evidence behind this review:' % ('because the sample is too small' if sampled(rev) else 'because no graded play log is matched')
+        said = len(reports(rev))
+        cells = (cell(len(rev['sources']), 'Sources read') + cell(len(rev['claims']), 'Seller claims quoted')
+                 + (cell(said, 'Customer and forum reports') if said else cell('None', 'Customer reports found', 'na'))
+                 + cell(len(rev['pricing']), 'Offers listed')
+                 + (cell(sampled(rev), 'Plays sampled, too few to rate') if sampled(rev) else cell('None yet', 'Graded plays', 'na')))
+        rib = '<span><b>The evidence behind this review</b> No win rate or ROI is shown because %s.</span>' % (
+            'the sample is too small' if sampled(rev) else 'no graded play log is matched')
     return '<section class="strip %s" aria-label="Key numbers"><p class="rib">%s</p><ul>%s</ul></section>' % (pf['basis'] if pf else 'nolog', rib, cells)
+
+
+def scoreboard(pf):
+    """The four headline numbers, each with the one fact needed to read it, then how they were worked out."""
+    few = pf['n'] < MIN_PLAYS
+
+    def cell(big, label, sub, cls=''):
+        return '<li class="%s"><span class="kl">%s</span><b>%s</b><span class="ks">%s</span></li>' % (cls, E(label), E(big), E(sub))
+    none = 'Shown from %d plays' % MIN_PLAYS
+    cells = (cell(wlp(pf['w'], pf['l'], pf['p']), 'Record: won, lost, push' if pf['p'] else 'Record: won, lost', '{:,} plays'.format(pf['n']))
+             + (cell('Too few plays', 'Win rate', none, 'na') if few
+                else cell('%.1f%%' % (100 * pf['w'] / (pf['w'] + pf['l'])), 'Win rate', '%.1f%% %s' % (100 * pf['be'], pf['benote'])))
+             + cell(num(pf['units']), 'Units won or lost', 'Before any subscription fee', pnl(pf['units']))
+             + (cell(pf['roi'], 'ROI', 'On {:,.0f} units risked'.format(pf['risked']), pnl(pf['units'])) if pf['roi'] else cell('Too few plays', 'ROI', none, 'na')))
+    return '<div class="board %s"><p class="rib">%s</p><ul>%s</ul><p class="basis"><b>How this is worked out</b> %s</p></div>' % (
+        pf['basis'], ribbon(pf), cells, E(pf['basisnote']))
+
+
+def host(url):
+    u = re.sub(r'^https?://web\.archive\.org/web/[^/]+/', '', url)
+    h = re.sub(r'^(www|old|m)\.', '', urlsplit(u if '://' in u else 'https://' + u).hostname or '')
+    if h.endswith('photon-reddit.com'):
+        return 'Reddit archive'
+    return '.'.join(h.split('.')[-2:]) if len(h) > 22 and h.count('.') > 1 and not re.search(r'\.(co|com|org|gov)\.\w\w$', h) else h
+
+
+def evidence(rev):
+    """Shown where there is no record to chart: who the reports come from, and which sites the review rests on. Counts only."""
+    rep = reports(rev)
+    tone = Counter(c['tone'] for c in rep)
+    parts = [(c, tone[k], k.lower()) for c, k in TONES if tone[k]]
+    kinds = Counter(c['type'] for c in rev['customers'])
+    rows = ''.join('<div><dt>%s</dt><dd>%d</dd></div>' % (t, kinds[k])
+                   for k, t in INDEPENDENT + (('Seller curated', 'Testimonials picked by the seller, not in the bar'),) if kinds[k])
+    said = ('<div class="seg" aria-hidden="true">%s</div><ul class="segk">%s</ul>' % (
+        ''.join('<i class="%s" style="flex:%d"></i>' % (c, n) for c, n, _ in parts), ''.join('<li class="%s"><b>%d</b> %s</li>' % x for x in parts))
+        if rep else '<p class="read">We found no customer or forum reports to count.</p>') + ('<dl class="rrk">%s</dl>' % rows if rows else '')
+    sites = Counter(host(s['url']) for s in rev['sources']).most_common()
+    top = sites[:6] if len(sites) > 7 else sites
+    rest = sites[len(top):]
+    bars = ''.join('<tr><th scope="row">%s</th><td class="bar" aria-hidden="true"><div><i class="src1" style="left:0;width:%.1f%%"></i></div></td><td class="un">%d</td></tr>' % (
+        E(h).replace('.', '<wbr>.'), 100 * n / top[0][1], n) for h, n in top)
+    if rest:
+        bars += '<tr><th scope="row">%d other sites</th><td class="bar"></td><td class="un">%d</td></tr>' % (len(rest), sum(n for _, n in rest))
+    people = ('<figure class="chart"><figcaption><b>What people report</b><span>%d customer and forum report%s, by tone</span></figcaption>%s</figure>' % (
+        len(rep), '' if len(rep) == 1 else 's', said)) if rep else ''
+    return ('<div class="charts">%s<figure class="chart"><figcaption><b>Where the evidence comes from</b><span>%d sources across %d site%s</span></figcaption>'
+            '<table class="gb sites"><tbody>%s</tbody></table>%s</figure></div>') % (
+        people, len(rev['sources']), len(sites), '' if len(sites) == 1 else 's', bars, '' if rep else said)
 
 
 def ticks(lo, hi, want=4):
@@ -235,11 +307,11 @@ def line_chart(pf):
         xs = ''.join('<span style="left:%.2f%%">%s</span>' % (100 * i / n, t) for i, t in yr)
         mon = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
         lab = ['%s %s' % (mon[int(k[5:7]) - 1], k[:4]) for k, _ in pts]
-        sub = 'Cumulative units at the released lines, by month'
+        sub = 'Cumulative units at the released lines and rated stakes, by month'
     else:
         xs = ''.join('<span style="left:%.2f%%">%s</span>' % (100 * i / n, t) for i, t in ((0, 'Start'), (n / 2, 'Play %d' % round(n / 2)), (n, 'Play %d' % n)))
         lab = ['Play %d, %s' % (i + 1, k) for i, (k, _) in enumerate(pts)]
-        sub = 'Cumulative units at one unit a play, in the order posted'
+        sub = 'Cumulative units, one unit risked on each play, in the order posted'
     data = json.dumps([['Start', 0]] + [[a, v] for a, (_, v) in zip(lab, pts)], ensure_ascii=False)
     tab = ''.join('<tr><th scope="row">%s</th><td>%s</td></tr>' % (E(a), num(v)) for a, (_, v) in zip(lab, pts)) if pf['basis'] == 'reconstructed' else ''
     return ('<figure class="chart wide"><figcaption><b>Running total</b><span>%s</span></figcaption>'
@@ -321,11 +393,13 @@ def perf_section(rev, pf):
             if pf['basis'] == 'reconstructed':
                 inner += group_bars(gs, 'Season', 'Units by season', 'A season runs July to June; the last is in progress') + group_bars(pf['groups2'], 'Sport', 'Units by sport', 'Every settled play since %s' % rev['ledger']['since'])
             elif len(gs) > 1:
-                inner += group_bars(gs, 'League', 'Units by league', 'One unit a play').replace('class="chart"', 'class="chart wide"', 1)
+                inner += group_bars(gs, 'League', 'Units by league', 'One unit risked on each play').replace('class="chart"', 'class="chart wide"', 1)
         else:
             inner = results_bar(pf).replace('class="chart"', 'class="chart wide"', 1)
         charts %= inner
-    return ('<section class="panel edcard perf" id="performance"><h2>%s in numbers</h2><ul class="lanes">%s</ul>%s</section>') % (E(rev['name']), lanes, charts)
+    if not pf or pf['n'] < MIN_PLAYS:
+        charts += evidence(rev)
+    return ('<section class="panel edcard perf" id="performance"><h2>%s in numbers</h2>%s<ul class="lanes">%s</ul>%s</section>') % (E(rev['name']), scoreboard(pf) if pf else '', lanes, charts)
 
 
 def lead(v):
@@ -343,19 +417,23 @@ def lead(v):
 SPORTS = ('NFL', 'college football', 'NBA', 'college basketball', 'WNBA', 'MLB', 'NHL', 'UFC', 'golf', 'tennis', 'soccer', 'horse racing')
 
 
+FACT_LINES = 8          # quick facts shown before the fold; the rest open in place
+
+
 def facts(rev):
     g = [list(x) for x in rev['glance']]
     found = [s for s in SPORTS if re.search(r'(?<![\w])%s(?!\w)' % s, rev['kind'], re.I)]
     if found and not any('sport' in k.lower() for k, _ in g):
         g.insert(min(3, len(g)), ['Sports covered', ', '.join(found)])
-    # "graded sample" answers the question buyers ask, so it is never folded away
+    # a longer heading or summary on the left leaves room for more facts; a longer status note takes some away
+    room = FACT_LINES + max(0, math.ceil(len(rev['dek']) / 102) - 3) + 2 * (len(rev['h1']) > 32) + 3 - math.ceil(len(rev['status']['note']) / 48)
     rows, used, shown = [], 0, 0
     for k, v in g:
         short = len(str(v)) <= 30
         lines = 1 if short else 1 + math.ceil(len(str(v)) / 50)
         rows.append((lines, '<li class="%s"><span class="k">%s</span><span class="v">%s</span></li>' % ('s' if short else 'lg', E(k), '<b class="reg">%s</b>' % E(v) if k == 'Sports covered' else lead(v))))
     for n, _ in rows:
-        if used + n > 15 and len(rows) - shown > 1:
+        if used + n > room and shown and len(rows) - shown > 1:
             break
         used, shown = used + n, shown + 1
     out = '<ul class="facts">%s</ul>' % ''.join(h for _, h in rows[:shown])
@@ -394,14 +472,13 @@ def render(rev, st, names, document, ctx=None):
     graded = rev['status']['label'] != 'Not verified'
     hero = ('<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span>'
             '<a href="index.html">Reviews</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>'
-            '<div class="rhero"><div class="rhl"><header class="rhead">%s<div class="rht"><p class="eyebrow">%s</p><h1>%s</h1>'
-            '<p class="chips"><a class="chip st%s" href="#standards">%s%s</a><a class="chip" href="how-we-rate.html">Watchdog rating: <b>not scored</b></a></p>'
-            '<p class="dek">%s</p><p class="byline">By the Handicapper Watchdog review team · Checked %s · <a href="#standards">How we review</a> · <a href="../about.html">Who runs this site</a> · <a href="../contact.html">Right of reply</a></p></div></header>'
-            '%s%s</div><aside class="rhr"><div class="stat%s"><span class="nv" aria-hidden="true">%s</span><div><p class="plate-v">%s</p><p class="plate-k">Watchdog status</p></div><p class="note">%s</p></div>'
-            '<div class="qf"><h2>%sQuick facts</h2>%s</div><a class="btn pro cta" href="#%s">%s%s%s</a></aside></div>') % (
-        E(rev['name']), logo(rev['slug'], rev['name'], logos), E(rev['kind']), E(rev['h1']), ' pg' if graded else '', icon('shield'), E(rev['status']['label']), E(rev['dek']), E(rev['checked']),
-        stat_strip(rev, pf), legend, ' pg' if graded else '', 'PG' if graded else 'NV', E(rev['status']['label']), E(rev['status']['note']),
-        icon('list'), facts(rev), 'performance' if pf else 'record', icon('bars'), 'See the full record' if pf and pf['basis'] == 'reconstructed' else 'See the graded plays' if pf else 'See what we could verify', icon('arrow'))
+            '<div class="rhero"><div class="rhl"><header class="rhead">%s<div class="rht"><p class="eyebrow">%s</p><h1>%s</h1></div>'
+            '<p class="dek">%s</p><p class="byline">By the Handicapper Watchdog review team · Checked %s · <a href="#standards">How we review</a> · <a href="../about.html">Who runs this site</a> · <a href="../contact.html">Right of reply</a></p></header>'
+            '%s%s</div><aside class="rhr"><div class="stat%s"><p class="plate-k">Watchdog status</p><p class="plate-v">%s%s</p><p class="note">%s</p></div>'
+            '<div class="qf"><h2>Quick facts</h2>%s</div><a class="btn pro cta" href="#%s">%s%s</a></aside></div>') % (
+        E(rev['name']), logo(rev['slug'], rev['name'], logos), E(rev['kind']), E(rev['h1']), E(rev['dek']), E(rev['checked']),
+        stat_strip(rev, pf), legend, ' pg' if graded else '', icon('shield'), E(rev['status']['label']), E(rev['status']['note']),
+        facts(rev), 'performance' if pf else 'record', 'See the full record' if pf and pf['basis'] == 'reconstructed' else 'See the graded plays' if pf else 'See what we could verify', icon('arrow'))
     first = re.match(r'(.{12,220}?(?<!Inc)(?<!St)(?<!Mr)(?<!Dr)(?<!vs)(?<! [A-Z])[.!?])( .*)?$', rev['short_answer'][0], re.S)
     top = '<p class="sa"><strong>%s</strong>%s</p>' % (E(first.group(1)), E(first.group(2) or '')) if first else '<p class="sa">%s</p>' % E(rev['short_answer'][0])
     answer = '<section class="panel edcard essay answer2" id="answer"><h2>Is %s legit?</h2><p class="sak">%sShort answer</p><div class="prose">%s%s</div></section>' % (
@@ -424,9 +501,9 @@ def render(rev, st, names, document, ctx=None):
         't-neg' if c['tone'] == 'Negative' else 't-pos' if c['tone'] == 'Positive' else 't-neu', tag(c['type']), E(c['date']), E(c['text']),
         '<p class="small"><a href="%s" rel="nofollow noopener">%s</a></p>' % (E(src[c['source']]['url']), E(src[c['source']]['title'])) if c['source'] is not None else '')
         for c in rev['customers'])
-    seen = [(t, sum(c['tone'] == t for c in rev['customers'])) for t in ('Positive', 'Negative', 'Mixed', 'Neutral')]
-    tone = '<ul class="tones">%s</ul>' % ''.join('<li class="%s"><b>%d</b> %s</li>' % (
-        {'Positive': 'up', 'Negative': 'dn'}.get(t, 'ev'), n, t.lower()) for t, n in seen if n) if rev['customers'] else ''
+    seen = [(t, sum(c['tone'] == t for c in reports(rev))) for t in ('Positive', 'Negative', 'Mixed', 'Neutral')]
+    tone = '<ul class="tones" aria-label="Customer and forum reports by tone">%s</ul>' % ''.join('<li class="%s"><b>%d</b> %s</li>' % (
+        {'Positive': 'up', 'Negative': 'dn'}.get(t, 'ev'), n, t.lower()) for t, n in seen if n) if reports(rev) else ''
     customers = ('<section class="panel edcard" id="customers"><h2>What customers say</h2><p class="lede tight">%s</p>%s<ul class="crs">%s</ul>'
                  '<p class="muted small">%d entries above, each dated and linked; allegations stay allegations. <a href="../about.html">How we collect them</a></p></section>') % (
         E(rev['customers_intro']), tone, cust, len(rev['customers']))
