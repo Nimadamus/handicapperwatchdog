@@ -1,0 +1,335 @@
+{
+ "ats-consultants": {
+  "bg": "f",
+  "file": "ats-consultants.webp",
+  "h": 400,
+  "source": "https://www.atsbas.com/wp-content/uploads/2025/05/2026-Logo-Final.png",
+  "w": 400
+ },
+ "betfirm": {
+  "bg": "w",
+  "file": "betfirm.webp",
+  "h": 72,
+  "source": "https://www.betfirm.com/wp-content/uploads/2017/07/betfirm_dark_logo.png",
+  "w": 313
+ },
+ "betql": {
+  "bg": "f",
+  "file": "betql.webp",
+  "h": 400,
+  "source": "Apple App Store listing icon",
+  "w": 400
+ },
+ "bettingpros": {
+  "bg": "f",
+  "file": "bettingpros.webp",
+  "h": 180,
+  "source": "https://www.bettingpros.com/apple-touch-icon-180x180.png",
+  "w": 180
+ },
+ "big-al": {
+  "bg": "w",
+  "file": "big-al.svg",
+  "source": "https://www.bigal.com/assets/logo/color-9555c058d5142cfa886e41f63700bbe1806e1da1a70d77efc28e5b7f336b4694.svg"
+ },
+ "brandon-lang": {
+  "bg": "d",
+  "file": "brandon-lang.webp",
+  "h": 88,
+  "source": "https://www.brandonlang.com/mirror-resources/BrandonLang/SiteLogo.Png?x=3",
+  "w": 400
+ },
+ "cappertek": {
+  "bg": "w",
+  "file": "cappertek.webp",
+  "h": 29,
+  "source": "https://www.cappertek.com/images/logoFooter.png",
+  "w": 400
+ },
+ "covers-expert-picks": {
+  "bg": "d",
+  "file": "covers-expert-picks.svg",
+  "source": "https://img.covers.com/covers/header_v2/header-logo.svg"
+ },
+ "dimers": {
+  "bg": "f",
+  "file": "dimers.webp",
+  "h": 180,
+  "source": "https://www.dimers.com/apple-touch-icon.jpg",
+  "w": 180
+ },
+ "docs-sports": {
+  "bg": "w",
+  "file": "docs-sports.webp",
+  "h": 144,
+  "source": "https://www.docsports.com/images/docslogo.png",
+  "w": 228
+ },
+ "docs-sports-ai": {
+  "bg": "w",
+  "file": "docs-sports-ai.webp",
+  "h": 144,
+  "source": "https://www.docsports.com/images/docslogo.png",
+  "w": 228
+ },
+ "dr-bob-sports": {
+  "bg": "d",
+  "file": "dr-bob-sports.webp",
+  "h": 76,
+  "source": "https://drbobsports.com/wp-content/uploads/2016/07/drbob_logo.png",
+  "w": 400
+ },
+ "dubclub": {
+  "bg": "f",
+  "file": "dubclub.webp",
+  "h": 180,
+  "source": "https://dubclub.win/apple-touch-icon.png",
+  "w": 180
+ },
+ "dynamic-sports-plays": {
+  "bg": "f",
+  "file": "dynamic-sports-plays.webp",
+  "h": 180,
+  "source": "https://static.wixstatic.com/media/bdbbd5_198e3508ad454df695af33403dc1445a%7Emv2.png/v1/fill/w_180%2Ch_180%2Clg_1%2Cusm_0.66_1.00_0.01/bdbbd5_198e3508ad454df695af33403dc1445a%7Emv2.png",
+  "w": 180
+ },
+ "gold-sheet": {
+  "bg": "d",
+  "file": "gold-sheet.webp",
+  "h": 53,
+  "source": "https://www.goldsheet.com/files/logo-1024x135.png",
+  "w": 400
+ },
+ "hammering-hank": {
+  "bg": "f",
+  "file": "hammering-hank.webp",
+  "h": 400,
+  "source": "https://hammeringhank.com/hank-logo.webp",
+  "w": 400
+ },
+ "jim-feist": {
+  "bg": "d",
+  "file": "jim-feist.webp",
+  "h": 120,
+  "source": "https://cdn11.bigcommerce.com/s-bijzo2ftso/images/stencil/300x120/jim-feist-main-wht-tag_1713726112__05740.original.png",
+  "w": 300
+ },
+ "jimmy-boyd": {
+  "bg": "d",
+  "file": "jimmy-boyd.webp",
+  "h": 35,
+  "source": "https://www.boydsbets.com/wp-content/themes/boydsbets/images/logo.png",
+  "w": 195
+ },
+ "juice-reel": {
+  "bg": "f",
+  "file": "juice-reel.webp",
+  "h": 256,
+  "source": "https://www.juicereel.com/favicon.ico",
+  "w": 256
+ },
+ "kingcap-sports": {
+  "bg": "f",
+  "file": "kingcap-sports.webp",
+  "h": 180,
+  "source": "https://kingcapsports.com/apple-touch-icon.png",
+  "w": 180
+ },
+ "leans-ai": {
+  "bg": "d",
+  "file": "leans-ai.webp",
+  "h": 76,
+  "source": "https://leans.ai/wp-content/uploads/2021/09/cropped-favicon-leans.ai_-180x180.png",
+  "w": 138
+ },
+ "nobrainerwagers": {
+  "bg": "d",
+  "file": "nobrainerwagers.webp",
+  "h": 287,
+  "source": "https://nobrainerwagers.com/_next/image?url=%2Fbrand%2Fnbw-logo-chrome.png&w=384&q=75",
+  "w": 384
+ },
+ "northcoast-sports": {
+  "bg": "w",
+  "file": "northcoast-sports.webp",
+  "h": 107,
+  "source": "https://ncsports.com/wp-content/uploads/2018/03/favicon.png",
+  "w": 114
+ },
+ "oskeim-sports": {
+  "bg": "k",
+  "file": "oskeim-sports.webp",
+  "h": 198,
+  "source": "https://www.oskeimsportspicks.com/wp-content/uploads/2026/02/Oskeim_Complex_Logo-crisper.png",
+  "w": 400
+ },
+ "payne-insider": {
+  "bg": "w",
+  "file": "payne-insider.webp",
+  "h": 66,
+  "source": "https://www.payneinsider.com/wp-content/uploads/2021/07/cropped-PAYNE-INSIDER-LOGO-1.png",
+  "w": 400
+ },
+ "phil-steele": {
+  "bg": "w",
+  "file": "phil-steele.webp",
+  "h": 49,
+  "source": "https://philsteele.com/wp-content/uploads/2022/03/logo.png",
+  "w": 400
+ },
+ "pickdawgz": {
+  "bg": "f",
+  "file": "pickdawgz.webp",
+  "h": 180,
+  "source": "https://pickdawgz.com/content/themes/pick-dawgz/assets/images/app-icons/pickdawgz-app-icon-180.png",
+  "w": 180
+ },
+ "pickswise": {
+  "bg": "f",
+  "file": "pickswise.webp",
+  "h": 181,
+  "source": "https://www.pickswise.com/apple-touch-icon.jpg",
+  "w": 181
+ },
+ "porter-picks": {
+  "bg": "f",
+  "file": "porter-picks.webp",
+  "h": 180,
+  "source": "https://substackcdn.com/image/fetch/$s_!BKq4!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F81902010-6bcd-47b4-8982-0b0606ccab8c%2Fapple-touch-icon-180x180.png",
+  "w": 180
+ },
+ "pregame": {
+  "bg": "d",
+  "file": "pregame.webp",
+  "h": 164,
+  "source": "https://pregame.com/apple-touch-icon.png",
+  "w": 155
+ },
+ "right-angle-sports": {
+  "bg": "f",
+  "file": "right-angle-sports.svg",
+  "source": "https://www.raspicks.com/ras-emerald-96.svg"
+ },
+ "rithmm": {
+  "bg": "d",
+  "file": "rithmm.webp",
+  "h": 256,
+  "source": "https://cdn.prod.website-files.com/62cff55b62ab43b56bc3aa64/66d87808d7d9d3513bb9351c_Rithmm%20-%20AI%20sports%20betting%20webclip%20256px.png",
+  "w": 256
+ },
+ "sharp-football-analysis": {
+  "bg": "w",
+  "file": "sharp-football-analysis.webp",
+  "h": 160,
+  "source": "https://www.sharpfootballanalysis.com/wp-content/uploads/2019/06/retinasite-logo.png",
+  "w": 299
+ },
+ "sports-information-traders": {
+  "bg": "d",
+  "file": "sports-information-traders.webp",
+  "h": 123,
+  "source": "https://sportsinformationtraders.com/wp-content/uploads/2025/09/SITLogo_New-04.png",
+  "w": 400
+ },
+ "sportscapping": {
+  "bg": "d",
+  "file": "sportscapping.webp",
+  "h": 64,
+  "source": "https://www.sportscapping.com/favicon.ico",
+  "w": 64
+ },
+ "sportsline": {
+  "bg": "f",
+  "file": "sportsline.webp",
+  "h": 180,
+  "source": "https://www.sportsline.com/sportsline-apple-touch-icon-180x180.png",
+  "w": 180
+ },
+ "sportsmemo": {
+  "bg": "w",
+  "file": "sportsmemo.svg",
+  "source": "https://www.sportsmemo.com/images/sites/sportsmemo/icon.svg"
+ },
+ "stu-feiner": {
+  "bg": "d",
+  "file": "stu-feiner.webp",
+  "h": 230,
+  "source": "https://images.squarespace-cdn.com/content/v1/5c1476d331d4df77b06a8b5d/1549954056917-43311V7OFOP3JI3JTVHR/SF.png",
+  "w": 400
+ },
+ "the-cashman-wins": {
+  "bg": "f",
+  "file": "the-cashman-wins.webp",
+  "h": 180,
+  "source": "https://img1.wsimg.com/isteam/ip/65a49dfe-b72e-4626-9881-6cfbf3006de8/favicon/cb59e9e3-ac90-418d-b669-e10701a1a420/3e519b04-bce0-49d4-bbb3-60ba10afeeab.jpg/:/rs=w:180,h:180,m",
+  "w": 180
+ },
+ "the-jewish-sharp": {
+  "bg": "f",
+  "file": "the-jewish-sharp.webp",
+  "h": 144,
+  "source": "https://img1.wsimg.com/isteam/ip/e9b8975d-5fb9-4608-a8a5-220c483676c2/favicon/ed42007c-727f-4988-a59a-ec5495b3ff9d.jpg/:/rs=w:180,h:180,m",
+  "w": 144
+ },
+ "the-sports-reporter": {
+  "bg": "w",
+  "file": "the-sports-reporter.webp",
+  "h": 70,
+  "source": "https://sportsreporter.com/images/logo.gif",
+  "w": 200
+ },
+ "tom-stryker": {
+  "bg": "w",
+  "file": "tom-stryker.webp",
+  "h": 231,
+  "source": "https://teamstryker.com/wp-content/uploads/2018/05/stryker-transparent-logo-2.png",
+  "w": 400
+ },
+ "tony-t": {
+  "bg": "d",
+  "file": "tony-t.webp",
+  "h": 30,
+  "source": "https://www.tonyspicks.com/wp-content/uploads/2026/05/tp-logo.png",
+  "w": 156
+ },
+ "unabated": {
+  "bg": "d",
+  "file": "unabated.webp",
+  "h": 191,
+  "source": "https://cdn.prod.website-files.com/68b0aad805e02c547879b073/68b8c56dd3714b344fd2ec65_img-ua-favicon-256.png",
+  "w": 240
+ },
+ "vegas-winners": {
+  "bg": "f",
+  "file": "vegas-winners.webp",
+  "h": 370,
+  "source": "https://vegaswinners.com/sites/default/files/Screen%20Shot%202022-10-30%20at%204.56.56%20PM_0.png",
+  "w": 394
+ },
+ "vegasinsider-expert-picks": {
+  "bg": "d",
+  "file": "vegasinsider-expert-picks.svg",
+  "source": "https://bctn-vi.s3.amazonaws.com/img/favicon.svg?v=b4db9e7"
+ },
+ "vsin-picks": {
+  "bg": "d",
+  "file": "vsin-picks.webp",
+  "h": 180,
+  "source": "https://vsin.com/wp-content/uploads/2024/10/vsin-logo-retina-edit.png",
+  "w": 350
+ },
+ "wagertalk": {
+  "bg": "d",
+  "file": "wagertalk.webp",
+  "h": 167,
+  "source": "https://www.wagertalk.com/images/favicon/apple-icon-180x180.png",
+  "w": 171
+ },
+ "wunderdog": {
+  "bg": "w",
+  "file": "wunderdog.webp",
+  "h": 161,
+  "source": "https://www.wunderdog.com/apple-touch-icon.png",
+  "w": 180
+ }
+}

@@ -38,7 +38,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.cache', 'profiles')
 SITE = os.path.join(HERE, '_site')
 STATIC = ('index.html', 'home.css', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
-          'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'CNAME', 'robots.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
+          'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'review2.js', 'review-stadium.webp', 'CNAME', 'robots.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
 PROFILE_TTL = int(os.environ.get('HWD_PROFILE_TTL', str(6 * 3600)))
 MAX_FETCH = int(os.environ.get('HWD_MAX_FETCH', '400'))
 try:  # Pacific time with daylight saving; the fixed offset is a fallback only
@@ -2856,6 +2856,11 @@ def _write_editorial(site, cappers=None):
             r['dek'] = v2[r['slug']]['dek']
     _balance_related(v2, {r['slug'] for r in reviews['reviews']})
     v2_stats = reviewv2.board_stats(cappers or [])
+    logo_path = root / 'review_logos.json'
+    v2_ctx = {'logos': json.loads(logo_path.read_text(encoding='utf-8')) if logo_path.is_file() else {}, 'cappers': cappers or [], 'who': _who,
+              'labels': {r['slug']: r.get('verdict') for r in reviews['reviews']}, 'v': '?v=1207'}
+    if os.path.isdir(os.path.join(HERE, 'logos')):   # seller logos shown on the review pages
+        shutil.copytree(os.path.join(HERE, 'logos'), os.path.join(site, 'logos'), dirs_exist_ok=True)
     book = json.loads(book_path.read_text(encoding='utf-8'))
     out_reviews = os.path.join(site, 'reviews')
     out_books = os.path.join(site, 'sportsbooks')
@@ -3055,7 +3060,7 @@ def _write_editorial(site, cappers=None):
         html = _document(1, 'reviews/index.html', rev['title'], rev['description'],
                          'https://handicapperwatchdog.com/reviews/%s.html' % rev['slug'], body)
         if rev['slug'] in v2:
-            html = reviewv2.render(v2[rev['slug']], v2_stats, names, _document)
+            html = reviewv2.render(v2[rev['slug']], v2_stats, names, _document, v2_ctx)
         written.append(html)
         with open(os.path.join(out_reviews, rev['slug'] + '.html'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(html)
