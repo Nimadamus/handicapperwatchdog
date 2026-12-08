@@ -1733,7 +1733,7 @@ def _sport_deep(cappers, sport, study):
                        'Units reward volume, so check the sample size and ROI beside it before trusting any leader.' % (
                            _SPORT_MIN, sport, _who(r['id']), '%+.2f' % u, '{:,}'.format(int(raw[0])), roi)))
     faq.append(('How are these %s records graded?' % sport,
-                'Only picks posted in public before the game starts count. Each is graded on the final score at the posted odds, one unit risked, '
+                'Only picks posted in public before the game starts count. Each is graded on the final score at the posted odds, or a reference price when the post had none, one unit risked, '
                 'and every pick stays on the record. Nothing is self reported.'))
     faq.append(('How many %s picks before a record means anything?' % sport,
                 'Records under 100 picks swing widely on luck alone. This page lists accounts from %d picks, but treat anything under 100 as an early read '
@@ -1961,7 +1961,7 @@ def _write_persist(site, meta, nice, org, cappers):
         '<li><b>It does not say good handicappers do not exist.</b> A small positive relationship is consistent with a few accounts holding a real edge and many hot starts being luck.</li>'
         '<li><b>Past ROI never guarantees future profit.</b> Even the accounts that stayed up in their second half may not stay up in the next one.</li></ul></div></section>\n'
         '<section class="panel edcard"><h2>Method, sample and bias checks</h2><div class="prose"><ul>'
-        '<li><b>Source:</b> the full graded pick history of each account in the most recent verified snapshot, the same history Watchdog Pro members see. Every pick was posted in public before its game started and graded against the final score at the posted odds. Held, duplicate, repost and parlay leg picks are excluded.</li>'
+        '<li><b>Source:</b> the full graded pick history of each account in the most recent verified snapshot, the same history Watchdog Pro members see. Every pick was posted in public before its game started and graded against the final score at the posted odds, or a reference price when the post had none. Held, duplicate, repost and parlay leg picks are excluded.</li>'
         '<li><b>Selection:</b> accounts with at least 100 graded picks in that verified history whose history reproduces the headline record exactly: '
         + '{:,}'.format(len(pairs)) + ' accounts. The rankings show ' + '{:,}'.format(on_board) + ' accounts at 100 or more picks; the difference is accounts that crossed 100 with picks graded after the last verified snapshot.</li>'
         '<li><b>Split:</b> each history in pick order, oldest half against newest half (odd counts put the extra pick in the newer half). ROI is units won divided by units risked.</li>'
@@ -2272,7 +2272,7 @@ def _write_today(site, meta, cappers):
         '<div class="edstack">\n' + '\n'.join(sec) + '\n'
         + ('<section class="panel edcard"><h2>Weekly report</h2><div class="prose"><ul>' + wl + '</ul></div></section>\n' if wl else '')
         + '<section class="panel edcard"><h2>How to read this page</h2><div class="prose"><ul>'
-        '<li>Every number comes from picks posted in public before the game started and graded on the final score at the posted odds.</li>'
+        '<li>Every number comes from picks posted in public before the game started and graded on the final score at the posted odds, or a reference price when the post had none.</li>'
         '<li>Daily and weekly moves are short samples. They describe what happened. They do not predict the next pick.</li>'
         '<li>Rank is by lifetime units among records with 100 or more graded picks, the same order as the <a href="../cappers.html">rankings</a>.</li></ul></div></section>\n'
         '<section class="ctaband"><div><h2>The full record behind these accounts</h2><p class="muted">Watchdog Pro shows the complete graded log and every breakdown for each account.</p></div><p><a class="btn pro" href="../pricing.html">See Watchdog Pro</a></p></section>\n'
@@ -2356,7 +2356,7 @@ def _write_weekly(site, meta, cappers, snaps, man, now):
         '<p class="muted">Every pick graded on the Watchdog board from ' + since + ' to ' + label + ', from public posts captured before the start.</p></div></div>\n'
         '<div class="edstack">\n'
         '<section class="panel edcard answer"><h2>The week in numbers</h2><div class="prose"><p>'
-        + '{:,}'.format(graded) + ' picks from ' + '{:,}'.format(len(act)) + ' accounts were graded. All of them together finished ' + _sg(crowd) + ' units at the posted odds. '
+        + '{:,}'.format(graded) + ' picks from ' + '{:,}'.format(len(act)) + ' accounts were graded. All of them together finished ' + _sg(crowd) + ' units, using the posted odds or a reference price when the post had none. '
         + ('Of the ' + '{:,}'.format(trap_pool) + ' accounts with at least 10 decided picks this week, ' + str(trap) + ' won 55% or more of them and still lost units, mostly because the prices they took paid less than even money. ' if trap_pool else '')
         + ('The ten best weeks belonged to accounts with a median lifetime ROI of ' + '%+.1f%%' % med_life + ', a reminder that one week is a small sample. ' if med_life is not None else '')
         + '</p></div></section>\n'
@@ -2369,7 +2369,7 @@ def _write_weekly(site, meta, cappers, snaps, man, now):
            '<div class="g2" style="gap:12px">' + _mover_table(ups, ['Climbed', 'Rank', 'Picks this week', 'Week units']) + _mover_table(downs, ['Dropped', 'Rank', 'Picks this week', 'Week units']) + '</div></section>\n' if ups or downs else '')
         + '<section class="panel edcard"><h2>Method</h2><div class="prose"><ul>'
         '<li>Change between the public board at the end of ' + base_day + ' and at the end of ' + label + ' (Pacific time). Accounts new this week are not in the account tables.</li>'
-        '<li>A pick counts only if it was posted in public before the game started. It is graded on the final score, one unit risked at the posted odds.</li>'
+        '<li>A pick counts only if it was posted in public before the game started. It is graded on the final score, one unit risked at the posted odds, or a reference price when the post had none.</li>'
         '<li>One week is a short sample. Nothing here predicts the next pick or is betting advice. See <a href="do-hot-handicappers-stay-hot.html">do hot handicappers stay hot</a> and <a href="roi-and-sample-size.html">ROI and sample size</a>.</li></ul></div></section>\n'
         + _research_paths(cappers, kind='best') +
         '</div>\n<p class="muted small">21+. Gambling problem? Call 1 800 GAMBLER.</p>')
@@ -2477,7 +2477,7 @@ def _write_odds_report(site, meta, nice, org, cappers):
         '<section class="panel edcard answer"><h2>The finding</h2><div class="prose"><p>' + lead + '</p></div></section>\n'
         '<section class="panel"><div class="ph"><h2 style="font-size:18px">Win rate against the win rate the price required</h2></div><div class="pb">'
         '<div class="chartkey"><span><i style="background:' + _C_ACT + '"></i>Actual win rate</span><span><i style="background:' + _C_NEED + '"></i>Needed to break even</span></div>'
-        + '<div class="chartwrap">' + _svg_winrate(rows) + '</div>' + '<p class="muted small" style="margin:8px 0 0">Pushes are left out of win rates. Needed win rate is the average break even rate implied by each posted price.</p></div></section>\n'
+        + '<div class="chartwrap">' + _svg_winrate(rows) + '</div>' + '<p class="muted small" style="margin:8px 0 0">Pushes are left out of win rates. Needed win rate is the average break even rate implied by each price used.</p></div></section>\n'
         '<section class="panel"><div class="ph"><h2 style="font-size:18px">Return on investment by price</h2><span class="muted small">Units won per unit risked</span></div><div class="pb">'
         + '<div class="chartwrap">' + _svg_roi(rows) + '</div>' + '</div></section>\n'
         '<section class="panel"><div class="ph"><h2 style="font-size:18px">The numbers</h2></div><div class="tw"><table class="mini"><thead><tr><th class="l">Price taken</th><th>Picks</th><th>Won</th><th>Needed</th><th>Edge</th><th>ROI</th></tr></thead><tbody>'
@@ -2491,8 +2491,8 @@ def _write_odds_report(site, meta, nice, org, cappers):
         + str(len(below)) + ' that did not, ' + pct(below_up, len(below)) + ' are up.</li></ul>'
         '<p>So the question to ask about any record is not how often it wins. It is whether it wins more often than its prices require, over enough picks to matter. Every Watchdog profile shows the win rate needed at that account&rsquo;s own prices next to the win rate it achieved.</p></div></section>\n'
         '<section class="panel edcard"><h2>Method and limits</h2><div class="prose"><ul>'
-        '<li>Source: the full graded history of every account whose history reproduces its headline record, the same history Watchdog Pro members see. Picks were posted in public before the start and graded on the final score at the posted price, one unit risked.</li>'
-        '<li>Price bands use the posted American odds. Picks without a posted price, and prices between minus 100 and plus 100, are left out.</li>'
+        '<li>Source: the full graded history of every account whose history reproduces its headline record, the same history Watchdog Pro members see. Picks were posted in public before the start and graded on the final score at the posted price, or a reference price when the post had none, one unit risked.</li>'
+        '<li>Price bands use the posted American odds, or the reference price when the post had none. Picks with no price at all, and prices between minus 100 and plus 100, are left out.</li>'
         + ('<li>Picks priced at plus 250 or longer (' + '{:,}'.format(tail['n']) + ' picks) are left out of the charts. An audit on November 3, 2026 compared every price of plus 150 or longer with the market price when it was posted and with the original post: 278 picks whose stored price did not match the bet (mostly player props, futures and combined bets read as a team moneyline) are now held out of every public record until reviewed, with their original posts and grades preserved. Many remaining long shots are in leagues with no market price to check against, so the band stays out until that check is complete.</li>' if tail else '')
         + '<li>These are accounts that post in public on the platforms Watchdog monitors, not all bettors. Results describe the past. They are not a prediction or betting advice.</li></ul></div></section>\n'
         + _research_paths(cappers, kind='worst') +
@@ -2585,7 +2585,7 @@ def _write_sport_report(site, meta, nice, org, cappers):
         '<li>A small edge for the crowd is not an edge for any one seller. See <a href="do-hot-handicappers-stay-hot.html">do hot handicappers stay hot</a> before trusting a hot run in any sport.</li></ul></div></section>\n'
         '<section class="panel edcard"><h2>Method and limits</h2><div class="prose"><ul>'
         '<li>Source: the per sport records of every public account Watchdog grades. An account counts in a sport once it has at least 5 graded picks there. That covers ' + '{:,}'.format(total) + ' of ' + '{:,}'.format(graded) + ' graded picks; the rest are accounts with only a handful of picks in a sport.</li>'
-        '<li>Picks were posted in public before the start and graded on the final score at the posted price, one unit risked. ROI is units won divided by wins plus losses. Pushes are left out of win rates.</li>'
+        '<li>Picks were posted in public before the start and graded on the final score at the posted price, or a reference price when the post had none, one unit risked. ROI is units won divided by wins plus losses. Pushes are left out of win rates.</li>'
         '<li>Sports with fewer than 1,000 decided picks are combined as other leagues and left out of the chart.</li>'
         '<li>These are accounts that post in public on the platforms Watchdog monitors, not all bettors. Results describe the past. They are not a prediction or betting advice.</li></ul></div></section>\n'
         + _research_paths(cappers, kind='largest') +

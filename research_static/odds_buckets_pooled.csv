@@ -1,10 +1,8 @@
 bucket,table,accounts,picks,win_pct,units,roi
 Favorite,fav_dog,894,86244,53.6,-708.5,-0.82
-Underdog,fav_dog,749,10257,44.2,86.5,0.84
 Heavy favorite (-200 or shorter),odds_buckets,270,2285,73.6,-27.7,-1.21
 Short favorite (-101 to -149),odds_buckets,894,79920,52.8,-526.3,-0.66
 Even money (+/-100),odds_buckets,547,1785,48.6,-48.0,-2.69
 Small underdog (+101 to +150),odds_buckets,696,7068,46.2,-6.5,-0.09
 Moderate favorite (-150 to -199),odds_buckets,494,3689,60.3,-114.4,-3.1
 Underdog (+151 to +250),odds_buckets,328,1342,33.8,-57.2,-4.26
-Long shot (+251 or longer),odds_buckets,140,404,25.5,158.2,39.15
