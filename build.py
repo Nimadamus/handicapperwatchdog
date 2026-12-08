@@ -555,12 +555,12 @@ def profile_extras(hist, research):
     out['avg_risk'] = round(sum(float(h['risk']) for h in priced) / len(priced), 2) if priced else None
     out['streaks'] = streaks(hist)
     # cumulative ROI and rolling win rate for the charts (sampled so a profile file stays small)
-    cum_pl = cum_risk = 0.0
+    cum_pl, decided = 0.0, 0
     roi_pts, dates = [], []
     for h in hist:
         cum_pl += float(h.get('pl') or 0)
-        cum_risk += float(h.get('risk') or 0)
-        roi_pts.append(round(100 * cum_pl / cum_risk, 1) if cum_risk >= 10 else None)
+        decided += h.get('result') in ('won', 'lost')  # same rule as roi_from: units / (W + L)
+        roi_pts.append(round(100 * cum_pl / decided, 1) if decided >= 10 else None)
         g = _ts(h.get('game'))
         dates.append(g.astimezone(PT).strftime('%Y-%m-%d') if g else None)
     out['roi_curve'] = _series(roi_pts, 200)
@@ -1964,7 +1964,7 @@ def _write_persist(site, meta, nice, org, cappers):
         '<li><b>Source:</b> the full graded pick history of each account in the most recent verified snapshot, the same history Watchdog Pro members see. Every pick was posted in public before its game started and graded against the final score at the posted odds, or a reference price when the post had none. Held, duplicate, repost and parlay leg picks are excluded.</li>'
         '<li><b>Selection:</b> accounts with at least 100 graded picks in that verified history whose history reproduces the headline record exactly: '
         + '{:,}'.format(len(pairs)) + ' accounts. The rankings show ' + '{:,}'.format(on_board) + ' accounts at 100 or more picks; the difference is accounts that crossed 100 with picks graded after the last verified snapshot.</li>'
-        '<li><b>Split:</b> each history in pick order, oldest half against newest half (odd counts put the extra pick in the newer half). ROI is units won divided by units risked.</li>'
+        '<li><b>Split:</b> each history in pick order, oldest half against newest half (odd counts put the extra pick in the newer half). ROI is units won divided by wins plus losses.</li>'
         '<li><b>No look ahead in the grouping:</b> accounts are grouped by their first half only, and the outcome is measured on picks made after that half ended.</li>'
         '<li><b>Survivorship:</b> to be included an account had to keep posting until it reached 100 picks. Accounts that quit after a bad or a lucky start are missing, so the cold group may look better than all cold starts really do. The study speaks for accounts that keep posting, which are the accounts a bettor can actually follow.</li>'
         '<li><b>Uncertainty:</b> the 95% interval comes from 2,000 bootstrap resamples of the published pairs with a fixed seed, so anyone can reproduce it.</li>'
@@ -2435,10 +2435,10 @@ def _write_odds_report(site, meta, nice, org, cappers):
     rows, tail = [], None
     for label, _, _ in PRICE_BANDS:
         v = bands.get(label)
-        if not v or v[1] + v[2] < 100 or not v[4]:
+        if not v or v[1] + v[2] < 100:
             continue
         dec = v[1] + v[2]
-        r = {'label': label, 'n': v[0], 'dec': dec, 'win': 100 * v[1] / dec, 'need': 100 * v[3] / dec, 'roi': 100 * v[5] / v[4]}
+        r = {'label': label, 'n': v[0], 'dec': dec, 'win': 100 * v[1] / dec, 'need': 100 * v[3] / dec, 'roi': 100 * v[5] / dec}
         if label == '+250 or longer':
             tail = r
             continue
@@ -2478,7 +2478,7 @@ def _write_odds_report(site, meta, nice, org, cappers):
         '<section class="panel"><div class="ph"><h2 style="font-size:18px">Win rate against the win rate the price required</h2></div><div class="pb">'
         '<div class="chartkey"><span><i style="background:' + _C_ACT + '"></i>Actual win rate</span><span><i style="background:' + _C_NEED + '"></i>Needed to break even</span></div>'
         + '<div class="chartwrap">' + _svg_winrate(rows) + '</div>' + '<p class="muted small" style="margin:8px 0 0">Pushes are left out of win rates. Needed win rate is the average break even rate implied by each price used.</p></div></section>\n'
-        '<section class="panel"><div class="ph"><h2 style="font-size:18px">Return on investment by price</h2><span class="muted small">Units won per unit risked</span></div><div class="pb">'
+        '<section class="panel"><div class="ph"><h2 style="font-size:18px">Return on investment by price</h2><span class="muted small">Units won divided by wins plus losses</span></div><div class="pb">'
         + '<div class="chartwrap">' + _svg_roi(rows) + '</div>' + '</div></section>\n'
         '<section class="panel"><div class="ph"><h2 style="font-size:18px">The numbers</h2></div><div class="tw"><table class="mini"><thead><tr><th class="l">Price taken</th><th>Picks</th><th>Won</th><th>Needed</th><th>Edge</th><th>ROI</th></tr></thead><tbody>'
         + trows + '</tbody></table></div></section>\n'
@@ -2573,7 +2573,7 @@ def _write_sport_report(site, meta, nice, org, cappers):
         '<div class="edstack">\n'
         '<section class="panel edcard answer"><h2>The finding</h2><div class="prose"><p>' + lead + '</p><p>Every major sport landed within a few points of break even. '
         'No sport makes the average public pick a meaningful winner, and the gap between sports is far smaller than the gap between individual records inside each one.</p></div></section>\n'
-        '<section class="panel"><div class="ph"><h2 style="font-size:18px">Return on investment by sport</h2><span class="muted small">Units won per unit risked</span></div><div class="pb">'
+        '<section class="panel"><div class="ph"><h2 style="font-size:18px">Return on investment by sport</h2><span class="muted small">Units won divided by wins plus losses</span></div><div class="pb">'
         '<div class="chartwrap" style="overflow:visible">' + _svg_roi(main, 'Return on investment by sport', 440, 84).replace('class="chart"', 'class="chart" style="min-width:0;max-width:560px"', 1) + '</div></div></section>\n'
         '<section class="panel"><div class="ph"><h2 style="font-size:18px">The numbers</h2></div><div class="tw"><table class="mini"><thead><tr><th class="l">Sport</th><th>ROI</th><th>Units</th><th>Won</th><th>Picks</th><th>Record</th><th>Accounts with 50+ picks</th><th>Of them up</th></tr></thead><tbody>'
         + trows + '</tbody></table></div></section>\n'
@@ -4437,8 +4437,8 @@ def main():
                         acct[3] += implied(h['odds'])
                     acct[4] += risk
                     acct[5] += pl
-                if acct[0] >= 100 and acct[4] > 0:
-                    odds_accts.append([acct[0], round(100 * acct[1] / acct[0], 1), round(100 * acct[3] / acct[0], 1), round(100 * acct[5] / acct[4], 2)])
+                if acct[0] >= 100:
+                    odds_accts.append([acct[0], round(100 * acct[1] / acct[0], 1), round(100 * acct[3] / acct[0], 1), round(100 * acct[5] / acct[0], 2)])
                 if len(hist) >= 100:  # anonymous research input: first half vs second half ROI, no ids kept
                     h1, h2 = agg(hist[:len(hist) // 2]), agg(hist[len(hist) // 2:])
                     if h1['roi'] is not None and h2['roi'] is not None:

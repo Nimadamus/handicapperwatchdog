@@ -199,9 +199,9 @@
     paintRows();
   }
   function paintRows() {
-    var rows = filtered(), t = tally(rows), risk = 0; rows.forEach(function (r) { if (r.pl != null) risk += r.stake || 0; });
+    var rows = filtered(), t = tally(rows), dec = t.w + t.l;   // the published rule: units / (wins + losses)
     var rest = S.follows.filter(function (id) { return S.by[id] && S.by[id].picks && !(id in S.opened); }).length;
-    $('rbody').innerHTML = (S.loading ? '<div class="skel"></div>' : '<p class="dsum"><b>' + rec(t.w, t.l, t.p) + '</b> <b class="' + cls(t.net) + '">' + sg(t.net, 2, 'u') + '</b>' + (risk ? ' <span>ROI ' + sg(100 * t.net / risk, 1, '%') + '</span>' : '') + ' <span class="muted">' + rows.length.toLocaleString('en-US') + ' graded picks</span></p>' +
+    $('rbody').innerHTML = (S.loading ? '<div class="skel"></div>' : '<p class="dsum"><b>' + rec(t.w, t.l, t.p) + '</b> <b class="' + cls(t.net) + '">' + sg(t.net, 2, 'u') + '</b>' + (dec ? ' <span>ROI ' + sg(100 * t.net / dec, 1, '%') + '</span>' : '') + ' <span class="muted">' + rows.length.toLocaleString('en-US') + ' graded picks</span></p>' +
       (rows.length ? '<div class="tw"><table class="mini dres">' + THEAD + '<tbody>' + rows.slice(0, S.shown).map(cells).join('') + '</tbody></table></div>' + (rows.length > S.shown ? '<p><button type="button" class="btn sm ghost" id="more">Show more</button></p>' : '') : '<p>' + (S.follows.length ? 'Nothing matches these filters.' : 'Follow an account to fill this table.') + '</p>')) +
       (rest && !S.loading ? '<p class="small">' + rest + ' more followed accounts are not loaded yet. <button type="button" class="btn sm ghost" id="rest">Load them</button></p>' : '') +
       (S.failed && !S.loading ? '<p class="muted small">' + S.failed + ' followed ' + (S.failed === 1 ? 'account has' : 'accounts have') + ' no pick log open right now, so ' + (S.failed === 1 ? 'it is' : 'they are') + ' missing from these results. The watchlist still shows the full record.</p>' : '');

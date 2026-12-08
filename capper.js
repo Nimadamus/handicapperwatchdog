@@ -231,7 +231,7 @@
     var rn = p.rolling_n || 50;
     h += '<section class="sec" id="charts"><div class="sech"><h2>Charts</h2><span class="muted small">Every point is computed from graded picks</span></div>' + panel('Performance over time', '<div class="pb">' + tabs('ch', [
       ['Cumulative units', chart(p.curve, null, null, { dates: p.curve_dates, label: 'Cumulative units' }) + '<p class="note">Profit if 1 unit had been risked on every priced pick.</p>'],
-      ['ROI over time', chart(p.roi_curve, null, null, { dates: p.curve_dates, suf: '%', digits: 1, label: 'Lifetime ROI' }) + '<p class="note">Lifetime ROI after each graded pick. Starts once 10 units have been risked.</p>'],
+      ['ROI over time', chart(p.roi_curve, null, null, { dates: p.curve_dates, suf: '%', digits: 1, label: 'Lifetime ROI' }) + '<p class="note">Lifetime ROI after each graded pick. Starts after 10 wins and losses. ROI is units divided by wins plus losses.</p>'],
       ['Rolling win %', chart(p.rolling_win, null, null, { suf: '%', digits: 1, zero: 50, plain: 1, label: 'Rolling win rate' }) + '<p class="note">Win rate over each run of ' + rn + ' decided picks. The center line is 50%. Break even at -110 is 52.4%.</p>'],
       ['Picks per week', activity(p.activity) + '<p class="note">Graded picks by game week, Pacific time.</p>']]) + '</div>') +
       '<div class="g2">' + panel('Units by sport', '<div class="pb">' + hbars(sportBars) + '</div>') + panel('Units by month', '<div class="pb">' + hbars(monthBars) + '</div>', '<span class="muted small">Last 12 months</span>') + '</div></section>';
