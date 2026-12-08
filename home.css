@@ -900,3 +900,7 @@ body[data-page="home"] .hd2 .btn.ghost.signin{background:rgba(6,26,56,.65);borde
 }
 .ranks #board .boardscroll{max-height:640px;overflow:auto;overscroll-behavior:contain}
 .ranks #board .boardscroll thead th{position:sticky;top:0;z-index:2;background:#0b1626!important}
+
+/* phone header: the Pro button ran past the right edge at 381 to 400 px and below 330 px */
+@media (max-width:410px){.hd2 .brand{gap:8px}.hd2 .brand img{width:31px;height:36px}.hd2 .wm{font-size:13px;margin-right:0}.hd2 .wm b{font-size:14.5px}}
+@media (max-width:345px){body[data-page="home"] .hd2 .wrap{gap:6px;padding-left:10px;padding-right:10px}.hd2 .brand{gap:5px}.hd2 .brand img{width:26px;height:30px}.hd2 .wm{font-size:11.5px}.hd2 .wm b{font-size:13px}body[data-page="home"] .hd2 .navbtn{padding:0 8px;font-size:13px}body[data-page="home"] .hd2 .btn.sm{padding:0 8px;font-size:12.5px}}
