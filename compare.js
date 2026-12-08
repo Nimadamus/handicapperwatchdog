@@ -36,7 +36,7 @@
         row('Current streak', function (o) { return o.c.streak > 0 ? '<span class="pos">W' + o.c.streak + '</span>' : o.c.streak < 0 ? '<span class="neg">L' + (-o.c.streak) + '</span>' : '0'; }) +
         row('Avg odds', function (o) { var a = o.p && o.p.overview && o.p.overview.avg_odds; return a == null ? '<span class="dim">n/a</span>' : (a > 0 ? '+' : '') + a; }) +
         row('Max drawdown', function (o) { var a = o.p && o.p.advanced; return sgn(a && a.max_drawdown, 2, 'u'); }) + row('Beat closing line', function (o) { var v = o.p && o.p.advanced && o.p.advanced.clv; return !v || v.beat_pct == null ? '<span class="dim">n/a</span>' : pct(v.beat_pct) + ' <span class="dim small">of ' + v.n + '</span>'; }) +
-        row('Z score vs break even', function (o) { var a = o.p && o.p.advanced; return sgn(a && a.z && a.z.z, 2); }) + row('Profitable months', function (o) { return o.c.months ? o.c.months_up + ' of ' + o.c.months : '<span class="dim">n/a</span>'; }) +
+        row('Z score vs break even', function (o) { var a = o.p && o.p.advanced; return sgn(a && a.z && a.z.z, 2); }) + row('Profitable months', function (o) { var m = o.p && o.p.summary || {}; return m.months ? (m.months_up || 0) + ' of ' + m.months : '<span class="dim">n/a</span>'; }) +
         row('Best sport', best) + row('Tracked since', function (o) { return esc(o.c.first_pick || 'n/a'); }) +
         '</tbody></table></div>';
       // CSV export: the cells shown in the table above, nothing added

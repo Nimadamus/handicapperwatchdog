@@ -37,14 +37,28 @@
     return a.filter(function (x) { return isDate(x.d) && (!from || x.d >= from) && (!to || x.d <= to); });
   }
 
+  // Average American price through the break even rate: a plain mean gives impossible prices such as -82. Same rule in build.py mean_odds.
+  function beRate(o) { o = Number(o); return o > 0 ? 100 / (o + 100) : -o / (100 - o); }
+  function meanOdds(sum, n) {
+    if (!n) return null;
+    var m = sum / n;
+    return Math.round(m > 0.5 ? -100 * m / (1 - m) : 100 * (1 - m) / m);
+  }
+
   function summarize(a) {
-    var s = { picks: a.length, w: 0, l: 0, p: 0, net: 0, risked: 0, priced: 0, unpriced: 0, oddsSum: 0, winOddsSum: 0, winOddsN: 0, lossOddsSum: 0, lossOddsN: 0,
+    var s = { picks: a.length, w: 0, l: 0, p: 0, net: 0, risked: 0, priced: 0, unpriced: 0, oddsN: 0, oddsSum: 0, winOddsSum: 0, winOddsN: 0, lossOddsSum: 0, lossOddsN: 0,
       grossWin: 0, grossLoss: 0, bigWin: null, bigLoss: null, plN: 0, plSum: 0, plSq: 0 };
     a.forEach(function (x) {
       var pl = num(x.pl), hasO = x.o != null && isFinite(Number(x.o));
       if (x.r === 'W') s.w++; else if (x.r === 'L') s.l++; else s.p++;
       s.net += pl; s.risked += num(x.u);
-      if (hasO) { s.priced++; s.oddsSum += Number(x.o); if (x.r === 'W') { s.winOddsSum += Number(x.o); s.winOddsN++; } if (x.r === 'L') { s.lossOddsSum += Number(x.o); s.lossOddsN++; } } else s.unpriced++;
+      if (hasO) s.priced++; else s.unpriced++;
+      if (hasO && Math.abs(Number(x.o)) >= 100) {
+        var q = beRate(x.o);
+        s.oddsN++; s.oddsSum += q;
+        if (x.r === 'W') { s.winOddsSum += q; s.winOddsN++; }
+        if (x.r === 'L') { s.lossOddsSum += q; s.lossOddsN++; }
+      }
       if (pl > 0) { s.grossWin += pl; if (s.bigWin == null || pl > s.bigWin) s.bigWin = pl; }
       if (pl < 0) { s.grossLoss += -pl; if (s.bigLoss == null || pl < s.bigLoss) s.bigLoss = pl; }
       if (num(x.u) > 0) { s.plN++; s.plSum += pl; s.plSq += pl * pl; }
@@ -54,9 +68,9 @@
       picks: s.picks, w: s.w, l: s.l, p: s.p, net: r2(s.net), risked: r2(s.risked),
       roi: dec ? r2(100 * s.net / dec) : null,
       win_pct: dec ? Math.round(1000 * s.w / dec) / 10 : null,
-      avg_odds: s.priced ? Math.round(s.oddsSum / s.priced) : null,
-      avg_odds_win: s.winOddsN ? Math.round(s.winOddsSum / s.winOddsN) : null,
-      avg_odds_loss: s.lossOddsN ? Math.round(s.lossOddsSum / s.lossOddsN) : null,
+      avg_odds: meanOdds(s.oddsSum, s.oddsN),
+      avg_odds_win: meanOdds(s.winOddsSum, s.winOddsN),
+      avg_odds_loss: meanOdds(s.lossOddsSum, s.lossOddsN),
       unpriced: s.unpriced,
       gross_win: r2(s.grossWin), gross_loss: r2(s.grossLoss),
       profit_factor: s.grossLoss > 0 ? r2(s.grossWin / s.grossLoss) : null,   // null: no losing units yet (undefined, not infinite)

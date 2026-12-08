@@ -1,10 +1,12 @@
 // Watchdog Pro client: session state, checkout, sign in and decrypting Pro data (full pick ledgers).
 // Loaded on every page before the page script. When the API is not reachable (a static only deploy),
-// HWD.ready resolves with api:false and every Pro control shows that checkout is not open yet.
+// HWD.ready resolves with api:false and every Pro control says that accounts are unavailable for now.
 (function () {
   'use strict';
   // Production API lives on its own subdomain (static site is on GitHub Pages); staging and dev serve /api on the same host.
   var API = /^(www\.)?handicapperwatchdog\.com$/.test(location.hostname) ? 'https://api.handicapperwatchdog.com' : '';
+  // every link and data file is resolved from this script's own address, so nested pages never build a path under their own folder
+  var ROOT = ((document.currentScript && document.currentScript.src) || new URL('/', location.href).href).replace(/[^/]*$/, '');
   var state = { api: false, pro: false, signed_in: false, billing: false };
   var post = function (path, body) {
     return fetch(API + path, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) })
@@ -20,11 +22,12 @@
   function key(id) {
     if (!keys[id]) keys[id] = fetch(API + '/api/pro/key?id=' + encodeURIComponent(id), { credentials: 'include', cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('key ' + r.status); return r.json(); })
-      .then(function (d) { return crypto.subtle.importKey('raw', b64bytes(d.key), 'AES-GCM', false, ['decrypt']); });
+      .then(function (d) { return crypto.subtle.importKey('raw', b64bytes(d.key), 'AES-GCM', false, ['decrypt']); })
+      .catch(function (e) { delete keys[id]; throw e; });   // a failed call can be tried again
     return keys[id];
   }
   function open(file, id) {
-    return Promise.all([fetch(file, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('file ' + r.status); return r.text(); }), key(id)])
+    return Promise.all([fetch(ROOT + file, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('file ' + r.status); return r.text(); }), key(id)])
       .then(function (x) {
         var raw = b64bytes(x[0].trim());
         return crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, x[1], raw.slice(12));
@@ -125,8 +128,12 @@
     verify: function (token) { return post('/api/login/verify', { token: token }); },
     complete: function (sid) { return fetch(API + '/api/checkout/complete?session_id=' + encodeURIComponent(sid), { credentials: 'include' }).then(function (r) { return r.json().then(function (d) { d._status = r.status; return d; }); }); },
     api: API,
-    logout: function () { return post('/api/logout').then(function () { location.href = './'; }); },
-    capper: function (id) { var c = this._c || (this._c = {}); return c[id] || (c[id] = open('data/x/' + id + '.bin', id)); },
+    logout: function () { return post('/api/logout').then(function () { location.href = ROOT; }); },
+    capper: function (id) { var c = this._c || (this._c = {}); return c[id] || (c[id] = open('data/x/' + id + '.bin', id).catch(function (e) { delete c[id]; throw e; })); },
+    // Pro preferences (daily summary, saved views, watchlist rules). Returns the stored object plus _status.
+    savePrefs: function (p) { return post('/api/prefs', p); },
+    // like follows(), but an API error is an error and not an empty list
+    followsNow: function () { var self = this; return fetch(API + '/api/follows', { credentials: 'include', cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('follows ' + r.status); return r.json(); }).then(function (d) { self._follows = Promise.resolve(d.ids || []); return d.ids || []; }); },
     follows: function () {
       if (!this._follows) this._follows = fetch(API + '/api/follows', { credentials: 'include', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { ids: [] }; })
         .then(function (d) { return d.ids || []; }).catch(function () { return []; });
@@ -175,15 +182,15 @@
         }); };
       });
     },
-    consensus: function () { if (!this._cons) this._cons = open('data/x/consensus.bin', 'consensus'); return this._cons; },
+    consensus: function () { var self = this; if (!this._cons) this._cons = open('data/x/consensus.bin', 'consensus').then(function (c) { if (!(Date.now() - Date.parse(c.fetched_at) < 216e5)) throw new Error('Open contest picks are more than 6 hours old.'); return c; }).catch(function (e) { self._cons = null; throw e; }); return this._cons; },
     pending: function () { if (!this._pending) this._pending = open('data/x/pending.bin', 'pending'); return this._pending; }
   };
 
   // every "unlock" call to action says plainly when checkout is not open
   ready.then(function (s) {
     document.querySelectorAll('[data-cta-note]').forEach(function (el) {
-      if (s.pro) { el.textContent = 'You have Watchdog Pro. Full pick logs are open on every profile.'; el.hidden = false; }
-      else if (!s.api || !s.billing) { el.textContent = 'Watchdog Pro checkout is not open yet. The picks page shows what Pro includes and the launch prices.'; el.hidden = false; }
+      if (s.pro) { el.textContent = 'You have Watchdog Pro. Open picks and your watchlist are on your dashboard, and full pick logs are open on every profile that has one.'; el.hidden = false; }
+      else if (!s.api || !s.billing) { el.textContent = 'Watchdog Pro checkout is unavailable right now. Please try again shortly.'; el.hidden = false; }
     });
   });
 
@@ -191,12 +198,17 @@
   ready.then(function (s) {
     var nav = document.querySelector('.top .wrap'), cta = nav && nav.querySelector('.btn.pro');
     if (!cta) return;
-    if (s.pro) { cta.textContent = 'Pro account'; cta.href = 'account.html'; }
-    else { cta.textContent = 'Watchdog Pro'; cta.href = 'pricing.html'; }
+    var menu = document.getElementById('sitenav');
+    if (s.pro) {
+      cta.textContent = 'Dashboard'; cta.href = ROOT + 'dashboard.html';
+      // the header button is hidden on phones, so the menu carries both links
+      if (menu) [['dashboard.html', 'Dashboard'], ['account.html', 'Account']].forEach(function (x) { if (x[0] === 'dashboard.html' || !menu.querySelector('a[href$="' + x[0] + '"]')) { var m = document.createElement('a'); m.href = ROOT + x[0]; m.textContent = x[1]; if (x[0] === 'dashboard.html') { m.className = 'navdash'; menu.insertBefore(m, menu.firstChild); } else menu.appendChild(m); } });
+    }
+    else { cta.textContent = 'Watchdog Pro'; cta.href = ROOT + 'pricing.html'; }
     var sig = nav.querySelector('.signin');
     if (sig) { if (s.pro) sig.hidden = true; else if (s.signed_in) sig.textContent = 'Account'; }
     else if (s.api && !s.pro) {
-      var a = document.createElement('a'); a.href = 'account.html'; a.className = 'btn sm ghost'; a.textContent = s.signed_in ? 'Account' : 'Sign in';
+      var a = document.createElement('a'); a.href = ROOT + 'account.html'; a.className = 'btn sm ghost'; a.textContent = s.signed_in ? 'Account' : 'Sign in';
       nav.insertBefore(a, cta);
     }
   });

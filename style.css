@@ -670,3 +670,58 @@ tr.downrow td{padding:8px 12px;text-align:left;font-size:12px;font-weight:700;le
 #explore .ex-bar{margin:0;padding:12px 16px 0}#explore .ex-kpis{margin:10px 16px 0}#explore .panel .panel{margin:0}#explore #ex-out>.panel,#explore #ex-out>.g2{margin-top:12px}
 #explore .ex-share input{background:var(--s1);border:1px solid var(--line);color:var(--text,#e8eef6);border-radius:8px;padding:8px 10px;font-size:13px}
 @media(max-width:640px){#explore .ex-bar{grid-template-columns:1fr!important}}
+/* Pro menu link: the header button already shows it on wide screens */
+@media (min-width:1021px){.navlinks a.navdash{display:none}}
+/* profile charts fill their panel; ledger dates stay on one line */
+div.chart{max-width:none}table.mini.ledger td.nowrap{white-space:nowrap}
+.pid>div:last-child{min-width:0}.pid h1{overflow-wrap:anywhere}
+@media (max-width:640px){.pid{align-items:flex-start}.pid h1{font-size:clamp(22px,7vw,28px)}}
+table.pkt td.l{white-space:normal}table.pkt td{vertical-align:top}table.pkt .up{color:var(--win)}table.pkt .dn{color:var(--loss)}
+/* phone tables: every row is two lines (name, units, ROI over picks, record, win rate, average odds), so nothing is cut or scrolls sideways */
+@media (max-width:640px){
+  table.mini.stk,table.mini.stk thead,table.mini.stk tbody{display:block;width:100%;min-width:0}
+  table.mini.stk{--a:74px;--b:66px}table.mini.ledger.stk,table.mini.pkt.stk{--a:52px;--b:54px}table.mini.tpc.stk{--a:0px;--b:136px}
+  table.mini.stk tr{display:flex;flex-wrap:wrap;column-gap:8px;row-gap:4px;align-items:baseline;padding:11px 14px;border-bottom:1px solid var(--line)}
+  table.mini.stk tbody tr:last-child{border-bottom:0}
+  table.mini.stk th,table.mini.stk td{display:none;padding:0;border:0;background:none}
+  table.mini.stk .s1{display:block;order:1;flex:1 1 calc(100% - var(--a) - var(--b) - 20px);min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.35}
+  table.mini.stk .s5,table.mini.stk .s6{display:block;order:2;flex:0 0 var(--a);text-align:right;font-size:14px;white-space:nowrap}
+  table.mini.stk .s6{order:3;flex-basis:var(--b)}
+  table.mini.stk td.s2{display:block;order:4;font-size:12px;letter-spacing:-.02em;color:var(--muted);white-space:nowrap;text-align:left}
+  table.mini.stk td.s4{margin-left:auto;text-align:right}
+  table.mini.stk td.s3{display:block;order:5;flex:0 0 100%;font-size:12.5px;white-space:normal}
+  table.mini.stk td.s0{display:none}
+  table.mini.stk td[data-l]::before{content:attr(data-l) " "}
+  table.mini.stk td.s2[data-s]::after{content:" " attr(data-s);margin:0;opacity:1}
+  table.mini.stk thead tr{padding:9px 14px}table.mini.stk th{font-size:11px!important;min-width:0}table.mini.stk thead .s2,table.mini.stk thead .s3{display:none}
+  table.mini.stk td.empty{display:block;flex:0 0 100%}
+  table.mini.stk .sg{display:block;margin-top:2px}
+  table.mini.stk tr.drill td.s1::after{opacity:.75}
+  #explore .panel .panel table.mini.stk tr{padding-left:10px;padding-right:10px}
+  .profstats table.mini{min-width:0;width:100%}.profstats .keystats td{white-space:normal}
+  .profstats table.mini:not(.keystats),.profstats table.mini:not(.keystats) thead,.profstats table.mini:not(.keystats) tbody{display:block}
+  .profstats table.mini:not(.keystats) tr{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:10px 14px;border-bottom:1px solid var(--line)}.profstats table.mini:not(.keystats) tbody tr:last-child{border-bottom:0}
+  .profstats table.mini:not(.keystats) th,.profstats table.mini:not(.keystats) td{display:block;padding:0;border:0;background:none;white-space:nowrap}.profstats table.mini:not(.keystats) th{font-size:11px;white-space:normal}
+  .profstats table.mini:not(.keystats) tr>:nth-child(1){order:1;flex:1 1 calc(100% - 170px);min-width:0;white-space:normal}
+  .profstats table.mini:not(.keystats) tr>:nth-child(4){order:2;flex:0 0 74px;text-align:right}.profstats table.mini:not(.keystats) tr>:nth-child(5){order:3;flex:0 0 76px;text-align:right}
+  .profstats table.mini:not(.keystats) tr>:nth-child(n+2):nth-child(-n+3){order:4;font-size:12.5px;color:var(--muted)}.profstats table.mini:not(.keystats) td:nth-child(3)::after{content:" picks"}
+  .profstats table.mini:not(.keystats) thead tr>:nth-child(n+2):nth-child(-n+3){display:none}
+}
+/* profile split tables in half width panels: long names wrap so ROI is never cut off */
+@media (min-width:641px){
+  table.mini.stk:not(.ledger):not(.tpc):not(.pkt) td.s1{white-space:normal;min-width:96px}
+  table.mini.stk:not(.ledger):not(.tpc):not(.pkt) :is(th,td){padding-left:6px;padding-right:6px}
+  table.mini.stk:not(.ledger):not(.tpc):not(.pkt) :is(th,td):first-child{padding-left:12px}
+  table.mini.stk:not(.ledger):not(.tpc):not(.pkt) :is(th,td):last-child{padding-right:12px}
+  :is(.g2,.pgrid) table.mini.stk:not(.ledger):not(.tpc):not(.pkt) :is(th,td).s6{padding-right:12px}
+  table.mini.stk tr.drill td.s1::after{position:absolute}
+}
+/* sport pages: dated answer and the offer above the table (7 Dec 2026) */
+.sportanswer{margin:12px 0 0;font-size:17px;line-height:1.55;max-width:78ch}.sportanswer a{text-decoration:underline;text-underline-offset:3px}
+.sportoffer{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:14px 0;padding:14px 18px;border:1px solid rgba(217,184,113,.3);border-radius:14px;background:rgba(217,184,113,.06)}
+.sportoffer p{margin:0;color:var(--ink2)}.sportoffer b{color:var(--ink)}.sportoffer .btn{flex:none}
+@media (max-width:640px){.sportoffer{flex-direction:column;align-items:flex-start}}
+/* paid services comparison */
+table.cmp{min-width:980px;table-layout:fixed}table.cmp th,table.cmp td{white-space:normal;vertical-align:top;font-size:14px;line-height:1.5;padding:12px;overflow-wrap:anywhere}
+table.cmp th:nth-child(1){width:21%}table.cmp th:nth-child(5),table.cmp th:nth-child(6){width:9%}table.cmp small{display:block;color:var(--muted);margin-top:4px}table.cmp a{text-decoration:underline;text-underline-offset:3px}
+@media (max-width:760px){table.cmp{min-width:0}table.cmp,table.cmp tbody{display:block}table.cmp thead{display:none}table.cmp tr{display:block;padding:14px 4px;border-bottom:1px solid var(--line)}table.cmp tr[hidden]{display:none}table.cmp td{display:block;width:auto;border:0;padding:4px 12px;text-align:left}table.cmp td[data-l]::before{content:attr(data-l) ": ";font-weight:700;color:var(--ink)}}

@@ -1,0 +1,35 @@
+# Watchdog Pro daily summary, 8 AM Pacific. Runs on GitHub's servers, no computer of ours has to be on.
+#
+# Two independent triggers: the Refresh scheduler chain starts this from 7:30 AM Pacific and the run waits until 8:00;
+# the cron lines below are the backup if that chain is down. Extra runs are harmless: the API claims each subscriber
+# once per day before mailing, and only one run can be active. A run outside 7:30 to 11 AM Pacific does nothing.
+# Public logs: the script prints no addresses, ids, counts or email text here.
+name: Daily Pro summary
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '35,55 14-17 * * *'   # covers 8 to 11 AM Pacific in summer and winter time
+    - cron: '15,35 18 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: daily-pro-summary
+  cancel-in-progress: false
+jobs:
+  send:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet cryptography
+      - name: Let the markers of a run that just ended reach every Cloudflare location
+        run: sleep 90
+      - name: Send
+        run: python tools/send_daily.py --scheduled
+        env:
+          ALERTS_TOKEN: ${{ secrets.HWD_ALERTS_TOKEN }}
+          HWD_PRO_KEY: ${{ secrets.HWD_PRO_KEY }}

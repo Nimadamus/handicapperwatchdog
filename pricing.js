@@ -9,12 +9,12 @@
   HWD.ready.then(function (s) {
     if (s.pro) {
       btns.forEach(function (b) { b.textContent = 'You have Watchdog Pro'; b.disabled = true; });
-      show('Your account already has Watchdog Pro. Manage billing from your account page.');
+      show('Your account already has Watchdog Pro. Open your dashboard from the menu. Billing is on your account page.');
       return;
     }
     if (!s.api || !s.billing) {
-      btns.forEach(function (b) { b.textContent = 'Opening soon'; b.disabled = true; });
-      document.getElementById('planNote').textContent = 'Checkout is not open yet. Nothing can be bought on the site today and no card is collected. Payments will be handled by Stripe at launch.';
+      btns.forEach(function (b) { b.textContent = 'Unavailable right now'; b.disabled = true; });
+      document.getElementById('planNote').textContent = 'Checkout is unavailable right now. Please try again in a few minutes.';
       return;
     }
     var label = { annual: 'Subscribe yearly, $499', monthly: 'Subscribe monthly, $49.99' };
@@ -65,7 +65,7 @@
     var sports = (p.sports || []).slice().sort(function (a, b) { return b.picks - a.picks; });
     var sp = sports[0], spRows = sp ? led.filter(function (x) { return x.sp === sp.key; }).slice(0, 3) : [];
     var html = '<p class="muted">A real example: ' + esc(who) + ', ' + fmt(s.picks) + ' graded picks, ' + esc(rec) + ', ' + sgn(s.units, 2, 'u') + ', ' + sgn(s.roi, 1, '%') +
-      ' ROI. Graded picks only, never a pick before its game. Past results, not predictions.</p>' +
+      ' ROI. This example is graded history from a tracked account. Past results, not predictions.</p>' +
       '<h3 style="font-size:14px;margin:16px 0 8px">1. The complete graded pick log</h3>' +
       '<p class="small muted">Free profiles show the latest ' + led.length + '. Pro opens every one of the ' + fmt(s.picks) + ', with the price, the final score and how long before the start it was posted.</p>' +
       '<div class="tw"><table class="mini pvt">' + head + '<tbody>' + led.slice(0, window.HWD_PV_ROWS || 4).map(row).join('') + blurRow + blurRow +
@@ -81,7 +81,10 @@
     html += '<h3 style="font-size:14px;margin:18px 0 8px">3. Filters and compare</h3><ul class="small">' +
       '<li>Filter any record by sport, bet type, price range and date to see where the units really came from.</li>' +
       '<li>Put up to four records side by side: record, units, ROI, sample size and form.</li></ul>' +
-      '<p class="small muted">Pro does not sell picks or tell you what to bet. It shows the full graded history, so you can judge a record before you trust it.</p>';
+      '<h3 style="font-size:14px;margin:18px 0 8px">4. Open contest picks and your dashboard</h3><ul class="small">' +
+      '<li>Open picks from the top 100 of each sport&rsquo;s public Covers King of Covers leaderboard, and how many agree on each side.</li>' +
+      '<li>New graded results from the accounts you follow, saved views, and an optional daily email.</li></ul>' +
+      '<p class="small muted">Contestants are separate from the accounts we grade. Pro shows the information and does not tell you what to bet.</p>';
     box.innerHTML = html;
   }).catch(function () {});
 })();

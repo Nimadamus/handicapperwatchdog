@@ -20,10 +20,18 @@
     if (iq === '1') put('localStorage', 'hwd_internal', 1);
     else if (iq === '0') { var ls = store('localStorage'); if (ls) ls.removeItem('hwd_internal'); }
   } catch (e) { /* storage blocked */ }
+  // The not found page records nothing. It only keeps the outside source, so the first real page still gets the credit.
+  if (window.HWD_404) {
+    if (!get('sessionStorage', 'hwd_v') && source() !== 'internal') put('sessionStorage', 'hwd_s404', source());
+    window.HWDT = { ev: function () {}, attr: function () { return get('localStorage', 'hwd_ft') || {}; } };
+    return;
+  }
+  var BASE = ((document.currentScript && document.currentScript.src) || '').replace(/[^/]*$/, '');
   var INTERNAL = get('localStorage', 'hwd_internal') === 1;
   var visit = get('sessionStorage', 'hwd_v');
   if (!visit) {   // first page of this visit: where it came from and where it landed
-    visit = { s: source(), l: page };
+    var src = source();
+    visit = { s: src === 'internal' ? get('sessionStorage', 'hwd_s404') || src : src, l: page };
     put('sessionStorage', 'hwd_v', visit);
     if (!get('localStorage', 'hwd_ft')) put('localStorage', 'hwd_ft', visit);
     send('land', { s: visit.s, l: visit.l });
@@ -56,7 +64,7 @@
   try {
     var cq = /[?&]conv=(\d)/.exec(location.search), cl = store('localStorage');
     if (cq && cl) { cq[1] === '1' ? cl.setItem('hwd_conv', '1') : cl.removeItem('hwd_conv'); }
-    if (cl && cl.getItem('hwd_conv') === '1') { var cs = document.createElement('script'); cs.src = 'conv.js'; document.head.appendChild(cs); }
+    if (cl && cl.getItem('hwd_conv') === '1') { var cs = document.createElement('script'); cs.src = BASE + 'conv.js'; document.head.appendChild(cs); }
   } catch (e) { /* storage blocked */ }
   window.HWDT = { ev: function (e) { var v = get('sessionStorage', 'hwd_v') || visit; send(e, { s: v.s, l: v.l }); }, attr: attr };
 
@@ -71,7 +79,7 @@
     if (!isOffer(a)) return;
     var k = slot(a);
     put('sessionStorage', 'hwd_slot', k);
-    send('offer_click', { s: visit.s, slot: k });
+    send('offer_click', { s: visit.s, l: visit.l, slot: k });
     if (window.gtag) gtag('event', 'select_promotion', { promotion_id: 'watchdog_pro', promotion_name: 'Watchdog Pro', creative_slot: k });
   }, true);
   if (!window.gtag || !('IntersectionObserver' in window)) return;

@@ -32,3 +32,6 @@ jobs:
           if [ "$busy" = "0" ]; then gh workflow run refresh.yml -R "$GITHUB_REPOSITORY" --ref main; echo "build started"; else echo "build already running"; fi
           gh workflow run scheduler.yml -R "$GITHUB_REPOSITORY" --ref main
           echo "next tick queued"
+          # Daily Pro summary: from 7:30 AM Pacific its run waits for 8:00. Never allowed to break this chain.
+          t=$((10#$(TZ=America/Los_Angeles date +%H%M)))
+          if [ "$t" -ge 730 ] && [ "$t" -lt 1100 ]; then gh workflow run daily.yml -R "$GITHUB_REPOSITORY" --ref main || echo "daily summary not started"; fi

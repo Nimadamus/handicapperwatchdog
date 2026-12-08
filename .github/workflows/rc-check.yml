@@ -21,6 +21,12 @@ jobs:
           key: profiles-rc-${{ github.run_id }}
           restore-keys: profiles-
       - run: pip install --quiet cryptography
+      - name: Page and email tests
+        run: |
+          for t in picks_page contest email_typo; do node tests/$t.test.js; done
+          python tests/test_contest_top.py
+          python tests/test_send_daily.py
+          node backend/test.mjs
       - name: Build
         run: python build.py
         env:
@@ -29,6 +35,11 @@ jobs:
           HWD_EXPORT_TOKEN: ${{ secrets.HWD_EXPORT_TOKEN }}
           HWD_MAX_FETCH: '0'
           HWD_MAX_FETCH_CHANGED: '0'
+      - name: Page tests on the built data
+        run: |
+          node tests/pro_lib.test.js _site/data
+          node tests/account_follows.test.js _site
+          python tests/test_avg_odds.py _site/data
       - name: Integrity and privacy audit
         run: python tools/audit_profiles.py --live
         env:

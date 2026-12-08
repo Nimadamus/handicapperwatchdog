@@ -39,18 +39,20 @@
       rows.sort(function (a, b) { return b.g.d.localeCompare(a.g.d) || (b.c.units - a.c.units); });
       var w = 0, l = 0, p = 0, net = 0;
       rows.forEach(function (x) { if (x.g.r === 'W') w++; else if (x.g.r === 'L') l++; else p++; net += x.g.pl || 0; });
+      var ids = {}; rows.forEach(function (x) { ids[x.c.id] = 1; });
+      var from = Object.keys(ids).length;
       var tr = rows.map(function (x) {
         var c = x.c, g = x.g, rc = g.r === 'W' ? 'up' : g.r === 'L' ? 'dn' : '';
-        return '<tr><td class="l">' + esc(day(g.d)) + '</td><td class="l"><a href="handicappers/' + esc(c.id) + '.html">' + esc(c.name || ('#' + c.id.slice(0, 6))) + '</a><small class="muted"> ' +
-          esc(c.w + '-' + c.l + (c.p ? '-' + c.p : '')) + ', ' + sgn(c.units, 1) + 'u</small></td><td class="l hm">' + esc(g.sp) + '</td><td class="l">' + esc(g.pk) +
-          '<small class="muted"> ' + esc(g.m) + '</small></td><td>' + esc(odds(g.o)) + '</td><td class="' + rc + '">' + esc(g.r) + (g.f ? ' <small class="muted">' + esc(g.f) + '</small>' : '') +
-          '</td><td class="' + rc + '">' + sgn(g.pl, 2) + '</td></tr>';
+        return '<tr><td class="l nowrap s2">' + esc(day(g.d)) + '</td><td class="l s3"><a href="handicappers/' + esc(c.id) + '.html">' + esc(c.name || ('#' + c.id.slice(0, 6))) + '</a><small class="muted"> ' +
+          esc(c.w + '-' + c.l + (c.p ? '-' + c.p : '')) + ', ' + sgn(c.units, 1) + 'u</small></td><td class="l hm">' + esc(g.sp) + '</td><td class="l s1"><b>' + esc(g.pk) + '</b>' +
+          '<small class="muted"> ' + esc(g.m) + '</small></td><td class="s2">' + esc(odds(g.o)) + '</td><td class="s5 ' + rc + '">' + esc({ W: 'Win', L: 'Loss', P: 'Push' }[g.r] || g.r) + '</td><td class="s2 s4' + (g.f ? '' : ' s0') + '" data-l="final">' + esc(g.f || '') +
+          '</td><td class="s6 ' + rc + '">' + sgn(g.pl, 2) + '</td></tr>';
       }).join('');
       body().className = '';
-      body().innerHTML = '<p class="muted small">' + rows.length + ' graded picks from ' + pick.length + ' established records with a game since ' + esc(day(cut)) +
+      body().innerHTML = '<p class="muted small">' + rows.length + ' graded picks from ' + from + ' established records with a game since ' + esc(day(cut)) +
         '. Together: ' + w + '-' + l + (p ? '-' + p : '') + ', ' + sgn(net, 2) + ' units at 1 unit each. Records update every 30 minutes.</p>' +
-        '<div class="tblwrap"><table class="tbl"><thead><tr><th class="l">Game</th><th class="l">Handicapper</th><th class="l hm">Sport</th><th class="l">Pick</th><th>Odds</th><th>Result</th><th>Units</th></tr></thead><tbody>' +
-        tr + '</tbody></table></div>';
+        '<div class="panel"><div class="tw"><table class="mini stk pkt"><thead><tr><th class="l s2">Game day</th><th class="l s3">Handicapper</th><th class="l hm">Sport</th><th class="l s1">Pick</th><th class="s2">Odds</th><th class="s5">Result</th><th class="s2">Final</th><th class="s6">Units</th></tr></thead><tbody>' +
+        tr + '</tbody></table></div></div>';
     };
     for (var k = 0; k < CONC; k++) next();
   }).catch(fail);

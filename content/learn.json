@@ -96,7 +96,7 @@
       "sections": [
         {
           "h": "What we read, and how",
-          "html": "<p>On 6 Nov 2026 we read every review on the CapperTek pages of 11 services that had five or more reviews and gave a real picture of buyers: <a href='../reviews/nobrainerwagers.html'>NoBrainerWagers</a>, <a href='../reviews/the-cashman-wins.html'>The Cashman Wins</a>, <a href='../reviews/dimers.html'>Dimers</a>, <a href='../reviews/the-machines-picks.html'>The Machine&rsquo;s Picks</a>, <a href='../reviews/wagertalk.html'>WagerTalk</a>, <a href='../reviews/dubclub.html'>DubClub</a>, <a href='../reviews/the-jewish-sharp.html'>The Jewish Sharp</a>, <a href='../reviews/dannys-vip-sports-picks.html'>Danny&rsquo;s VIP Sports Picks</a>, <a href='../reviews/dynamic-sports-plays.html'>Dynamic Sports Plays</a>, <a href='../reviews/bender-wins.html'>Bender Wins</a> and <a href='../reviews/sportscappro.html'>SportsCapPro</a>. That came to 165 reviews. We then checked Trustpilot where a profile existed, and on 20 Nov 2026 we went back to the two marketplaces in the set to see how the picture had moved.</p><p>Some ground rules shaped what follows. These reviews are anonymous and unverified. CapperTek is itself a pick directory, and <a href='../reviews/cappertek.html'>our review of it</a> found that its verified label is a banner arrangement, not an audit, and that it says its reviews are user generated with no guarantee of accuracy. We use its review pages because few other places hold buyer comments on small sellers, and we treat them as raw material, not proof. Sorting each review as positive, negative or mixed was our own reading. One service where a single reviewer posted the same text six times was left out. Reviewer names are never repeated here.</p>"
+          "html": "<p>This page covers what customers report. To check a seller you are looking at now, start with <a href='../learn/scam-handicapper-red-flags.html'>how to spot a handicapper scam</a>.</p><p>On 6 Nov 2026 we read every review on the CapperTek pages of 11 services that had five or more reviews and gave a real picture of buyers: <a href='../reviews/nobrainerwagers.html'>NoBrainerWagers</a>, <a href='../reviews/the-cashman-wins.html'>The Cashman Wins</a>, <a href='../reviews/dimers.html'>Dimers</a>, <a href='../reviews/the-machines-picks.html'>The Machine&rsquo;s Picks</a>, <a href='../reviews/wagertalk.html'>WagerTalk</a>, <a href='../reviews/dubclub.html'>DubClub</a>, <a href='../reviews/the-jewish-sharp.html'>The Jewish Sharp</a>, <a href='../reviews/dannys-vip-sports-picks.html'>Danny&rsquo;s VIP Sports Picks</a>, <a href='../reviews/dynamic-sports-plays.html'>Dynamic Sports Plays</a>, <a href='../reviews/bender-wins.html'>Bender Wins</a> and <a href='../reviews/sportscappro.html'>SportsCapPro</a>. That came to 165 reviews. We then checked Trustpilot where a profile existed, and on 20 Nov 2026 we went back to the two marketplaces in the set to see how the picture had moved.</p><p>Some ground rules shaped what follows. These reviews are anonymous and unverified. CapperTek is itself a pick directory, and <a href='../reviews/cappertek.html'>our review of it</a> found that its verified label is a banner arrangement, not an audit, and that it says its reviews are user generated with no guarantee of accuracy. We use its review pages because few other places hold buyer comments on small sellers, and we treat them as raw material, not proof. Sorting each review as positive, negative or mixed was our own reading. One service where a single reviewer posted the same text six times was left out. Reviewer names are never repeated here.</p>"
         },
         {
           "h": "The headline split, and what it really measures",
@@ -161,7 +161,8 @@
         "scam-handicapper-red-flags",
         "should-you-pay-for-sports-picks",
         "verified-handicapper-records"
-      ]
+      ],
+      "updated": "2026-12-07"
     },
     {
       "slug": "scam-handicapper-red-flags",
@@ -172,6 +173,10 @@
       "dek": "Tout services follow a four step script: hook, proof, close and keep you paying. Learn the script and the red flags jump out.",
       "answer": "The biggest red flag is a record you cannot audit: no public, timestamped, priced picks posted before each game. After that, watch for locks and guarantees, win rates far above 60%, records sliced to a hot window, unit tricks, countdown pressure and guarantees that only give you more picks.",
       "sections": [
+        {
+          "h": "Are sports handicappers a scam?",
+          "html": "<p>Not all of them, but a buyer usually cannot tell from the sales page. Handicapper scams come in two kinds. In the first, you pay and get nothing, or someone sells fixed games that do not exist. In the second, which is harder to spot, the picks are real but the record is not: losses are missing, prices are left out, or one hot month stands in for years.</p><p>The same test catches both. Ask for every pick, posted in public before the game, with the price. If a seller cannot show that, treat the record as advertising. Bad luck is not proof of a scam either: an honest seller can lose for weeks. For what paying customers describe, see <a href='../learn/what-bettors-say-about-handicappers.html'>what bettors say about handicappers</a>. If you have already paid, go to the last section of this page.</p>"
+        },
         {
           "h": "Why tout pitches all sound the same",
           "html": "<p>A pick seller gets paid when you buy, not when you win. That one fact shapes almost every sales page in the business. The money comes from new buyers, so the pitch is built to make you buy today, and the record is built to look good on the day you read it.</p><p>Luck does a lot of the selling. Picture 1,000 sellers who each post 10 picks with no skill at all, every game a coin flip. About 5.5% of them will go 8 and 2 or better, so roughly 55 sellers wake up with a hot streak they did nothing to earn. Stretch it to 20 picks and about 21 of the 1,000 will be 15 and 5 or better. Each of those sellers can honestly screenshot a great run. None of them has an edge.</p><p>The buyer only ever sees the lucky ones, because the unlucky ones change names, go quiet or stop advertising. That is why tout pages follow a script, and why the warning signs below show up in the same order again and again: a hook, some proof, a close and a plan to keep you paying. The twelve red flags are grouped by those four stages.</p><p>None of this means every seller is dishonest. It means the business rewards looking hot more than being good, and the buyer has to do the checking. The flags below are the fastest way to do it.</p>"
@@ -207,6 +212,10 @@
       ],
       "faq": [
         {
+          "q": "Are sports handicappers a scam?",
+          "a": "Not all of them. Some sell real picks with an honest record, some take money for nothing, and many sell real picks behind a record nobody can check. Ask for every pick, posted publicly before the game with its price, before you pay."
+        },
+        {
           "q": "What is the biggest red flag in a sports handicapper?",
           "a": "A record you cannot audit. If the picks were not posted in public with a time and a price before each game, every other claim is unverifiable, however good it sounds."
         },
@@ -232,10 +241,12 @@
         }
       ],
       "related": [
+        "what-bettors-say-about-handicappers",
         "verified-handicapper-records",
         "should-you-pay-for-sports-picks",
         "units-and-roi"
-      ]
+      ],
+      "updated": "2026-12-07"
     },
     {
       "slug": "break-even-win-rate",

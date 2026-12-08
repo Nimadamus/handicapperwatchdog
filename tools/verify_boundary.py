@@ -9,9 +9,8 @@ import re
 import sys
 
 SITE = sys.argv[1] if len(sys.argv) > 1 else '_site'
-DEEP = ('advanced', 'after', 'form_picks', 'market_detail', 'fav_dog', 'plus_money', 'odds_buckets', 'over_under', 'home_away', 'teams_backing', 'teams_fading',
-        'conference_backing', 'division_backing', 'weekday', 'month', 'season', 'sport_detail', 'roi_curve', 'rolling_win', 'activity', 'best_sport', 'best_market',
-        'curve', 'curve_dates', 'form_days', 'sports', 'markets', 'streaks')
+# 24 Nov 2026 (owner): every analytic is public on every profile. Pro keeps the full graded log and the picks behind each stat row.
+PRO_ONLY = ('drill', '_drill', 'deep')
 fails = []
 n = 0
 for f in glob.glob(os.path.join(SITE, 'data', 'p', '*.json')):
@@ -19,10 +18,10 @@ for f in glob.glob(os.path.join(SITE, 'data', 'p', '*.json')):
     n += 1
     if p.get('detail') is False:
         continue
-    bad = [k for k in DEEP if k in p]
-    if bad or len(p.get('ledger') or []) > 10 or set(p.get('windows') or {}) - {'r7', 'r30'}:
+    bad = [k for k in PRO_ONLY if k in p]
+    if bad or len(p.get('ledger') or []) > 10:
         fails.append((f, bad))
-print('public profiles checked', n, 'with deep data', len(fails))
+print('public profiles checked', n, 'with Pro data', len(fails))
 
 idx = json.load(open(os.path.join(SITE, 'data', 'index.json'), encoding='utf-8'))
 extra = {k for r in idx['cappers'] for k in r} - {'id', 'w', 'l', 'p', 'picks', 'win_pct', 'units', 'roi', 'streak', 'last_pick', 'first_pick', 'profile', 'basic', 'tier', 'r7', 'r30', 'sports', 'bs', 'spark', 'name', 'src', 'link'}
@@ -52,7 +51,7 @@ for f in glob.glob(os.path.join(SITE, 'sports', '*.html')):
     rows = len(re.findall(r'<td class="l rk">', open(f, encoding='utf-8').read()))
     if rows > 25:
         fails.append((f, 'sport page rows %d' % rows))
-leak = re.compile(r'th-\d{4}|"handle"|"username"|teams_backing|sport_detail')
+leak = re.compile(r'(?<!\d)th-\d{4}|"handle"|"username"|teams_backing|sport_detail')
 pages = glob.glob(os.path.join(SITE, '**', '*.html'), recursive=True)
 for f in pages:
     if leak.search(open(f, encoding='utf-8').read()):

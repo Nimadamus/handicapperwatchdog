@@ -18,13 +18,20 @@ def source_group(src):
     if SEARCH.search(src): return 'search'
     return 'other'
 
+_SEC = r'(?:handicappers|reviews|learn|research|sports|sportsbooks)'
+PHANTOM = re.compile(r'^(?!/research/sports$|/sportsbooks/reviews/how-we-rate(?:/index)?$)/' + _SEC + r'/(?:' + _SEC + r'(?:/|$)|(?:pricing|cappers|about|privacy|terms|account|the-board|top-picks|how-we-grade)$)')
+def phantom(path):
+    """Addresses that never existed (crawler loops off the old 404 page). Same rule as phantomPath() in backend/core.mjs."""
+    return bool(PHANTOM.match(path or ''))
+
 def legacy(days):
     land = collections.Counter(); by_day = collections.defaultdict(collections.Counter); ai_land = collections.Counter()
     for day, rec in days.items():
         for k, n in rec.items():
             ev, src, detail = (k.split(' ', 2) + ['', ''])[:3]
             if ev != 'land': continue
-            g = source_group(src); land[g] += n; by_day[day][g] += n
+            g = 'crawler-404' if phantom(detail) else source_group(src)
+            land[g] += n; by_day[day][g] += n
             if g == 'ai-referral': ai_land[detail] += n
     return land, by_day, ai_land
 

@@ -58,8 +58,11 @@ ALERTS = ('<section class="panel edcard" id="alerts"><h2>Get new reviews by emai
           '<input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">'
           '<button class="btn" type="submit">Email me</button></form><p class="muted small hwdsum" style="margin:8px 0 0"></p></section>'
           '<script>(function(){var f=document.querySelector(".hwdsu");if(!f)return;var A=location.hostname.replace(/^www[.]/,"")==="handicapperwatchdog.com"?"https://api.handicapperwatchdog.com":"";'
-          'var m=document.querySelector(".hwdsum");f.addEventListener("submit",function(e){e.preventDefault();var b=f.querySelector("button");b.disabled=true;'
-          'fetch(A+"/api/signup",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({email:f.querySelector("input[type=email]").value,reviews:true,website:f.website.value})})'
+          'var m=document.querySelector(".hwdsum"),q=f.querySelector("input[type=email]");'
+          # pro.js carries the mistyped address check; it loads only when a reader starts on the form
+          'q.addEventListener("focus",function(){if(window.HWD)return;var s=document.createElement("script");s.src="../pro.js";document.body.appendChild(s);},{once:true});'
+          'f.addEventListener("submit",function(e){e.preventDefault();if(window.HWD&&HWD.checkEmail&&!HWD.checkEmail(q,m))return;var b=f.querySelector("button");b.disabled=true;'
+          'fetch(A+"/api/signup",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({email:q.value,reviews:true,website:f.website.value})})'
           '.then(function(r){return r.json();}).then(function(d){m.textContent=d.message||d.error||"Something went wrong. Try again.";b.disabled=!!d.ok;if(d.ok&&window.gtag)gtag("event","alerts_signup");})'
           '.catch(function(){b.disabled=false;m.textContent="Could not send. Try again.";});});})();</script>')
 

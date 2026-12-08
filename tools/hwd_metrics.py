@@ -79,19 +79,22 @@ try:
 except Exception as e:
     days = None; rep['funnel_error'] = str(e)[:120]
 if days is not None:
-    tot, by_src, by_land, by_slot = {}, {}, {}, {}
+    from hwd_visit_classes import phantom
+    tot, by_src, by_land, by_slot, fake = {}, {}, {}, {}, 0
     for day in days.values():
         for k, n in day.items():
             ev, src, detail = (k.split(' ', 2) + ['', ''])[:3]
             if any(q in src for q in QA + ('journey-audit',)):
                 continue   # our own QA probes
+            if ev == 'land' and phantom(detail):
+                fake += n; continue   # crawler loops on addresses that never existed
             tot[ev] = tot.get(ev, 0) + n
             if ev == 'land':
                 by_src[src] = by_src.get(src, 0) + n; by_land[detail] = by_land.get(detail, 0) + n
             if ev == 'offer_click':
                 by_slot[detail] = by_slot.get(detail, 0) + n
     top = lambda d, n=8: dict(sorted(d.items(), key=lambda x: -x[1])[:n])
-    rep['funnel_days_counted'] = len(days)
+    rep['funnel_days_counted'] = len(days); rep['crawler_404_visits_excluded'] = fake
     rep['funnel_30d'] = {'visits': tot.get('land', 0), 'offer_clicks': tot.get('offer_click', 0), 'pricing_views': tot.get('pricing', 0),
                          'checkout_starts': tot.get('checkout', 0), 'checkout_cancels': tot.get('cancel', 0),
                          'purchases_stripe': rep['first_payments_30d']}

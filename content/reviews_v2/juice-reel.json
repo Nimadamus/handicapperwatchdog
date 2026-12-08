@@ -5,7 +5,7 @@
   "kind": "Bet tracking app with a marketplace of paid pick sellers",
   "checked": "20 Nov 2026",
   "checked_iso": "2026-11-20",
-  "updated_iso": "2026-11-22",
+  "updated_iso": "2026-12-07",
   "title": "Juice Reel Review 2026: Pricing, Record, Is It Worth It?",
   "description": "Juice Reel review, checked 20 Nov 2026: seller prices, how synced records and auto tail work, no refund terms, and what app users and Reddit report.",
   "h1": "Juice Reel review",
@@ -55,7 +55,7 @@
   "short_answer": [
     "Juice Reel is a real company. The terms of use name Juice Integration, Inc. in New York, the founder has done a public Reddit AMA under his own name, the app is listed on the Apple App Store and Google Play under that developer, and the bet tracker is free to use. In that sense it is legitimate.",
     "It is not a single handicapper. It is a platform where users sell subscriptions to their own picks, and Juice Reel keeps half of standard subscription revenue. Its main selling point is that seller records come straight from synced sportsbook accounts instead of screenshots, and that sellers cannot delete losing bets. Users on Reddit back that up: one said the team refused to remove a bet even when asked, and others now cite Juice Reel records to call out touts elsewhere. It is still the platform's own data. We found no outside audit, and the ranking formula is not published.",
-    "The biggest practical problem buyers report is price, not honesty. A buyer said in 2025 they lost about $2,000 over three months because the best sellers bet at the opening line and the price moved before they could follow, and the founder himself told users to copy bets the moment the alert arrives. Treat a Juice Reel leaderboard as better evidence than a screenshot, not as proof. Start with one week, check bet count and ROI rather than dollar profit, and record every pick yourself with the price you actually got."
+    "The biggest practical problem buyers report is price, not honesty. A buyer said in 2025 they lost about $2,000 over three months because the best sellers bet at the opening line and the price moved before they could follow, and the founder himself told users to copy bets the moment the alert arrives. Treat a Juice Reel leaderboard as better evidence than a screenshot, not as proof. Before you connect a sportsbook, know that the terms let Juice sell the betting data it collects, though not your passwords. Start with one week, check bet count and ROI rather than dollar profit, and record every pick yourself with the price you actually got."
   ],
   "pricing_intro": "Juice Reel has no single price list. Each seller sets a weekly or monthly price. The prices below were shown on the Juice Reel homepage, the marketplace page and the Apple App Store listing on 20 Nov 2026. They change as sellers change their prices.",
   "pricing": [
@@ -345,11 +345,19 @@
     ],
     [
       "Does Juice Reel have a verified record?",
-      "Juice Reel says seller records are synced directly from sportsbooks and losing bets cannot be deleted, and users report that bets cannot be removed. That is still the platform's own data. We found no third party audit of it, and Watchdog has not matched any Juice Reel seller to a graded record."
+      "Juice Reel says seller records are synced directly from sportsbooks and losing bets cannot be deleted, and users report that bets cannot be removed. That is still the platform's own data. We found no third party audit of it, and the Watchdog sample of 9 public plays is too small to judge."
     ],
     [
       "Can I get a refund from Juice Reel?",
       "The terms say payments already made are non refundable and partial billing periods are not refunded, unless the law requires otherwise. Subscriptions renew until cancelled, and free trials convert to paid if you do not cancel in time."
+    ],
+    [
+      "How do I cancel a Juice Reel subscription?",
+      "Cancel through the method provided for that subscription. The terms, last updated 10 Aug 2026 and read on 7 Dec 2026, say a purchase made through Apple or Google may need to be cancelled there. Access runs to the end of the period you already paid for, and that payment is not refunded. Cancel a free trial before it ends or it converts to a paid plan."
+    ],
+    [
+      "What does Juice Reel do with my sportsbook data?",
+      "When you connect a sportsbook account you authorize Juice to collect and store its betting data. The terms and privacy policy, both last updated 10 Aug 2026, also allow Juice to license, monetize and sell that information. They say passwords, secret API keys and login tokens are not sold. Depending on where you live you may be able to opt out of a sale or ask for deletion; the policy lists team@juiceintegration.com as a contact."
     ],
     [
       "Does auto tail on Juice Reel make money?",
@@ -391,7 +399,7 @@
     {
       "title": "Juice Reel terms of use, last updated 10 Aug 2026 (operator, renewal, refunds, arbitration, trading platform deals)",
       "url": "https://juicereel.com/terms-of-use",
-      "accessed": "20 Nov 2026"
+      "accessed": "7 Dec 2026"
     },
     {
       "title": "Juice Reel bet tracker page (free tracker)",
@@ -477,6 +485,11 @@
       "title": "Reddit r/sportsbetting: My best and worst results 2 weeks into Juice Reel's auto-tail (26 Sep 2026)",
       "url": "https://www.reddit.com/r/sportsbetting/comments/1wqykvb/",
       "accessed": "20 Nov 2026"
+    },
+    {
+      "title": "Juice Reel privacy policy, last updated 10 Aug 2026 (connected account data, sale of data, opt out)",
+      "url": "https://juicereel.com/privacy-policy",
+      "accessed": "7 Dec 2026"
     }
   ],
   "pricing_source": 0,

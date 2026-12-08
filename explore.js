@@ -83,9 +83,9 @@
     o = o || {};
     if (!rows.length) return '<div class="empty small">No graded picks in this range.</div>';
     var anySmall = rows.some(function (r) { return !A.pctOk(r.picks); });
-    return '<div class="tw"><table class="mini"><thead><tr><th class="l">' + first + '</th><th>Picks</th><th>Record</th><th class="hm">Win %</th><th>Units</th><th>ROI</th><th class="hm">Avg odds</th></tr></thead><tbody>' +
+    return '<div class="tw"><table class="mini stk"><thead><tr><th class="l s1">' + first + '</th><th class="s2">Picks</th><th class="s2">Record</th><th class="hm s2">Win %</th><th class="s5">Units</th><th class="s6">ROI</th><th class="hm s2">Avg odds</th></tr></thead><tbody>' +
       rows.slice(0, o.limit || 99).map(function (r) {
-        return '<tr' + (!A.pctOk(r.picks) ? ' style="opacity:.62"' : '') + '><td class="l">' + esc(o.label ? o.label(r.key) : r.key) + '</td><td>' + fmt(r.picks) + '</td><td>' + rec(r) + '</td><td class="hm">' + pctCell(r.win_pct, r.w + r.l) + '</td><td>' + sgn(r.net, 2) + '</td><td>' + roiCell(r.roi, r.w + r.l) + '</td><td class="hm">' + odds(r.avg_odds) + '</td></tr>';
+        return '<tr' + (!A.pctOk(r.picks) ? ' style="opacity:.62"' : '') + '><td class="l s1">' + esc(o.label ? o.label(r.key) : r.key) + '</td><td class="s2" data-s="' + (r.picks === 1 ? 'pick' : 'picks') + '">' + fmt(r.picks) + '</td><td class="s2">' + rec(r) + '</td><td class="hm s2' + (A.pctOk(r.w + r.l) ? '' : ' s0') + '" data-s="won">' + pctCell(r.win_pct, r.w + r.l) + '</td><td class="s5">' + sgn(r.net, 2) + '</td><td class="s6">' + roiCell(r.roi, r.w + r.l) + '</td><td class="hm s2 s4" data-l="avg">' + odds(r.avg_odds) + '</td></tr>';
       }).join('') + '</tbody></table></div>' + (anySmall ? '<p class="note" style="padding:0 16px 10px;margin:0">Win % and ROI are hidden on rows under ' + A.MIN.pct + ' decided picks: too few to mean anything.</p>' : '');
   }
 
@@ -173,8 +173,8 @@
       '<div class="g2">' + panel('Favorites and underdogs', tbl(R.side, 'Side')) + panel('By odds range', tbl(R.odds, 'Price')) + '</div>' +
       '<div class="g2">' + panel('After a win or a loss', tbl(R.after, 'Situation')) + panel('By day of the week', tbl(R.weekday, 'Day')) + '</div>';
     var sb = R.streaksBy;
-    h += panel('Streak history by category', sb.length ? '<div class="tw"><table class="mini"><thead><tr><th class="l">Category</th><th>Picks</th><th>Best run</th><th>Worst run</th><th>Now</th><th>Last 10</th></tr></thead><tbody>' +
-      sb.sort(function (x, y) { return y.picks - x.picks; }).slice(0, 24).map(function (r) { return '<tr><td class="l">' + esc({ sport: 'Sport', market: 'Bet type', side: 'Side' }[r.cat] + ': ' + r.key) + '</td><td>' + fmt(r.picks) + '</td><td><span class="pos">W' + r.best + '</span></td><td><span class="neg">L' + (-r.worst) + '</span></td><td>' + (r.current_label ? '<span class="' + (r.cur > 0 ? 'pos' : 'neg') + '">' + r.current_label + '</span>' : NA) + '</td><td>' + esc(r.last10 || 'n/a') + '</td></tr>'; }).join('') + '</tbody></table></div>' :
+    h += panel('Streak history by category', sb.length ? '<div class="tw"><table class="mini stk"><thead><tr><th class="l s1">Category</th><th class="s2">Picks</th><th class="s2">Best run</th><th class="s2">Worst run</th><th class="s5">Now</th><th class="s6">Last 10</th></tr></thead><tbody>' +
+      sb.sort(function (x, y) { return y.picks - x.picks; }).slice(0, 24).map(function (r) { return '<tr><td class="l s1">' + esc({ sport: 'Sport', market: 'Bet type', side: 'Side' }[r.cat] + ': ' + r.key) + '</td><td class="s2" data-s="picks">' + fmt(r.picks) + '</td><td class="s2" data-l="best"><span class="pos">W' + r.best + '</span></td><td class="s2 s4" data-l="worst"><span class="neg">L' + (-r.worst) + '</span></td><td class="s5">' + (r.current_label ? '<span class="' + (r.cur > 0 ? 'pos' : 'neg') + '">' + r.current_label + '</span>' : NA) + '</td><td class="s6">' + esc(r.last10 || 'n/a') + '</td></tr>'; }).join('') + '</tbody></table></div>' :
       '<div class="empty small">Streaks by category need at least ' + A.MIN.streak + ' decided picks in a group.</div>', '<span class="muted small">' + A.MIN.streak + '+ decided picks</span>');
     var tl = A.teamList(a).filter(function (t) { return t.picks >= A.MIN.team; });
     h += panel('Team drill-down', '<div class="fbar ex-bar" style="grid-template-columns:1fr"><div class="fld"><label for="ex-team">Team backed (' + A.MIN.team + '+ picks)</label><select id="ex-team"><option value="">Choose a team</option>' + tl.map(function (t) { return '<option' + (t.team === S.team ? ' selected' : '') + ' value="' + esc(t.team) + '">' + esc(t.team) + ' (' + t.picks + ')</option>'; }).join('') + '</select></div></div><div id="ex-teamout"></div>',
@@ -230,7 +230,7 @@
   }
   function addNav() {
     var nav = document.getElementById('snav'); if (!nav || nav.querySelector('a[href$="#explore"]')) return;
-    var a = document.createElement('a'); a.className = 'tab'; a.href = location.pathname + location.search + '#explore'; a.textContent = 'Explore';
+    var a = document.createElement('a'); a.className = 'tab'; a.href = location.pathname + location.search + '#explore'; a.textContent = 'Explore'; a.style.cssText = 'display:inline-flex;align-items:center';
     nav.appendChild(a);
   }
   function onProfile(e) {

@@ -697,6 +697,7 @@ body[data-page="home"] .foot .wrap{max-width:1670px;padding-left:var(--gx);paddi
   body.lay-a .tt thead th{padding-top:9px;padding-bottom:7px}
 }
 @media (min-width:1101px) and (max-width:1560px){body.lay-a .books a{grid-template-columns:76px auto minmax(0,1fr) auto;gap:3px 10px}}
+@media (min-width:1101px) and (max-width:1440px){body.lay-a .books .go{display:none}}
 @media (min-width:1101px){body.lay-a .books a{padding:5px 0;min-height:71px}body.lay-a .revs article{min-height:75px}body.lay-a .tt th,body.lay-a .tt td{padding-top:11px;padding-bottom:11px}body.lay-a .tt thead th{padding-top:9px;padding-bottom:7px}}
 @media (min-width:1101px) and (max-width:1300px){body.lay-a .tt th,body.lay-a .tt td{padding-left:3px;padding-right:3px;font-size:14.500px}body.lay-a .tt th:first-child,body.lay-a .tt td:first-child{width:32px}body.lay-a .rank{width:26px;height:26px;font-size:12.500px}body.lay-a .tt tbody th a,body.lay-a .tt tbody th{font-size:14.500px}body.lay-a .tt tbody th small{font-size:12.500px}body.lay-a .tt td.roi{font-size:15.500px}body.lay-a .tt thead th{letter-spacing:.02em;font-size:10.500px}}
 @media (min-width:1101px) and (max-width:1200px){body.lay-a .tt tbody th small{display:none}body.lay-a .tt th,body.lay-a .tt td{padding-top:19px;padding-bottom:19px}body.lay-a .xp,body.lay-a .xr{padding-left:14px;padding-right:14px}body.lay-a .books a{grid-template-columns:64px auto minmax(0,1fr) auto;gap:3px 8px}body.lay-a .blogo{width:64px;height:36px;padding:5px 6px}body.lay-a .blogo img{max-height:22px}body.lay-a .b-bet365-review img{max-height:36px}}

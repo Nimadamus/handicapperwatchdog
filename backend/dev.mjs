@@ -3,6 +3,7 @@
 // through in a browser without any Stripe account.
 //
 //   HWD_PRO_KEY=... node backend/dev.mjs [port]        then open http://localhost:<port>/pricing.html
+//   HWD_DEV_DATA=https://handicapperwatchdog.com       reads /data/ from that site instead of _site (read only)
 //
 // Fake Stripe pages: /__stripe/checkout?s=<session>  (Pay / Cancel)
 //                    /__stripe/portal?c=<customer>     (cancel at period end, payment fails, resume, end now)
@@ -23,7 +24,7 @@ const env = {
         put: async (k, val, o) => kv.set(k, { val, exp: o && o.expirationTtl ? Date.now() + o.expirationTtl * 1000 : 0 }), delete: async (k) => kv.delete(k) },
   SITE_URL: SITE, SESSION_SECRET: 'dev_session_secret', HWD_PRO_KEY: process.env.HWD_PRO_KEY || '',
   STRIPE_SECRET_KEY: 'sk_test_dev', STRIPE_WEBHOOK_SECRET: 'whsec_dev', STRIPE_PRICE_MONTHLY: 'price_month_4999', STRIPE_PRICE_ANNUAL: 'price_year_49900',
-  DEV_MAIL_ECHO: '1', PURCHASE_NOTIFY_EMAIL: 'owner@example.com',
+  DEV_MAIL_ECHO: '1', ALERTS_TOKEN: 'dev_alerts_token', PURCHASE_NOTIFY_EMAIL: 'owner@example.com',
 };
 const DAY = 86400, T = () => Math.floor(Date.now() / 1000);
 const S = { sessions: {}, subs: {}, customers: {} };
@@ -75,7 +76,7 @@ const PAGE = (title, inner) => `<!doctype html><meta charset="utf-8"><meta name=
 <body style="font:15px system-ui;background:#f6f9fc;color:#1a1f36;display:grid;place-items:center;min-height:100vh;margin:0"><div style="background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.08);padding:28px;max-width:420px;width:90%">
 <div style="font-size:12px;color:#697386;letter-spacing:.08em;text-transform:uppercase">Stripe test mode (local fake)</div>${inner}</div>`;
 
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.bin': 'text/plain', '.xml': 'application/xml', '.txt': 'text/plain' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.bin': 'text/plain', '.xml': 'application/xml', '.txt': 'text/plain', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 
 http.createServer(async (req, res) => {
   const u = new URL(req.url, SITE);
@@ -129,8 +130,17 @@ http.createServer(async (req, res) => {
       return;
     }
     let f = normalize(decodeURIComponent(u.pathname)).replace(/^[\\/]+/, '') || 'index.html';
+    if (/[\\/]$/.test(f)) f += 'index.html';
     if (f.includes('..')) { res.writeHead(400); res.end(); return; }
-    const data = await readFile(join(ROOT, f));
+    let data;
+    try {
+      if (process.env.HWD_DEV_DATA && /^\/data\//.test(u.pathname)) {
+        const r = await fetch(process.env.HWD_DEV_DATA + u.pathname + u.search);
+        if (!r.ok) throw new Error('data ' + r.status);
+        data = Buffer.from(await r.arrayBuffer());
+      } else data = await readFile(join(ROOT, f));
+    }
+    catch { res.writeHead(404, { 'content-type': types['.html'] }); res.end(await readFile(join(ROOT, '404.html'))); return; }   // same as GitHub Pages
     res.writeHead(200, { 'content-type': types[extname(f)] || 'application/octet-stream' }); res.end(data);
   } catch (e) {
     res.writeHead(404, { 'content-type': 'text/plain' }); res.end('not found');

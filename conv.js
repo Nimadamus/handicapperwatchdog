@@ -34,7 +34,7 @@
     if (p2) p2.innerHTML = '<div><b>Complete pick logs</b><p>Every graded pick behind a record: game, pick, odds, result, units and how early it was posted. Free shows the latest picks; Pro shows all of them.</p></div>' +
       '<div><b>The picks behind any stat</b><p>Click a row such as NBA spreads and see the exact graded picks, long shots or a steady run.</p></div>' +
       '<div><b>Filter and compare</b><p>Sport, bet type, price and date, and up to four records side by side.</p></div>' +
-      '<div><b>Top handicapper picks</b><p>Open picks of the 100 best records and where they agree. Every ranking and profile analysis stays free: ' + fmt(m.graded_picks) + ' graded picks across ' + fmt(m.tracked) + ' handicappers' + (est ? ', ' + fmt(est) + ' with 100 or more' : '') + '.</p></div>';
+      '<div><b>Open contest picks</b><p>What the top 100 of each Covers contest leaderboard has open, and where they agree. Every ranking and profile analysis stays free: ' + fmt(m.graded_picks) + ' graded picks across ' + fmt(m.tracked) + ' handicappers' + (est ? ', ' + fmt(est) + ' with 100 or more' : '') + '.</p></div>';
   }
 
   // ---------- pricing page ----------
@@ -55,9 +55,9 @@
       '<li><b>Complete graded log</b> of every record' + (est ? ' (' + fmt(est) + ' have 100 or more picks)' : '') + '</li>' +
       '<li><b>The exact picks behind any stat row</b></li>' +
       '<li><b>Filters and compare</b>: sport, bet type, price, date, four records at once</li>' +
-      '<li><b>Top handicapper picks</b> from the 100 best records, with consensus</li>' +
-      '<li><b>Follow</b> the records you read; the weekly email sends their graded results</li></ul></div></div>' +
-      '<p class="muted small" style="margin:10px 0 0">Pro does not sell picks or tell you what to bet. Past results, not predictions. Same features on both plans.</p></div>';
+      '<li><b>Open contest picks</b> from the top 100 of each Covers leaderboard, with consensus</li>' +
+      '<li><b>Daily dashboard</b>: new results from the accounts you follow, saved views, optional daily email</li></ul></div></div>' +
+      '<p class="muted small" style="margin:10px 0 0">Contestants are separate from the accounts we grade. Pro does not tell you what to bet. Past results, not predictions. Same features on both plans.</p></div>';
     anchor.parentNode.insertBefore(sec, anchor);
   }
 

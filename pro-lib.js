@@ -128,6 +128,19 @@
   // compare table export: rows of [label, v1, v2...] built by the page from the same values it shows
   function compareCSV(headers, lines) { return toCSV(headers.map(function (h, i) { return [i, h]; }), lines.map(function (l) { var o = {}; l.forEach(function (v, i) { o[i] = v; }); return o; })); }
 
+  // ---------- open contest picks ----------
+  // Contest dates are text such as "Dec 7" without a year. Only a date that is clearly past is dropped: the source lists pending picks only.
+  function contestOpen(d, today) {
+    var t = Date.parse(today + 'T00:00:00Z'), y = new Date(t).getUTCFullYear(), best = null;
+    [y - 1, y, y + 1].forEach(function (q) { var x = Date.parse(d + ' ' + q + ' 00:00:00 GMT'); if (!isNaN(x) && (best == null || Math.abs(x - t) < Math.abs(best - t))) best = x; });
+    return best == null || best >= t;
+  }
+  // how many of the same contestants hold the opposite side of the same game (a total against a total, a team against a team)
+  function contestAgainst(e, list) {
+    var tot = /^(over|under)$/i;
+    return list.reduce(function (n, x) { return n + (x.d === e.d && x.m === e.m && x.side !== e.side && tot.test(x.side) === tot.test(e.side) ? x.n : 0); }, 0);
+  }
+
   // ---------- alert rules + dry run dispatcher ----------
   // rule: {id, name, scope 'followed'|'all', types['graded','consensus','streak'], sports[], markets[], minSample, minRoi30, streak, channel 'email'|'push', on}
   // event: {type, capper:{id,name,sample,roi30,streak}, row?, consensus?}
@@ -255,6 +268,6 @@
   }
 
   return { parseSide: parseSide, sideKey: sideKey, gameKey: gameKey, buildBoard: buildBoard, filterRows: filterRows, sortRows: sortRows, consensus: consensus,
-    BOARD_COLS: BOARD_COLS, CONS_COLS: CONS_COLS, toCSV: toCSV, parseCSV: parseCSV, compareCSV: compareCSV, ruleMatches: ruleMatches, rulesFromPrefs: rulesFromPrefs, dispatch: dispatch, eventsFrom: eventsFrom,
+    BOARD_COLS: BOARD_COLS, CONS_COLS: CONS_COLS, toCSV: toCSV, parseCSV: parseCSV, compareCSV: compareCSV, contestOpen: contestOpen, contestAgainst: contestAgainst, ruleMatches: ruleMatches, rulesFromPrefs: rulesFromPrefs, dispatch: dispatch, eventsFrom: eventsFrom,
     sinceVisit: sinceVisit, buildDigest: buildDigest, validatePending: validatePending, reviewPending: reviewPending, sanitizePending: sanitizePending, PENDING_CFG: PENDING_CFG, PENDING_FIELDS: PENDING_FIELDS };
 });

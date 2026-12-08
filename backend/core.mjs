@@ -65,6 +65,12 @@ export function uaClass(ua) {
   if (!ua || BOTS.test(ua) || /python-requests|curl\/|wget|go-http|okhttp|axios|node-fetch|scrapy|httpclient|phantomjs/i.test(ua)) return 'bot';
   return 'browser';
 }
+// The 404 page used relative links until Dec 2026, so a crawler that ran scripts walked an endless tree of pages that do
+// not exist (/handicappers/reviews/learn/...) and each one was counted as a Google visit. No real page nests one section
+// inside another, or a top level page inside a section. tools/hwd_metrics.py applies the same rule to older days.
+const SECTION = '(?:handicappers|reviews|learn|research|sports|sportsbooks)';
+const PHANTOM = new RegExp(`^(?!/research/sports$|/sportsbooks/reviews/how-we-rate(?:/index)?$)/${SECTION}/(?:${SECTION}(?:/|$)|(?:pricing|cappers|about|privacy|terms|account|the-board|top-picks|how-we-grade)$)`);
+export function phantomPath(l) { return PHANTOM.test(tag(l, 60)); }
 export function sourceGroup(src) { return /^(chatgpt\.com|chat\.openai\.com)$/.test(src || '') ? 'ai-referral' : (src || 'unknown'); }
 export function visitClass(e, ua, internal) {
   if (internal) return 'internal';
@@ -77,7 +83,7 @@ async function countClass(env, body, ua, ip) {
   const internal = body.x === 1 || body.x === '1' || (ip && internalIps.includes(ip));
   const a = attribution(body), key = 'evc:' + ptDate();
   const day = (await kvGet(env, key)) || {};
-  const k = [body.e, visitClass(body.e, ua, internal), sourceGroup(a.src)].join(' ');
+  const k = [body.e, !internal && phantomPath(body.l) ? 'bot' : visitClass(body.e, ua, internal), sourceGroup(a.src)].join(' ');
   if (!(k in day) && Object.keys(day).length >= 400) return;
   day[k] = (day[k] || 0) + 1;
   await kvPut(env, key, day, 120 * 86400);
@@ -85,7 +91,7 @@ async function countClass(env, body, ua, ip) {
 async function countEvent(env, body, ua, ip) {
   if (!body || !EVENTS.has(body.e)) return false;
   try { await countClass(env, body, ua, ip); } catch { /* class counters never block the legacy counter */ }
-  if (body.e === 'engaged' || BOTS.test(ua || '') || body.x === 1 || body.x === '1') return false;   // legacy record: unchanged semantics, human-agent events only
+  if (body.e === 'engaged' || uaClass(ua) !== 'browser' || phantomPath(body.l) || body.x === 1 || body.x === '1') return false;   // funnel record: real browsers on real pages only
   const a = attribution(body), key = 'ev:' + ptDate();
   const day = (await kvGet(env, key)) || {};
   const k = [body.e, a.src, body.e === 'land' ? a.landing : body.e === 'offer_click' ? a.slot : '-'].join(' ');
@@ -327,7 +333,7 @@ async function onWebhook(req, env, deps) {
 }
 
 // ---------- email ----------
-async function sendMail(env, deps, to, subject, text, replyTo) {
+async function sendMail(env, deps, to, subject, text, replyTo, headers) {
   if (!validEmail(to) || !subject || !text) return false;
   // QA accounts never send real mail (owner asked 2026-11-02: no test emails to his inbox).
   if (env.DEV_MAIL_ECHO !== '1' && /\+hwdqa|qa-hwd-probe/i.test(to + ' ' + text + ' ' + (replyTo || ''))) return true;
@@ -339,13 +345,13 @@ async function sendMail(env, deps, to, subject, text, replyTo) {
   if (env.BREVO_API_KEY && env.MAIL_FROM) {
     const r = await deps.fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ sender: { email: env.MAIL_FROM, name: 'Handicapper Watchdog' }, to: [{ email: to }], subject, textContent: text, ...(replyTo && validEmail(replyTo) ? { replyTo: { email: replyTo } } : {}) }) });
+      body: JSON.stringify({ sender: { email: env.MAIL_FROM, name: 'Handicapper Watchdog' }, to: [{ email: to }], subject, textContent: text, ...(headers ? { headers } : {}), ...(replyTo && validEmail(replyTo) ? { replyTo: { email: replyTo } } : {}) }) });
     return r.ok;
   }
   if (env.RESEND_API_KEY && env.MAIL_FROM) {
     const r = await deps.fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, text, ...(replyTo && validEmail(replyTo) ? { reply_to: replyTo } : {}) }) });
+      body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, text, ...(headers ? { headers } : {}), ...(replyTo && validEmail(replyTo) ? { reply_to: replyTo } : {}) }) });
     return r.ok;
   }
   return env.DEV_MAIL_ECHO === '1';
@@ -365,8 +371,8 @@ async function sendPurchaseNotices(env, deps, a) {
   if (!a || !a.email || !a.subscription) return;
   const plan = planLabel(a.plan);
   const site = env.SITE_URL || 'https://handicapperwatchdog.com';
-  await sendOnce(env, deps, 'mail:purchase:' + a.subscription, a.email, 'Your Watchdog Pro subscription',
-    `You are subscribed to Watchdog Pro (${plan}).\n\nComplete graded pick ledgers on every profile, every breakdown and side by side comparisons are unlocked now.\n\nManage or cancel any time: ${site}/account.html\n\nSign in later from that page with this email. Stripe also emails a receipt.`);
+  await sendOnce(env, deps, 'mail:purchase:' + a.subscription, a.email, 'Your Watchdog Pro dashboard is ready',
+    `Your Watchdog Pro dashboard is ready:\n${site}/dashboard.html\n\nThree things to do first:\n\n1. See where the top contest players agree today: ${site}/top-picks.html\n   Open picks from the 100 best records in each public Covers King of Covers contest.\n\n2. Follow a few handicappers: ${site}/cappers.html\n   Their new graded results collect on your dashboard.\n\n3. Turn on the daily summary from your dashboard to get those results by email.\n\nSign in on any device with this email address.\n\nPlan: ${plan}. Billing and cancellation: ${site}/account.html. Stripe emails the receipt separately.`);
   const owner = (env.PURCHASE_NOTIFY_EMAIL || '').trim().toLowerCase();
   if (owner && owner !== a.email.toLowerCase()) {
     await sendOnce(env, deps, 'mail:owner:' + a.subscription, owner, 'New Watchdog Pro subscription',
@@ -400,6 +406,7 @@ async function adoptSubscription(env, deps, a, sub) {
 // Opt-in email when a followed anonymous account posts an eligible pending pick. The scheduler (GitHub Actions, after
 // each site build) calls POST /api/alerts/run with ALERTS_TOKEN; the API decrypts the same pending.bin the site serves.
 const ALERT_MAX_PER_DAY = 8;
+const pacificDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 async function unsubSig(env, id) { return hex(await hmac(env.SESSION_SECRET, 'unsub:' + id)).slice(0, 32); }
 async function setAlerts(env, a, on) {
   a.alerts = !!on;
@@ -418,6 +425,40 @@ async function setDigest(env, a, on) {
   if (on) set.add(a.id); else set.delete(a.id);
   await kvPut(env, 'digestset', [...set]);
   await saveAccount(env, a);
+}
+// ---------- Pro preferences ----------
+// Dashboard settings live in their own record, prefs:<account>, never on acct:<account>: saving a filter must not be
+// able to write over billing fields that a Stripe webhook is updating at the same moment.
+const PREF_SPORTS = ['NFL', 'NCAAF', 'NBA', 'NCAAB', 'NHL', 'MLB'];
+const AWAY = 6 * 3600;   // a visit counts as new after this long, so a page reload does not clear "since your last visit"
+const clampInt = (v, lo, hi, dflt) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt; };
+const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+const words = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+export function cleanPrefs(p) {
+  p = obj(p);
+  const rules = {};
+  for (const [id, r] of Object.entries(obj(p.rules)).slice(0, 100)) {
+    if (!/^[0-9a-f]{10}$/.test(id)) continue;
+    const streak = clampInt(obj(r).streak, 0, 10, 0);
+    rules[id] = { results: obj(r).results !== false, streak: streak < 3 ? 0 : streak };
+  }
+  const views = (Array.isArray(p.views) ? p.views : []).slice(0, 12).map((v) => {
+    v = obj(v);
+    return { n: words(v.n, 40), sp: words(v.sp, 12), mk: words(v.mk, 24), res: /^[WLP]$/.test(v.res) ? v.res : '', days: clampInt(v.days, 0, 365, 0), q: words(v.q, 60), id: /^[0-9a-f]{10}$/.test(v.id) ? v.id : '' };
+  }).filter((v) => v.n);
+  return { daily: p.daily === true, sports: PREF_SPORTS.filter((s) => Array.isArray(p.sports) && p.sports.includes(s)),
+    min_agree: clampInt(p.min_agree, 3, 50, 5), rules, views, seen: clampInt(p.seen, 0, 4e9, 0), prev: clampInt(p.prev, 0, 4e9, 0) };
+}
+const loadPrefs = async (env, id) => cleanPrefs(await kvGet(env, 'prefs:' + id));
+async function setDaily(env, id, on) {
+  const cur = (await kvGet(env, 'dailyset')) || [], set = new Set(cur);
+  if (on) set.add(id); else set.delete(id);
+  if (set.size !== cur.length) await kvPut(env, 'dailyset', [...set]);
+}
+async function dailyOff(env, id) {
+  const p = await loadPrefs(env, id);
+  if (p.daily) await kvPut(env, 'prefs:' + id, { ...p, daily: false });
+  await setDaily(env, id, false);
 }
 async function loadPending(env, deps) {
   const site = env.SITE_URL || 'https://handicapperwatchdog.com';
@@ -505,8 +546,9 @@ async function route(req, env, deps) {
     if (path === '/api/alerts/off' && req.method === 'GET') {
       const id = url.searchParams.get('a') || '', sig = url.searchParams.get('s') || '';
       const a = /^[A-Za-z0-9_-]{8,40}$/.test(id) && safeEqual(sig, await unsubSig(env, id)) ? await kvGet(env, 'acct:' + id) : null;
-      if (a) { await setAlerts(env, a, false); await setDigest(env, a, false); }
-      return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Alerts</title><body style="font:16px system-ui;background:#0b1220;color:#e6edf6;padding:40px"><h1 style="font-size:22px">${a ? 'Email alerts are off' : 'That link is not valid'}</h1><p>${a ? 'You will not get more alert emails from Handicapper Watchdog. Turn them back on any time from your account page.' : 'Turn alerts off from your account page instead.'}</p><p><a style="color:#e7c675" href="${env.SITE_URL || 'https://handicapperwatchdog.com'}/account.html">Your account</a></p></body>`, { status: a ? 200 : 400, headers: { 'content-type': 'text/html; charset=utf-8' } });
+      const dailyOnly = url.searchParams.get('k') === 'daily';   // the daily email's own link leaves the weekly one alone
+      if (a) { await dailyOff(env, a.id); if (!dailyOnly) { await setAlerts(env, a, false); await setDigest(env, a, false); } }
+      return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Alerts</title><body style="font:16px system-ui;background:#0b1220;color:#e6edf6;padding:40px"><h1 style="font-size:22px">${a ? (dailyOnly ? 'Your daily summary is off' : 'Email alerts are off') : 'That link is not valid'}</h1><p>${a ? (dailyOnly ? 'You will not get more daily summary emails. Turn the summary back on any time from your dashboard.' : 'You will not get more alert emails from Handicapper Watchdog. Turn them back on any time from your account page.') : 'Turn alerts off from your account page instead.'}</p><p><a style="color:#e7c675" href="${env.SITE_URL || 'https://handicapperwatchdog.com'}/account.html">Your account</a></p></body>`, { status: a ? 200 : 400, headers: { 'content-type': 'text/html; charset=utf-8' } });
     }
 
     if (path === '/api/ev/summary' && req.method === 'GET') {
@@ -519,7 +561,8 @@ async function route(req, env, deps) {
       return json(url.searchParams.get('classes') === '1' ? { days: out, classes: cls } : { days: out });
     }
 
-    // Before the origin check: the mail script sends no Origin header and was answered 403 (7 Dec 2026).
+    // Token routes for the mail scripts. They sit before the origin check because a script sends no Origin header:
+    // behind it, /api/digest/sent answered 403 and the weekly run stopped after its first email (7 Dec 2026).
     if ((path === '/api/digest/list' && req.method === 'GET') || (path === '/api/digest/sent' && req.method === 'POST')) {
       const t = req.headers.get('x-alerts-token') || '';
       if (!env.ALERTS_TOKEN || !safeEqual(t, env.ALERTS_TOKEN)) return err(401, 'no');
@@ -539,6 +582,38 @@ async function route(req, env, deps) {
           unsub: `${env.API_URL || 'https://api.handicapperwatchdog.com'}/api/alerts/off?a=${id}&s=${await unsubSig(env, id)}` });
       }
       return json({ week, accounts: out });
+    }
+    if ((path === '/api/daily/list' && req.method === 'GET') || (path === '/api/daily/send' && req.method === 'POST')) {
+      const t = req.headers.get('x-alerts-token') || '';
+      if (!env.ALERTS_TOKEN || !safeEqual(t, env.ALERTS_TOKEN)) return err(401, 'no');
+      const dayOk = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
+      if (req.method === 'POST') {
+        const b = await req.json().catch(() => ({}));
+        const text = typeof b.text === 'string' ? b.text.trim() : '';
+        if (b.day !== pacificDay() || !/^[A-Za-z0-9_-]{8,40}$/.test(String(b.id || '')) || !text || text.length > 60000) return err(400, 'bad');
+        const a = await kvGet(env, 'acct:' + b.id), p = await loadPrefs(env, b.id), key = 'dy:' + b.day + ':' + b.id;
+        if (!a || !p.daily || !entitlement(a).pro) return json({ ok: true, sent: false });   // switched off since the list was read
+        if (await env.KV.get(key)) return json({ ok: true, sent: false });
+        // Claim first. A clear refusal by the mail provider gives the claim back so the next run retries. If the
+        // answer never arrived the claim stays: one missed email is better than the same email twice.
+        await env.KV.put(key, '1', { expirationTtl: 4 * DAY });
+        const unsub = `${env.API_URL || 'https://api.handicapperwatchdog.com'}/api/alerts/off?a=${b.id}&s=${await unsubSig(env, b.id)}&k=daily`;
+        let ok = false;
+        try { ok = await sendMail(env, deps, a.email, 'Your Watchdog Pro daily summary', text, null, { 'List-Unsubscribe': `<${unsub}>` }); }
+        catch { return err(502, 'no answer from the mail provider'); }
+        if (!ok) { await env.KV.delete(key); return err(502, 'not sent'); }
+        return json({ ok: true, sent: true });
+      }
+      const day = url.searchParams.get('day');
+      if (!dayOk(day)) return err(400, 'day like 2026-12-07');
+      const out = [];
+      for (const id of (await kvGet(env, 'dailyset')) || []) {
+        const a = await kvGet(env, 'acct:' + id), p = await loadPrefs(env, id);
+        if (!a || !p.daily || !entitlement(a).pro || await env.KV.get('dy:' + day + ':' + id)) continue;
+        out.push({ id, follows: a.follows || [], sports: p.sports, min_agree: p.min_agree, rules: p.rules,
+          unsub: `${env.API_URL || 'https://api.handicapperwatchdog.com'}/api/alerts/off?a=${id}&s=${await unsubSig(env, id)}&k=daily` });
+      }
+      return json({ day, accounts: out });
     }
 
     // every other POST must come from our own pages
@@ -801,6 +876,23 @@ If you did not write to us, ignore this email.`);  // never echo the visitor's t
       if (n > KEY_RATE) return err(429, 'Too many requests. Try again later.');
       const key = await hmac(env.HWD_PRO_KEY, (id === 'pending' || id === 'consensus') ? id : 'capper:' + id);
       return json({ key: b64(key) });
+    }
+
+    if (path === '/api/prefs' && (req.method === 'GET' || req.method === 'POST')) {
+      if (!acct) return err(401, 'Sign in to Watchdog Pro.');
+      if (!entitlement(acct).pro) return err(402, 'Watchdog Pro is required.');
+      const cur = await loadPrefs(env, acct.id);
+      if (req.method === 'GET') return json(cur);
+      const text = await req.text();
+      if (text.length > 20000) return err(413, 'Too much to save.');
+      let b; try { b = obj(JSON.parse(text)); } catch { return err(400, 'Bad request.'); }
+      const next = { ...cur };
+      for (const k of ['daily', 'sports', 'min_agree', 'rules', 'views']) if (k in b) next[k] = b[k];
+      if (b.visit && now() - cur.seen > AWAY) { next.prev = cur.seen; next.seen = now(); }
+      const clean = cleanPrefs(next);
+      if (JSON.stringify(clean) !== JSON.stringify(cur)) await kvPut(env, 'prefs:' + acct.id, clean);
+      if (clean.daily !== cur.daily) await setDaily(env, acct.id, clean.daily);
+      return json(clean);
     }
 
     return err(404, 'Not found.');

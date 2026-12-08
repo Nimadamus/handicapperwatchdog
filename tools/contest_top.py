@@ -12,9 +12,16 @@ UA = 'Mozilla/5.0 (compatible; HWDResearch/0.1)'
 
 
 def _get(path):
-    time.sleep(0.6)
-    req = urllib.request.Request(BASE + path, headers={'User-Agent': UA})
-    return urllib.request.urlopen(req, timeout=40).read().decode('utf-8', 'replace')
+    # one slow answer used to drop a whole sport for that build (seen 7 Dec 2026, NHL), so each page gets three tries
+    for wait in (3, 10, None):
+        time.sleep(0.6)
+        try:
+            req = urllib.request.Request(BASE + path, headers={'User-Agent': UA})
+            return urllib.request.urlopen(req, timeout=40).read().decode('utf-8', 'replace')
+        except Exception:
+            if wait is None:
+                raise
+            time.sleep(wait)
 
 
 def _txt(s):
@@ -92,7 +99,8 @@ def fetch_top(n=100, names=False):
     for sp, cid in SPORTS:
         try:
             d = fetch_sport(cid, n, names)
-        except Exception:
+        except Exception as e:
+            print('contest_top:', sp, 'left out:', type(e).__name__)
             d = None
         if d and any(c['picks'] for c in d['contestants']):
             out[sp] = d

@@ -13,7 +13,7 @@
     else rows.push('<b>The full log</b> is already free to read here: all ' + fmt(total) + ' graded picks');
     if (top) rows.push('<b>The ' + fmt(top[1].picks) + ' ' + esc(top[0]) + ' picks</b> behind the ' + esc(top[0]) + ' row (' + rec(top[1]) + ', ' + sgn(top[1].net, 2) + ' units): click the row to open them');
     rows.push('<b>Filters</b> by sport, bet type, price and date, and <b>compare</b> up to four records side by side');
-    rows.push('<b>Top handicapper picks</b> and the consensus between the best 100 records');
+    rows.push('<b>Open contest picks</b> from the top 100 of each Covers leaderboard, and where they agree (separate from this account)');
     return '<div class="unl" data-conv="1"><span class="lock">Watchdog Pro</span><b>Free shows the proof. Pro lets you work with it.</b>' +
       '<p>Free on this page: ' + fmt(shown) + ' latest picks, every chart and every stat row. Pro adds, for ' + esc(p.summary.name || 'this account') + ':</p><ul>' + rows.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ul>' +
       '<p>$49.99 a month or $499 a year. Past results, not predictions.</p><a class="btn pro" style="width:100%" href="' + PRO + '" data-offer="profile">See what Pro opens</a></div>';
@@ -55,11 +55,11 @@
     if (opts.sort) rows = rows.slice().sort(function (a, b) { return b.picks - a.picks; });
     if (opts.limit) rows = rows.slice(0, opts.limit);
     if (!rows.length) return '<div class="empty small">Not enough graded picks yet.</div>';
-    return '<div class="tw"><table class="mini"><thead><tr><th class="l">' + first + '</th><th>Picks</th><th>Record</th><th class="hm">Win %</th><th>Units</th><th>ROI</th><th class="hm bc"></th><th class="hm ao">Avg odds</th></tr></thead><tbody>' +
+    return '<div class="tw"><table class="mini stk"><thead><tr><th class="l s1">' + first + '</th><th class="s2">Picks</th><th class="s2">Record</th><th class="hm s2">Win %</th><th class="s5">Units</th><th class="s6">ROI</th><th class="hm bc"></th><th class="hm ao s2">Avg odds</th></tr></thead><tbody>' +
       rows.map(function (r) {
         var small = r.picks < 10;
-        return '<tr' + (r.dk ? ' class="drill" data-dk="' + esc(r.dk) + '" data-lab="' + esc(first + ': ' + String(r.key).replace('|', ' · ')) + '" tabindex="0" title="See the picks behind this row"' : '') + (small ? ' style="opacity:.62"' : '') + '><td class="l">' + label(r.key) + (small ? ' <span class="badge sm" title="Fewer than 10 picks">small</span>' : '') + '</td><td>' + fmt(r.picks) + '</td><td>' + rec(r) +
-          '</td><td class="hm">' + (small ? '<span class="dim" title="Fewer than 10 picks: percentage hidden">n&lt;10</span>' : pct(r.win_pct)) + '</td><td>' + sgn(r.net, 2) + '</td><td>' + (small ? '<span class="dim" title="Fewer than 10 picks: percentage hidden">n&lt;10</span>' : sgn(r.roi, 1, '%')) + '</td><td class="hm bc" style="padding-left:0">' + (small ? '' : roiBar(r.roi)) + '</td><td class="hm ao">' + odds(r.avg_odds) + '</td></tr>';
+        return '<tr' + (r.dk ? ' class="drill" data-dk="' + esc(r.dk) + '" data-lab="' + esc(first + ': ' + String(r.key).replace('|', ' · ')) + '" tabindex="0" title="See the picks behind this row"' : '') + (small ? ' style="opacity:.62"' : '') + '><td class="l s1">' + label(r.key) + (small ? ' <span class="badge sm" title="Fewer than 10 picks">small</span>' : '') + '</td><td class="s2" data-s="' + (r.picks === 1 ? 'pick' : 'picks') + '">' + fmt(r.picks) + '</td><td class="s2">' + rec(r) +
+          '</td><td class="hm s2' + (small ? ' s0' : '') + '" data-s="won">' + (small ? '<span class="dim" title="Fewer than 10 picks: percentage hidden">n&lt;10</span>' : pct(r.win_pct)) + '</td><td class="s5">' + sgn(r.net, 2) + '</td><td class="s6">' + (small ? '<span class="dim" title="Fewer than 10 picks: percentage hidden">n&lt;10</span>' : sgn(r.roi, 1, '%')) + '</td><td class="hm bc" style="padding-left:0">' + (small ? '' : roiBar(r.roi)) + '</td><td class="hm ao s2 s4" data-l="avg">' + odds(r.avg_odds) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
   function facts(list) { return '<ul class="facts">' + list.map(function (f) { return '<li><span>' + f[0] + '</span><b class="num">' + f[1] + '</b></li>'; }).join('') + '</ul>'; }
@@ -197,7 +197,7 @@
       '<div class="pmeta"><span class="badge ' + t[0] + '" title="' + t[2] + '">' + t[1] + '</span>' +
       (s.sports || []).slice(0, 4).map(function (x) { return '<a class="badge" href="' + sportHref(x) + '">' + esc(x) + '</a>'; }).join('') + '</div>' +
       '<p class="muted small" style="margin:8px 0 0">' + statusTag(p.status) + ' Tracked since ' + day(s.first_pick) + ' · last graded game ' + day(p.last_game || s.last_pick) + ' · verified through ' + day(p.generated_at) + (p.newer > 0 ? ' · ' + fmt(p.newer) + ' newer graded pick' + (p.newer === 1 ? '' : 's') + ' in the rankings join this breakdown at a coming update' : '') + '</p></div></div></div>' +
-(CONV ? convUnl(p, o, p.ledger || []) :       '<div class="unl"><span class="lock">Watchdog Pro</span><b>See every pick behind these numbers</b><p>Every chart and breakdown on this page is free. Watchdog Pro adds:</p><ul><li>The complete log of all ' + fmt(o.picks) + ' graded picks</li><li>Click any stat row to see the exact picks behind it</li><li>Search and filter the full history</li></ul><p>$49.99 a month or $499 a year.</p><a class="btn pro" style="width:100%" href="' + PRO + '">View Watchdog Pro</a></div>') + '</section>';
+(CONV ? convUnl(p, o, p.ledger || []) :       '<div class="unl"><span class="lock">Watchdog Pro</span><b>See every pick behind these numbers</b><p>Every chart and breakdown on this page is free. Watchdog Pro adds:</p><ul><li>The complete log of all ' + fmt(o.picks) + ' graded picks</li><li>Click any stat row to see the exact picks behind it</li><li>Search and filter the full history</li><li>A daily dashboard for the accounts you follow, plus open picks from the Covers contest leaders</li></ul><p>$49.99 a month or $499 a year.</p><a class="btn pro" style="width:100%" href="' + PRO + '">View Watchdog Pro</a></div>') + '</section>';
 
     var _sm = ((o.w || 0) + (o.l || 0)) < 10, _hid = '<span class="dim" title="Fewer than 10 decided picks: percentage hidden">n&lt;10</span>';
     h += kpis([[rec(o), 'Record'], [sgn(o.net, 2), 'Units won'], [_sm ? _hid : sgn(o.roi, 1, '%'), 'ROI'], [_sm ? _hid : pct(o.win_pct), 'Win %'], [fmt(o.picks), 'Graded picks'],
@@ -255,11 +255,11 @@
         '<div class="fld"><label for="lmk">Bet type</label><select id="lmk"><option value="">All</option>' + opt(L.map(function (r) { return r.mk; })) + '</select></div>' +
         '<div class="fld"><label for="lr">Result</label><select id="lr"><option value="">All</option><option value="W">Wins</option><option value="L">Losses</option><option value="P">Pushes</option></select></div>' +
         '<div class="fld"><label for="lfrom">From</label><input id="lfrom" type="date"></div><div class="fld"><label for="lto">To</label><input id="lto" type="date"></div></div>' +
-        '<div class="tw"><table class="mini ledger"><thead><tr><th class="l">Date</th><th class="l hg">Sport</th><th class="l hg">Game</th><th class="l">Pick</th><th>Odds</th><th class="hm">Risk</th><th>Result</th><th class="hm">Final</th><th>Units</th><th class="hm">Before start</th></tr></thead><tbody id="lrows"></tbody></table></div>' +
+        '<div class="tw"><table class="mini ledger stk"><thead><tr><th class="l s2">Date</th><th class="l hg">Sport</th><th class="l hg">Game</th><th class="l s1">Pick</th><th class="s2">Odds</th><th class="hm">Risk</th><th class="s5">Result</th><th class="hm s2">Final</th><th class="s6">Units</th><th class="hm s2">Before start</th></tr></thead><tbody id="lrows"></tbody></table></div>' +
         '<div class="tfoot"><span id="lcount" class="muted small"></span><div class="pager"><button class="btn sm ghost" id="lprev" type="button">Previous</button><span id="lpg"></span><button class="btn sm ghost" id="lnext" type="button">Next</button></div></div>'
         : '<div class="empty small">No graded picks to list yet.</div>') +
       '<div class="lockfoot" id="lockfoot"><span class="lock">Watchdog Pro</span><span>' + (CONV ? fmt(Math.max(0, (+o.picks || 0) - L.length)) + ' more graded picks and the picks behind every stat row open in Watchdog Pro.' : 'The complete log of all ' + fmt(o.picks) + ' graded picks, and the picks behind every stat row, are in Watchdog Pro.') + '</span><a class="btn sm pro" href="' + PRO + '">View Watchdog Pro</a></div></div>' +
-      '<p class="note">Posted shows how long before the start the pick was captured. Odds are the posted price when the post had one; picks without a price count in the record but not in units.</p></section>';
+      '<p class="note">Before start shows how long before the start the pick was captured. Odds are the posted price when the post had one; picks without a price count in the record but not in units.</p></section>';
 
     root.innerHTML = h;
     try { document.dispatchEvent(new CustomEvent('hwd:profile', { detail: { p: p, id: id } })); } catch (e) {}  /* parity: explore.js */
@@ -278,9 +278,13 @@
     var links = [].slice.call(document.querySelectorAll('#snav a'));
     if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (en) {
-        en.forEach(function (x) { if (x.isIntersecting) links.forEach(function (l) { l.classList.toggle('on', l.hash === '#' + x.target.id); }); });
+        en.forEach(function (x) { if (x.isIntersecting) links.forEach(function (l) {
+          var on = l.hash === '#' + x.target.id, bar = l.parentNode;
+          l.classList.toggle('on', on);
+          if (on) bar.scrollLeft += l.getBoundingClientRect().left - bar.getBoundingClientRect().left - (bar.clientWidth - l.offsetWidth) / 2;   // phone: keep the current section in view
+        }); });
       }, { rootMargin: '-130px 0px -65% 0px' });
-      secs.forEach(function (x) { var el = document.getElementById(x[0]); if (el) io.observe(el); });
+      links.forEach(function (l) { var el = document.getElementById(l.hash.slice(1)); if (el) io.observe(el); });   // links include Explore, secs does not
     }
   }
   function afterRender(p) { if (p.locked) lockDeep(p); }
@@ -318,8 +322,8 @@
     function draw() {
       var pages = Math.max(1, Math.ceil(view.length / PER)), rows = view.slice((pg - 1) * PER, pg * PER);
       tb.innerHTML = rows.length ? rows.map(function (x) {
-        return '<tr><td class="l nowrap">' + sday(x.d) + '</td><td class="l hg">' + esc(x.sp) + '</td><td class="l hg">' + esc(x.m) + '</td><td class="l"><b>' + esc(x.pk) + '</b> <span class="dim small">' + esc(x.mk) + '</span><span class="sg dim small">' + esc(x.sp) + ' &middot; ' + esc(x.m) + '</span></td>' +
-          '<td>' + odds(x.o) + '</td><td class="hm">' + (x.u ? (+x.u).toFixed(2) : '<span class="dim">unpriced</span>') + '</td><td>' + (res[x.r] || esc(x.r)) + '</td><td class="hm">' + esc(x.f || '') + '</td><td>' + (x.u ? sgn(x.pl, 2) : '<span class="dim">0</span>') + '</td><td class="hm">' + lead(x.lead) + '</td></tr>';
+        return '<tr><td class="l nowrap s2">' + sday(x.d) + '</td><td class="l hg">' + esc(x.sp) + '</td><td class="l hg">' + esc(x.m) + '</td><td class="l s1"><b>' + esc(x.pk) + '</b> <span class="dim small">' + esc(x.mk) + '</span><span class="sg dim small">' + esc(x.sp) + ' &middot; ' + esc(x.m) + '</span></td>' +
+          '<td class="s2">' + odds(x.o) + '</td><td class="hm">' + (x.u ? (+x.u).toFixed(2) : '<span class="dim">unpriced</span>') + '</td><td class="s5">' + (res[x.r] || esc(x.r)) + '</td><td class="hm s2' + (x.f ? '' : ' s0') + '" data-l="final">' + esc(x.f || '') + '</td><td class="s6">' + (x.u ? sgn(x.pl, 2) : '<span class="dim">0</span>') + '</td><td class="hm s2 s4' + (x.lead == null ? ' s0' : '') + '" data-s="before">' + lead(x.lead) + '</td></tr>';
       }).join('') : '<tr><td colspan="10" class="empty">No picks match these filters.</td></tr>';
       g('lcount').textContent = fmt(view.length) + ' of ' + fmt(L.length) + ' listed picks';
       g('lpg').textContent = pg + ' / ' + pages; g('lprev').disabled = pg <= 1; g('lnext').disabled = pg >= pages;
@@ -347,12 +351,12 @@
       dlg.innerHTML = head + '<div class="db"><p class="muted">' + (PRO_ON ? 'The pick list for this row is still loading. Try again in a moment.' : 'See the exact graded picks behind this row, and behind every other row on this page, with Watchdog Pro. The charts and breakdowns stay free.') + '</p>' +
         (PRO_ON ? '' : '<a class="btn pro" href="' + PRO + '">View Watchdog Pro</a>') + '</div>';
     } else {
-      var rows = idx.map(function (i) { return FULL[i]; }).filter(Boolean), w = 0, l = 0, pu = 0, net = 0, rk = 0;
-      rows.forEach(function (x) { if (x.r === 'W') w++; else if (x.r === 'L') l++; else pu++; net += +x.pl || 0; rk += +x.u || 0; });
+      var rows = idx.map(function (i) { return FULL[i]; }).filter(Boolean), w = 0, l = 0, pu = 0, net = 0;
+      rows.forEach(function (x) { if (x.r === 'W') w++; else if (x.r === 'L') l++; else pu++; net += +x.pl || 0; });
       var res = { W: '<span class="st pos">Win</span>', L: '<span class="st neg">Loss</span>', P: '<span class="dim">Push</span>' };
-      dlg.innerHTML = head + '<div class="db"><p class="muted small" style="margin:0 0 10px">' + fmt(rows.length) + ' graded picks · ' + w + '-' + l + (pu ? '-' + pu : '') + ' · ' + sgn(net, 2) + ' units' + (rk ? ' · ' + sgn(100 * net / rk, 1, '%') + ' ROI' : '') + '</p>' +
-        '<div class="tw"><table class="mini ledger"><thead><tr><th class="l">Date</th><th class="l">Pick</th><th>Odds</th><th class="dres">Result</th><th class="hm">Final</th><th>Units</th></tr></thead><tbody>' +
-        rows.map(function (x) { return '<tr><td class="l nowrap">' + esc(x.d ? (+x.d.slice(5, 7)) + '/' + (+x.d.slice(8, 10)) + '/' + x.d.slice(2, 4) : '') + '</td><td class="l"><b>' + esc(x.pk) + '</b> <span class="dim small">' + esc(x.mk) + '</span><span class="sg dim small" style="display:block">' + esc(x.sp) + ' &middot; ' + esc(x.m) + '</span></td><td>' + odds(x.o) + '</td><td class="dres">' + (res[x.r] || esc(x.r)) + '</td><td class="hm">' + esc(x.f || '') + '</td><td>' + (x.u ? sgn(x.pl, 2) : '<span class="dim">0</span>') + '</td></tr>'; }).join('') +
+      dlg.innerHTML = head + '<div class="db"><p class="muted small" style="margin:0 0 10px">' + fmt(rows.length) + ' graded picks · ' + w + '-' + l + (pu ? '-' + pu : '') + ' · ' + sgn(net, 2) + ' units' + (w + l ? ' · ' + sgn(100 * net / (w + l), 1, '%') + ' ROI' : '') + '</p>' +
+        '<div class="tw"><table class="mini ledger stk"><thead><tr><th class="l s2">Date</th><th class="l s1">Pick</th><th class="s2">Odds</th><th class="s5">Result</th><th class="hm s2">Final</th><th class="s6">Units</th></tr></thead><tbody>' +
+        rows.map(function (x) { return '<tr><td class="l nowrap s2">' + esc(x.d ? (+x.d.slice(5, 7)) + '/' + (+x.d.slice(8, 10)) + '/' + x.d.slice(2, 4) : '') + '</td><td class="l s1"><b>' + esc(x.pk) + '</b> <span class="dim small">' + esc(x.mk) + '</span><span class="sg dim small" style="display:block">' + esc(x.sp) + ' &middot; ' + esc(x.m) + '</span></td><td class="s2">' + odds(x.o) + '</td><td class="s5">' + (res[x.r] || esc(x.r)) + '</td><td class="hm s2' + (x.f ? '' : ' s0') + '" data-l="final">' + esc(x.f || '') + '</td><td class="s6">' + (x.u ? sgn(x.pl, 2) : '<span class="dim">0</span>') + '</td></tr>'; }).join('') +
         '</tbody></table></div></div>';
     }
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');

@@ -9,7 +9,7 @@ import { readFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handle, entitlement, verifyStripeSignature } from './core.mjs';
+import { handle, entitlement, verifyStripeSignature, phantomPath, cleanPrefs } from './core.mjs';
 
 const SITE = 'https://handicapperwatchdog.com';
 const enc = new TextEncoder();
@@ -352,7 +352,7 @@ test('purchase confirmation goes to the customer once and the owner is notified 
   const { sub } = await subscribe(t, 'monthly', 'fan@example.com');
   await t.hook({ id: 'evt_cs_mail', type: 'checkout.session.completed', data: { object: { mode: 'subscription', metadata: { app: 'hwd' }, customer: sub.customer, customer_details: { email: 'fan@example.com' }, subscription: sub.id } } });
   const mails = (await t.call('GET', '/api/dev/mails')).body.mails;
-  assert.equal(mails.filter((m) => m.to === 'fan@example.com' && m.subject === 'Your Watchdog Pro subscription').length, 1);
+  assert.equal(mails.filter((m) => m.to === 'fan@example.com' && m.subject === 'Your Watchdog Pro dashboard is ready').length, 1);
   assert.equal(mails.filter((m) => m.to === 'owner@example.com' && m.subject === 'New Watchdog Pro subscription').length, 1);
   assert.match(mails.find((m) => m.to === 'fan@example.com').text, /\$49\.99/);
   assert.match(mails.find((m) => m.to === 'owner@example.com').text, /fan@example.com/);
@@ -587,7 +587,7 @@ test('pregame alerts: opt-in, followed accounts only, one mail per new pick, no 
 
 test('funnel counters: allowed events counted by source, bots and unknown events ignored, other origins refused, summary needs the token', async () => {
   const t = setup({ ALERTS_TOKEN: 'alerts_token_for_tests' });
-  const ev = (b, h = {}) => t.call('POST', '/api/ev', JSON.stringify(b), { 'content-type': 'text/plain', ...h });
+  const ev = (b, h = {}) => t.call('POST', '/api/ev', JSON.stringify(b), { 'content-type': 'text/plain', 'user-agent': 'Mozilla/5.0', ...h });
   assert.equal((await ev({ e: 'land', s: 'chatgpt.com', l: '/research/odds-and-profit' })).body.ok, true);
   assert.equal((await ev({ e: 'land', s: 'chatgpt.com', l: '/research/odds-and-profit' })).body.ok, true);
   assert.equal((await ev({ e: 'offer_click', s: 'chatgpt.com', slot: '/index|hero' })).body.ok, true);
@@ -655,4 +655,102 @@ test('the weekly sender can mark an address sent without a browser origin; a wro
   assert.equal((await script(t, 'POST', '/api/digest/sent', { week: '2026-W50', id: 'abcdefgh1234' })).status, 200);
   assert.equal(await t.env.KV.get('dg:2026-W50:abcdefgh1234'), '1');
   assert.equal((await script(t, 'POST', '/api/digest/sent', { week: '2026-W50', id: 'abcdefgh1234' }, 'nope')).status, 401);
+});
+
+test('Pro preferences: 401 signed out, 402 without Pro, partial saves merge, bad input is dropped, billing record untouched', async () => {
+  const t = setup();
+  assert.equal((await t.call('GET', '/api/prefs')).status, 401);
+  const su = await t.call('POST', '/api/signup', { email: 'free@example.com' });
+  await t.call('POST', '/api/signup/confirm', { token: su.body.dev_link.split('confirm=')[1] });
+  assert.equal((await t.call('GET', '/api/prefs')).status, 402);
+  const p = setup(); await subscribe(p);
+  const acct = () => [...p.env.KV.m].filter(([k]) => k.startsWith('acct:')).map(([, v]) => v.val).join();
+  const before = acct();
+  const d = (await p.call('GET', '/api/prefs')).body;
+  assert.equal(d.daily, false); assert.equal(d.min_agree, 5); assert.deepEqual(d.views, []);
+  const s1 = (await p.call('POST', '/api/prefs', { sports: ['NFL', 'CURLING'], min_agree: 999, rules: { a1b2c3d4e5: { streak: 4 }, 'bad id': { streak: 4 } } })).body;
+  assert.deepEqual(s1.sports, ['NFL']); assert.equal(s1.min_agree, 50); assert.deepEqual(s1.rules, { a1b2c3d4e5: { results: true, streak: 4 } });
+  const s2 = (await p.call('POST', '/api/prefs', { views: [{ n: 'NFL <b>losses', sp: 'NFL', res: 'L', days: 30 }, { sp: 'no name' }], seen: 5, status: 'active' })).body;
+  assert.deepEqual(s2.sports, ['NFL']); assert.equal(s2.views.length, 1); assert.equal(s2.views[0].n, 'NFL blosses'); assert.equal(s2.seen, 0); assert.equal('status' in s2, false);
+  assert.equal(acct(), before);
+  assert.equal((await p.call('POST', '/api/prefs', { views: [{ n: 'x'.repeat(30000) }] })).status, 413);
+  assert.deepEqual(cleanPrefs([1]), cleanPrefs(null));
+});
+
+test('since your last visit: a reload keeps the marker, a return after 6 hours moves it', async () => {
+  const t = setup(); await subscribe(t);
+  const v1 = (await t.call('POST', '/api/prefs', { visit: 1 })).body;
+  assert.equal(v1.prev, 0); assert.ok(v1.seen > 0);
+  assert.deepEqual((await t.call('POST', '/api/prefs', { visit: 1 })).body, v1);
+  const k = [...t.env.KV.m.keys()].find((x) => x.startsWith('prefs:')), old = T() - 8 * 3600;
+  await t.env.KV.put(k, JSON.stringify({ ...v1, seen: old }));
+  const v2 = (await t.call('POST', '/api/prefs', { visit: 1 })).body;
+  assert.equal(v2.prev, old); assert.ok(v2.seen > old);
+});
+
+test('daily summary: opt in, listed once a day, only while Pro, its own link leaves the weekly email on', async () => {
+  const t = setup({ ALERTS_TOKEN: 'tok' }); await subscribe(t);
+  const list = async (day = '2026-12-08') => (await (await script(t, 'GET', '/api/daily/list?day=' + day)).json()).accounts;
+  assert.equal((await script(t, 'GET', '/api/daily/list?day=2026-12-08', null, 'nope')).status, 401);
+  assert.equal((await script(t, 'GET', '/api/daily/list?day=today')).status, 400);
+  assert.equal((await list()).length, 0);                                   // off until the customer turns it on
+  await t.call('POST', '/api/follows', { id: 'a1b2c3d4e5' });
+  await t.call('POST', '/api/digest', { on: true });
+  await t.call('POST', '/api/prefs', { daily: true, sports: ['NBA'] });
+  const [a] = await list();
+  assert.deepEqual(a.follows, ['a1b2c3d4e5']); assert.deepEqual(a.sports, ['NBA']);
+  assert.equal('email' in a, false);                                        // addresses stay inside the API
+  const rec = JSON.parse(await t.env.KV.get('acct:' + a.id));
+  await t.env.KV.put('acct:' + a.id, JSON.stringify({ ...rec, status: 'canceled' }));
+  assert.equal((await list('2026-12-09')).length, 0);                       // no Pro, no daily email
+  await t.env.KV.put('acct:' + a.id, JSON.stringify(rec));
+  const u = new URL(a.unsub), off = (q) => handle(new Request(SITE + u.pathname + q), t.env, { fetch: t.S.fetch });
+  assert.equal((await off(u.search.replace(/s=[^&]+/, 's=bad'))).status, 400); assert.equal((await list('2026-12-09')).length, 1);
+  assert.match(await (await off(u.search)).text(), /daily summary is off/);
+  assert.equal((await list('2026-12-09')).length, 0); assert.equal((await t.call('GET', '/api/me')).body.digest, true);
+  await t.call('POST', '/api/prefs', { daily: true });
+  await off(u.search.replace('&k=daily', ''));                              // the general link stops everything
+  assert.equal((await list('2026-12-09')).length, 0); assert.equal((await t.call('GET', '/api/me')).body.digest, false);
+});
+
+test('daily summary is mailed by the API: once a day, never empty, never after opt out, retried only after a clear refusal', async () => {
+  const t = setup({ ALERTS_TOKEN: 'tok', DEV_MAIL_ECHO: '1' }); await subscribe(t);
+  Object.assign(t.env, { DEV_MAIL_ECHO: '', BREVO_API_KEY: 'k', MAIL_FROM: 'contact@example.com' });
+  await t.call('POST', '/api/prefs', { daily: true, sports: ['NFL'] });
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const list = async () => (await (await script(t, 'GET', '/api/daily/list?day=' + day)).json()).accounts;
+  const [a] = await list(), mails = () => (t.S.mails || []).filter((m) => /daily summary/.test(m.body.subject));
+  const send = async (b = {}, tok) => { const r = await script(t, 'POST', '/api/daily/send', { day, id: a.id, text: 'Your results', ...b }, tok); return [r.status, (await r.json()).sent]; };
+  assert.equal((await send({}, 'nope'))[0], 401);
+  assert.equal((await send({ text: '  ' }))[0], 400); assert.equal((await send({ day: '2026-01-01' }))[0], 400);
+  assert.deepEqual(await send({ id: 'nobody00000' }), [200, false]);
+  t.S.mailStatus = 500; assert.equal((await send())[0], 502); assert.equal((await list()).length, 1);   // refused: due again
+  t.S.mailStatus = 200; assert.deepEqual(await send(), [200, true]);
+  assert.deepEqual(await send(), [200, false]); assert.equal(mails().length, 1); assert.equal((await list()).length, 0);
+  assert.match(mails()[0].body.headers['List-Unsubscribe'], /^<https:.*&k=daily>$/);
+  const key = 'dy:' + day + ':' + a.id, f = t.S.fetch; await t.env.KV.delete(key);
+  t.S.fetch = async (u, i) => { if (String(u).includes('brevo')) throw new Error('timeout'); return f(u, i); };
+  assert.equal((await send())[0], 502); assert.equal((await list()).length, 0);                          // no answer: never risk a second copy
+  t.S.fetch = f; await t.env.KV.delete(key);
+  await t.call('POST', '/api/prefs', { daily: false });
+  assert.deepEqual(await send(), [200, false]); assert.equal(mails().length, 1);
+});
+
+test('crawler visits to pages that do not exist never reach the funnel and are counted as bots', async () => {
+  for (const l of ['/handicappers/reviews/learn/sportsbooks/research/sportsbooks', '/handicappers/handicappers/pricing', '/handicappers/research/sports/mlb', '/learn/cappers']) assert.equal(phantomPath(l), true, l);
+  for (const l of ['/index', '/cappers', '/pricing', '/sports/nfl', '/reviews/stu-feiner', '/reviews/index', '/handicappers/fb5fa6ab1f', '/sportsbooks/draftkings-review/index', '/learn/units-and-roi', '/research/sports', '/sportsbooks/reviews/how-we-rate', undefined]) assert.equal(phantomPath(l), false, String(l));
+  const t = setup({ ALERTS_TOKEN: 'tok' });
+  const ev = (b, ua) => t.call('POST', '/api/ev', JSON.stringify(b), { 'content-type': 'text/plain', 'user-agent': ua || 'Mozilla/5.0' });
+  assert.equal((await ev({ e: 'land', s: 'google.com', l: '/handicappers/reviews/learn/index' })).body.ok, false);
+  assert.equal((await ev({ e: 'land', s: 'google.com', l: '/index' }, 'python-requests/2.31')).body.ok, false);
+  assert.equal((await ev({ e: 'land', s: 'google.com', l: '/reviews/stu-feiner' })).body.ok, true);
+  const s = await (await script(t, 'GET', '/api/ev/summary?days=1&classes=1')).json();
+  assert.deepEqual(Object.values(s.days)[0], { 'land google.com /reviews/stu-feiner': 1 });
+  assert.deepEqual(Object.values(s.classes)[0], { 'land bot google.com': 2, 'land unengaged google.com': 1 });
+});
+
+test('the purchase email opens with the product and leaves billing to the end', async () => {
+  const t = setup({ DEV_MAIL_ECHO: '1' }); await subscribe(t);
+  const m = JSON.parse(await t.env.KV.get('dev:mails')).find((x) => /dashboard is ready/.test(x.subject));
+  assert.ok(m.text.indexOf('/dashboard.html') < m.text.indexOf('Billing and cancellation')); assert.match(m.text, /Covers King of Covers/);
 });

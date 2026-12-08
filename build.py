@@ -37,7 +37,7 @@ KEY = (os.environ.get('HWD_MASK_KEY') or secrets.token_hex(16)).encode()
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.cache', 'profiles')
 SITE = os.path.join(HERE, '_site')
-STATIC = ('index.html', 'home.css', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
+STATIC = ('index.html', 'home.css', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'dashboard.html', 'dashboard.js', 'pro-lib.js', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
           'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'review2.js', 'review-stadium.webp', 'CNAME', 'robots.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
 PROFILE_TTL = int(os.environ.get('HWD_PROFILE_TTL', str(6 * 3600)))
 MAX_FETCH = int(os.environ.get('HWD_MAX_FETCH', '400'))
@@ -246,6 +246,16 @@ def _roi_rec(record, units):
     return roi_from(w, l, units)
 
 
+def mean_odds(prices):
+    """Average American price through the break even rate. A plain mean of American prices gives impossible ones (-82),
+    because nothing exists between -100 and +100. Same rule in analytics.js meanOdds."""
+    q = [100 / (o + 100) if o > 0 else -o / (100 - o) for o in map(float, prices) if abs(o) >= 100]
+    if not q:
+        return None
+    m = sum(q) / len(q)
+    return round(-100 * m / (1 - m)) if m > 0.5 else round(100 * (1 - m) / m)
+
+
 def agg(rows):
     w = sum(1 for r in rows if r['result'] == 'won')
     l = sum(1 for r in rows if r['result'] == 'lost')
@@ -256,7 +266,7 @@ def agg(rows):
     return {'picks': len(rows), 'w': w, 'l': l, 'p': p, 'net': round(net, 2), 'risked': round(risked, 2),
             'roi': roi_from(w, l, net),
             'win_pct': round(100 * w / (w + l), 1) if w + l else None,
-            'avg_odds': round(sum(priced) / len(priced)) if priced else None}
+            'avg_odds': mean_odds(priced)}
 
 
 def streaks(rows):
@@ -1206,7 +1216,7 @@ def _seo_pass(site):
         with open(os.path.join(rdir, f), encoding='utf-8') as fh:
             m = re.search(r'<h1[^>]*>([^<]+?) review\s*<', fh.read(60000))
         if m:
-            pool.append((slug, m.group(1).strip()))
+            pool.append((slug, unescape(m.group(1)).strip()))
     for root, _dirs, files in os.walk(site):
         for name in files:
             if not name.endswith('.html'):
@@ -1231,7 +1241,7 @@ def _noindex(path):
 
 LASTMOD_CACHE = os.path.join(HERE, '.cache', 'lastmod.json')
 # Clock times, ISO stamps and ?v= cache busters change on every 30 minute build without the page saying anything new.
-_VOLATILE = re.compile(r'\d{4}-\d{2}-\d{2}T[\d:.+-]+Z?|\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:[AaPp]\.?[Mm]\.?)?(?:\s*[A-Z]{2,4})?|\?v=[\w.-]+')
+_VOLATILE = re.compile(r'<b>As of [A-Z][a-z]+ \d{1,2}, \d{4}:</b>|\d{4}-\d{2}-\d{2}T[\d:.+-]+Z?|\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:[AaPp]\.?[Mm]\.?)?(?:\s*[A-Z]{2,4})?|\?v=[\w.-]+')
 
 
 def _load_lastmods():
@@ -1477,7 +1487,10 @@ def _write_404(site):
             '<p><a class="btn" href="/">Go to the home page</a></p></div></section>')
     html = _document(0, '404.html', 'Page Not Found | Handicapper Watchdog', 'This page could not be found on Handicapper Watchdog.',
                      'https://handicapperwatchdog.com/404.html', body, 'noindex')
-    html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="/">', 1)
+    # every address is written from the root: a crawler that ignores <base> used to turn relative links on a missing nested path into
+    # more missing nested paths (7 Dec 2026)
+    html = re.sub(r'\b(href|src|action)="(?![a-zA-Z][a-zA-Z0-9+.-]*:|/|#)(?:\./)?([^"]*)"', r'\1="/\2"', html)
+    html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script>window.HWD_404=1</script>', 1)
     with open(os.path.join(site, '404.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)
 
@@ -1545,17 +1558,17 @@ def _write_guides(site, meta, cappers):
 %s
 <section class="proband"><div><span class="lock">Watchdog Pro</span><h2>Act on the records that are up</h2>
 <p class="muted" style="margin:0">$49.99 a month, or $499 a year. <a href="pricing.html">See Watchdog Pro</a></p></div>
-<div class="feats"><div class="feat"><b>Complete pick logs</b><span>Every graded pick behind every record: game, pick, odds, result, units and post time.</span></div>
-<div class="feat"><b>Names you can check</b><span>Every record shows the account name and links to the public account, so you can read the posts yourself.</span></div></div>
+<div class="feats"><div class="feat"><b>Complete pick logs</b><span>The full graded log behind a record: game, pick, odds, result, units and post time.</span></div>
+<div class="feat"><b>Open contest picks</b><span>What the top 100 of each sport&rsquo;s public Covers King of Covers contest leaderboard has open right now, and where they agree. These contestants are separate from the accounts ranked here.</span></div></div>
 </section>''' % (pending, f'{tracked:,}', f'{graded:,}', est_pct, f'{up:,}', f'{est:,}',
                  qual_pct, f'{prof:,}', f'{qual:,}', med_txt, _board_analysis(cappers)))
     price = _document(0, 'pricing.html',
                       'Watchdog Pro Pricing | Handicapper Watchdog',
-                      'Watchdog Pro is $49.99 a month or $499 a year: complete graded pick logs and the exact picks behind every profile stat.',
+                      'Watchdog Pro is $49.99 a month or $499 a year: open contest picks and consensus, a daily dashboard and watchlist, and complete graded pick logs.',
                       'https://handicapperwatchdog.com/pricing.html',
                       '''<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Pricing</span></nav>
 <div class="pagehead"><div><div class="eyebrow">Watchdog Pro</div><h1>Research the record, then see what comes next</h1>
-<p class="muted">The free site shows every ranking and every profile&rsquo;s full analytics: charts, sport and market breakdowns, prices, teams and calendar. Watchdog Pro adds the complete graded pick log and the exact picks behind every stat. Both plans include the same features.</p>
+<p class="muted">The free site shows every ranking and every profile&rsquo;s full analytics: charts, sport and market breakdowns, prices, teams and calendar. Watchdog Pro adds a daily dashboard with open contest picks and your watchlist, the complete graded pick log, and the exact picks behind every stat. Both plans include the same features.</p>
 <p class="pcnote" style="margin:10px 0 0"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span></p></div></div>
 <p class="disclosure" id="notice" hidden></p>
 <div class="fld" id="buyerBox" style="display:none;max-width:360px;margin:0 0 14px"><label for="buyerEmail">Email for your Watchdog Pro account</label><input id="buyerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
@@ -1572,23 +1585,29 @@ def _write_guides(site, meta, cappers):
 <tr><td class="l">Rank, record, units, ROI, win rate, streak</td><td>Yes</td><td>Yes</td></tr>
 <tr><td class="l">Every ranking list, last 7 and 30 day form, the 10 most recent graded picks</td><td>Yes</td><td>Yes</td></tr>
 <tr><td class="l">Sport and market breakdowns, advanced metrics, teams, prices, sides and calendar on every profile</td><td>Yes</td><td>Yes</td></tr>
-<tr><td class="l">Performance charts, trends and every time window on every profile</td><td>Yes</td><td>Yes</td></tr><tr><td class="l">Click any stat row to see the exact graded picks behind it</td><td>No</td><td>Yes</td></tr>
+<tr><td class="l">Performance charts, trends and every time window on every profile</td><td>Yes</td><td>Yes</td></tr>
+<tr><td class="l">Open picks and consensus from the top 100 of each Covers contest leaderboard</td><td>No</td><td>Yes</td></tr>
+<tr><td class="l">Daily dashboard: new results from the accounts you follow, saved views, CSV download</td><td>No</td><td>Yes</td></tr>
+<tr><td class="l">Optional daily email with your watchlist results and contest consensus</td><td>No</td><td>Yes</td></tr>
+<tr><td class="l">Follow accounts, with an optional weekly results email</td><td>Yes</td><td>Yes</td></tr>
+<tr><td class="l">Click any stat row to see the exact graded picks behind it</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Complete graded pick log: game, pick, odds, result, units, post time</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Advanced filters, and compare up to four records</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Handicapper names and links to their public accounts</td><td>Yes</td><td>Yes</td></tr>
 </tbody></table></div></section>
 <section class="panel" style="margin:0 0 18px"><div class="ph"><h2 style="font-size:15px">Your first ten minutes of Pro</h2></div><div class="pb"><ol style="margin:0 0 0 18px;padding:0">
+<li style="margin:4px 0"><b>Open your dashboard.</b> You land on it right after checkout. It shows today&rsquo;s open contest picks first, then the accounts you follow.</li>
+<li style="margin:4px 0"><b>See where the contest leaders agree.</b> Open picks from the top 100 of each sport&rsquo;s public Covers King of Covers contest leaderboard, refreshed about every 30 minutes. They are listed by rank and record, and are separate from the accounts we grade.</li>
+<li style="margin:4px 0"><b>Follow a few accounts.</b> Their new graded results collect on your dashboard, and you can turn on a daily email.</li>
 <li style="margin:4px 0"><b>Open a complete pick log.</b> Every established record (100 or more graded picks) opens to its full graded history: game, pick, odds, result, units and post time.</li>
 <li style="margin:4px 0"><b>Click any stat row.</b> A row such as NBA spreads opens the exact picks behind it, so you can see whether it was a few long shots or a steady run.</li>
-<li style="margin:4px 0"><b>Top handicapper picks.</b> The open picks of the 100 best contest handicappers by record, and the consensus where they agree, refreshed about every 30 minutes.</li>
-<li style="margin:4px 0"><b>Filter and compare.</b> Sport, bet type and dates, and up to four records side by side.</li>
-<li style="margin:4px 0"><b>Follow the records you read.</b> Your account page lists your first steps, and the free weekly email sends their graded results.</li></ol>
-<p class="muted small" style="margin:8px 0 0">Pro shows graded history only. It never shows a pick before its game and does not tell you what to bet.</p></div></section>
+<li style="margin:4px 0"><b>Filter and compare.</b> Sport, bet type and dates, and up to four records side by side.</li></ol>
+<p class="muted small" style="margin:8px 0 0">Two kinds of data, kept apart: tracked accounts show graded results only, and open picks come only from the Covers contest leaderboards. Neither is advice on what to bet.</p></div></section>
 <section class="panel" id="preview" style="margin:0 0 18px"><div class="ph"><h2 style="font-size:15px">Preview: what Pro opens</h2></div>
-<div class="pb" id="pvBody"><p class="muted">Pro opens the complete graded pick log on every profile, the exact picks behind every stat row, advanced filters and side by side compare. A live example from a tracked account loads here.</p></div></section>
+<div class="pb" id="pvBody"><p class="muted">Pro opens the dashboard, open contest picks, the complete graded pick log, the exact picks behind every stat row, advanced filters and side by side compare. A live example from a tracked account loads here.</p></div></section>
 <section class="panel" style="margin-bottom:28px"><div class="pb">
 <h2>Names are public</h2>
-<p>Every record shows the account name and a link to the public account it was captured from. Names and every profile breakdown are free for everyone. Pro adds the complete pick logs behind them.</p>
+<p>Every record shows the account name and a link to the public account it was captured from. Names and every profile breakdown are free for everyone. Pro adds the complete pick logs behind them. Open contest picks are listed by contest rank and record, without usernames.</p>
 <p>%s</p>
 <p>Watchdog Pro is not a verified badge. A handicapper cannot pay to be ranked higher, to be featured, or to receive a label that the record is legitimate.</p>
 <p class="billnote"><b>Who bills you:</b> Handicapper Watchdog is operated by TrustMyRecord. Your card statement shows HANDICAPPER WATCHDOG. Stripe receipts and the billing portal show the TrustMyRecord business name.</p>
@@ -1732,6 +1751,27 @@ def _sport_deep(cappers, sport, study):
     return '<div class="edstack" style="margin:18px 0">' + '\n'.join(out) + '</div>'
 
 
+def _sport_answer(cappers, sport, today=None):
+    """Dated short answer at the top of a sport page. It names the units leader with 100 or more picks, so a short hot run
+    (or one misread long price) cannot take the headline; the table below still ranks everyone."""
+    lead = _sport_leaders(cappers, sport)
+    if not lead:
+        return ''
+    d = today or datetime.now(PT).date()
+    big = [x for x in lead if int(x[2][0]) >= 100]
+    u, r, raw = (big or lead)[0]
+    who = '<a href="../handicappers/%s.html">%s</a>' % (r['id'], _esc(_who(r))) if r.get('profile') else _esc(_who(r))
+    roi = ' (%+.1f%% ROI)' % float(raw[2]) if len(raw) > 2 and _num(raw[2]) is not None else ''
+    nums = '%+.2f units on %s graded picks%s' % (u, f'{int(raw[0]):,}', roi)
+    if big:
+        text = 'among %d handicappers with 100 or more graded %s picks, %s has won the most, %s. Shorter records can sit higher in the table, where luck explains more.' % (
+            len(big), _esc(sport), who, nums) if len(big) > 1 else (
+            '%s is the only handicapper here with 100 or more graded %s picks, at %s.' % (who, _esc(sport), nums))
+    else:
+        text = '%s leads %s with %s. Nobody here has reached 100 graded %s picks yet, so treat the order as an early read.' % (who, _esc(sport), nums, _esc(sport))
+    return '<p class="sportanswer"><b>As of %s %d, %d:</b> %s</p>' % (d.strftime('%B'), d.day, d.year, text)
+
+
 def _write_sport_pages(site, cappers):
     dest = os.path.join(site, 'sports')
     os.makedirs(dest, exist_ok=True)
@@ -1747,8 +1787,9 @@ def _write_sport_pages(site, cappers):
         body = '''<div class="sportband s-%s" aria-hidden="true"></div>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="../cappers.html">Rankings</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>
 <div class="pagehead"><div><div class="eyebrow">%s records</div><h1>%s handicapper records</h1>
-<p class="muted">%d handicappers with %d or more graded %s picks, ranked by units won in %s. <a href="../how-we-grade.html">How records are graded</a>.</p></div>
-<a class="btn sm pro" href="../pricing.html">Watchdog Pro</a></div>
+<p class="muted">%d handicappers with %d or more graded %s picks, ranked by units won in %s. <a href="../how-we-grade.html">How records are graded</a>.</p>%s</div></div>
+<aside class="sportoffer" aria-label="Watchdog Pro"><p><b>Check a name before you follow it.</b> Watchdog Pro opens the full graded history, bet types, prices and charts on every tracked profile.</p>
+<a class="btn sm pro" href="../pricing.html">See Watchdog Pro</a></aside>
 <section class="panel"><div class="tw"><table><thead><tr><th class="l">#</th><th class="l">Handicapper</th><th>Picks</th><th>Record</th><th>Win %%</th><th>Units</th><th>ROI</th></tr></thead>
 <tbody>%s</tbody></table></div></section>
 %s
@@ -1756,7 +1797,7 @@ def _write_sport_pages(site, cappers):
 <section class="proband" style="grid-template-columns:1fr auto"><div><span class="lock">Watchdog Pro</span><h2>Found an %s record worth following?</h2></div>
 <a class="btn pro" href="../pricing.html">See pricing</a></section>''' % (
             _sport_slug(sport), _esc(sport), _esc(sport), _esc(sport), len(leaders), _SPORT_MIN, _esc(sport), _esc(sport),
-            _sport_table(cappers, sport), _sport_analysis(cappers, sport), _sport_deep(cappers, sport, study), _esc(sport))
+            _sport_answer(cappers, sport), _sport_table(cappers, sport), _sport_analysis(cappers, sport), _sport_deep(cappers, sport, study), _esc(sport))
         html = _document(1, '', title, desc, 'https://handicapperwatchdog.com/sports/%s.html' % slug, body)
         with open(os.path.join(dest, slug + '.html'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(html)
@@ -2757,7 +2798,7 @@ def _write_learn(site, meta, cappers):
             for r in rel)) if rel else ''
         graph = [
             {'@type': 'Article', 'headline': h1, 'description': fill(a['description']), 'mainEntityOfPage': url,
-             'dateModified': learn['updated'], 'author': org, 'publisher': org},
+             'dateModified': a.get('updated', learn['updated']), 'author': org, 'publisher': org},
             {'@type': 'BreadcrumbList', 'itemListElement': [
                 {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://handicapperwatchdog.com/'},
                 {'@type': 'ListItem', 'position': 2, 'name': 'Guides', 'item': base},
@@ -2778,7 +2819,7 @@ def _write_learn(site, meta, cappers):
 </div>
 <p class="muted small">Updated %s. Past results are not predictions. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
 %s''' % (_esc(h1), _esc(a['eyebrow']), _esc(h1), _esc(fill(a['dek'])), _esc(answer), sections, faq_html,
-         stats['tracked'], stats['graded'], rel_html, time.strftime('%B %d, %Y', time.strptime(learn['updated'], '%Y-%m-%d')).replace(' 0', ' '), ld({'@context': 'https://schema.org', '@graph': graph}))
+         stats['tracked'], stats['graded'], rel_html, time.strftime('%B %d, %Y', time.strptime(a.get('updated', learn['updated']), '%Y-%m-%d')).replace(' 0', ' '), ld({'@context': 'https://schema.org', '@graph': graph}))
         html = _document(1, 'learn/', fill(a['title']), fill(a['description']), url, body)
         with open(os.path.join(folder, a['slug'] + '.html'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(html)
@@ -2825,6 +2866,78 @@ def _balance_related(v2, slugs):
                 inbound[t] += 1
                 changed = True
     return inbound
+
+
+def _compare_rows(v2):
+    """Paid services whose review states a price, the refund or guarantee terms and what public record was found.
+    Every cell is the sentence already sourced on that review; nothing is inferred."""
+    rows = []
+    for r in sorted(v2.values(), key=lambda x: re.sub(r'^the ', '', x['name'].lower())):
+        g = dict(r['glance'])
+        price = g.get('Price range seen') or g.get('Price seen') or g.get('Price')
+        terms = g.get('Guarantee') or g.get('Refunds')
+        record = g.get('Full public record')
+        if not (price and terms and record) or re.match(r'(Free\. No paid|No current|Not shown)', price) or record.startswith('Not applicable'):
+            continue
+        m = re.match(r'(?:(\d+) plays|A single)', g.get('Watchdog graded sample') or '')
+        rows.append({'slug': r['slug'], 'name': r['name'], 'kind': r['kind'], 'price': price, 'terms': terms, 'record': record,
+                     'graded': int(m.group(1) or 1) if m else 0, 'checked': r['checked'], 'iso': r.get('updated_iso') or r['checked_iso']})
+    return rows
+
+
+def _write_compare(out_reviews, v2):
+    rows = _compare_rows(v2)
+    if not rows:
+        return None
+    url = 'https://handicapperwatchdog.com/reviews/compare-paid-pick-services.html'
+    title = 'Paid Sports Pick Services Compared: Price, Refunds, Records'
+    desc = '%d paid pick services side by side: prices seen, refund and guarantee terms, and the public record we could find for each.' % len(rows)
+    graded = sum(1 for r in rows if r['graded'])
+    answer = ('We have not verified a complete record for any of these %d services, so we do not name a best one. '
+              'For %d of them we graded some plays posted publicly before the game. Those are samples, not full records.' % (len(rows), graded))
+    faq = [('Which paid pick service has a verified record?', answer),
+           ('Does a guarantee mean I get my money back?', 'Often not. Many of the guarantees listed here pay store credit or extra picks instead of cash. Read the terms before you pay.'),
+           ('What should I ask before buying picks?', 'Ask for every past pick with its date, odds and release time, not a list of winners or a recent streak. Then check that the prices were available when the pick went out.')]
+    body_rows = ''.join(
+        '<tr data-name="%s"><td class="l"><a href="%s.html"><b>%s</b></a><small>%s</small></td><td class="l" data-l="Price">%s</td><td class="l" data-l="Guarantee or refunds">%s</td>'
+        '<td class="l" data-l="Public record found">%s</td><td class="l" data-l="Plays we graded">%s</td><td class="l" data-l="Checked">%s</td></tr>' % (
+            _esc(r['name'].lower()), r['slug'], _esc(r['name']), _esc(r['kind']), _esc(r['price']), _esc(r['terms']), _esc(r['record']),
+            r['graded'] or 'None', _esc(r['checked'])) for r in rows)
+    org = {'@type': 'Organization', 'name': 'Handicapper Watchdog', 'url': 'https://handicapperwatchdog.com/'}
+    ld = json.dumps({'@context': 'https://schema.org', '@graph': [
+        {'@type': 'Article', 'headline': 'Paid pick services compared', 'description': desc, 'mainEntityOfPage': url,
+         'dateModified': max(r['iso'] for r in rows), 'author': org, 'publisher': org},
+        {'@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://handicapperwatchdog.com/'},
+            {'@type': 'ListItem', 'position': 2, 'name': 'Reviews', 'item': 'https://handicapperwatchdog.com/reviews/index.html'},
+            {'@type': 'ListItem', 'position': 3, 'name': 'Paid pick services compared', 'item': url}]},
+        {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}]},
+        ensure_ascii=True).replace('<', '\\u003c')
+    body = """<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="index.html">Reviews</a><span aria-hidden="true">/</span><span aria-current="page">Paid services compared</span></nav>
+<div class="pagehead"><div><div class="eyebrow">Compare</div><h1>Paid pick services compared</h1>
+<p class="sportanswer">%s</p>
+<p class="muted">Listed by name, not ranked. Each row comes from our review, where the sources are linked. Prices and terms were read on the date shown and can change.</p></div></div>
+<aside class="sportoffer" aria-label="Free rankings"><p><b>Want records you can check?</b> Our free rankings grade picks from public posts made before the game.</p><a class="btn" href="../cappers.html">Open the free rankings</a></aside>
+<div class="fld revsearch"><label for="cmpq">Find a service</label><input id="cmpq" placeholder="Search a name"></div>
+<section class="panel" style="margin-bottom:18px"><div class="tw"><table class="cmp"><thead><tr><th class="l">Service</th><th class="l">Price seen</th><th class="l">Guarantee or refunds</th><th class="l">Public record found</th><th class="l">Plays we graded</th><th class="l">Checked</th></tr></thead><tbody id="cmprows">%s</tbody></table></div><p class="muted pb" id="cmpnone" hidden>No service by that name in this table. <a href="index.html">Search all reviews</a>.</p></section>
+<section class="panel edcard"><h2>Before you pay</h2><div class="faqs">%s</div></section>
+<p class="muted small">A service is listed when our review has a price, its refund or guarantee terms, and what we found of its record. <a href="index.html">All reviews</a> · <a href="../how-we-grade.html">How a record is graded</a> · <a href="../learn/">Guides</a> · <a href="../pricing.html">Watchdog Pro</a>. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
+<script>
+document.getElementById('cmpq').addEventListener('input', function () {
+  var q = this.value.trim().toLowerCase(), n = 0;
+  document.querySelectorAll('#cmprows tr').forEach(function (el) {
+    var hit = !q || el.getAttribute('data-name').indexOf(q) >= 0;
+    el.hidden = !hit; n += hit;
+  });
+  document.getElementById('cmpnone').hidden = n > 0;
+});
+</script>
+<script type="application/ld+json">%s</script>""" % (_esc(answer), body_rows, ''.join(
+        '<details class="faq"><summary>%s</summary><p>%s</p></details>' % (_esc(q), _esc(a)) for q, a in faq), ld)
+    html = _document(1, 'reviews/index.html', title, desc, url, body)
+    with open(os.path.join(out_reviews, 'compare-paid-pick-services.html'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(html)
+    return html
 
 
 def _write_editorial(site, cappers=None):
@@ -3082,6 +3195,9 @@ def _write_editorial(site, cappers=None):
     with open(os.path.join(out_reviews, 'how-we-rate.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(rate_html)
 
+    compare_html = _write_compare(out_reviews, v2)
+    if compare_html:
+        written.append(compare_html)
     index_body = '''<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span aria-current="page">Reviews</span></nav>
 <header class="edhero">
 <div>
@@ -3099,6 +3215,7 @@ def _write_editorial(site, cappers=None):
 <div class="disclosure"><b>No score on this edition</b><p class="muted">%s</p></div>
 <div class="fld revsearch"><label for="revq">Search reviews</label><input id="revq" placeholder="Search a name or a site" aria-label="Search reviews"></div>
 <p class="muted"><a href="../learn/what-bettors-say-about-handicappers.html">What bettors say about online handicappers</a>: our report on 165 customer reviews of 11 services.</p>
+<p class="muted"><a href="compare-paid-pick-services.html">Paid pick services compared</a>: price, refund terms and public record, side by side.</p>
 <div class="revgrid" id="revgrid">%s</div>
 <p class="muted small revfoot"><a href="../how-we-grade.html">How a record is graded</a> · <a href="../cappers.html">Established rankings</a> · <a href="../the-board.html">The board</a> · <a href="../sportsbooks/">Sportsbook research</a>.</p>
 <script>
@@ -4094,7 +4211,7 @@ SEO_TITLES = {
 SEO_DESCRIPTIONS = {
     'index.html': 'Before you pay for picks, verify the record. Handicapper Watchdog captures public picks before games start, grades them and keeps the full history.',
     'cappers.html': 'Handicapper rankings by units won, ROI, win rate and recent form. Every record shows the account name. Filter by sport, timeframe and sample size.',
-    'pricing.html': 'Watchdog Pro is $49.99 a month or $499 a year: complete graded pick logs and the exact picks behind every profile stat.',
+    'pricing.html': 'Watchdog Pro is $49.99 a month or $499 a year: open contest picks and consensus, a daily dashboard and watchlist, and complete graded pick logs.',
     'learn/index.html': 'Plain guides to judging a sports handicapper: break even win rates, units and ROI, sample size, closing line value, verified records and scam red flags.',
     'reviews/index.html': 'Reviews of named handicappers and pick marketplaces: what they advertise, prices we could read, what customers say, and why Watchdog has not scored them.',
     'sportsbooks/index.html': 'Original sportsbook research for DraftKings, FanDuel, bet365, Fanatics and BetMGM. Findings only where a source was checked. No scores and no signup links.',

@@ -49,6 +49,9 @@ def summ(rows):
                 pf=(gw / gl if gl > 0 else None), big_win=max([x['pl'] for x in rows if x['r'] == 'W' and x['u'] > 0], default=None),
                 big_loss=min([x['pl'] for x in rows if x['r'] == 'L' and x['u'] > 0], default=None))
 
+def be(o):
+    return 100 / (o + 100) if o > 0 else -o / (100 - o)
+
 def close(a, b, tol=0.02):
     if a is None or b is None: return a is None and b is None
     return abs(a - b) <= tol * max(1, abs(b)) * 0 + tol
@@ -77,7 +80,7 @@ def main():
         chk('win', close(f['win_pct'], s['win'], 0.06), c['id'])
         chk('pf', (f['profit_factor'] is None and s['pf'] is None) or close(f['profit_factor'], s['pf'], 0.02), c['id'])
         chk('bigs', (f['big_win'] is None) == (s['big_win'] is None) and (s['big_win'] is None or abs(f['big_win'] - s['big_win']) < .011) and (s['big_loss'] is None or abs(f['big_loss'] - s['big_loss']) < .011), c['id'])
-        chk('avg_odds', (f['avg_odds'] is None) == (not s['od']) and (not s['od'] or abs(f['avg_odds'] - statistics.mean(s['od'])) <= 0.51), c['id'])
+        chk('avg_odds', (f['avg_odds'] is None) == (not s['od']) and (not s['od'] or (abs(f['avg_odds']) >= 100 and abs(be(f['avg_odds']) - statistics.mean(map(be, s['od']))) <= 0.002)), c['id'])
         # 2 drawdown / streaks vs python and TMR
         cum = pk = 0; mdd = 0
         for y in asc:

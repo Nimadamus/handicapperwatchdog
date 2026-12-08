@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Your Dashboard | Handicapper Watchdog</title>
+<meta name="description" content="The Watchdog Pro dashboard: open contest picks, the accounts you follow and their graded results.">
+<meta property="og:title" content="Your Dashboard | Handicapper Watchdog">
+<meta property="og:description" content="The Watchdog Pro dashboard: open contest picks, the accounts you follow and their graded results.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://handicapperwatchdog.com/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Handicapper Watchdog: who is actually winning? Independently graded records of public handicappers.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://handicapperwatchdog.com/og-card.png">
+<meta name="theme-color" content="#070d17">
+<link rel="canonical" href="https://handicapperwatchdog.com/dashboard.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,680&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SC607ZYK1F"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-SC607ZYK1F');</script>
+<style>
+#dash .panel{margin-bottom:18px}#dash .ph{flex-wrap:wrap;gap:10px}#dash .ph h2{font-size:16px;margin:0}#dash .kpis{margin-bottom:18px}
+.dmsg{min-height:20px;margin:0 0 10px;color:var(--accent2);font-weight:650;font-size:13.5px}
+.dcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}.dcard{display:flex;flex-direction:column;gap:6px;padding:14px;border:1px solid var(--line);border-radius:11px;background:var(--s2)}.dcard .btn{align-self:flex-start;margin-top:4px}
+button.chip{cursor:pointer;font-family:inherit}
+.ditem{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(80px,1fr) 130px;gap:16px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}.ditem:first-child{border-top:0}.ditem span{display:block}
+.dbar{height:8px;border-radius:9px;background:var(--s3);overflow:hidden}.dbar i{display:block;height:100%;background:var(--accent);border-radius:9px}.dn{text-align:right}
+.dacc{border-top:1px solid var(--line)}.dacc:first-child{border-top:0}.dacc summary{display:flex;justify-content:space-between;gap:12px;padding:12px 2px;cursor:pointer}.dacc summary::-webkit-details-marker{display:none}.dacc summary>b:first-child::before{content:"+";display:inline-block;width:18px;color:var(--muted)}.dacc[open] summary>b:first-child::before{content:"\2212"}
+#dash td.dwrap{white-space:normal;min-width:140px}.drule{display:flex;gap:10px;align-items:center}.drule label{display:flex;gap:6px;align-items:center;white-space:nowrap}.drule select{width:170px;height:34px}
+.dfil{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:12px 0}.dviews{display:flex;flex-wrap:wrap;gap:8px}.dviews .chip{padding:0 4px 0 12px}.dviews .chip button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:4px}.dsave{display:flex;gap:8px;max-width:360px}.dsave input{flex:1;min-width:0;height:36px;background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:0 10px;color:var(--ink)}
+.dsum{display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;font-size:15px}.dsum b:first-child{font-size:20px}.dswitch{display:flex;gap:12px;align-items:flex-start}.dswitch input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent)}.drule input{accent-color:var(--accent)}.dlab{margin:18px 0 0;font-weight:700}.dfoot{margin:4px 0 28px}
+@media (max-width:900px){.dfil{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:640px){.dfil{grid-template-columns:1fr 1fr}.ditem{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}.ditem .dbar{grid-column:1/-1;grid-row:2}.chips .chip{height:38px}
+#dash .dres,#dash .dwat{display:block;width:100%}#dash .dres thead,#dash .dwat thead{display:none}#dash .dres tbody,#dash .dwat tbody{display:block}#dash .dres td,#dash .dwat td{display:block;border:0;padding:0;text-align:left;white-space:normal;min-width:0}
+#dash .dres tr{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:3px 10px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line)}#dash .dres tr>:nth-child(1){order:5;color:var(--muted)}#dash .dres tr>:nth-child(3){order:6;color:var(--muted)}#dash .dres tr>:nth-child(4){order:7;grid-column:3/-1;color:var(--muted)}#dash .dres tr>:nth-child(5){order:1;grid-column:1/4;font-weight:700;font-size:14px}#dash .dres tr>:nth-child(7){order:2}#dash .dres tr>:nth-child(8){order:3;text-align:right;font-weight:700}#dash .dres tr>:nth-child(2){order:4;grid-column:1/4}#dash .dres tr>:nth-child(6){order:4;grid-column:4/-1;text-align:right}
+#dash .dwat tr{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;padding:14px 16px;border-top:1px solid var(--line)}#dash .dwat td[data-l]::before{content:attr(data-l);display:block;color:var(--muted);font-size:11.5px}#dash .dwat tr>:nth-child(1),#dash .dwat tr>:nth-child(7){grid-column:1/-1}#dash .dwat tr>:nth-child(8){grid-column:1/-1}.drule select{flex:1;height:40px}.drule label{min-height:40px}}
+</style>
+</head>
+<body data-page="dashboard">
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><img src="favicon.svg" alt="" width="24" height="24"><span>Handicapper <b>Watchdog</b></span></a>
+  <input id="navtoggle" class="navtoggle" type="checkbox">
+  <label class="navbtn" for="navtoggle">Menu</label>
+  <nav class="navlinks" id="sitenav"><a href="cappers.html">Rankings</a><a href="reviews/index.html">Reviews</a><a href="sportsbooks/">Sportsbooks</a><a href="learn/">Guides</a><a href="research/">Research</a><a href="pricing.html">Pricing</a></nav>
+  <form class="navsearch" action="cappers.html" role="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input name="q" placeholder="Search name or sport" aria-label="Search cappers"></form>
+  <a class="btn sm pro" href="pricing.html">Watchdog Pro</a>
+</div></header>
+<main class="wrap" id="dash"><div class="skel" style="max-width:420px;margin:60px auto"></div></main>
+<footer class="foot"><div class="wrap">
+  <div><p><b>Handicapper Watchdog</b> grades picks captured from public posts on X, Covers, Reddit, TheRX, Sportsbook Review and Predictem. Records are past results, not predictions or guarantees. Held, duplicate and unreviewed picks are not counted.</p>
+  <p>21+. Gambling problem? Call 1 800 GAMBLER.</p></div>
+  <div><p><a href="cappers.html">Rankings</a></p><p><a href="reviews/index.html">Reviews</a></p><p><a href="sportsbooks/">Sportsbooks</a></p><p><a href="sportsbooks/justbet.html">JustBet</a></p><p><a href="the-board.html">The board</a></p><p><a href="how-we-grade.html">How we grade</a></p><p><a href="pricing.html">Watchdog Pro</a></p><p><a href="account.html">Account</a></p><p><a href="about.html">About</a></p><p><a href="privacy.html">Privacy</a></p><p><a href="terms.html">Terms</a></p><p><a href="contact.html">Contact</a></p></div>
+</div></footer>
+<script src="pro.js"></script>
+<script src="track.js" defer></script>
+<script src="pro-lib.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>

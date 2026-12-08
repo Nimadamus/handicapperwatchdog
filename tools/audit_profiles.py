@@ -69,8 +69,8 @@ def main():
         if o['picks'] != row.get('picks'):
             bad('graded_count_vs_tracker', pid, '%s vs %s' % (o['picks'], row.get('picks')))
         # ROI and win % arithmetic
-        if o.get('risked'):
-            if abs(100 * o['net'] / o['risked'] - (o.get('roi') or 0)) > 0.06:
+        if o['w'] + o['l']:     # the published rule, build.roi_from: units / (wins + losses)
+            if abs(100 * o['net'] / (o['w'] + o['l']) - (o.get('roi') or 0)) > 0.06:
                 bad('roi_arithmetic', pid)
         if o['w'] + o['l'] and abs(100 * o['w'] / (o['w'] + o['l']) - (o.get('win_pct') or 0)) > 0.06:
             bad('win_pct_arithmetic', pid)

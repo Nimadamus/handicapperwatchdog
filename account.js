@@ -24,7 +24,7 @@
   function nav(s) {
     var cta = document.querySelector('.top .btn.pro'), extra = cta && cta.previousElementSibling;
     if (extra && extra.classList.contains('ghost')) extra.textContent = s.signed_in ? 'Account' : 'Sign in';
-    if (cta && s.pro) { cta.textContent = 'Pro account'; cta.href = 'account.html'; if (extra && extra.classList.contains('ghost')) extra.remove(); }
+    if (cta && s.pro) { cta.textContent = 'Dashboard'; cta.href = 'dashboard.html'; if (extra && extra.classList.contains('ghost')) extra.remove(); }
   }
   // Preview a1201: plain words for every Stripe status (was the raw code, e.g. "Not active (past_due)"), and a short
   // first-steps list so a new account knows what to do next. Each step reads state the account page already has.
@@ -33,8 +33,8 @@
   function steps(s) {
     var n = s.follows || 0, list = [
       [n >= 3, n >= 3 ? 'You follow ' + n + ' accounts.' : 'Follow 3 accounts you read. Open any profile from the <a href="cappers.html" style="text-decoration:underline">rankings</a> and press Follow.' + (n ? ' (' + n + ' so far)' : '')],
-      [!!s.digest, s.digest ? 'Weekly email is on.' : 'Turn on the free weekly email below. It lands every Monday with graded results only.'],
-      s.pro ? [true, 'Pro is active: every profile opens its complete graded pick log, the picks behind each stat row, filters and compare.']
+      [!!s.digest, s.digest ? 'Weekly email is on.' : 'Turn on the free weekly email above. It lands every Monday with graded results only.'],
+      s.pro ? [true, 'Pro is active: your <a href="dashboard.html" style="text-decoration:underline">dashboard</a> has the open contest picks, your watchlist and its results.']
             : [false, 'Compare records before you pay anyone: <a href="compare.html" style="text-decoration:underline">compare two accounts</a>, then see what <a href="pricing.html" style="text-decoration:underline">Watchdog Pro</a> opens.']
     ];
     var done = list.filter(function (x) { return x[0]; }).length;
@@ -81,7 +81,7 @@
         });
         if (!cards.length) return;
         fw.innerHTML = since(ids, by, sg) + '<h2 style="font-size:16px;margin:18px 0 8px">Records you follow</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">' +
-          cards.join('') + '</div><p class="muted small" style="margin:8px 0 0">Graded results only, never a pick before its game. Updated every 30 minutes.</p>';
+          cards.join('') + '</div><p class="muted small" style="margin:8px 0 0">Graded results only. Updated about every 30 minutes.</p>';
       });
     }).catch(function () {});
   }
@@ -91,15 +91,17 @@
       (s.status && s.status !== 'none' ? (STATUS_WORDS[s.status] || 'Not active') : 'No subscription');
     box.innerHTML = '<div class="ph"><h1>Your account</h1><span class="lock">' + (s.pro ? 'Watchdog Pro' : 'Free') + '</span></div><div class="pb">' +
       (msg ? '<div class="notice ok">' + esc(msg) + '</div>' : '') +
+      (s.pro ? '<div class="row" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px"><a class="btn pro" href="dashboard.html">Open your dashboard</a><a class="btn ghost" href="top-picks.html">Open contest picks</a></div>' : '') +
       '<ul class="facts"><li><span>Email</span><b>' + esc(s.email) + '</b></li><li><span>Plan</span><b>' + (s.plan === 'annual' ? '$499 a year' : s.plan === 'monthly' ? '$49.99 a month' : 'None') + '</b></li>' +
       '<li><span>Status</span><b>' + status + '</b></li><li><span>Following</span><b>' + (s.follows || 0) + ' accounts</b></li></ul>' +
       '<div class="notice" style="margin-top:14px"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="dg"' + (s.digest ? ' checked' : '') + '><span><b>Free weekly email</b><br><span class="muted small">Every Monday: graded results of the accounts you follow. Never picks before a game.</span></span></label>' +
       '<label style="display:flex;gap:10px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="dgr"' + (s.digest_reviews ? ' checked' : '') + '><span>Include new review pages on pick sellers</span></label><p class="muted small" id="dgmsg" style="margin:6px 0 0"></p></div>' +
       '<div id="gs">' + steps(s) + '</div>' +
       '<div id="fw"></div>' +
+      (s.pro && s.cancel_at_period_end ? '<div class="notice">Renewal is off and you will not be charged again. Pro stays open until ' + day(s.period_end) + '. To keep it after that, turn renewal back on in Manage billing.</div>' : '') +
       (s.payment_failed ? '<div class="notice">Your last payment did not go through. Update your card in billing to keep Pro.</div>' : '') +
-      '<div class="row" style="margin-top:16px">' + (s.pro || s.status && s.status !== 'none' ? '<button class="btn" id="bill" type="button">Manage billing</button>' : '<a class="btn pro" href="pricing.html">Get Watchdog Pro</a>') +
-      '<a class="btn ghost" href="cappers.html">Open rankings</a><button class="btn ghost" id="out" type="button">Sign out</button></div></div>';
+      '<div class="row" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">' + (s.pro || s.status && s.status !== 'none' ? '' : '<a class="btn pro" href="pricing.html">Get Watchdog Pro</a>') +
+      '<a class="btn ghost" href="cappers.html">Open rankings</a>' + (s.pro || s.status && s.status !== 'none' ? '<button class="btn ghost" id="bill" type="button">Manage billing</button>' : '') + '<button class="btn ghost" id="out" type="button">Sign out</button></div></div>';
     followed();
     var al = document.getElementById('alrt');
     if (al) al.onchange = function () { al.disabled = true; var m = document.getElementById('alrtmsg');
@@ -133,7 +135,11 @@
         clean();
         if (d._status !== 200) return s.signed_in ? signedIn(s, d.error) : signedOut(d.error);
         if (window.gtag && !d.duplicate) { var annual = /annual/.test(d.plan || ''); gtag('event', 'purchase', { transaction_id: sid, currency: 'USD', value: annual ? 499 : 49.99, items: [{ item_id: 'watchdog_pro_' + (annual ? 'annual' : 'monthly'), item_name: 'Watchdog Pro', quantity: 1 }] }); }
-        return fetch(HWD.api + '/api/me', { credentials: 'include' }).then(function (r) { return r.json(); }).then(function (me) { setTimeout(backBar, 0); signedIn(me, d.duplicate ? 'You already had Watchdog Pro. The extra checkout was canceled.' : 'Welcome to Watchdog Pro. Full pick ledgers and every breakdown are unlocked on every profile.'); });
+        if (!d.duplicate) {   // straight to the product; the short wait lets the purchase event leave the page
+          box.innerHTML = '<div class="ph"><h1>You have Watchdog Pro</h1></div><div class="pb"><p class="muted">Opening your dashboard.</p><p style="margin:0"><a class="btn pro" href="dashboard.html?welcome=1">Open your dashboard</a></p></div>';
+          return setTimeout(function () { location.replace('dashboard.html?welcome=1'); }, 900);
+        }
+        return fetch(HWD.api + '/api/me', { credentials: 'include' }).then(function (r) { return r.json(); }).then(function (me) { setTimeout(backBar, 0); signedIn(me, 'You already had Watchdog Pro. The extra checkout was canceled.'); });
       });
     }
     if (conf) {

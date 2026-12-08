@@ -8,7 +8,7 @@ const doc = { addEventListener: noop, getElementById: () => null, querySelector:
   createTextNode: t => ({ text: t }), cookie: '', readyState: 'complete', body: el(), head: el(), documentElement: el() };
 const win = { document: doc, location: { pathname: '/', search: '', hostname: 'localhost', href: 'http://localhost/' }, addEventListener: noop,
   localStorage: { getItem: () => null, setItem: noop, removeItem: noop }, sessionStorage: { getItem: () => null, setItem: noop, removeItem: noop },
-  fetch: () => new Promise(noop), navigator: { userAgent: 'node' }, history: { replaceState: noop }, setTimeout, clearTimeout, URLSearchParams, Promise, JSON, Date, Math };
+  fetch: () => new Promise(noop), navigator: { userAgent: 'node' }, history: { replaceState: noop }, setTimeout, clearTimeout, URL, URLSearchParams, Promise, JSON, Date, Math };
 win.window = win; win.self = win;
 vm.createContext(win);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'pro.js'), 'utf8'), win);
