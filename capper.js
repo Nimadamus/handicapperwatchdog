@@ -262,6 +262,7 @@
       '<p class="note">Before start shows how long before the start the pick was captured. Odds are the posted price when the post had one; picks without a price count in the record but not in units.</p></section>';
 
     root.innerHTML = h;
+    if (location.hash) { var at = document.getElementById(location.hash.slice(1)); if (at) setTimeout(function () { at.scrollIntoView(); }, 0); }   // sections exist only after render
     try { document.dispatchEvent(new CustomEvent('hwd:profile', { detail: { p: p, id: id } })); } catch (e) {}  /* parity: explore.js */
     hookCharts();
     ledger(L);

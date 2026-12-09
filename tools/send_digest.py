@@ -1,7 +1,8 @@
 """Free weekly Handicapper Watchdog email (owner OK 19 Nov 2026).
 
-Each confirmed subscriber gets: the last 7 days of GRADED results for the accounts they follow (from the public
-data/index.json, the same numbers anyone can see on the site) and, if they opted in, review pages published that week.
+Each confirmed subscriber gets: the last 7 days of GRADED results for the accounts they follow, the best and worst
+established records of those 7 days (both from the public data/index.json, the same numbers anyone can see on the site)
+and, if they opted in, review pages published that week.
 Never pending picks. The API lists who is due this ISO week and we mark each one sent, so a rerun never mails twice.
 
 Run weekly (scheduled task "HWD Weekly Digest", Monday 8 AM PT):
@@ -58,19 +59,41 @@ def new_reviews(days=7):
     return res
 
 
-def body_for(acct, by_id, reviews):
+def line_for(c, week):
+    src = f" ({c['src']})" if c.get('src') else ''
+    return (f"{c.get('name') or ('#' + c['id'][:6].upper())}{src}\n  {week}\n  All time: {rec(c['w'], c['l'], c.get('p', 0))}, "
+            f"{units(c.get('units', 0))} over {c['picks']:,} graded picks\n  {SITE}/handicappers/{c['id']}.html")
+
+
+def week_of(c):
+    r7 = c.get('r7') or {}
+    if not r7.get('picks'):
+        return 'No graded picks in the last 7 days.'
+    return f"Last 7 days: {rec(r7.get('w', 0), r7.get('l', 0), r7.get('p', 0))}, {units(r7.get('net', 0))}"
+
+
+def board(cappers, n=3, min_all=100, min_week=5):
+    """The week's best and worst graded runs among established records. Winners and losers get the same space."""
+    pool = [c for c in cappers if c.get('picks', 0) >= min_all and (c.get('r7') or {}).get('picks', 0) >= min_week]
+    pool.sort(key=lambda c: (-c['r7']['net'], c['id']))
+    best = [c for c in pool if c['r7']['net'] > 0][:n]
+    worst = [c for c in reversed(pool) if c['r7']['net'] < 0][:n]
+    if not best and not worst:
+        return None
+    out = [f'This week on the board\nRecords with {min_all} or more graded picks and at least {min_week} in the last 7 days.']
+    for title, rows in (('Best week', best), ('Worst week', worst)):
+        if rows:
+            out.append(title + '\n\n' + '\n\n'.join(line_for(c, week_of(c)) for c in rows))
+    return '\n\n'.join(out)
+
+
+def body_for(acct, by_id, reviews, week_board=None):
     parts = []
     follows = [by_id[i] for i in acct['follows'] if i in by_id]
     if follows:
-        lines = []
-        for c in follows:
-            r7, name = c.get('r7') or {}, c.get('name') or ('#' + c['id'][:6].upper())
-            src = f" ({c['src']})" if c.get('src') else ''
-            week = (f"Last 7 days: {rec(r7.get('w', 0), r7.get('l', 0), r7.get('p', 0))}, {units(r7.get('net', 0))}"
-                    if r7.get('picks') else 'No graded picks in the last 7 days.')
-            lines.append(f"{name}{src}\n  {week}\n  All time: {rec(c['w'], c['l'], c.get('p', 0))}, {units(c.get('units', 0))} "
-                         f"over {c['picks']:,} graded picks\n  {SITE}/handicappers/{c['id']}.html")
-        parts.append('Accounts you follow\n\n' + '\n\n'.join(lines))
+        parts.append('Accounts you follow\n\n' + '\n\n'.join(line_for(c, week_of(c)) for c in follows))
+    if week_board:
+        parts.append(week_board)
     if acct.get('reviews') and reviews:
         parts.append('New review pages this week\n\n' + '\n'.join(f'{t}\n  {SITE}/reviews/{s}.html' for s, t in reviews))
     if not parts:
@@ -103,9 +126,10 @@ def main():
         post(f'{API}/api/digest/sent', {'week': week, 'id': '0' * 10}, {'x-alerts-token': tok})
     by_id = {c['id']: c for c in get(SITE + '/data/index.json?digest=' + str(today))['cappers']}
     reviews = new_reviews()
+    week_board = board(by_id.values())
     sent = skipped = failed = 0
     for acct in due:
-        text = None if QA.search(acct['email']) else body_for(acct, by_id, reviews)  # QA addresses never get real mail
+        text = None if QA.search(acct['email']) else body_for(acct, by_id, reviews, week_board)  # QA addresses never get real mail
         if a.dry_run:
             print('---', acct['email'], '\n' + (text or '(nothing to send)'))
             continue

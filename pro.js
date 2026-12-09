@@ -35,8 +35,11 @@
       .then(function (plain) { return JSON.parse(new TextDecoder().decode(plain)); });
   }
 
+  // Content pages load this file only for the free email box (track.js sets HWD_LITE): their header and layout stay as built.
+  var LITE = !!window.HWD_LITE;
+
   // keyboard users can jump past the header on every page
-  (function () {
+  if (!LITE) (function () {
     var m = document.querySelector('main'); if (!m) return;
     if (!m.id) m.id = 'main';
     m.setAttribute('tabindex', '-1');
@@ -49,8 +52,8 @@
     var sn = document.getElementById('sitenav'); if (sn) sn.setAttribute('aria-label', 'Main');
     [].forEach.call(document.querySelectorAll('.tw:not([tabindex])'), function (el) { tidy.n = (tidy.n || 0) + 1; el.setAttribute('tabindex', '0'); el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Scrollable table ' + tidy.n); });
   }
-  tidy();
-  if (window.MutationObserver) new MutationObserver(tidy).observe(document.body, { childList: true, subtree: true });
+  if (!LITE) tidy();
+  if (!LITE && window.MutationObserver) new MutationObserver(tidy).observe(document.body, { childList: true, subtree: true });
 
   // remember the profile or board a visitor was on when they headed to pricing or sign in, for one day
   function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
@@ -159,7 +162,7 @@
         b.onclick = function () {
           if (document.getElementById('fsign')) return;
           var f = document.createElement('form'); f.id = 'fsign'; f.className = 'row'; f.style.marginTop = '10px';
-          f.innerHTML = '<input type="email" required placeholder="you@example.com" autocomplete="email" aria-label="Email"><input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true"><button class="btn sm" type="submit">Email me</button><p class="muted small" style="flex-basis:100%;margin:6px 0 0">Every Monday: this account’s graded results for the week. Never picks before a game. Free, stop any time.</p>';
+          f.innerHTML = '<input type="email" required placeholder="you@example.com" autocomplete="email" aria-label="Email"><input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true"><button class="btn sm" type="submit">Email me</button><p class="muted small" style="flex-basis:100%;margin:6px 0 0">Every Monday: this account’s graded results, plus the best and worst records of the week. Never picks before a game. Free, stop any time.</p>';
           host.appendChild(f);
           f.addEventListener('submit', function (e) {
             e.preventDefault(); if (!checkEmail(f.querySelector('input[type=email]'), f.querySelector('p'))) return; var sb = f.querySelector('button'); sb.disabled = true;
@@ -196,6 +199,7 @@
 
   // header: account link and Pro badge
   ready.then(function (s) {
+    if (LITE) return;
     var nav = document.querySelector('.top .wrap'), cta = nav && nav.querySelector('.btn.pro');
     if (!cta) return;
     var menu = document.getElementById('sitenav');

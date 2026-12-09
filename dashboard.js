@@ -34,9 +34,9 @@
   var S = { prefs: null, index: null, by: {}, follows: [], board: [], opened: {}, failed: 0, loading: 0, cons: null, sport: null, f: { id: '', sp: '', mk: '', res: '', days: 30, q: '' }, shown: PAGE };
 
   function start(me) {
-    root.innerHTML = '<div class="pagehead"><div><div class="eyebrow">Watchdog Pro</div><h1>' + (welcome ? 'Welcome to Watchdog Pro' : 'Your dashboard') + '</h1><p class="muted" id="dsub">Loading your accounts.</p>' + back() + '</div></div>' +
+    root.innerHTML = '<div class="pagehead"><div><div class="eyebrow">Watchdog Pro</div><h1>' + (welcome ? 'Welcome to Watchdog Pro' : 'Your dashboard') + '</h1><p class="muted" id="dsub">Loading your accounts.</p></div></div>' +
       (me.payment_failed ? '<div class="notice">Your last payment did not go through. <a href="account.html">Update your card</a> to keep Pro.</div>' : '') +
-      '<p class="dmsg" id="dmsg" role="status" aria-live="polite"></p><div id="dstart"></div><div class="kpis k4" id="dkpi"></div>' +
+      typoNote(me.email) + '<p class="dmsg" id="dmsg" role="status" aria-live="polite"></p><div id="dwelcome"></div><div id="dstart"></div><div class="kpis k4" id="dkpi"></div>' +
       '<section class="panel" id="open"></section><section class="panel" id="since"></section><section class="panel" id="watch"></section>' +
       '<section class="panel" id="results"></section><section class="panel" id="daily"></section>' +
       '<p class="muted small dfoot">Records are past results, not predictions or a guarantee. Watchdog Pro does not tell you what to bet. <a href="account.html">Account and billing</a></p>';
@@ -49,14 +49,39 @@
       (S.index.cappers || []).forEach(function (c) { S.by[c.id] = c; });
       $('dsub').innerHTML = 'Open contest picks now, and every graded result from the accounts you follow.' + (S.index.meta && S.index.meta.built_at ? ' Records updated ' + ago(S.index.meta.built_at) + '.' : '');
       var first = load(LOAD);
-      paintStart(); paintOpen(); paintWatch(); paintDaily(); paintSince(); paintResults(); paintKpi();
+      paintWelcome(); paintStart(); paintOpen(); paintWatch(); paintDaily(); paintSince(); paintResults(); paintKpi();
       return first;
     }).catch(function () { $('dsub').textContent = 'Your records could not be loaded. Reload the page to try again.'; });
   }
-  // a buyer who came from a profile gets one click back to it, now with its full log open
-  function back() {
-    var to = welcome && HWD.returnTo(); if (!to || /dashboard|top-picks/.test(to)) return '';
-    HWD.clearReturn(); return '<p><a class="btn ghost" href="' + esc(to) + '">Back to the page you were reading</a></p>';
+  // the profile or board a new buyer was reading when they went to pay (read once, on the welcome visit only)
+  var came = (function () {
+    var to = welcome && HWD.returnTo(); if (!to || /dashboard|top-picks/.test(to)) return null;
+    HWD.clearReturn(); var m = /\/handicappers\/([0-9a-f]{10})\.html/.exec(to);
+    return { to: to, id: m ? m[1] : null };
+  })();
+  // a mistyped address means no sign in link or receipt ever arrives, so say it while the buyer is still signed in
+  function typoNote(email) {
+    var fix = email && HWD.emailTypo && HWD.emailTypo(email); if (!fix) return '';
+    return '<div class="dnudge warn" role="alert"><span>Check your email address: <b>' + esc(email) + '</b> looks like it should be <b>' + esc(fix) + '</b>. Sign in links and summaries cannot reach a mistyped address. <a href="contact.html" style="text-decoration:underline">Ask us to correct it</a>.</span></div>';
+  }
+  // first visit after paying: what was unlocked, in the order it is useful. Later visits keep only the daily summary line.
+  function paintWelcome() {
+    var el = $('dwelcome'), p = S.prefs;
+    var daily = !p ? '' : p.daily ? (welcome ? '<b class="pos">Daily summary is on.</b>' : '')
+      : '<button type="button" class="btn sm' + (welcome ? '' : ' ghost') + '" data-daily>Turn on the daily summary</button>';
+    if (!welcome) {
+      el.innerHTML = daily ? '<div class="dnudge"><span>Get new results from your watchlist and open contest sides by email, once a day. Included in Pro.</span>' + daily + '</div>' : '';
+      return;
+    }
+    var step = function (t, d, act) { return '<li><div><b>' + t + '</b><span class="muted small">' + d + '</span></div><div>' + act + '</div></li>'; };
+    var c = came && came.id && S.by[came.id], h = '';
+    if (came) h += step(c ? 'The full pick log for ' + esc(name(c)) + ' is open' : 'The page you were reading is open', c ? 'Every graded pick, filters, and the picks behind each stat row.' : 'Go straight back to it.',
+      '<a class="btn sm pro" href="' + esc(came.to) + (came.id ? '#picks' : '') + '">' + (c ? 'Open the full log' : 'Go back') + '</a>' +
+      (c ? (S.follows.indexOf(came.id) < 0 ? ' <button type="button" class="btn sm ghost" data-follow="' + esc(came.id) + '">Follow</button>' : ' <span class="muted small">Following</span>') : ''));
+    h += step('Follow the accounts you care about', 'Their results, units and ROI collect on this page.', '<a class="btn sm ghost" href="#watch" data-jump="dstart">Choose accounts</a>');
+    h += step('See open contest picks', 'Where the top 100 contest players on each leaderboard agree today.', '<a class="btn sm ghost" href="#open" data-jump="open">Show open picks</a>');
+    if (daily) h += step('Have it sent to you', 'One email a day. Turn it off any time.', daily);
+    el.innerHTML = '<section class="panel"><div class="ph"><h2>What you just unlocked</h2></div><ol class="dsteps">' + h + '</ol></section>';
   }
   function msg(t) { $('dmsg').textContent = t || ''; }
   function save(patch, done) {
@@ -100,7 +125,7 @@
     return HWD.follow(id, on).then(function (d) {
       if (!d.ids) throw new Error(d.error || '');
       S.follows = d.ids.slice(); msg((on ? 'Following ' : 'Stopped following ') + name(S.by[id] || { id: id }) + '.');
-      paintStart(); paintWatch();
+      paintWelcome(); paintStart(); paintWatch();
       return on ? load(LOAD) : rebuild();
     }).catch(function (e) { if (btn) btn.disabled = false; msg(e.message || 'Could not save. Try again.'); });
   }
@@ -218,8 +243,18 @@
       '<div class="fld" style="max-width:320px;margin-top:14px"><label for="dmin">Show a side when at least</label><select id="dmin">' + mins.map(function (n) { return '<option value="' + n + '"' + (n === p.min_agree ? ' selected' : '') + '>' + n + ' of the top 100 are on it</option>'; }).join('') + '</select></div></div>';
   }
 
+  function setDaily(on, el) {
+    el.disabled = true; var d = { daily: on };
+    // switched on with no sport chosen: start with the sports that have open picks now, shown as chips below the switch
+    if (on && !S.prefs.sports.length && S.cons) d.sports = SPORTS.filter(function (k) { return S.cons.sports[k] && S.cons.sports[k].consensus.length; });
+    return save(d, on ? 'Daily summary is on.' : 'Daily summary is off.').then(function (ok) { paintDaily(); paintWelcome(); if (ok) ev(on ? 'daily_on' : 'daily_off'); else el.disabled = false; });
+  }
+
   root.addEventListener('click', function (e) {
+    var j = e.target.closest('a[data-jump]');
+    if (j) { e.preventDefault(); var to = $(j.getAttribute('data-jump')); if (to) to.scrollIntoView({ behavior: 'smooth' }); return; }
     var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-daily')) { if (S.prefs) setDaily(true, b); return; }
     var a = function (k) { return b.getAttribute(k); };
     if (a('data-follow')) return setFollow(a('data-follow'), true, b);
     if (a('data-unfollow')) return setFollow(a('data-unfollow'), false, b);
@@ -249,10 +284,7 @@
     var t = e.target;
     if (t.getAttribute('data-rule')) return saveRule(t.closest('tr'));
     if (t.getAttribute('data-f') && t.id !== 'f_q') { var k = t.getAttribute('data-f'); S.f[k] = k === 'days' ? +t.value : t.value; S.shown = PAGE; return paintRows(); }
-    if (t.id === 'dd') { var on = t.checked; t.disabled = true; var d = { daily: on };
-      // switched on with no sport chosen: start with the sports that have open picks now, shown as chips below the switch
-      if (on && !S.prefs.sports.length && S.cons) d.sports = SPORTS.filter(function (k) { return S.cons.sports[k] && S.cons.sports[k].consensus.length; });
-      return save(d, on ? 'Daily summary is on.' : 'Daily summary is off.').then(function (ok) { paintDaily(); if (ok) ev(on ? 'daily_on' : 'daily_off'); }); }
+    if (t.id === 'dd') return setDaily(t.checked, t);
     if (t.id === 'dmin') return save({ min_agree: +t.value }).then(function () { paintDaily(); paintOpen(); paintKpi(); });
   });
   root.addEventListener('input', function (e) { if (e.target.id === 'f_q') { S.f.q = e.target.value; S.shown = PAGE; paintRows(); } });

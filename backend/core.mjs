@@ -757,7 +757,7 @@ async function route(req, env, deps) {
       const tok = randomId(24);
       await kvPut(env, 'confirm:' + tok, { a: a.id, follow: follow || null, reviews: !!b.reviews }, 2 * DAY);
       const link = site + '/account.html?confirm=' + tok;
-      const what = follow ? 'the graded results of the account you chose to follow' + (b.reviews ? ' and new review pages on pick sellers' : '') : 'new review pages on pick sellers';
+      const what = (follow ? 'the graded results of the account you chose to follow, ' : '') + 'the best and worst graded records of the week' + (b.reviews || !follow ? ', and new review pages on pick sellers' : '');
       await sendMail(env, deps, email, 'Confirm your Handicapper Watchdog alerts',
         `Tap to confirm your free weekly email from Handicapper Watchdog:
 

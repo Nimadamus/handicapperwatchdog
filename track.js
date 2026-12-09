@@ -82,6 +82,45 @@
     send('offer_click', { s: visit.s, l: visit.l, slot: k });
     if (window.gtag) gtag('event', 'select_promotion', { promotion_id: 'watchdog_pro', promotion_name: 'Watchdog Pro', creative_slot: k });
   }, true);
+  // Free Monday email box: one quiet block above the footer on content pages, for visitors who are not signed in. No popup.
+  // Pages with their own follow or account controls (profiles, pricing, account, dashboard, legal) do not get it.
+  if (/^\/(index|cappers)$|^\/(reviews|learn|research|sports)\//.test(page)) (function () {
+    function build() {
+      window.HWD.ready.then(function (s) {
+        var foot = document.querySelector('footer.foot');   // looked up late: a page may run this file in its head
+        if (!foot || !s.api || s.signed_in || document.getElementById('fmail') || document.querySelector('.hwdsu')) return;   // review pages carry their own
+        var box = document.createElement('section'); box.id = 'fmail'; box.className = 'wrap'; box.setAttribute('aria-labelledby', 'fmail-h');
+        box.innerHTML = '<div class="panel" style="margin:26px 0"><div class="pb">' +
+          '<h2 id="fmail-h" style="font-size:18px;margin:0 0 4px">Free Monday email</h2>' +
+          '<p class="muted small" style="margin:0 0 10px">The best and worst graded records of the week, and new review pages on pick sellers. Never picks before a game. Stop any time.</p>' +
+          '<form class="row" novalidate style="display:flex;flex-wrap:wrap;gap:8px"><input type="email" required placeholder="you@example.com" autocomplete="email" aria-label="Email" style="flex:1 1 220px;max-width:320px;min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--s2);color:inherit">' +
+          '<input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true"><button class="btn sm" type="submit">Email me</button></form>' +
+          '<p class="small" role="status" aria-live="polite" style="margin:8px 0 0"></p>' +
+          '<p class="muted small" style="margin:6px 0 0">Free: rankings, profile charts and reviews. <a href="/pricing.html" style="text-decoration:underline">Watchdog Pro</a> adds complete pick logs, open contest picks and a daily dashboard.</p></div></div>';
+        foot.parentNode.insertBefore(box, foot);
+        var f = box.querySelector('form'), input = f.querySelector('input[type=email]'), note = box.querySelector('[role=status]'), btn = f.querySelector('button');
+        f.addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value.trim())) { note.textContent = 'Enter a valid email.'; input.focus(); return; }
+          if (!window.HWD.checkEmail(input, note)) return;
+          btn.disabled = true;
+          window.HWD.signup(input.value.trim(), null, true, f.website.value).then(function (d) {
+            note.textContent = d.message || d.error || 'Something went wrong. Try again.'; btn.disabled = !!d.ok;
+            if (d.ok && window.gtag) gtag('event', 'alerts_signup', { slot: page });
+          }).catch(function () { btn.disabled = false; note.textContent = 'Could not send. Try again.'; });
+        });
+        if (watched) scan();
+      });
+    }
+    // track.js is deferred or last on the page; pro.js is either already here or is added now in its quiet mode
+    function start() {
+      if (window.HWD) return build();
+      window.HWD_LITE = 1;
+      var s = document.createElement('script'); s.src = BASE + 'pro.js'; s.onload = build; document.head.appendChild(s);
+    }
+    if (document.readyState === 'complete') start(); else addEventListener('load', start);
+  })();
+
   if (!window.gtag || !('IntersectionObserver' in window)) return;
   var seen = {};
   var io = new IntersectionObserver(function (es) {
