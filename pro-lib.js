@@ -267,7 +267,62 @@
     return { accepted: acc, rejected: rej };
   }
 
+  // ---------- compare: window figures and head to head, from full pick logs only ----------
+  function decided(r) { return r && (r.r === 'W' || r.r === 'L' || r.r === 'P'); }
+  // log is newest first. from = first game date counted, '' for all. Units, ROI (units / wins + losses) and the running
+  // curve use the same rows, so the table and the chart can never disagree.
+  function periodStats(log, from) {
+    var w = 0, l = 0, p = 0, u = 0, peak = 0, dd = 0, daily = [], rows = (log || []).filter(function (r) { return decided(r) && r.d && (!from || r.d >= from); }).reverse();
+    rows.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+    rows.forEach(function (r) {
+      if (r.r === 'W') w++; else if (r.r === 'L') l++; else p++;
+      u += +r.pl || 0; peak = Math.max(peak, u); dd = Math.min(dd, u - peak);
+      var last = daily[daily.length - 1];
+      if (last && last.d === r.d) last.u = +u.toFixed(2); else daily.push({ d: r.d, u: +u.toFixed(2) });
+    });
+    return { w: w, l: l, p: p, picks: w + l + p, units: +u.toFixed(2), roi: w + l ? 100 * u / (w + l) : null, win_pct: w + l ? 100 * w / (w + l) : null, drawdown: +dd.toFixed(2), daily: daily };
+  }
+  function groupBy(log, from, key) {
+    var o = {};
+    (log || []).forEach(function (r) { var k = r[key]; if (k && decided(r) && r.d && (!from || r.d >= from)) (o[k] = o[k] || []).push(r); });
+    Object.keys(o).forEach(function (k) { o[k] = periodStats(o[k], ''); });
+    return o;
+  }
+  var SIDE_MARKETS = { 'Spread': 'game', 'Moneyline': 'game', 'Puck line': 'game', 'Run line': 'game', 'Total': 'game total', 'First half spread': 'first half', 'First half moneyline': 'first half', 'First half total': 'first half total', 'First 5 moneyline': 'first five' };
+  // which side of which game a pick is on; null when it cannot be told for certain (props, team totals, odd text)
+  function pickSide(r) {
+    var scope = SIDE_MARKETS[r.mk], teams = String(r.m || '').split(' @ '), pk = String(r.pk || ''), side = null;
+    if (!scope || teams.length !== 2 || !r.d) return null;
+    if (/total$/.test(scope)) { var ou = /^(over|under)\b/i.exec(pk); side = ou ? ou[1].toLowerCase() : null; }
+    else teams.forEach(function (t) { if (pk === t || pk.indexOf(t + ' ') === 0) side = t; });
+    return side ? { key: [r.d, r.sp, r.m, scope].join('|'), side: side } : null;
+  }
+  // games both accounts have a graded pick on: how often they agreed, and who was right when they did not
+  function headToHead(logA, logB, from) {
+    function index(log) {
+      var o = {};
+      (log || []).forEach(function (r) {
+        if (!decided(r) || (from && r.d < from)) return;
+        var s = pickSide(r); if (!s) return;
+        var k = s.key + '|' + (r.f || '');   // the final score keeps two games of a doubleheader apart
+        if (!o[k]) o[k] = { side: s.side, r: r }; else if (o[k].side !== s.side) o[k].mixed = true;
+      });
+      return o;
+    }
+    var a = index(logA), b = index(logB), out = { shared: 0, agreed: 0, split: 0, aWon: 0, bWon: 0, games: [] };
+    Object.keys(a).forEach(function (k) {
+      var x = a[k], y = b[k]; if (!y || x.mixed || y.mixed) return;
+      out.shared++;
+      if (x.side === y.side) { out.agreed++; return; }
+      out.split++;
+      if (x.r.r === 'W' && y.r.r === 'L') out.aWon++; else if (y.r.r === 'W' && x.r.r === 'L') out.bWon++;
+      out.games.push({ d: x.r.d, sp: x.r.sp, m: x.r.m, a: x.r, b: y.r });
+    });
+    out.games.sort(function (p, q) { return p.d < q.d ? 1 : p.d > q.d ? -1 : 0; });
+    return out;
+  }
+
   return { parseSide: parseSide, sideKey: sideKey, gameKey: gameKey, buildBoard: buildBoard, filterRows: filterRows, sortRows: sortRows, consensus: consensus,
     BOARD_COLS: BOARD_COLS, CONS_COLS: CONS_COLS, toCSV: toCSV, parseCSV: parseCSV, compareCSV: compareCSV, contestOpen: contestOpen, contestAgainst: contestAgainst, ruleMatches: ruleMatches, rulesFromPrefs: rulesFromPrefs, dispatch: dispatch, eventsFrom: eventsFrom,
-    sinceVisit: sinceVisit, buildDigest: buildDigest, validatePending: validatePending, reviewPending: reviewPending, sanitizePending: sanitizePending, PENDING_CFG: PENDING_CFG, PENDING_FIELDS: PENDING_FIELDS };
+    sinceVisit: sinceVisit, buildDigest: buildDigest, validatePending: validatePending, reviewPending: reviewPending, periodStats: periodStats, groupBy: groupBy, pickSide: pickSide, headToHead: headToHead, sanitizePending: sanitizePending, PENDING_CFG: PENDING_CFG, PENDING_FIELDS: PENDING_FIELDS };
 });
