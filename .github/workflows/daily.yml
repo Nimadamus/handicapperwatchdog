@@ -34,7 +34,9 @@ jobs:
           ALERTS_TOKEN: ${{ secrets.HWD_ALERTS_TOKEN }}
           HWD_PRO_KEY: ${{ secrets.HWD_PRO_KEY }}
       - name: Match accounts to Stripe (missed webhooks)
-        if: always()
-        run: curl -fsS -X POST -H "x-alerts-token: $ALERTS_TOKEN" https://api.handicapperwatchdog.com/api/reconcile
+        # OFF until Nima approves: the first run can email payers who have no account. Turn on with repo variable HWD_RECONCILE=1.
+        if: always() && vars.HWD_RECONCILE == '1'
+        run: |
+          curl -fsS -X POST -H "x-alerts-token: $ALERTS_TOKEN" https://api.handicapperwatchdog.com/api/reconcile
         env:
           ALERTS_TOKEN: ${{ secrets.HWD_ALERTS_TOKEN }}
