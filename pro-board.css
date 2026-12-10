@@ -47,3 +47,7 @@ td.wrapok{white-space:normal;min-width:190px}
 }
 .dtools .hubin{width:auto;flex:0 1 220px}#hub{margin-top:14px}.card b span{display:inline;font-size:inherit;color:inherit}.card b .pos{color:var(--win)}.card b .neg{color:var(--loss)}
 @media(max-width:700px){.dtools .hubin{flex:1 1 100%}}
+
+select.msort{display:none}.notice{border:1px solid var(--pro);border-radius:10px;margin:0 0 12px}
+.edges{grid-template-columns:repeat(2,1fr)}.edges b{display:block;font-size:17px}.edges>div>span:last-child{font-size:12px;color:var(--ink2)}
+@media(max-width:700px){select.msort{display:block}}

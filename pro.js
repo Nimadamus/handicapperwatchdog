@@ -32,7 +32,11 @@
         var raw = b64bytes(x[0].trim());
         return crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, x[1], raw.slice(12));
       })
-      .then(function (plain) { return JSON.parse(new TextDecoder().decode(plain)); });
+      .then(function (plain) {
+        var u = new Uint8Array(plain);
+        if (u[0] !== 31 || u[1] !== 139) return JSON.parse(new TextDecoder().decode(u));
+        return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+      });
   }
 
   // Content pages load this file only for the free email box (track.js sets HWD_LITE): their header and layout stay as built.
@@ -186,6 +190,7 @@
       });
     },
     consensus: function () { var self = this; if (!this._cons) this._cons = open('data/x/consensus.bin', 'consensus').then(function (c) { if (!(Date.now() - Date.parse(c.fetched_at) < 216e5)) throw new Error('Open contest picks are more than 6 hours old.'); return c; }).catch(function (e) { self._cons = null; throw e; }); return this._cons; },
+    board: function () { var self = this; return this._board || (this._board = open('data/x/board.bin', 'board').catch(function (e) { self._board = null; throw e; })); },
     pending: function () { if (!this._pending) this._pending = open('data/x/pending.bin', 'pending'); return this._pending; }
   };
 

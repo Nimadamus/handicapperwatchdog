@@ -1,6 +1,6 @@
 // Watchdog Pro board page (impl-pro-1205). Proof free, action paid: the graded board is readable by everyone, Pro adds the tools.
-// Preview: ledgers come from the public sample (last 10 graded picks per account). In Pro production the same adapter opens the
-// encrypted full ledger through HWD.capper(id). Saved filters, follows and alert prefs live in this browser (localStorage) in preview.
+// Free visitors see the public ledger; Pro opens the sealed board file through HWD.board().
+// Saved filters and alert rules live in this browser (localStorage). Follows are stored on the account.
 (function () {
   'use strict';
   var L = window.ProLib, box = document.getElementById('hub');
@@ -12,26 +12,21 @@
 
   function download(name, text, type) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
   function getJSON(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); }
-  function ledgerOf(id) {
-    if (!window.HWD_PREVIEW && S.pro && window.HWD && HWD.capper) return HWD.capper(id).then(function (d) { return d.ledger || []; }).catch(function () { return pub(id); });
-    return bundle().then(function (b) { return b && b[id] ? b[id] : pub(id); });
-  }
-  // preview only: one file with the same public ledgers (data/ledgers_preview.json) so a local static server is not hit 328 times
-  var _b; function bundle() { if (!window.HWD_PREVIEW) return Promise.resolve(null); return _b || (_b = getJSON('data/ledgers_preview.json').catch(function () { return null; })); }
-  function pub(id) { return getJSON('data/p/' + id + '.json').then(function (p) { return (p.ledger || []).filter(function (r) { return r.r === 'W' || r.r === 'L' || r.r === 'P'; }); }).catch(function () { return []; }); }
+  // Free visitors read one public file (last 10 graded picks per established account). Pro opens one sealed file with the
+  // recent full ledgers. The preview harness reads its own local copy of the public file.
+  function publicLedgers() { return getJSON(window.HWD_PREVIEW ? 'data/ledgers_preview.json' : 'data/ledgers_public.json'); }
 
   function load() {
     return Promise.all([getJSON('data/index.json'), HWD.ready, HWD.follows ? HWD.follows() : []]).then(function (x) {
-      S.index = x[0]; S.pro = !!x[1].pro; S.follows = x[2] || [];
-      var ids = S.index.cappers.filter(function (c) { return c.tier === 'established' && c.profile; }).map(function (c) { return c.id; });
-      var out = {}, i = 0;
-      var worker = function () { if (i >= ids.length) return Promise.resolve(); var id = ids[i++]; return ledgerOf(id).then(function (l) { if (l.length) out[id] = l; return worker(); }); };
-      return Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]).then(function () { return out; });
+      S.index = x[0]; S.pro = !!x[1].pro; S.follows = x[2] || []; S.partial = false; S.days = null;
+      if (!S.pro || window.HWD_PREVIEW) return publicLedgers();
+      return HWD.board().then(function (b) { S.days = b.days; return b.ledgers; }).catch(function () { S.partial = true; return publicLedgers(); });
     }).then(function (ledgers) {
       S.board = L.buildBoard(S.index, ledgers); S.cons = null;
       S.today = S.board.reduce(function (m, r) { return r.date && r.date > m ? r.date : m; }, '');
     });
   }
+  function coverage() { return S.days ? 'Graded picks from the last ' + S.days + ' days, established accounts.' : 'Public ledger: the last 10 graded picks per established account.'; }
 
   // first visit: the last 3 board days; later visits: everything graded after the newest board day seen last time
   function lastVisit() { var v = ls.get('lastvisit', null); return v || new Date(Date.parse(S.today + 'T00:00:00Z') - 3 * 864e5).toISOString().slice(0, 10); }
@@ -49,7 +44,9 @@
     var feed = !!(S.index.meta && S.index.meta.pro && S.index.meta.pro.pending_feed);
     var tabs = [['caps', 'Handicappers']].concat(feed ? [['pending', 'Open picks']] : []).concat([['board', 'Graded board'], ['cons', 'Consensus'], ['follow', 'Follows and alerts'], ['digest', 'Daily digest']]).concat(S.extraTabs.map(function (t) { return [t.id, t.label]; }));
     h += '<div class="tabs" role="tablist" aria-label="Pro sections">' + tabs.map(function (t) { return '<button role="tab" data-t="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="pane"></div>';
+    if (S.partial) h = '<div class="bar notice" role="alert"><span>Your full Pro ledger could not load, so this shows the public sample.</span><button class="btn sm" id="retry">Try again</button></div>' + h;
     box.innerHTML = h;
+    var rt = document.getElementById('retry'); if (rt) rt.onclick = start;
     box.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { S.tab = b.getAttribute('data-t'); render(); }; });
     var pane = document.getElementById('pane');
     if (S.tab === 'caps') window.HWDHub.desk(pane); else if (S.tab === 'pending' && feed) window.HWDHub.pending(pane); else if (S.tab === 'board') board(pane); else if (S.tab === 'cons') cons(pane); else if (S.tab === 'follow') follow(pane); else if (S.tab === 'digest') digest(pane);
@@ -76,7 +73,7 @@
         (ls.get('saved', []).map(function (s, i) { return '<span class="pill"><a href="#" data-ap="' + i + '">' + esc(s.name) + '</a> <a href="#" data-del="' + i + '" aria-label="Delete ' + esc(s.name) + '">x</a></span>'; }).join('')) +
         '<span style="flex:1"></span><button class="btn sm ghost" id="f_reset">Reset</button><button class="btn sm" id="csv_board">Export CSV</button></div>';
     } else h += '<div class="bar" style="border-top:0"><b>Latest graded day, free</b><span class="muted small">Showing ' + rows.length + ' of the finished picks on ' + esc(S.today) + '. Filters, saved views and exports are Pro.</span></div>';
-    h += '<div class="bar muted small" style="border-top:0" id="cnt">' + rows.length + ' graded pick' + (rows.length === 1 ? '' : 's') + (S.pro ? ' match' : '') + '. Sample: public ledger, last 10 graded picks per established account.</div>';
+    h += '<div class="bar muted small" style="border-top:0" id="cnt">' + rows.length + ' graded pick' + (rows.length === 1 ? '' : 's') + (S.pro ? ' match' : '') + '. ' + coverage() + '</div>';
     h += '<div class="tw"><table class="mini" id="bt"><thead><tr>' + (S.pro ? '<th></th>' : '') + cols.map(function (c) { return '<th class="l" data-k="' + c[0] + '"' + (S.sort.k === c[0] ? ' aria-sort="' + (S.sort.d === 'asc' ? 'ascending' : 'descending') + '"' : '') + '>' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
       rows.slice(0, S.limit).map(function (r) {
         return '<tr>' + (S.pro ? '<td><button class="star" data-f="' + r.id + '" aria-label="' + (S.follows.indexOf(r.id) >= 0 ? 'Unfollow ' : 'Follow ') + esc(r.name) + '">' + (S.follows.indexOf(r.id) >= 0 ? '★' : '☆') + '</button></td>' : '') +
@@ -129,7 +126,7 @@
         var cb = function (k) { return '<td><input type="checkbox" data-pk="' + k + '" data-id="' + id + '"' + (p[k] ? ' checked' : '') + ' aria-label="' + k + ' alert for ' + esc(c.name || id) + '"></td>'; };
         return '<tr><td class="l"><a href="handicappers/' + id + '.html">' + esc(c.name || '#' + id.slice(0, 6).toUpperCase()) + '</a> <span class="pill">' + esc(c.tier) + '</span></td><td>' + c.w + '-' + c.l + '</td><td>' + (c.r30 ? sg(c.r30.roi, 1) + '%' : '<span class="dim">n/a</span>') + '</td><td>' + esc(c.last_pick || '') + '</td>' + cb('graded') + cb('consensus') + cb('streak') +
           '<td><select data-pk="channel" data-id="' + id + '"><option value="email"' + (p.channel !== 'push' ? ' selected' : '') + '>Email</option><option value="push"' + (p.channel === 'push' ? ' selected' : '') + '>Push</option></select></td><td><button class="star" data-f="' + id + '" aria-label="Unfollow">★</button></td></tr>'; }).join('') || '<tr><td class="l" colspan="9">You follow nobody yet. Use the stars on the board.</td></tr>') + '</tbody></table></div>' +
-      '<div class="bar"><button class="btn sm" id="dry">Dry run alerts</button><span class="muted small">Dry run lists what would be sent. Nothing is sent from this page; email and push are off in preview.</span></div><div id="dryout"></div></section>';
+      '<div class="bar"><button class="btn sm" id="dry">Dry run alerts</button><span class="muted small">Dry run lists what would be sent. Alert delivery is not switched on yet, so nothing is sent. Your rules are saved in this browser.</span></div><div id="dryout"></div></section>';
     pane.innerHTML = h;
     pane.querySelectorAll('[data-pk]').forEach(function (e) { e.onchange = function () { var id = e.getAttribute('data-id'), k = e.getAttribute('data-pk'); prefs[id] = prefs[id] || {}; prefs[id][k] = k === 'channel' ? e.value : e.checked; ls.set('prefs', prefs); }; });
     pane.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { toggleFollow(b.getAttribute('data-f')); render(); }; });
@@ -151,12 +148,20 @@
     if (!S.pro) { pane.innerHTML = '<section class="panel">' + lock('The daily digest is part of Watchdog Pro') + '</section>'; return; }
     var d = L.buildDigest({ board: S.board, follows: S.follows, today: S.today, consensus: consensus(), since: lastVisit() });
     pane.innerHTML = '<section class="panel"><div class="bar" style="border-top:0"><b>' + esc(d.subject) + '</b><span style="flex:1"></span><button class="btn sm ghost" id="dg_dl">Download HTML</button></div>' +
-      '<p class="muted small" style="margin:0;padding:0 16px 8px">Sample generated from the public ledgers. It is not sent: the sender stays off in preview.</p><iframe title="Digest preview" id="dg" style="width:100%;height:520px;border:0;background:#0b1220" sandbox></iframe></section>';
+      '<p class="muted small" style="margin:0;padding:0 16px 8px">Built from your followed accounts and the graded ledger. Digest email is not switched on yet; download a copy here.</p><iframe title="Digest preview" id="dg" style="width:100%;height:520px;border:0;background:#0b1220" sandbox></iframe></section>';
     document.getElementById('dg').srcdoc = d.html; document.getElementById('dg_dl').onclick = function () { download('watchdog-digest-' + S.today + '.html', d.html, 'text/html'); };
   }
 
-  HWD.ready.then(function () { return load(); }).then(function () {
-    render();
-    if (S.pro && !window.HWD_PREVIEW) ls.set('lastvisit', S.today);   // preview keeps the first visit view so it can be inspected
-  }).catch(function (e) { box.innerHTML = '<div class="empty">The board could not load. ' + esc(e && e.message) + '</div>'; });
+  function start() {
+    box.innerHTML = '<p class="muted small">Loading the graded board...</p><div class="skel" style="max-width:300px"></div>';
+    HWD.ready.then(load).then(function () {
+      render();
+      if (window.HWDHub.openFromLink) window.HWDHub.openFromLink();
+      if (S.pro && !window.HWD_PREVIEW) ls.set('lastvisit', S.today);   // preview keeps the first visit view so it can be inspected
+    }).catch(function () {
+      box.innerHTML = '<div class="empty" role="alert">The board could not load. Check your connection and try again.<br><button class="btn sm" id="retry">Try again</button></div>';
+      document.getElementById('retry').onclick = start;
+    });
+  }
+  start();
 })();

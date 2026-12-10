@@ -125,6 +125,7 @@ test('anonymous visitor is free and gets no Pro key', async () => {
   const me = await t.call('GET', '/api/me');
   assert.equal(me.body.pro, false); assert.equal(me.body.signed_in, false);
   assert.equal((await t.call('GET', '/api/pro/key?id=0123456789')).status, 401);
+  assert.equal((await t.call('GET', '/api/pro/key?id=board')).status, 401, 'board key is not public');
 });
 
 test('monthly checkout creates the session with our price and metadata, then signs in as Pro', async () => {
@@ -315,6 +316,7 @@ test('Pro key decrypts a file sealed by build.py, and only for a Pro account', a
   await assert.rejects(crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.subarray(0, 12) }, key2, raw.subarray(12)));
   assert.equal((await t.call('GET', '/api/pro/key?id=names')).status, 400, 'no names key exists');
   assert.equal((await t.call('GET', '/api/pro/key?id=pending')).status, 200, 'Pro gets the pending feed key');
+  assert.equal((await t.call('GET', '/api/pro/key?id=board')).status, 200, 'Pro gets the board file key');
   assert.equal((await t.call('GET', '/api/pro/key?id=../../etc')).status, 400);
 });
 

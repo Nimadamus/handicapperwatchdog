@@ -3,8 +3,17 @@
 // KV namespace binding: HWD. Secrets: see docs/RELEASE.md.
 import { handle } from './core.mjs';
 
+// A staging copy must never be indexed.
+const noindex = (res) => { const r = new Response(res.body, res); r.headers.set('x-robots-tag', 'noindex, nofollow'); return r; };
+
 export default {
   async fetch(request, env) {
+    const res = await route(request, env);
+    return env.STAGING === 'yes' ? noindex(res) : res;
+  },
+};
+
+async function route(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
       // Staging uses the worker's own origin so the cookie and checkout stay on that host.
@@ -14,5 +23,4 @@ export default {
     }
     if (env.ASSETS) return env.ASSETS.fetch(request);
     return new Response('Not found', { status: 404 });
-  },
-};
+}

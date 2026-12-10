@@ -37,7 +37,7 @@ KEY = (os.environ.get('HWD_MASK_KEY') or secrets.token_hex(16)).encode()
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.cache', 'profiles')
 SITE = os.path.join(HERE, '_site')
-STATIC = ('index.html', 'home.css', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'dashboard.html', 'dashboard.js', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
+STATIC = ('index.html', 'home.css', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
           'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'review2.js', 'review-stadium.webp', 'CNAME', 'robots.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
 PROFILE_TTL = int(os.environ.get('HWD_PROFILE_TTL', str(6 * 3600)))
 MAX_FETCH = int(os.environ.get('HWD_MAX_FETCH', '400'))
@@ -79,10 +79,12 @@ def pro_key(label):
     return hmac.new(PRO_KEY, label.encode(), hashlib.sha256).digest()
 
 
-def seal(label, obj):
+def seal(label, obj, gz=False):
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     iv = secrets.token_bytes(12)
     data = json.dumps(obj, separators=(',', ':')).encode()
+    if gz:   # large files only; pro.js inflates anything that starts with the gzip magic
+        data = gzip.compress(data, 9, mtime=0)
     return base64.b64encode(iv + AESGCM(pro_key(label)).encrypt(iv, data, None)).decode()
 
 
@@ -172,7 +174,10 @@ _LINK = re.compile(r'https://[^\s<>"\']{4,200}')
 def unseal(label, blob):
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     raw = base64.b64decode(blob)
-    return json.loads(AESGCM(pro_key(label)).decrypt(raw[:12], raw[12:], None).decode('utf-8'))
+    # names.bin is sealed under the production key; HWD_NAMES_KEY lets a build with another Pro key (staging) still read it
+    named = os.environ.get('HWD_NAMES_KEY', '') if label == 'names' else ''
+    key = hmac.new(named.encode(), label.encode(), hashlib.sha256).digest() if named else pro_key(label)
+    return json.loads(AESGCM(key).decrypt(raw[:12], raw[12:], None).decode('utf-8'))
 
 
 def load_names():
@@ -511,6 +516,7 @@ def drill_map(prof, research, hist):
 # ---------- extra analytics computed from the graded history ----------
 
 LEDGER_N = 10  # free profiles show this many most recent graded picks; never the post text, link or post id
+BOARD_DAYS = 90   # graded days held in the Pro board file
 # Deep analytics are sealed for Pro with the full log. They are never in the public profile file.
 DEEP_KEYS = ('advanced', 'after', 'form_picks', 'market_detail', 'fav_dog', 'plus_money', 'odds_buckets', 'over_under', 'home_away', 'teams_backing', 'teams_fading',
              'conference_backing', 'division_backing', 'weekday', 'month', 'season', 'recent_vs_lifetime', 'sport_detail', 'roi_curve', 'rolling_n', 'rolling_win', 'activity',
@@ -530,6 +536,24 @@ def _series(values, points):
         step = len(values) / points
         return [values[int(i * step)] for i in range(points)] + [values[-1]]
     return values
+
+
+def no_contest_copy(html):
+    """Pricing copy for a build with contest open picks switched off (HWD_OPEN_PICKS=0): nothing is sold that is not there."""
+    cuts = (r'<tr><td class="l">Open picks and consensus from[^\n]*\n', r'<li style="margin:4px 0"><b>See where the contest leaders agree\.</b>[^\n]*\n')
+    for pat in cuts:
+        html, n = re.subn(pat, '', html)
+        assert n == 1, pat
+    for old, new in (('open contest picks and consensus, ', ''),
+                     ('daily dashboard with open contest picks and your watchlist', 'daily dashboard with your watchlist'),
+                     ('watchlist results and contest consensus', 'watchlist results'),
+                     ('It shows today&rsquo;s open contest picks first, then the accounts you follow.', 'It shows the accounts you follow and their new results.'),
+                     ('Two kinds of data, kept apart: tracked accounts show graded results only, and open picks come only from the Covers contest leaderboards. Neither is advice on what to bet.', 'Tracked accounts show graded results only. None of it is advice on what to bet.'),
+                     ('Pro opens the dashboard, open contest picks, ', 'Pro opens the dashboard, '),
+                     (' Open contest picks are listed by contest rank and record, without usernames.', '')):
+        assert old in html, old
+        html = html.replace(old, new)
+    return html
 
 
 def ledger_row(h):
@@ -1616,6 +1640,8 @@ def _write_guides(site, meta, cappers):
 </div></section>
 <script src="pro.js"></script>
 <script src="pricing.js"></script>''' % pending)
+    if os.environ.get('HWD_OPEN_PICKS') == '0':
+        price = no_contest_copy(price)
     for name, html in (('how-we-grade.html', grade), ('the-board.html', board), ('pricing.html', price)):
         with open(os.path.join(site, name), 'w', encoding='utf-8', newline='\n') as f:
             f.write(html)
@@ -4220,6 +4246,8 @@ SEO_DESCRIPTIONS = {
     'sportsbooks/fanatics-review/index.html': 'Where Fanatics says its sportsbook is live, how FanCash is described, and why two welcome headlines were not quoted as one offer. Checked 27 Oct 2026.',
     'sportsbooks/fanduel-review/index.html': "FanDuel's map of sportsbook states versus FanDuel Predicts, plus limit tools and cashier rules from its help center. No numeric score. Checked 27 Oct 2026.",
 }
+if os.environ.get('HWD_OPEN_PICKS') == '0':
+    SEO_DESCRIPTIONS['pricing.html'] = SEO_DESCRIPTIONS['pricing.html'].replace('open contest picks and consensus, ', '')
 SEO_PAGE_TYPES = {'about.html': 'AboutPage', 'contact.html': 'ContactPage', 'research/index.html': 'CollectionPage', 'sportsbooks/index.html': 'CollectionPage',
                   'reviews/index.html': 'CollectionPage', 'the-board.html': 'CollectionPage', 'picks.html': 'CollectionPage'}
 SEO_SECTIONS = {'reviews': 'Reviews', 'learn': 'Guides', 'research': 'Research', 'sports': 'Sports', 'sportsbooks': 'Sportsbooks'}
@@ -4332,6 +4360,15 @@ def main():
     sealed = 0
     for f in STATIC:
         if os.path.exists(os.path.join(HERE, f)):
+            shutil.copy(os.path.join(HERE, f), SITE)
+    # HWD_BOARD=1 publishes the Pro board (staging until the owner approves it for production). Off by default.
+    with_board = os.environ.get('HWD_BOARD') == '1'
+    board_public, board_pro = {}, {}
+    dash_cube, dash_through = {}, ''  # dashboard rankings: per account totals by sport|bet type and timeframe
+    dash_cuts = [datetime.fromtimestamp(time.time() - d * 86400, PT).strftime('%Y-%m-%d') for d in (90, 30, 7)]
+    board_cut = datetime.fromtimestamp(time.time() - BOARD_DAYS * 86400, PT).strftime('%Y-%m-%d')
+    if with_board:
+        for f in ('pro-board.html', 'pro-board.js'):
             shutil.copy(os.path.join(HERE, f), SITE)
     if os.environ.get('HWD_CONV') == '1':   # conversion preview script, absent from the default build
         shutil.copy(os.path.join(HERE, 'conv.js'), SITE)
@@ -4457,6 +4494,31 @@ def main():
                     with open(os.path.join(SITE, 'data', 'x', s['id'] + '.bin'), 'w') as f:
                         f.write(seal('capper:' + s['id'], {'ledger': [ledger_row(h) for h in hist[::-1]], 'deep': deep, 'drill': drill}))
                     sealed += 1
+                if PRO_KEY:  # the Pro dashboard filters every account by sport, bet type and timeframe
+                    cube, form = {}, []
+                    for h in hist:  # oldest first
+                        r = ledger_row(h)
+                        if r['r'] not in ('W', 'L', 'P'):
+                            continue
+                        form.append(r['r'])
+                        dash_through = max(dash_through, r['d'] or '')
+                        slot = cube.setdefault('%s|%s' % (r['sp'] or 'Other', r['mk'] or 'Other'), [0] * 16)
+                        for w, cut in enumerate([''] + dash_cuts):
+                            if cut and not (r['d'] and r['d'] >= cut):
+                                continue
+                            slot[w * 4 + 'WLP'.index(r['r'])] += 1
+                            slot[w * 4 + 3] += float(r['pl'] or 0)
+                    if len(form) >= 10:
+                        dash_cube[s['id']] = {'f': ''.join(form[-10:]),
+                                              'k': {k: [round(v, 4) if i % 4 == 3 else v for i, v in enumerate(a)] for k, a in cube.items()}}
+                if tier(s['picks']) == 'established':
+                    graded = [r for r in prof['ledger'] if r.get('r') in ('W', 'L', 'P')]
+                    if graded and with_board:
+                        board_public[s['id']] = graded
+                    if PRO_KEY:
+                        recent = [r for r in (ledger_row(h) for h in hist[::-1]) if r['d'] and r['d'] >= board_cut and r['r'] in ('W', 'L', 'P')]
+                        if recent:
+                            board_pro[s['id']] = recent
                 with open(os.path.join(SITE, 'data', 'p', s['id'] + '.json'), 'w', encoding='utf-8') as f:
                     json.dump(prof, f, separators=(',', ':'))
                 s['profile'] = True
@@ -4518,7 +4580,18 @@ def main():
         meta['pro']['pending_count'] = len(board)  # only picks tied to a ranked ID are published
         with open(os.path.join(SITE, 'data', 'x', 'pending.bin'), 'w') as f:
             f.write(seal('pending', {'baked_at': pend['board_baked_at'], 'built_at': meta['built_at'], 'picks': board}))
-    if PRO_KEY:  # Pro only: pending picks of the top 100 contest handicappers + consensus. Last good copy kept in .cache.
+    meta['pro']['contest'] = os.environ.get('HWD_OPEN_PICKS') != '0'
+    if PRO_KEY:   # one sealed file, so the Pro dashboard and board load with one key request instead of one per account
+        with open(os.path.join(SITE, 'data', 'x', 'board.bin'), 'w') as f:
+            f.write(seal('board', {'days': BOARD_DAYS, 'ledgers': board_pro, 'cube': dash_cube, 'through': dash_through}, gz=True))
+        print('dashboard: %d accounts with filterable records, graded through %s' % (len(dash_cube), dash_through))
+    if with_board:
+        meta['pro']['board_days'] = BOARD_DAYS
+        with open(os.path.join(SITE, 'data', 'ledgers_public.json'), 'w', encoding='utf-8') as f:
+            json.dump(board_public, f, separators=(',', ':'))
+        print('pro board: %d accounts public, %d Pro, %d Pro rows' % (len(board_public), len(board_pro), sum(map(len, board_pro.values()))))
+    # HWD_OPEN_PICKS=0 keeps the contest open picks file out of a build (staging uses it: open picks stay disabled there).
+    if PRO_KEY and os.environ.get('HWD_OPEN_PICKS') != '0':  # Pro only: pending picks of the top 100 contest handicappers + consensus. Last good copy kept in .cache.
         try:
             sys.path.insert(0, os.path.join(HERE, 'tools'))
             import contest_top

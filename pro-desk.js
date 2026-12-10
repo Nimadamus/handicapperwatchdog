@@ -48,6 +48,7 @@
       '<select id="d_sport" class="hubin" aria-label="Sport"><option value="">All sports</option>' + Object.keys(sports).sort().map(function (s) { return '<option' + (D.sport === s ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select>' +
       (D.sport ? '' : seg('data-win', [['all', 'All time'], ['r30', '30 days'], ['r7', '7 days']], D.win)) +
       seg('data-min', [[20, '20+ picks'], [100, '100+'], [250, '250+']], D.min) +
+      '<select id="d_ms" class="hubin msort" aria-label="Sort by">' + [['units', 'Most units'], ['roi', 'Best ROI'], ['win', 'Best win rate'], ['rec', 'Most picks'], ['streak', 'Best streak'], ['last', 'Latest pick']].map(function (o) { return '<option value="' + o[0] + '"' + (D.k === o[0] ? ' selected' : '') + '>Sort: ' + o[1] + '</option>'; }).join('') + '</select>' +
       '<button type="button" class="btn sm ghost" id="d_fol" aria-pressed="' + D.fol + '">' + (D.fol ? '★' : '☆') + ' Followed</button><span class="grow"></span><button type="button" class="btn sm ghost" id="d_csv">Export CSV</button></div>';
     h += '<div class="dcount">' + (S.pro ? all.length + ' handicappers match' : 'Top 10 of ' + all.length + ' by units, free') + '. Tap a name for charts and splits.</div>';
     h += '<div class="tw"><table class="mini dt"><thead><tr>' + (S.pro ? '<th aria-label="Follow"></th>' : '') + cols.map(function (c) { return '<th class="' + (c[2] || '') + '"' + (c[0] && S.pro ? ' data-sort="' + c[0] + '"' : '') + (c[0] === D.k ? ' aria-sort="' + (D.d > 0 ? 'ascending' : 'descending') + '"' : '') + '>' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
@@ -65,6 +66,7 @@
     var on = function (id, ev, fn) { var e = pane.querySelector('#' + id); if (e) e['on' + ev] = fn; };
     on('d_q', 'input', function (e) { D.q = e.target.value; D.limit = 50; redraw(); var n = pane.querySelector('#d_q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
     on('d_sport', 'change', function (e) { D.sport = e.target.value; redraw(); });
+    on('d_ms', 'change', function (e) { D.k = e.target.value; D.d = -1; redraw(); });
     on('d_fol', 'click', function () { D.fol = !D.fol; redraw(); });
     on('d_more', 'click', function () { D.limit += 50; redraw(); });
     on('d_csv', 'click', function () {
@@ -130,15 +132,23 @@
     var o = p.overview || {}, adv = p.advanced || {}, st = (o.streaks || p.streaks || {});
     var k = [['Record', rec(c)], ['Units', sgn(c.units, 2, 'u')], ['ROI', sgn(c.roi, 1, '%')], ['Win %', pct(c.win_pct)], ['Avg odds', odds(o.avg_odds)], ['Max drawdown', sgn(adv.max_drawdown, 1, 'u')], ['Best win streak', st.longest_win == null ? dim : 'W' + st.longest_win], ['Current', streak(c.streak)]];
     var h = '<div class="kgrid">' + k.map(function (x) { return '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div>';
+    var edge = [];
+    var named = Object.keys(p.sport_detail || {}).map(function (n) { return Object.assign({ key: n }, p.sport_detail[n].overall); });
+    // same rows as the split tables below, so the cards and the tables never disagree
+    [[p.sports && p.sports.length ? p.sports : named, 'sport'], [p.markets, 'bet type']].forEach(function (x) {
+      var ok = (x[0] || []).filter(function (r) { return r.picks >= 20 && r.roi != null; }).sort(function (a, b) { return b.roi - a.roi; });
+      if (ok.length < 2) return;
+      [[ok[0], 'Strongest '], [ok[ok.length - 1], 'Weakest ']].forEach(function (y) { var r = y[0]; edge.push('<div><span>' + y[1] + x[1] + ' (20+ picks)</span><b>' + esc(r.key) + '</b><span>' + rec(r) + ' · ' + sgn(r.net, 1, 'u') + ' · ROI ' + sgn(r.roi, 1, '%') + '</span></div>'); });
+    });
+    if (edge.length) h += '<div class="kgrid edges">' + edge.join('') + '</div>';
     var w = p.windows || {};
     h += '<div class="panel"><div class="ph"><h3>Recent form</h3></div><div class="tw"><table class="mini"><thead><tr><th class="l">Window</th><th>Record</th><th>Units</th><th>ROI</th></tr></thead><tbody>' +
       [['r7', 'Last 7 days'], ['r30', 'Last 30 days'], ['r90', 'Last 90 days']].filter(function (x) { return w[x[0]] && w[x[0]].picks; }).map(function (x) { var r = w[x[0]]; return '<tr><td class="l">' + x[1] + '</td><td>' + rec(r) + '</td><td>' + sgn(r.net, 2, 'u') + '</td><td>' + sgn(r.roi, 1, '%') + '</td></tr>'; }).join('') +
       '</tbody></table></div><div class="pb"><div class="dots" aria-label="Last ' + (p.last_results || []).length + ' results">' + (p.last_results || []).map(function (r) { return '<span class="d ' + (r === 'W' ? 'w' : r === 'L' ? 'l' : 'p') + '">' + r + '</span>'; }).join('') + '</div></div></div>';
     var ch = D.chart === 'roi' ? chart(p.roi_curve, p.curve_dates, '%', 'Lifetime ROI') : D.chart === 'win' ? chart(p.rolling_win, p.curve_dates, '%win', 'Rolling win rate') : chart(p.curve, p.curve_dates, 'u', 'Cumulative units');
     h += '<div class="panel"><div class="ph"><h3>Performance</h3>' + seg('data-chart', [['units', 'Units'], ['roi', 'ROI'], ['win', 'Win rate']], D.chart) + '</div><div class="pb">' + ch + (D.chart === 'win' ? '<p class="muted small">Win rate over the previous ' + (p.rolling_n || 50) + ' picks. The dashed line is 50%.</p>' : '') + '</div></div>';
-    var named = Object.keys(p.sport_detail || {}).map(function (n) { return Object.assign({ key: n }, p.sport_detail[n].overall); });
     var order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    h += '<div class="splits">' + split('By sport', p.sports && p.sports.length ? p.sports : named) + split('By bet type', p.markets) + split('Favorite or underdog', p.fav_dog) + split('Over or under', p.over_under) +
+    h += '<div class="splits">' + split('By sport', p.sports && p.sports.length ? p.sports : named) + split('By bet type', p.markets) + split('Sport and bet type', (p.market_detail || []).slice().sort(function (a, b) { return b.picks - a.picks; }).slice(0, 8)) + split('After the previous result', p.after) + split('Favorite or underdog', p.fav_dog) + split('Over or under', p.over_under) +
       split('Home or away', p.home_away) + split('By price', p.odds_buckets) + split('By day', (p.weekday || []).slice().sort(function (a, b) { return order.indexOf(a.key) - order.indexOf(b.key); })) +
       split('By month', (p.month || []).slice().sort(function (a, b) { return a.key < b.key ? -1 : 1; })) +
       split('Teams backed most', (p.teams_backing || []).slice().sort(function (a, b) { return b.picks - a.picks; }).slice(0, 8)) + split('Teams faded most', (p.teams_fading || []).slice().sort(function (a, b) { return b.picks - a.picks; }).slice(0, 8)) + '</div>';
@@ -148,11 +158,12 @@
     return h;
   }
   var lastFocus = null;
-  function close() { var s = document.getElementById('sheet'); if (s) s.remove(); D.open = null; document.body.style.overflow = ''; if (lastFocus && lastFocus.isConnected) lastFocus.focus(); }
+  function link(id) { if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + (id ? '#c=' + id : '')); }
+  function close() { if (D.open) link(null); var s = document.getElementById('sheet'); if (s) s.remove(); D.open = null; document.body.style.overflow = ''; if (lastFocus && lastFocus.isConnected) lastFocus.focus(); }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && D.open) close(); });
   function open(id) {
     var c = S.index.cappers.filter(function (x) { return x.id === id; })[0]; if (!c) return;
-    close(); D.open = id; lastFocus = document.activeElement; document.body.style.overflow = 'hidden';
+    close(); link(id); D.open = id; lastFocus = document.activeElement; document.body.style.overflow = 'hidden';
     var el = document.createElement('div'); el.id = 'sheet';
     el.innerHTML = '<div class="shade"></div><aside role="dialog" aria-modal="true" aria-label="' + esc(nameOf(c)) + ' analytics"><header><div><h2>' + esc(nameOf(c)) + '</h2><p class="muted small">' + esc(c.src || '') + ' · ' + c.picks + ' graded picks since ' + day(c.first_pick) + '</p></div>' +
       '<a class="btn sm ghost" href="handicappers/' + id + '.html">Full profile</a><button type="button" class="x" aria-label="Close">×</button></header><div class="sbody"><div class="skel"></div></div></aside>';
@@ -197,5 +208,7 @@
     }).catch(function () { pane.innerHTML = '<div class="empty">Open picks could not load. Refresh to try again.</div>'; });
   }
 
+  // a link such as pro-board.html#c=<id> opens that record once the board has loaded
+  H.openFromLink = function () { var m = /^#c=([0-9a-f]{10})$/.exec(location.hash); if (m && !D.open) open(m[1]); };
   H.desk = desk; H.pending = pending;
 })();
