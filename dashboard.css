@@ -60,7 +60,9 @@ a.kp:hover{border-color:var(--edge2);background:var(--card2)}
 .kp .v{display:block;margin-top:8px;font:700 clamp(30px,2.5vw,42px)/1.1 var(--mono);letter-spacing:-.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kp .v .of{font-size:.5em;color:var(--soft);font-weight:600;letter-spacing:0}
 .kp .s{display:block;margin-top:8px;font-size:14.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kp .spark{position:absolute;right:18px;top:16px;opacity:.95}
+.kp{container-type:inline-size}
+.kp .spark{position:absolute;right:16px;top:44px;opacity:.95}
+@container (max-width:320px){.kp .spark{display:none}}
 .pos{color:var(--up)}.neg{color:var(--down)}
 
 .seg{display:inline-flex;padding:3px;gap:2px;border:1px solid var(--edge);border-radius:10px;background:#0a111d}

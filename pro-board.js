@@ -33,14 +33,16 @@
   function consensus() { return S.cons || (S.cons = L.consensus(S.board, { minSample: 100, minAgree: 2 })); }
   function opts(list, key) { var s = {}; list.forEach(function (r) { if (r[key]) s[r[key]] = (s[r[key]] || 0) + 1; }); return Object.keys(s).sort(); }
 
+  function day(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); }
+
   // ---------- chrome ----------
   function render() {
     var last = lastVisit(), sv = L.sinceVisit(S.board, S.follows, last);
     var latest = S.board.filter(function (r) { return r.date === S.today && r.sample >= 100; }), net = 0; latest.forEach(function (r) { net += r.pl || 0; });
-    var h = '<div class="cards"><div class="card"><span>Board day</span><b>' + esc(S.today) + '</b><span>' + latest.length + ' graded picks, 100+ pick accounts</span></div>' +
+    var h = '<div class="cards"><div class="card"><span>Board day</span><b>' + esc(day(S.today)) + '</b><span>' + latest.length + ' graded picks, 100+ pick accounts</span></div>' +
       '<div class="card"><span>Net of that day</span><b>' + sg(Math.round(net * 100) / 100) + 'u</b><span>graded results only</span></div>' +
       '<div class="card"><span>Consensus on finished games</span><b>' + consensus().length + '</b><span>2+ qualified accounts, same side</span></div>' +
-      '<div class="card"><span>Since your last visit' + (last ? ' (' + esc(last) + ')' : '') + '</span><b>' + (S.pro ? sv.picks + ' graded' : 'Pro') + '</b><span>' + (S.pro ? sv.w + '-' + sv.l + ', ' + (sv.net > 0 ? '+' : '') + sv.net + 'u from ' + S.follows.length + ' followed' : 'followed accounts activity') + '</span></div></div>';
+      '<div class="card"><span>Since your last visit' + (last ? ' (' + esc(day(last)) + ')' : '') + '</span><b>' + (!S.pro ? 'Pro' : S.follows.length ? sv.picks + ' graded' : 'No follows') + '</b><span>' + (!S.pro ? 'followed accounts activity' : S.follows.length ? sv.w + '-' + sv.l + ', ' + (sv.net > 0 ? '+' : '') + sv.net + 'u from ' + S.follows.length + ' followed' : 'Star a handicapper to track new results') + '</span></div></div>';
     var feed = !!(S.index.meta && S.index.meta.pro && S.index.meta.pro.pending_feed);
     var tabs = [['caps', 'Handicappers']].concat(feed ? [['pending', 'Open picks']] : []).concat([['board', 'Graded board'], ['cons', 'Consensus'], ['follow', 'Follows and alerts'], ['digest', 'Daily digest']]).concat(S.extraTabs.map(function (t) { return [t.id, t.label]; }));
     h += '<div class="tabs" role="tablist" aria-label="Pro sections">' + tabs.map(function (t) { return '<button role="tab" data-t="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="pane"></div>';
