@@ -39,8 +39,9 @@
   function openDaily(file, name) {
     return fetch(ROOT + file, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('file ' + r.status); return r.text(); }).then(function (text) {
       var part = text.trim().split('.');
-      return key(name + '-' + part[0]).then(function (k) {
-        var raw = b64bytes(part[1]);
+      var old = part.length < 2;   // a file built before the daily key
+      return key(old ? name : name + '-' + part[0]).then(function (k) {
+        var raw = b64bytes(old ? part[0] : part[1]);
         return crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, k, raw.slice(12));
       }).then(function (plain) { return JSON.parse(new TextDecoder().decode(plain)); });
     });

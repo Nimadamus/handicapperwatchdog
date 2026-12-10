@@ -312,7 +312,29 @@ test('contest picks: dated key, Pro only, old days and the fixed key rejected', 
   assert.equal((await get('consensus-' + day(1))).status, 200);
   assert.equal((await get('consensus-' + day(2))).status, 400);
   assert.equal((await get('consensus-' + day(-1))).status, 400);
-  assert.equal((await get('consensus')).status, 400);
+  assert.equal((await get('consensus')).status, 200);   // transition only
+});
+
+test('contest picks: the shipped pro.js opens new and old files for Pro; a cancelled subscriber gets nothing', async () => {
+  const t = setup();
+  const here = dirname(fileURLToPath(import.meta.url));
+  const dir = mkdtempSync(join(tmpdir(), 'hwd-'));
+  const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const py = `import os,sys;os.environ['HWD_PRO_KEY']='pro_key_for_tests_only';sys.path.insert(0,${JSON.stringify(join(here, '..'))});import build;d=${JSON.stringify(dir)};open(os.path.join(d,'new'),'w').write('${day}.'+build.seal('consensus-${day}',{'v':'new'}));open(os.path.join(d,'old'),'w').write(build.seal('consensus',{'v':'old'}))`;
+  execFileSync('python', ['-c', py]);
+  const src = readFileSync(join(here, '..', 'pro.js'), 'utf8');
+  const cut = src.slice(src.indexOf('function b64bytes'), src.indexOf('// Content pages load this file only'));
+  const client = () => new Function('fetch', 'API', 'ROOT', cut + 'return openDaily;')(async (url) => {
+    if (url.startsWith('/api/')) { const r = await t.call('GET', url); return { ok: r.status === 200, status: r.status, json: async () => r.body }; }
+    return { ok: true, status: 200, text: async () => readFileSync(join(dir, url), 'utf8') };
+  }, '', '');
+  await assert.rejects(client()('new', 'consensus'), /key 401/);
+  const { sub } = await subscribe(t);
+  assert.equal((await client()('new', 'consensus')).v, 'new');
+  assert.equal((await client()('old', 'consensus')).v, 'old');
+  await t.hook({ id: 'evt_gate', type: 'customer.subscription.deleted', data: { object: { ...t.S.subs[sub.id], status: 'canceled' } } });
+  await assert.rejects(client()('new', 'consensus'), /key 402/);
+  await assert.rejects(client()('old', 'consensus'), /key 402/);
 });
 
 test('Pro key decrypts a file sealed by build.py, and only for a Pro account', async () => {

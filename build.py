@@ -4524,6 +4524,9 @@ def main():
             import contest_top
             cp = os.path.join(HERE, '.cache', 'contest_top.bin')  # sealed: the Actions cache of a public repo is not private
             top = None
+            old = os.path.join(HERE, '.cache', 'contest_top.json')
+            if os.path.exists(old):
+                os.remove(old)  # unsealed copy left by earlier builds
             try:
                 top = contest_top.fetch_top(100)
             except Exception as e:
