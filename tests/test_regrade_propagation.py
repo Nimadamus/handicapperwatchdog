@@ -81,6 +81,11 @@ def check_published(board, res):
     k = cube[ID]['k'].values()                                       # dashboard rankings and watchlist windows
     assert (sum(a[0] for a in k), sum(a[1] for a in k)) == (want['w'], want['l'])
     ledger = sealed(ID + '.bin', 'capper:' + ID)['ledger']           # Pro pick log
+    cut = B.window_cut(30)                                           # one "Last 30 days" on profile, rankings and dashboard
+    d30 = [r for r in ledger if r['d'] >= cut]
+    n30 = round(sum(float(r['pl']) for r in d30), 2)
+    assert prof['summary']['r30']['picks'] == s['r30']['picks'] == len(d30) and abs(s['r30']['net'] - n30) < 0.01, (s['r30'], n30)
+    assert abs(sum(a[11] for a in cube[ID]['k'].values()) - n30) < 0.01
     assert [sum(r['r'] == c for r in ledger) for c in 'WLP'] == list(rec)
 
 

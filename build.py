@@ -435,6 +435,13 @@ def build_profile(row, research):
     for h in hist:
         by_sport[h.get('sport') or 'Other'].append(h)
     prof = {k: _roi_fix(strip_items(research.get(k))) for k in KEEP if research.get(k) is not None}
+    # Period tables arrive anchored to when the research file was written. Restate them on the site's one date cut.
+    recent = (prof.get('recent_vs_lifetime') or {}).get('recent')
+    for r in (prof.get('form_days') or []) + ([recent] if recent else []):
+        days = r.get('days') or (30 if r.get('key') == 'Last 30 days' else None)
+        if days:
+            rows = window_rows(hist, days)
+            r.update(agg(rows), unpriced=sum(1 for h in rows if h.get('odds') is None))
     prof['curve'] = curve(hist, 200)
     prof['last_results'] = ['W' if h['result'] == 'won' else 'L' if h['result'] == 'lost' else 'P' for h in hist[::-1][:20]]
     prof['sport_detail'] = {s: sport_detail(v) for s, v in sorted(by_sport.items(), key=lambda kv: -len(kv[1]))}
@@ -491,8 +498,8 @@ def drill_map(prof, research, hist):
             elif dim == 'n':
                 idx = list(range(min(int(ki or 0), len(newest))))
             elif dim == 'd':
-                cut = asof - timedelta(days=int(ki or 0))
-                idx = [i for i, h in enumerate(newest) if (_ts(h.get('game')) or asof) >= cut]
+                cut = window_cut(int(ki or 0))
+                idx = [i for i, h in enumerate(newest) if (pt_day(h.get('game')) or cut) >= cut]
             else:
                 idx = [i for i, h in enumerate(newest) if member((h.get('b') or {}).get(dim), ki)]
             keep('%s:%s' % (dim, ki), idx, pr)
@@ -585,14 +592,24 @@ def ledger_row(h):
             'pl': h.get('pl'), 'f': h.get('final'), 'lead': lead}
 
 
+def window_cut(days):
+    """First Pacific game date inside a last N days window. Profiles, rankings, the dashboard and watchlists all use this
+    one cut, so "Last 30 days" is the same number everywhere."""
+    return datetime.fromtimestamp(time.time() - days * 86400, PT).strftime('%Y-%m-%d')
+
+
+def window_rows(hist, days):
+    cut = window_cut(days)
+    return [h for h in hist if (pt_day(h.get('game')) or cut) >= cut]
+
+
 def profile_extras(hist, research):
     """hist: graded picks oldest first. Everything here is recomputed from those rows."""
     out = {}
     asof = _ts(research.get('generated_at')) or datetime.now(timezone.utc)
     win = {}
     for key, days in (('r7', 7), ('r30', 30), ('r90', 90), ('r365', 365)):
-        cut = asof - timedelta(days=days)
-        rows = [h for h in hist if (_ts(h.get('game')) or asof) >= cut]
+        rows = window_rows(hist, days)
         win[key] = dict(agg(rows), key='Last %d days' % days) if rows else {'picks': 0, 'key': 'Last %d days' % days}
     win['all'] = dict(agg(hist), key='All time')
     out['windows'] = win
@@ -4399,7 +4416,7 @@ def main():
     with_board = os.environ.get('HWD_BOARD') == '1'
     board_public, board_pro = {}, {}
     dash_cube, dash_through = {}, ''  # dashboard rankings: per account totals by sport|bet type and timeframe
-    dash_cuts = [datetime.fromtimestamp(time.time() - d * 86400, PT).strftime('%Y-%m-%d') for d in (90, 30, 7)]
+    dash_cuts = [window_cut(d) for d in (90, 30, 7)]
     board_cut = datetime.fromtimestamp(time.time() - BOARD_DAYS * 86400, PT).strftime('%Y-%m-%d')
     if with_board:
         for f in ('pro-board.html', 'pro-board.js'):

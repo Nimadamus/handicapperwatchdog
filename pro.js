@@ -158,7 +158,7 @@
     followButton: function (id, pro) {
       var host = document.querySelector('.pid > div:last-child'); if (!host || document.getElementById('fbtn')) return;
       var u = document.querySelector('.phero .unl');
-      if (pro && u) u.innerHTML = '<span class="lock">Watchdog Pro</span><b>You have Watchdog Pro</b><p>The complete pick log and every breakdown are open on this profile.</p>';
+      if (pro && u) u.classList.add('owned'), u.innerHTML = '<span class="lock">Watchdog Pro</span><b>You have Watchdog Pro</b><p>The complete pick log and every breakdown are open on this profile.</p>';
       var self = this, b = document.createElement('button');
       if (!state.signed_in) {
         b.id = 'fbtn'; b.type = 'button'; b.className = 'btn sm ghost'; b.style.marginTop = '10px'; b.textContent = '☆ Follow (free weekly email)';

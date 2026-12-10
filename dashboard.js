@@ -214,6 +214,9 @@
   function norm(r) { return r.result !== undefined ? r : { date: r.d, result: r.r, pl: +r.pl || 0, sport: r.sport || r.sp || 'Other' }; }
   // an account with graded picks whose breakdown is being rebuilt has no window figures: say so, never "none graded"
   var rebuilding = function (c) { return !!c.basic && c.picks > 0; };
+  // followed accounts left out of windowed totals while their breakdown is rebuilt; never shown as zero
+  var heldFollows = function () { return S.follows.map(function (id) { return S.by[id]; }).filter(function (c) { return c && rebuilding(c) && !windowOf(c, 30); }); };
+  var heldNote = function (n) { return ' Totals leave out ' + n + (n === 1 ? ' account whose breakdown is updating.' : ' accounts whose breakdowns are updating.'); };
   var follows = function (id) { return S.follows.indexOf(id) >= 0; };
   var star = function (c) { var on = follows(c.id); return '<button type="button" class="star" data-' + (on ? 'unfollow' : 'follow') + '="' + esc(c.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Stop following ' : 'Follow ') + esc(name(c)) + '" title="' + (on ? 'On your watchlist' : 'Add to watchlist') + '">' + (on ? '&#9733;' : '&#9734;') + '</button>'; };
 
@@ -354,7 +357,7 @@
       var st = +x.c.streak || 0, run = runOf(x.c.id, 30), q = windowOf(x.c, 90), by = {};
       since((logOf(x.c.id) || []).map(norm), 30).forEach(function (r) { (by[r.sport] = by[r.sport] || []).push(r); });
       var top = Object.keys(by).map(function (k) { return { k: k, t: tally(by[k]) }; }).sort(function (a, b) { return b.t.net - a.t.net; })[0];
-      var more = '<div class="sd">' + (run ? spark(run, 120, 34) : '') +
+      var more = rebuilding(x.c) && !x.b ? '<div class="sd">' + fact('All time', rec(x.c.w, x.c.l, x.c.p)) + fact('Net units', sg(x.c.units, 1, 'u'), cls(x.c.units)) + '</div>' : '<div class="sd">' + (run ? spark(run, 120, 34) : '') +
         (x.b && x.b.picks ? fact('ROI 30 days', sg(roi(x.b.w, x.b.l, x.b.net), 1, '%'), cls(x.b.net)) : '') +
         (q && q.picks ? fact('90 days', sg(q.net, 1, 'u'), cls(q.net)) : '') +
         (top ? fact('Top sport', esc(top.k) + ' ' + sg(top.t.net, 1, 'u'), cls(top.t.net)) : '') +
@@ -369,15 +372,19 @@
     var active = rankRows({ sp: '', mk: '', src: '', days: 30, min: 20, q: '', sort: 'units', dir: -1 }), upn = active.filter(function (r) { return r.units > 0; }).length;
     var week = 0; Object.keys(S.data.cube).forEach(function (id) { var x = slice(id, '', '', 7); week += x.n; });
     var has = S.follows.some(function (id) { return S.by[id]; });
+    var held = heldFollows().length, allHeld = held > 0 && held === S.follows.filter(function (id) { return S.by[id]; }).length;
     summary(!has ? 'You are not following anyone yet. Start with the handicappers winning right now.' :
-      S.loading ? 'Loading your ' + S.follows.length + ' accounts.' : st.n ? 'Your ' + S.follows.length + ' followed ' + (S.follows.length === 1 ? 'account is' : 'accounts are') + ' <b>' + rec(st.w, st.l, st.p) + '</b>, ' + units(st.net) + ' on games since ' + nice(from) + '.' : 'No new graded results from your watchlist since ' + nice(from) + '.');
+      allHeld ? 'Your followed accounts have updated grades. Their breakdowns are being rebuilt and their headline records are current.' :
+      S.loading ? 'Loading your ' + S.follows.length + ' accounts.' : st.n ? 'Your ' + S.follows.length + ' followed ' + (S.follows.length === 1 ? 'account is' : 'accounts are') + ' <b>' + rec(st.w, st.l, st.p) + '</b>, ' + units(st.net) + ' on games since ' + nice(from) + '.' + (held ? heldNote(held) : '') : 'No new graded results from your watchlist since ' + nice(from) + '.' + (held ? heldNote(held) : ''));
     var best = active[0], wait = S.loading ? '&hellip;' : null;
 
     var mineHtml = '';
-    if (has) {
+    if (allHeld) {
+      mineHtml = sect('Your watchlist', 'Windowed totals and charts return once the breakdowns match these records', 'mine') + '<div class="grid">' + boardCard() + '</div>';
+    } else if (has) {
       var run = daily(mine).map(function (x) { return x.run; });
       var hot = S.follows.map(function (id) { return S.by[id]; }).filter(Boolean).map(function (c) { return { c: c, r: windowOf(c, 7) }; }).filter(function (x) { return x.r && x.r.picks; }).sort(function (a, b) { return b.r.net - a.r.net; })[0];
-      mineHtml = sect('Your watchlist', 'Only the ' + S.follows.length + (S.follows.length === 1 ? ' account' : ' accounts') + ' you follow', 'mine') +
+      mineHtml = sect('Your watchlist', 'Only the ' + S.follows.length + (S.follows.length === 1 ? ' account' : ' accounts') + ' you follow.' + (held ? heldNote(held) : ''), 'mine') +
         '<div class="grid g4 mine">' +
         kpi('Last 7 days', wait || sg(m7.net, 2, 'u'), wait ? 'loading' : line30(m7), '', '#results', cls(m7.net)) +
         kpi('Last 30 days', wait || sg(mt.net, 2, 'u'), wait ? 'loading' : line30(mt), spark(run, 96, 40), '#watchlist', cls(mt.net)) +
@@ -463,7 +470,7 @@
       var win = function (r) { return r && r.picks ? rec(r.w, r.l, r.p) + ' ' + units(r.net) : '<span class="dim">' + (!r && rebuilding(c) ? 'updating' : 'none') + '</span>'; }, st = +c.streak || 0;
       return '<tr><td class="l head">' + who(c) + '</td><td data-l="Last 7 days">' + win(windowOf(c, 7)) + '</td><td data-l="Last 30 days">' + win(windowOf(c, 30)) + '</td><td data-l="All time">' + rec(c.w, c.l, c.p) + ' ' + units(c.units) + '</td><td data-l="ROI">' + sg(c.roi, 1, '%') + '</td><td data-l="Last 10">' + formBars((S.data.cube[c.id] || {}).f) + '</td><td data-l="Streak">' + (st ? (st > 0 ? 'W' : 'L') + Math.abs(st) : 'n/a') + '</td><td data-l="30 day trend">' + (spark(runOf(c.id, 30), 120, 32) || '<span class="dim">n/a</span>') + '</td><td data-l="Analytics"><button type="button" class="link" data-analyze="' + esc(c.id) + '">Open &rarr;</button></td><td class="act">' + star(c) + '</td></tr>';
     }).join('') + '</tbody></table></div>';
-    $('dview').innerHTML = (rows.length ? '<div class="grid g3 tiles">' + tile('Last 7 days', a) + tile('Last 30 days', b) + tile('All time', all) + '</div>' : '') +
+    $('dview').innerHTML = (rows.length ? '<div class="grid g3 tiles">' + (held === rows.length ? kpi('Last 7 days', 'n/a', 'breakdowns updating') + kpi('Last 30 days', 'n/a', 'breakdowns updating') : tile('Last 7 days', a) + tile('Last 30 days', b)) + tile('All time', all) + '</div>' : '') +
       '<div class="grid"><section class="card"><header><div><h2>Watchlist</h2><p>' + rows.length + ' followed</p></div><a class="btn sm ghost" href="#rankings">Add accounts</a></header>' +
       (rows.length ? '<div style="padding-top:8px">' + table + '</div>' : '<div class="empty2">Nobody on your watchlist yet.<br><a class="btn sm" href="#rankings">Open the rankings</a></div>') +
       (gone ? '<div class="in"><p class="muted small">' + gone + ' followed ' + (gone === 1 ? 'account is' : 'accounts are') + ' not on the board right now. <button type="button" class="btn sm ghost" data-gone="1">Remove ' + (gone === 1 ? 'it' : 'them') + '</button></p></div>' : '') + '</section></div>' +
@@ -601,9 +608,10 @@
       return field('f_' + k, label, 'data-f="' + k + '"', f[k], opts);
     };
     var from = sinceFrom(), sn = tally(S.board.filter(function (r) { return r.date >= from; }));
-    summary(S.loading ? 'Loading your pick logs.' : S.follows.length ? 'Graded results from your watchlist. ' + (sn.n ? 'Since ' + nice(from) + ': <b>' + rec(sn.w, sn.l, sn.p) + '</b>, ' + units(sn.net) + '.' : 'Nothing new since ' + nice(from) + '.') : 'Follow accounts and their graded results collect here.');
+    var held = heldFollows().length, allHeld = held > 0 && held === S.follows.filter(function (id) { return S.by[id]; }).length;
+    summary(S.loading ? 'Loading your pick logs.' : allHeld ? 'Grades on your followed accounts changed. Their pick logs return once the breakdowns match.' : S.follows.length ? 'Graded results from your watchlist. ' + (sn.n ? 'Since ' + nice(from) + ': <b>' + rec(sn.w, sn.l, sn.p) + '</b>, ' + units(sn.net) + '.' : 'Nothing new since ' + nice(from) + '.') + (held ? heldNote(held) : '') : 'Follow accounts and their graded results collect here.');
     var run = daily(rows);
-    $('dview').innerHTML = (S.follows.length && S.loading ? '<div class="grid g4">' + '<div class="card kp"><div class="skel"></div></div>'.repeat(4) + '</div>' : S.follows.length ? '<div class="grid g4">' + kpi('Record', rec(t.w, t.l, t.p), num(rows.length) + ' graded picks') + kpi('Net units', sg(t.net, 2, 'u'), 'for these filters', spark(run.map(function (x) { return x.run; }), 76, 30), '', cls(t.net)) + kpi('ROI', sg(roi(t.w, t.l, t.net), 1, '%'), 'units over decided picks', '', '', cls(t.net)) + kpi('Win rate', pct(t.w + t.l ? 100 * t.w / (t.w + t.l) : null), 'pushes excluded') + '</div>' : '') +
+    $('dview').innerHTML = (S.follows.length && S.loading ? '<div class="grid g4">' + '<div class="card kp"><div class="skel"></div></div>'.repeat(4) + '</div>' : S.follows.length && !allHeld ? '<div class="grid g4">' + kpi('Record', rec(t.w, t.l, t.p), num(rows.length) + ' graded picks') + kpi('Net units', sg(t.net, 2, 'u'), 'for these filters', spark(run.map(function (x) { return x.run; }), 76, 30), '', cls(t.net)) + kpi('ROI', sg(roi(t.w, t.l, t.net), 1, '%'), 'units over decided picks', '', '', cls(t.net)) + kpi('Win rate', pct(t.w + t.l ? 100 * t.w / (t.w + t.l) : null), 'pushes excluded') + '</div>' : '') +
       '<div class="grid"><section class="card"><header><div><h2>Results</h2><p>Games are listed by date</p></div><div style="display:flex;gap:8px"><button type="button" class="btn sm ghost ftoggle" data-ftoggle="f" aria-expanded="' + f.open + '">Filters</button><button type="button" class="btn sm ghost" data-csv' + (rows.length && !S.loading ? '' : ' disabled') + '>Download CSV</button></div></header>' +
       '<div class="filters' + (f.open ? ' open' : '') + '">' + sel('id', 'Account', [['', 'All followed']].concat(S.follows.filter(function (id) { return S.by[id]; }).map(function (id) { return [id, name(S.by[id])]; }))) + sel('sp', 'Sport', [['', 'All sports']].concat(uniq('sport').map(pair))) +
       sel('mk', 'Bet type', [['', 'All types']].concat(uniq('market').map(pair))) + sel('res', 'Result', [['', 'All results'], ['W', 'Won'], ['L', 'Lost'], ['P', 'Push']]) + sel('days', 'Period', [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last year'], [0, 'All time']]) +
