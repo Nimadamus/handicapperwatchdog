@@ -104,7 +104,7 @@ async function countEvent(env, body, ua, ip) {
 // ---------- Pro usage: which subscribers opened what, by Pacific day (random account id only, kept 120 days) ----------
 // A subscriber's page asks for a decrypt key to open the picks board, a handicapper or the consensus, so that request is
 // the premium view. One KV write per account, kind and day at most (free tier: 1,000 writes a day).
-const useKind = (id) => id === 'pending' || id === 'board' ? 'board' : id === 'consensus' ? 'consensus' : 'profile';
+const useKind = (id) => id === 'pending' || id === 'board' ? 'board' : id.startsWith('consensus') ? 'consensus' : 'profile';
 async function countUse(env, acctId, kind) {
   try {
     const key = 'use:' + ptDate(), day = (await kvGet(env, key)) || {}, seen = day[acctId] || [];
@@ -893,14 +893,18 @@ If you did not write to us, ignore this email.`);  // never echo the visitor's t
       if (!acct) return err(401, 'Sign in to Watchdog Pro.');
       if (!entitlement(acct).pro) return err(402, 'Watchdog Pro is required.');
       const id = url.searchParams.get('id') || '';
-      if (!/^([0-9a-f]{10}|pending|consensus|board)$/.test(id)) return err(400, 'Bad id.');
+      if (!/^([0-9a-f]{10}|pending|consensus|consensus-[0-9]{8}|board)$/.test(id)) return err(400, 'Bad id.');
+      // The contest file is sealed with a new key every UTC day, so a key saved while subscribed stops working after cancelling.
+      // TRANSITION: the fixed id 'consensus' still opens files built before the daily key. Remove it once the site serves dated files.
+      const dated = id.startsWith('consensus-');
+      if (dated && ![now(), now() - 86400].some((t) => id.slice(10) === new Date(t * 1000).toISOString().slice(0, 10).replace(/-/g, ''))) return err(400, 'Bad id.');
       // Counted in memory per Worker instance, not in KV: KV's free tier allows 1,000 writes a day and every
       // profile a subscriber opens asks for a key. A best effort cap per instance is enough to stop bulk copying.
       const rk = acct.id + ':' + Math.floor(now() / 3600), n = (KEY_COUNTS.get(rk) || 0) + 1;
       if (KEY_COUNTS.size > 5000) KEY_COUNTS.clear();
       KEY_COUNTS.set(rk, n);
       if (n > KEY_RATE) return err(429, 'Too many requests. Try again later.');
-      const key = await hmac(env.HWD_PRO_KEY, (id === 'pending' || id === 'consensus' || id === 'board') ? id : 'capper:' + id);
+      const key = await hmac(env.HWD_PRO_KEY, (id === 'pending' || id === 'consensus' || id === 'board' || dated) ? id : 'capper:' + id);
       await countUse(env, acct.id, useKind(id));
       return json({ key: b64(key) });
     }

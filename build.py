@@ -4642,8 +4642,11 @@ def main():
         try:
             sys.path.insert(0, os.path.join(HERE, 'tools'))
             import contest_top
-            cp = os.path.join(HERE, '.cache', 'contest_top.json')
+            cp = os.path.join(HERE, '.cache', 'contest_top.bin')  # sealed: the Actions cache of a public repo is not private
             top = None
+            old = os.path.join(HERE, '.cache', 'contest_top.json')
+            if os.path.exists(old):
+                os.remove(old)  # unsealed copy left by earlier builds
             try:
                 top = contest_top.fetch_top(100)
             except Exception as e:
@@ -4651,15 +4654,16 @@ def main():
             if top:
                 os.makedirs(os.path.dirname(cp), exist_ok=True)
                 with open(cp, 'w') as f:
-                    json.dump(top, f)
+                    f.write(seal('contest-cache', top))
             elif os.path.exists(cp):
-                top = json.load(open(cp))
+                top = unseal('contest-cache', open(cp).read())
                 top = top if 'sports' in top else None
                 if top and time.time() - os.path.getmtime(cp) > 6 * 3600:
                     top = None  # stale picks are never shown
             if top:
                 with open(os.path.join(SITE, 'data', 'x', 'consensus.bin'), 'w') as f:
-                    f.write(seal('consensus', top))
+                    day = time.strftime('%Y%m%d', time.gmtime())  # new key every UTC day (backend /api/pro/key)
+                    f.write(day + '.' + seal('consensus-' + day, top))
         except Exception as e:
             print('contest_top skipped:', type(e).__name__)
     with open(os.path.join(SITE, 'data', 'index.json'), 'w', encoding='utf-8') as f:
