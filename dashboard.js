@@ -583,9 +583,19 @@
     var base = fetch('data/p/' + id + '.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
     Promise.all([base, HWD.capper(id).catch(function () { return null; })]).then(function (x) {
       var p = x[0], d = x[1];
-      if (d) { Object.assign(p, d.deep || {}); if (d.ledger) p.ledger = d.ledger; }
+      if (d) { Object.assign(p, d.deep || {}); if (d.ledger) { p.ledger = d.ledger; p.full = true; } }
       if (a.id === id) { a.p = p; if (S.view === 'analytics') render(); }
     }).catch(function () { if (a.id === id) { a.err = true; if (S.view === 'analytics') render(); } });
+  }
+  /* PERIOD_FILTER_20261210: one period selector drives the whole page. A chosen period is recomputed from the full graded
+     pick log with the same formulas as the profile, in the shape the all time sport detail already uses. */
+  var AN_PERIODS = [[7, '7D'], [30, '30D'], [90, '90D'], [365, '1Y'], [0, 'All time']];
+  function sliceDetail(ledger) {
+    var asc = HWDA.asc(ledger), x = HWDA.analyze(asc), s = x.summary, st = x.streaks;
+    s.max_drawdown = x.eq.max_drawdown; s.peak_units = x.eq.peak;
+    s.streaks = { current: st.current_label || 'none' };
+    return { overall: s, curve: x.eq.pts, curve_dates: x.eq.dates, month: x.periods, sports: x.sport, markets: x.market, fav_dog: x.side, odds: x.odds,
+      over_under: x.overunder, weekday: x.weekday };
   }
   function vAnalytics() {
     var a = S.an, c = S.by[a.id];
@@ -602,15 +612,19 @@
     if (!p) return done('<div class="grid g4">' + '<div class="card kp"><div class="skel"></div></div>'.repeat(4) + '</div>');
     if (p.detail === false && c.picks) return done('<div class="card empty2"><b>' + rec(c.w, c.l, c.p) + ', ' + sg(c.units, 2, 'u') + '</b> from ' + num(c.picks) + ' graded picks.<br>The charts and splits for this account are updating and return once they match this record.</div>');
     var sports = Object.keys(p.sport_detail || {}), sd = a.sp && p.sport_detail[a.sp];
+    var cut = p.full && a.range ? back(a.range) : null;
+    var inScope = function (r) { return (r.r === 'W' || r.r === 'L' || r.r === 'P') && (!a.sp || r.sp === a.sp) && (!cut || (r.d && r.d >= cut)); };
+    if (cut) sd = sliceDetail((p.ledger || []).filter(inScope));
     var o = sd ? sd.overall : p.overview || {}, adv = sd ? sd.overall : p.advanced || {};
-    if (!o.picks) return done('<div class="card empty2">No graded picks to analyze yet. The record fills in with the first grade.</div>');
-    var curve = (sd ? sd.curve : p.curve) || [], dates = sd ? null : p.curve_dates;
+    var periodBar = p.full ? '<div style="margin-bottom:12px">' + seg('data-anrange', a.range, AN_PERIODS, 'Time period') + '</div>' : '';
+    if (!o.picks && !cut) return done('<div class="card empty2">No graded picks to analyze yet. The record fills in with the first grade.</div>');
+    var curve = (sd ? sd.curve : p.curve) || [], dates = sd ? sd.curve_dates || null : p.curve_dates;
     var peak = 0, dd = curve.map(function (v) { peak = Math.max(peak, v); return +(v - peak).toFixed(2); });
     var at = function (i) { return dates && dates[i] ? nice(dates[i]) : 'Point ' + (i + 1) + ' of ' + curve.length; };
     var months = ((sd ? sd.month : p.month) || []).slice().sort(function (x, y) { return x.key < y.key ? -1 : 1; });
     var mk = (sd ? sd.markets : p.markets) || [];
     var chips = sports.length > 1 ? '<div class="chips2" style="margin-bottom:12px" role="group" aria-label="Sport"><button type="button" class="chip2" data-ansp="" aria-pressed="' + !a.sp + '">All sports</button>' + sports.map(function (s) { return '<button type="button" class="chip2" data-ansp="' + esc(s) + '" aria-pressed="' + (a.sp === s) + '">' + esc(s) + '</button>'; }).join('') + '</div>' : '';
-    var streak = !sd && p.overview.streaks ? p.overview.streaks : null;
+    var streak = cut ? sd.overall.streaks : !sd && p.overview.streaks ? p.overview.streaks : null;
     // recent form: the same date cuts as everywhere else, from this account's pick log
     var log = (p.ledger || []).filter(function (r) { return (r.r === 'W' || r.r === 'L' || r.r === 'P') && (!a.sp || r.sp === a.sp); }).map(norm);
     var win = function (label, t, none) { return '<div class="win"><span>' + label + '</span>' + (t && (t.w + t.l + t.p) ? '<b class="' + cls(t.net) + '">' + sg(t.net, 2, 'u') + '</b><small>' + rec(t.w, t.l, t.p) + ' &middot; ROI ' + sg(roi(t.w, t.l, t.net), 1, '%') + '</small>' : '<b class="dim">n/a</b><small>' + none + '</small>') + '</div>'; };
@@ -618,11 +632,10 @@
     var forms = '<div class="grid"><section class="card"><div class="wins">' + win('Last 7 days', recentTally(7), 'nothing graded') + win('Last 30 days', recentTally(30), 'nothing graded') + win('Last 90 days', recentTally(90), 'nothing graded') +
       '<div class="win"><span>Current form</span><b>' + (formBars((S.data.cube[a.id] || {}).f) || 'n/a') + '</b><small>' + (+c.streak ? (c.streak > 0 ? 'Won ' : 'Lost ') + Math.abs(c.streak) + ' straight, all sports' : 'last 10 graded picks') + '</small></div></div></section></div>';
     // where the units come from and where they go, only splits with a usable sample
-    var pool = [].concat(sd ? [] : p.sports || [], mk, (sd ? sd.fav_dog : p.fav_dog) || [], (sd ? sd.odds : p.odds_buckets) || [], (sd ? sd.over_under : p.over_under) || [], sd ? [] : p.home_away || [], (sd ? sd.weekday : p.weekday) || [])
+    var pool = [].concat(a.sp ? [] : (sd ? sd.sports : p.sports) || [], mk, (sd ? sd.fav_dog : p.fav_dog) || [], (sd ? sd.odds : p.odds_buckets) || [], (sd ? sd.over_under : p.over_under) || [], sd ? [] : p.home_away || [], (sd ? sd.weekday : p.weekday) || [])
       .filter(function (r) { return r.picks >= 20; }).sort(function (x, y) { return y.net - x.net; });
     var edge = function (title, list) { return card(title, 'Splits with 20 or more graded picks', list.length ? hbars(list, title) : '<div class="empty2">No split with 20 or more picks here.</div>'); };
     var edges = '<div class="grid g2">' + edge('Strongest splits', pool.filter(function (r) { return r.net > 0; }).slice(0, 4)) + edge('Weakest splits', pool.filter(function (r) { return r.net < 0; }).reverse().slice(0, 4)) + '</div>';
-    // the history chart can be cut to a recent range; it then counts from zero at the start of that range
     var dated = dates && dates.length === curve.length ? dates : null;
     var byDate = function (y, pickOf) {
       if (!dated) return { y: y, d: null };
@@ -632,24 +645,21 @@
     };
     var dayCurve = byDate(curve, function (x, v) { return v; }), dayDd = byDate(dd, Math.min);
     var shownCurve = dayCurve.y, shownDates = dayCurve.d;
-    if (a.range && shownDates) {
-      var from = back(a.range), i0 = 0; while (i0 < dayCurve.d.length && dayCurve.d[i0] < from) i0++;
-      var base = i0 ? dayCurve.y[i0 - 1] : 0; shownCurve = dayCurve.y.slice(i0).map(function (v) { return +(v - base).toFixed(2); }); shownDates = dayCurve.d.slice(i0);
-    }
     var stats = '<div class="grid g4 anstats">' + kpi('Record', rec(o.w, o.l, o.p), num(o.picks) + ' graded picks') + kpi('Net units', sg(o.net, 2, 'u'), 'peak ' + sg(adv.peak_units, 1, 'u'), spark(curve, 76, 30), '', cls(o.net)) +
       kpi('ROI', sg(o.roi, 1, '%'), 'win rate ' + pct(o.win_pct), '', '', cls(o.roi)) + kpi('Max drawdown', sg(adv.max_drawdown, 2, 'u'), 'average odds ' + odds(o.avg_odds) + (streak ? ' &middot; streak ' + esc(streak.current) : ''), '', '', adv.max_drawdown < 0 ? 'neg' : '') + '</div>';
     var line = function (id, y, label, color, fmt, ds) { return y.length > 1 ? chart(id, { h: id === 'dd' ? 220 : 360, y: y, color: color, dates: ds, label: label, tip: function (i) { return '<span class="td">' + (ds ? nice(ds[i]) : at(i)) + '</span><span class="big">' + sg(y[i], 2, 'u') + '</span>' + fmt; } }) : '<div class="empty2">Not enough picks to draw a line.</div>'; };
-    var history = '<div class="grid">' + card('Performance history', 'Cumulative net units' + (a.sp ? ', ' + esc(a.sp) : '') + ', oldest to newest', line('curve', shownCurve, 'Cumulative net units', null, 'net units', shownDates), dates && dates.length === curve.length ? seg('data-anrange', a.range, [[30, '30D'], [90, '90D'], [0, 'All time']], 'History range') : '') + '</div>' +
+    var history = '<div class="grid">' + card('Performance history', 'Cumulative net units' + (a.sp ? ', ' + esc(a.sp) : '') + ', oldest to newest', line('curve', shownCurve, 'Cumulative net units', null, 'net units', shownDates)) + '</div>' +
       '<div class="grid g2">' + card('Drawdown', 'Units below the highest point so far', line('dd', dayDd.y, 'Drawdown from peak units', '#f07a7a', 'below peak', dayDd.d)) +
-      card('Monthly results', 'Net units by month', months.length ? chart('months', { h: 220, type: 'bar', y: months.map(function (m) { return m.net; }), labels: months.map(function (m) { return month(m.key); }), label: 'Net units by month', tip: function (i) { var m = months[i]; return month(m.key) + '<br>' + rec(m.w, m.l, m.p) + ', <b>' + sg(m.net, 2, 'u') + '</b>'; } }) : '<div class="empty2">No months yet.</div>') + '</div>';
+      card('Monthly results', 'Net units by month' + (months.length > 1 ? ' &middot; up in ' + months.filter(function (m) { return m.net > 0; }).length + ' of ' + months.length : ''), months.length ? chart('months', { h: 220, type: 'bar', y: months.map(function (m) { return m.net; }), labels: months.map(function (m) { return month(m.key); }), label: 'Net units by month', tip: function (i) { var m = months[i]; return month(m.key) + '<br>' + rec(m.w, m.l, m.p) + ', <b>' + sg(m.net, 2, 'u') + '</b>'; } }) : '<div class="empty2">No months yet.</div>') + '</div>';
     var mtable = months.length ? '<div class="grid">' + card('Month by month', '', '<div class="tscroll"><table class="tbl"><thead><tr><th class="l">Month</th><th>Picks</th><th>Record</th><th>Win %</th><th>Units</th><th>ROI</th></tr></thead><tbody>' + months.slice().reverse().map(function (m) { return '<tr><td class="l t">' + month(m.key) + '</td><td>' + m.picks + '</td><td>' + rec(m.w, m.l, m.p) + '</td><td>' + pct(m.win_pct) + '</td><td>' + units(m.net) + '</td><td class="' + cls(m.roi) + '">' + sg(m.roi, 1, '%') + '</td></tr>'; }).join('') + '</tbody></table></div>') + '</div>' : '';
     var split = function (title, list, sub) { return (list || []).some(function (r) { return r.picks; }) ? card(title, sub || '', hbars(list.slice().sort(function (x, y) { return y.picks - x.picks; }).slice(0, 8), title)) : ''; };
-    var splits = [split('By sport', sd ? null : p.sports), split('By bet type', mk), split('Favorites and underdogs', sd ? sd.fav_dog : p.fav_dog), split('By odds range', sd ? sd.odds : p.odds_buckets),
+    var splits = [split('By sport', a.sp ? null : sd ? sd.sports : p.sports), split('By bet type', mk), split('Favorites and underdogs', sd ? sd.fav_dog : p.fav_dog), split('By odds range', sd ? sd.odds : p.odds_buckets),
       split('Totals: over and under', sd ? sd.over_under : p.over_under), split('Home and away', sd ? null : p.home_away), split('By weekday', sd ? sd.weekday : p.weekday), split('Teams backed most', sd ? null : p.teams_backing)].filter(Boolean).join('');
-    var logRows = (p.ledger || []).filter(function (r) { return (r.r === 'W' || r.r === 'L' || r.r === 'P') && (!a.sp || r.sp === a.sp); })
+    var logRows = (p.ledger || []).filter(inScope)
       .map(function (r) { return { id: a.id, date: r.d, sport: r.sp, game: r.m, pick: r.pk, odds: r.o, result: r.r, pl: +r.pl }; });
     var picks = '<div class="grid">' + card('Recent graded picks', num(logRows.length) + ' in the log', pickTable(logRows.slice(0, a.picks)) + (logRows.length > a.picks ? '<p><button type="button" class="btn sm ghost" data-anmore>Show more</button></p>' : '')) + '</div>';
-    done(chips + forms + stats + history + edges + mtable + '<div class="grid g3">' + splits + '</div>' + picks + '<p class="dfoot">Past results, graded from public posts. Small samples swing widely.</p>');
+    if (!o.picks) return done(chips + periodBar + forms + '<div class="card empty2">No graded picks in this period.</div>');
+    done(chips + periodBar + forms + stats + history + edges + mtable + '<div class="grid g3">' + splits + '</div>' + picks + '<p class="dfoot">Past results, graded from public posts. Small samples swing widely.</p>');
   }
   function suggest() {
     var box = $('sugg'), q = S.an.q.trim().toLowerCase(); if (!box) return;
