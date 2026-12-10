@@ -267,7 +267,7 @@
     hookCharts();
     ledger(L);
     afterRender(p);
-    if (window.HWD) HWD.ready.then(function (st) { if (st.pro) { PRO_ON = true; unlock(s, o); } if (st.api) HWD.followButton(id, st.pro); });
+    if (window.HWD) HWD.ready.then(function (st) { if (st.pro) { PRO_ON = true; unlock(s, o); } if (st.api) HWD.followButton(id, st.pro); compareLink(); });
     root.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr.drill'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); drillOpen(tr); } });
     root.addEventListener('click', function (e) {
       var dtr = e.target.closest && e.target.closest('tr.drill'); if (dtr) { drillOpen(dtr); return; }
@@ -287,6 +287,11 @@
       }, { rootMargin: '-130px 0px -65% 0px' });
       links.forEach(function (l) { var el = document.getElementById(l.hash.slice(1)); if (el) io.observe(el); });   // links include Explore, secs does not
     }
+  }
+  function compareLink() {
+    var host = document.querySelector('.pid > div:last-child'); if (!host || document.getElementById('cbtn')) return;
+    var a = document.createElement('a'); a.id = 'cbtn'; a.className = 'btn sm ghost'; a.style.margin = '10px 0 0 8px'; a.href = 'compare.html?ids=' + id; a.textContent = 'Compare with others (Pro)';
+    host.appendChild(a);
   }
   function afterRender(p) { if (p.locked) lockDeep(p); }
   function statusTag(st, long) {
