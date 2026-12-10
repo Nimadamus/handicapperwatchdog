@@ -122,6 +122,13 @@ rep['purchases_by_source_30d'] = {}
 for c in won:
     k = (c.get('metadata') or {}).get('src') or 'before attribution'
     rep['purchases_by_source_30d'][k] = rep['purchases_by_source_30d'].get(k, 0) + 1
+# do paying members use Watchdog Pro? Aggregate per-day open counts (/api/ev/summary?use=1). Absent until that API is deployed.
+try:
+    r = urllib.request.Request('https://api.handicapperwatchdog.com/api/ev/summary?days=28&use=1', headers={'x-alerts-token': S['ALERTS_TOKEN'], 'user-agent': 'hwd-metrics'})
+    use = json.load(urllib.request.urlopen(r, timeout=60)).get('pro_use')
+except Exception as e:
+    use = None; rep['pro_use_error'] = str(e)[:120]
+if use is not None: rep['pro_use'] = use
 if '--json' in sys.argv: print(json.dumps(rep, indent=1))
 else:
     for k, v in rep.items(): print(f'{k:28} {v}')
