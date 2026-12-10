@@ -576,6 +576,7 @@ const AWAY = 6 * 3600;   // a visit counts as new after this long, so a page rel
 const clampInt = (v, lo, hi, dflt) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt; };
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const words = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+const SCREEN_KEYS = ['sp', 'mk', 'src', 'days', 'min', 'q', 'sort', 'dir', 'focus', 'minRoi', 'minUnits', 'minWin', 'maxDd', 'consist', 'active', 'up30', 'followed'];
 export function cleanPrefs(p) {
   p = obj(p);
   const rules = {};
@@ -588,7 +589,14 @@ export function cleanPrefs(p) {
     v = obj(v);
     return { n: words(v.n, 40), sp: words(v.sp, 12), mk: words(v.mk, 24), res: /^[WLP]$/.test(v.res) ? v.res : '', days: clampInt(v.days, 0, 365, 0), q: words(v.q, 60), id: /^[0-9a-f]{10}$/.test(v.id) ? v.id : '' };
   }).filter((v) => v.n);
-  return { daily: p.daily === true, sports: PREF_SPORTS.filter((s) => Array.isArray(p.sports) && p.sports.includes(s)),
+  // saved discovery screens: a name and a flat set of known filter values
+  const screens = (Array.isArray(p.screens) ? p.screens : []).slice(0, 12).map((v) => {
+    v = obj(v);
+    const f = {};
+    for (const k of SCREEN_KEYS) if (v[k] !== undefined && v[k] !== '') f[k] = words(v[k], k === 'q' ? 60 : 24);
+    return { ...f, n: words(v.n, 40) };
+  }).filter((v) => v.n);
+  return { screens, daily: p.daily === true, sports: PREF_SPORTS.filter((s) => Array.isArray(p.sports) && p.sports.includes(s)),
     min_agree: clampInt(p.min_agree, 3, 50, 5), rules, views, seen: clampInt(p.seen, 0, 4e9, 0), prev: clampInt(p.prev, 0, 4e9, 0) };
 }
 const loadPrefs = async (env, id) => cleanPrefs(await kvGet(env, 'prefs:' + id));
@@ -1112,7 +1120,7 @@ If you did not write to us, ignore this email.`);  // never echo the visitor's t
       if (text.length > 20000) return err(413, 'Too much to save.');
       let b; try { b = obj(JSON.parse(text)); } catch { return err(400, 'Bad request.'); }
       const next = { ...cur };
-      for (const k of ['daily', 'sports', 'min_agree', 'rules', 'views']) if (k in b) next[k] = b[k];
+      for (const k of ['daily', 'sports', 'min_agree', 'rules', 'views', 'screens']) if (k in b) next[k] = b[k];
       if (b.visit && now() - cur.seen > AWAY) { next.prev = cur.seen; next.seen = now(); }
       const clean = cleanPrefs(next);
       if (JSON.stringify(clean) !== JSON.stringify(cur)) await kvPut(env, 'prefs:' + acct.id, clean);

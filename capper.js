@@ -218,9 +218,9 @@
           '</div>') + '</div>' +
       strengths(p) +
       '<div class="g2">' + panel('Advanced metrics', '<div class="pb">' + facts([['Z score vs break even', z.z == null ? 'n/a' : sgn(z.z, 2)], ['Win % needed at their prices', be.needed_pct == null ? 'n/a' : pct(be.needed_pct)],
-        ['Gap to break even', be.gap_pts == null ? 'n/a' : sgn(be.gap_pts, 2, ' pts')], ['Avg closing line value', clv.avg_pts == null ? 'n/a' : sgn(clv.avg_pts, 2, ' pts')], ['Beat the closing line', clv.beat_pct == null ? 'n/a' : pct(clv.beat_pct)],
+        ['Gap to break even', be.gap_pts == null ? 'n/a' : sgn(be.gap_pts, 2, ' pts')], ...(clv.beat_pct == null ? [] : [['Avg closing line value', clv.avg_pts == null ? 'n/a' : sgn(clv.avg_pts, 2, ' pts')], ['Beat the closing line', pct(clv.beat_pct)]]),
         ['Volatility per pick', a.volatility == null ? 'n/a' : (+a.volatility).toFixed(2)]]) +
-        '<p class="note" style="margin:10px 0 0">Z score compares wins with what a break even bettor would win at the same prices. Closing line value is measured on ' + fmt(clv.n || 0) + ' picks with a closing price.</p></div>') +
+        '<p class="note" style="margin:10px 0 0">Z score compares wins with what a break even bettor would win at the same prices. ' + (clv.beat_pct == null ? 'Closing line figures are not shown: too few of these picks have a closing price.' : 'Closing line value is measured on ' + fmt(clv.n) + ' picks with a closing price.') + '</p></div>') +
       panel('Verification', '<div class="pb">' + facts([['Graded picks in this record', fmt(o.picks)], ['Picks without a price', fmt(o.unpriced || 0) + ' <span class="dim small">(in W-L, not units)</span>'], ['Pending picks', '<span class="dim">never counted</span>'],
         ['Sample size', '<span class="badge ' + t[0] + '">' + t[1] + '</span>'], ['Record verified through', day(p.generated_at)]]) +
         '<p class="note" style="margin:10px 0 0">' + t[2] + ' Every pick was captured from a public post made before the game started and graded on the final score.</p></div>') + '</div>' +

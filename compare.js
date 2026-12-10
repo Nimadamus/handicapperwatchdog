@@ -143,14 +143,14 @@
       var adv = function (o) { return o.p && o.p.advanced || {}; };
       h += row('Average odds', function (o) { var a = o.p && o.p.overview && o.p.overview.avg_odds; return a == null ? NA : (a > 0 ? '+' : '') + a; }) +
         row('Current streak', function (o) { var k = o.c.streak; return k > 0 ? '<span class="pos">W' + k + '</span>' : k < 0 ? '<span class="neg">L' + (-k) + '</span>' : '0'; }) +
-        row('Beat closing line', function (o) { var v = adv(o).clv; return !v || v.beat_pct == null ? NA : pct(v.beat_pct) + '<small>of ' + v.n + '</small>'; }) +
+        (cols.some(function (o) { var v = adv(o).clv; return v && v.beat_pct != null; }) ? row('Beat closing line', function (o) { var v = adv(o).clv; return !v || v.beat_pct == null ? NA : pct(v.beat_pct) + '<small>of ' + v.n + '</small>'; }) : '') +
         row('Z score vs break even', function (o) { return sgn(adv(o).z && adv(o).z.z, 2); }) +
         row('Profitable months', function (o) { var m = o.p && o.p.summary || {}; return m.months ? (m.months_up || 0) + ' of ' + m.months : NA; }) +
         row('Tracked since', function (o) { return o.c.first_pick ? date(o.c.first_pick) : NA; });
     }
     var gone = cols.filter(function (o) { return !o.log; }).map(function (o) { return name(o.id); });
     return h + '</tbody></table></div><p class="cnote muted small">' + span() + '. ' + (period ? '' : 'All time starts when tracking began for each handicapper (see Tracked since). ') +
-      'ROI is units divided by wins plus losses. ' + (period ? '' : 'Closing line figures cover only picks that have a closing price (count shown). ') +
+      'ROI is units divided by wins plus losses. ' + (period || !cols.some(function (o) { var v = o.p && o.p.advanced && o.p.advanced.clv; return v && v.beat_pct != null; }) ? '' : 'Closing line figures show only where at least half of a record has a closing price (count shown). ') +
       'Win rate leaves pushes out. Max drawdown is the largest fall from a high point in units inside the period. Highlighted: best among columns with at least ' + MIN_PICKS + ' graded picks. Past results do not guarantee future results.' +
       (gone.length ? ' The full pick log is not available right now for ' + esc(gone.join(', ')) + ', so some figures are blank.' : '') + '<button class="btn sm ghost" id="cmpcsv" type="button">Export CSV</button></p>';
   }

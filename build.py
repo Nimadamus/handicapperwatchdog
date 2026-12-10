@@ -433,6 +433,11 @@ def _roi_fix(v):
     return v
 
 
+def clv_reliable(clv, graded):
+    n = int((clv or {}).get('n') or 0)
+    return n >= 30 and 2 * n >= graded and clv.get('beat_pct') is not None
+
+
 def build_profile(row, research):
     # The tracker lists history newest first; its order (not a re-sort) is what its streaks and curve use.
     hist = [h for h in (research.get('history') or []) if h.get('result') in ('won', 'lost', 'push')][::-1]
@@ -447,6 +452,11 @@ def build_profile(row, research):
         if days:
             rows = window_rows(hist, days)
             r.update(agg(rows), unpriced=sum(1 for h in rows if h.get('odds') is None))
+    # CLV_COVERAGE_20261210: the closing price comes from the tracker and not from the pick rows, so closing line figures are
+    # published only when they cover at least half of this account's graded picks and at least 30 of them.
+    adv = prof.get('advanced')
+    if adv and not clv_reliable(adv.get('clv'), len(hist)):
+        adv.pop('clv', None)
     prof['curve'] = curve(hist, 200)
     prof['last_results'] = ['W' if h['result'] == 'won' else 'L' if h['result'] == 'lost' else 'P' for h in hist[::-1][:20]]
     prof['sport_detail'] = {s: sport_detail(v) for s, v in sorted(by_sport.items(), key=lambda kv: -len(kv[1]))}
@@ -723,6 +733,22 @@ def live_stats():
     except Exception as e:
         print('live stats unavailable', type(e).__name__, file=sys.stderr)
         return None
+
+
+def exact_roi(s, hist):
+    """ROI_EXACT_INPUT_20261210: the published units total is rounded to 2 dp, so ROI taken from it drifted from the 7, 30
+    and 90 day figures, which add up the graded picks. Once the pick history matches the ranked record, all-time and per
+    sport ROI use that same history. Record and units stay exactly as published."""
+    def apply(target, rows, record, units):
+        a = agg(rows)
+        w, l, p = record
+        net = sum(float(r.get('pl') or 0) for r in rows)
+        if (a['w'], a['l'], a['p']) == (w, l, p) and units is not None and abs(net - float(units)) < 0.06:
+            target['roi'] = roi_from(w, l, net)
+    apply(s, hist, (s['w'], s['l'], s['p']), s.get('units'))
+    for sport, v in (s.get('by_sport') or {}).items():
+        if v.get('record'):
+            apply(v, [h for h in hist if (h.get('sport') or 'Other') == sport], rec(v['record']), v.get('units'))
 
 
 def summary(x):
@@ -4499,6 +4525,9 @@ def main():
             if prof['reconciled'] and not current:
                 behind += 1
             if prof['reconciled'] and current:
+                exact_roi(s, hist)
+                if prof.get('overview'):
+                    prof['overview']['roi'] = s['roi']
                 prof['summary'] = {k: v for k, v in s.items() if k not in ('by_sport', 'source', 'handle', 'slug')}
                 prof['summary']['tier'] = tier(s['picks'])
                 s.update({k: v for k, v in prof.pop('extra').items()})
@@ -4548,6 +4577,7 @@ def main():
                     sealed += 1
                 if PRO_KEY:  # the Pro dashboard filters every account by sport, bet type and timeframe
                     cube, form = {}, []
+                    runs, sport_runs = [[0.0, 0.0, 0.0] for _ in range(4)], {}  # DISCOVERY_20261210: [units, peak, deepest drop] per window
                     for h in hist:  # oldest first
                         r = ledger_row(h)
                         if r['r'] not in ('W', 'L', 'P'):
@@ -4560,8 +4590,15 @@ def main():
                                 continue
                             slot[w * 4 + 'WLP'.index(r['r'])] += 1
                             slot[w * 4 + 3] += float(r['pl'] or 0)
+                            for run in (runs[w], sport_runs.setdefault(r['sp'] or 'Other', [[0.0, 0.0, 0.0] for _ in range(4)])[w]):
+                                run[0] += float(r['pl'] or 0)
+                                run[1] = max(run[1], run[0])
+                                run[2] = max(run[2], run[1] - run[0])
                     if len(form) >= 10:
                         dash_cube[s['id']] = {'f': ''.join(form[-10:]),
+                                              'm': [s.get('months') or 0, s.get('months_up') or 0],
+                                              'dd': [round(run[2], 2) for run in runs],
+                                              'ds': {sp: [round(run[2], 2) for run in v] for sp, v in sport_runs.items()},
                                               'k': {k: [round(v, 4) if i % 4 == 3 else v for i, v in enumerate(a)] for k, a in cube.items()}}
                 if tier(s['picks']) == 'established':
                     graded = [r for r in prof['ledger'] if r.get('r') in ('W', 'L', 'P')]

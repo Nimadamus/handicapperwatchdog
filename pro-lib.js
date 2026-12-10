@@ -322,7 +322,69 @@
     return out;
   }
 
-  return { parseSide: parseSide, sideKey: sideKey, gameKey: gameKey, buildBoard: buildBoard, filterRows: filterRows, sortRows: sortRows, consensus: consensus,
+  // ---------- discovery ----------
+  // DISCOVERY_20261210. Pure screen over the published index rows and the Pro dashboard cube
+  // (cube[id] = { k: { 'sport|bet type': [W,L,P,units] x all,90,30,7 }, dd: [all,90,30,7], ds: { sport: [4] }, f }).
+  // A figure the data cannot support stays null, and a filter on a missing figure leaves the account out.
+  var WINDOWS = { 0: 0, 90: 1, 30: 2, 7: 3 };
+  function cubeSlice(c, sp, mk, days) {
+    var o = (WINDOWS[days] || 0) * 4, w = 0, l = 0, p = 0, u = 0, total = 0;
+    Object.keys((c && c.k) || {}).forEach(function (key) {
+      var i = key.indexOf('|'), a = c.k[key], here = a[o] + a[o + 1] + a[o + 2];
+      total += here;
+      if ((sp && key.slice(0, i) !== sp) || (mk && key.slice(i + 1) !== mk)) return;
+      w += a[o]; l += a[o + 1]; p += a[o + 2]; u += a[o + 3];
+    });
+    return { w: w, l: l, p: p, n: w + l + p, units: r2(u), roi: w + l ? 100 * u / (w + l) : null, total: total };
+  }
+  function drawdownOf(c, sp, mk, days) {
+    if (!c || mk) return null;                       // not published by bet type
+    var a = sp ? (c.ds || {})[sp] : c.dd, v = a ? a[WINDOWS[days] || 0] : null;
+    return v == null ? null : Math.abs(v);
+  }
+  var has = function (v) { return v !== '' && v != null; };
+  function screen(cappers, cube, f, o) {
+    o = o || {}; cube = cube || {};
+    var q = String(f.q || '').trim().toLowerCase(), plain = !f.sp && !f.mk && !+f.days, out = [];
+    (cappers || []).forEach(function (c) {
+      var name = c.name || ('#' + String(c.id).slice(0, 6).toUpperCase()), cu = cube[c.id];
+      if (f.src && c.src !== f.src) return;
+      if (q && name.toLowerCase().indexOf(q) < 0) return;
+      if (f.followed && (o.follows || []).indexOf(c.id) < 0) return;
+      var x;
+      if (plain) x = c.units == null ? null : { w: c.w, l: c.l, p: c.p, n: c.picks, units: c.units, roi: c.roi, total: c.picks };
+      else x = cu ? cubeSlice(cu, f.sp, f.mk, +f.days) : null;
+      if (!x || !x.n || x.n < +f.min) return;
+      var win = x.w + x.l ? 100 * x.w / (x.w + x.l) : null;
+      var focus = (f.sp || f.mk) && x.total ? 100 * x.n / x.total : null;
+      var dd = drawdownOf(cu, f.sp, f.mk, +f.days);
+      var mo = (cu && cu.m) || [c.months || 0, c.months_up || 0]; // months travel with the sealed cube
+      var cons = mo[0] >= 3 ? 100 * mo[1] / mo[0] : null;
+      var idle = c.last_pick && o.today ? daysBetween(c.last_pick, o.today) : null;
+      var m30 = cu ? cubeSlice(cu, f.sp, f.mk, 30) : null;
+      if (has(f.focus) && +f.focus && (f.sp || f.mk) && !(focus != null && focus >= +f.focus)) return;
+      if (has(f.minRoi) && !(x.roi != null && x.roi >= +f.minRoi)) return;
+      if (has(f.minUnits) && !(x.units >= +f.minUnits)) return;
+      if (has(f.minWin) && !(win != null && win >= +f.minWin)) return;
+      if (has(f.maxDd) && !(dd != null && dd <= +f.maxDd)) return;
+      if (has(f.consist) && !(cons != null && cons >= +f.consist)) return;
+      if (has(f.active) && !(idle != null && idle <= +f.active)) return;
+      if (f.up30 && !(m30 && m30.n && m30.units > 0)) return;
+      out.push({ c: c, id: c.id, name: name, src: c.src || '', w: x.w, l: x.l, p: x.p, n: x.n, units: x.units, roi: x.roi, win: win,
+        focus: focus, dd: dd, cons: cons, months: mo[0], months_up: mo[1], last: c.last_pick || '',
+        u30: m30 && m30.n ? m30.units : null, n30: m30 ? m30.n : null, form: cu ? cu.f : null, formv: cu && cu.f ? cu.f.split('W').length - 1 : null });
+    });
+    var k = f.sort || 'units', dir = +f.dir || (k === 'name' || k === 'dd' ? 1 : -1);
+    return out.sort(function (a, b) {
+      var x = a[k], y = b[k];
+      if (x == null || x === '') return (y == null || y === '') ? b.n - a.n : 1;
+      if (y == null || y === '') return -1;
+      if (typeof x === 'string') return x.localeCompare(y) * dir || b.n - a.n;
+      return (x - y) * dir || b.n - a.n;
+    });
+  }
+
+  return { screen: screen, cubeSlice: cubeSlice, parseSide: parseSide, sideKey: sideKey, gameKey: gameKey, buildBoard: buildBoard, filterRows: filterRows, sortRows: sortRows, consensus: consensus,
     BOARD_COLS: BOARD_COLS, CONS_COLS: CONS_COLS, toCSV: toCSV, parseCSV: parseCSV, compareCSV: compareCSV, contestOpen: contestOpen, contestAgainst: contestAgainst, ruleMatches: ruleMatches, rulesFromPrefs: rulesFromPrefs, dispatch: dispatch, eventsFrom: eventsFrom,
     sinceVisit: sinceVisit, buildDigest: buildDigest, validatePending: validatePending, reviewPending: reviewPending, periodStats: periodStats, groupBy: groupBy, pickSide: pickSide, headToHead: headToHead, sanitizePending: sanitizePending, PENDING_CFG: PENDING_CFG, PENDING_FIELDS: PENDING_FIELDS };
 });

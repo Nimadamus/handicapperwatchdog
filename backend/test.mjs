@@ -736,6 +736,10 @@ test('Pro preferences: 401 signed out, 402 without Pro, partial saves merge, bad
   assert.equal(acct(), before);
   assert.equal((await p.call('POST', '/api/prefs', { views: [{ n: 'x'.repeat(30000) }] })).status, 413);
   assert.deepEqual(cleanPrefs([1]), cleanPrefs(null));
+  // DISCOVERY_20261210: saved screens keep known keys only, capped at 12, nameless ones dropped
+  const sc = (await p.call('POST', '/api/prefs', { screens: [{ n: 'NFL <i>', sp: 'NFL', min: 100, dir: -1, up30: true, junk: 'x', q: '' }, { sp: 'NBA' }].concat(Array.from({ length: 20 }, (_, i) => ({ n: 's' + i }))) })).body;
+  assert.deepEqual(sc.screens[0], { sp: 'NFL', min: '100', dir: '-1', up30: 'true', n: 'NFL i' });
+  assert.equal(sc.screens.length, 11);
 });
 
 test('since your last visit: a reload keeps the marker, a return after 6 hours moves it', async () => {

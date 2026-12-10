@@ -85,4 +85,22 @@ const rv = L.reviewPending([good, Object.assign({}, good, { id: 'p2', bet_type: 
 ok(rv.accepted.length === 1 && rv.rejected.some(x => x.id === 'p2' && x.reasons.includes('duplicate_same_side')) && rv.rejected.some(x => x.id === 'p3'), 'pending dup + unknown capper');
 ok(Object.keys(rv.accepted[0]).join() === L.PENDING_FIELDS.join() && !('parse_confidence' in rv.accepted[0]), 'pending output whitelist only');
 ok(L.reviewPending([good], { now: NOW, cappers: { c1: cap }, takedown: ['p1'] }).accepted.length === 0, 'takedown by id');
+// DISCOVERY_20261210: screen over index rows + dashboard cube
+{
+  const caps = [{ id: 'a', name: 'Ann', src: 'X', picks: 10, w: 6, l: 4, p: 0, units: 2, roi: 20, months: 4, months_up: 3, last_pick: '2026-12-09' },
+    { id: 'b', name: 'Bob', src: 'Y', picks: 40, w: 18, l: 22, p: 0, units: -5, roi: -12.5, months: 2, months_up: 2, last_pick: '2026-10-01' },
+    { id: 'c', name: 'Cat', src: 'X', picks: 30, w: 20, l: 10, p: 0, units: 8, roi: 26.7, months: 5, months_up: 2, last_pick: '2026-12-01' }];
+  const w = (x) => [].concat(x, x, x, x);
+  const cube = { a: { k: { 'NFL|Spread': w([5, 3, 0, 2]), 'NBA|Total': w([1, 1, 0, 0]) }, dd: [-3, -3, -3, -3], ds: { NFL: [2, 2, 2, 2] }, f: 'WWL' },
+    c: { k: { 'NBA|Total': w([20, 10, 0, 8]) }, dd: [6, 6, 6, 6], ds: { NBA: [6, 6, 6, 6] }, f: 'WWW' } };
+  const S = (f, o) => L.screen(caps, cube, f, o || { today: '2026-12-10' }).map(r => r.id).join('');
+  ok(S({}) === 'cab', 'screen default sort units desc');
+  ok(S({ min: 30 }) === 'cb', 'screen min graded');
+  ok(S({ sp: 'NFL' }) === 'a' && S({ sp: 'NBA', focus: 50 }) === 'c', 'screen sport + specialization share');
+  ok(S({ maxDd: 4 }) === 'a' && S({ sort: 'dd' }) === 'acb', 'screen drawdown magnitude, unknown left out / last');
+  ok(S({ mk: 'Total', maxDd: 99 }) === '', 'drawdown unavailable by bet type');
+  ok(S({ consist: 60 }) === 'a' && S({ active: 14 }) === 'ca', 'screen consistency (3+ months) and recency');
+  ok(S({ followed: true }, { follows: ['b'] }) === 'b' && S({ src: 'X', q: 'ca' }) === 'c', 'screen watchlist, source, search');
+  ok(S({ up30: true }) === 'ca' && S({ minRoi: 25 }) === 'c' && S({ minWin: 55, minUnits: 1 }) === 'ca', 'screen thresholds');
+}
 console.log('boardRows', board.length, 'consensusGames', cons.length, 'alerts', al.length, 'pass', pass, 'fail', fail); process.exit(fail ? 1 : 0);

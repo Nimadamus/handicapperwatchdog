@@ -263,3 +263,33 @@ a.kp:hover{border-color:var(--edge2);background:var(--card2)}
  .hbar,.g3 .hbar{grid-template-columns:minmax(0,1.3fr) minmax(40px,1fr) 74px;gap:8px}
 }
 .dx .sd .flag{flex-basis:100%;color:#f2c14e;font-size:13.5px}
+
+/* DISCOVERY_20261210 */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+.disc .quick{display:grid;gap:12px;border-bottom:1px solid var(--edge)}
+.disc .savef{display:flex;gap:8px;flex-wrap:wrap}
+.disc .savef .inp{width:200px;height:36px}
+.disc .checks{display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
+.chk,.cmpbox{display:inline-flex;align-items:center;gap:8px;min-height:30px;font-size:14px;font-weight:700;color:var(--text2);cursor:pointer;white-space:nowrap}
+.chk input,.cmpbox input{width:18px;height:18px;accent-color:var(--gold)}
+.fld select:disabled{opacity:.45}
+.disc .tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:0}
+.tag{min-height:32px;padding:0 12px;border:1px solid var(--gold);border-radius:99px;background:var(--card2);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer}
+.tag i{font-style:normal;margin-left:4px;color:var(--soft)}
+.disc .rk{width:26px;flex:none}
+.disc .tbl th,.disc .tbl td{padding-left:8px;padding-right:8px}
+.disc .tbl td.act{white-space:nowrap}.disc .tbl td.act .cmpbox{margin-right:14px}
+.disc tr.picked{background:var(--card2)}
+.disc{overflow:visible}
+.tray{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--gold);background:#0b1220;box-shadow:0 -8px 24px rgba(0,0,0,.45)}
+.traynames{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:640px){
+ .disc .quick .chips2{flex-wrap:wrap}
+ .disc .savef,.disc .savef .inp{width:100%}.disc .savef .inp{flex:1;width:auto;height:40px;font-size:16px}
+ .disc .checks{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;gap:4px 18px}
+ .disc .tbl.cards td.head{grid-column:1/-1}.disc .tbl.cards td.act{grid-column:1/-1;grid-row:auto;display:flex;justify-content:space-between;align-items:center;text-align:left}
+ .disc .who a,.disc .who button.nm{max-width:210px}
+ .tray{padding:10px 14px}
+}
+@media (max-width:900px){.disc .tray{bottom:calc(62px + env(safe-area-inset-bottom))}}

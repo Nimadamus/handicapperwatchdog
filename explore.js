@@ -123,7 +123,7 @@
   }
   function publicBlock(p) {
     var a = p.advanced || {}, clv = a.clv || {}, o = p.overview || {}, bs = badges(p);
-    var coverage = o.picks ? (clv.n ? clv.n + ' of ' + fmt(o.picks) + ' graded picks (' + (100 * clv.n / o.picks).toFixed(0) + '%) have a closing line' : 'none of ' + fmt(o.picks) + ' graded picks has a closing line yet') : 'n/a';
+    var coverage = o.picks ? (clv.n ? clv.n + ' of ' + fmt(o.picks) + ' graded picks (' + (100 * clv.n / o.picks).toFixed(0) + '%) have a closing line' : 'Not shown: too few of these picks have a closing price') : 'n/a';
     var t = A.tier(o.picks || 0), tn = { established: 'Established: 100 or more graded picks.', developing: 'Developing: 20 to 99 graded picks, results can still swing a lot.', small: 'Small sample: under 20 graded picks, percentages are not shown below ' + A.MIN.pct + ' decided picks.' }[t];
     return '<div class="g2">' + panel('Stake and sample', '<div class="pb">' + facts([['Stake / unit size', '<span class="dim">Not posted</span>'], ['Units', 'As posted: 1 unit per pick unless the post gave a price'], ['Closing line coverage', esc(coverage)], ['Sample', esc(tn)]]) +
       '<p class="note" style="margin:10px 0 0">Tracked accounts rarely post what they stake, so Watchdog never guesses it. Units use the posted price at 1 unit risked; picks without a price count in the record, not in units.</p></div>') +

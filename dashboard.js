@@ -46,7 +46,7 @@
     results: '<path d="M9 6h12M9 12h12M9 18h12"/><path d="M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>',
     alerts: '<path d="M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>'
   };
-  var VIEWS = [['overview', 'Overview', 'Home'], ['watchlist', 'My Watchlist', 'Watch'], ['rankings', 'Handicapper Rankings', 'Ranks'], ['analytics', 'Advanced Analytics', 'Stats'], ['results', 'Recent Results', 'Results'], ['alerts', 'Alerts and Preferences', 'Alerts']];
+  var VIEWS = [['overview', 'Overview', 'Home'], ['watchlist', 'My Watchlist', 'Watch'], ['rankings', 'Find Handicappers', 'Find'], ['analytics', 'Advanced Analytics', 'Stats'], ['results', 'Recent Results', 'Results'], ['alerts', 'Alerts and Preferences', 'Alerts']];
   var welcome = /[?&]welcome=1/.test(location.search);
   if (welcome) history.replaceState(null, '', location.pathname + location.hash);
 
@@ -62,7 +62,7 @@
 
   var S = { prefs: null, index: null, by: {}, follows: [], data: null, net: [], netBy: {}, opened: {}, board: [], failed: 0, loading: 0, cons: null, sport: null,
     view: 'overview', perfDays: 30, netDays: 30, trendDays: 30,
-    rk: { sp: '', mk: '', src: '', days: 0, min: 100, q: '', sort: 'units', dir: -1, page: 0, open: false },
+    rk: { sp: '', mk: '', src: '', days: 0, min: 100, q: '', sort: 'units', dir: -1, page: 0, open: false, focus: '', minRoi: '', minUnits: '', minWin: '', maxDd: '', consist: '', active: '', up30: false, followed: false }, sel: [],
     an: { id: '', sp: '', p: null, err: false, q: '', picks: 15, range: 0 },
     f: { id: '', sp: '', mk: '', res: '', days: 30, q: '', open: false }, shown: PAGE };
   var charts = {}, me;
@@ -188,26 +188,8 @@
     var x = slice(c.id, '', '', days);
     return x ? { w: x.w, l: x.l, p: x.p, net: x.units, picks: x.n } : null;
   }
-  function rankRows(f) {
-    var plain = !f.sp && !f.mk && !+f.days, q = f.q.trim().toLowerCase(), out = [];
-    (S.index.cappers || []).forEach(function (c) {
-      if (f.src && c.src !== f.src) return;
-      if (q && name(c).toLowerCase().indexOf(q) < 0) return;
-      var x;
-      if (plain) x = c.units == null ? null : { w: c.w, l: c.l, p: c.p, n: c.picks, units: c.units, roi: c.roi, form: (S.data.cube[c.id] || {}).f };
-      else x = slice(c.id, f.sp, f.mk, f.days);
-      if (!x || !x.n || x.n < f.min) return;
-      out.push({ c: c, id: c.id, name: name(c), w: x.w, l: x.l, p: x.p, n: x.n, units: x.units, roi: x.roi, win: x.w + x.l ? 100 * x.w / (x.w + x.l) : null, src: c.src || '', form: x.form,
-        formv: x.form ? x.form.split('W').length - 1 : -1 });
-    });
-    var k = f.sort;
-    return out.sort(function (a, b) {
-      var x = a[k], y = b[k];
-      if (k === 'name' || k === 'src') return String(x).localeCompare(String(y)) * f.dir;
-      if (x == null) return 1; if (y == null) return -1;
-      return (x - y) * f.dir || b.n - a.n;
-    });
-  }
+  // the screen itself lives in pro-lib.js so it can be tested on its own (DISCOVERY_20261210)
+  function rankRows(f) { return ProLib.screen(S.index.cappers, S.data.cube, f, { follows: S.follows, today: pday(Date.now()) }); }
   var uniqKeys = function (part) { var o = {}; Object.keys(S.data.cube).forEach(function (id) { Object.keys(S.data.cube[id].k).forEach(function (k) { o[k.split('|')[part]] = (o[k.split('|')[part]] || 0) + S.data.cube[id].k[k][0] + S.data.cube[id].k[k][1]; }); }); return Object.keys(o).filter(function (k) { return k !== 'Other'; }).sort(function (a, b) { return o[b] - o[a]; }); };
   function logOf(id) { return S.opened[id] || S.netBy[id] || null; }
   function runOf(id, days) { var rows = logOf(id); if (!rows) return null; var d = daily(since(rows.map(norm), days)); return d.length ? [0].concat(d.map(function (x) { return x.run; })) : null; }
@@ -481,27 +463,109 @@
   function field(id, label, attr, cur, opts) {
     return '<div class="fld"><label for="' + id + '">' + label + '</label><select id="' + id + '" ' + attr + '>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>';
   }
-  var COLS = [['name', 'Handicapper'], ['src', 'Source'], ['w', 'Record'], ['win', 'Win %'], ['units', 'Units'], ['roi', 'ROI'], ['n', 'Sample'], ['formv', 'Last 10']];
+  var COLS = [['name', 'Handicapper'], ['w', 'Record'], ['win', 'Win %'], ['units', 'Units'], ['roi', 'ROI'], ['dd', 'Drawdown'], ['cons', 'Months up'], ['n', 'Picks'], ['last', 'Last pick'], ['formv', 'Last 10']];
+  var SCREEN_KEYS = ['sp', 'mk', 'src', 'days', 'min', 'q', 'sort', 'dir', 'focus', 'minRoi', 'minUnits', 'minWin', 'maxDd', 'consist', 'active', 'up30', 'followed'];
+  var SCREEN_BASE = { sp: '', mk: '', src: '', days: 0, min: 100, q: '', sort: 'units', dir: -1, focus: '', minRoi: '', minUnits: '', minWin: '', maxDd: '', consist: '', active: '', up30: false, followed: false };
+  var PRESETS = [
+    ['all', 'All established', {}],
+    ['steady', 'Consistent winners', { min: 250, minRoi: '0', consist: '60', active: '30', sort: 'cons' }],
+    ['hot', 'Hot this month', { days: 30, min: 20, minUnits: '0', active: '7' }],
+    ['calm', 'Low drawdown', { min: 100, minUnits: '0', maxDd: '15', sort: 'dd', dir: 1 }],
+    ['spec', 'Sport specialists', { focus: '80', minUnits: '0', sort: 'roi', needSport: true }]
+  ];
+  var LABELS = {
+    minRoi: { '0': 'ROI 0% or better', '3': 'ROI 3% or better', '5': 'ROI 5% or better', '10': 'ROI 10% or better' },
+    minUnits: { '0': 'Units 0 or better', '10': '+10u or better', '25': '+25u or better', '50': '+50u or better' },
+    minWin: { '50': '50% winners or better', '53': '53% winners or better', '55': '55% winners or better', '60': '60% winners or better' },
+    maxDd: { '10': 'Drawdown 10u or less', '15': 'Drawdown 15u or less', '25': 'Drawdown 25u or less', '50': 'Drawdown 50u or less' },
+    consist: { '50': 'Half of months up', '60': '60% of months up', '75': '75% of months up' },
+    active: { '3': 'Picked in last 3 days', '7': 'Picked in last 7 days', '30': 'Picked in last 30 days' },
+    focus: { '50': 'Half or more in this specialty', '80': '80% or more in this specialty' }
+  };
+  var opts = function (k, none) { return [['', none]].concat(Object.keys(LABELS[k]).sort(function (a, b) { return a - b; }).map(function (v) { return [v, LABELS[k][v]]; })); };
+  var snapshot = function () { var o = {}; SCREEN_KEYS.forEach(function (k) { o[k] = S.rk[k]; }); return o; };
+  function applyScreen(v) {
+    var keepSport = v.needSport ? S.rk.sp || uniqKeys(0)[0] || '' : null;
+    SCREEN_KEYS.forEach(function (k) {
+      var val = v[k] === undefined ? SCREEN_BASE[k] : v[k];
+      if (k === 'days' || k === 'min' || k === 'dir') val = +val; else if (k === 'up30' || k === 'followed') val = val === true || val === 'true';
+      S.rk[k] = val;
+    });
+    if (keepSport != null) S.rk.sp = keepSport;
+    S.rk.page = 0;
+  }
+  var sameScreen = function (v) {
+    return SCREEN_KEYS.every(function (k) { return k === 'sp' && v.needSport ? !!S.rk.sp : String(S.rk[k]) === String(v[k] === undefined ? SCREEN_BASE[k] : v[k]); });
+  };
+  // saved screens live on the account; a server that does not store them yet falls back to this browser
+  var LOCAL_SCREENS = 'hwd_screens_v1';
+  var onServer = function () { return !!(S.prefs && Array.isArray(S.prefs.screens)); };
+  function screens() { if (onServer()) return S.prefs.screens; try { return JSON.parse(localStorage.getItem(LOCAL_SCREENS)) || []; } catch (e) { return []; } }
+  function keepScreens(list, done) {
+    if (onServer()) return save({ screens: list }, done).then(function (ok) { if (ok) render(); });
+    try { localStorage.setItem(LOCAL_SCREENS, JSON.stringify(list)); msg(done + ' Kept in this browser.'); } catch (e) { msg('This browser would not keep the screen.'); }
+    render();
+  }
+  function activeChips() {
+    var f = S.rk, out = [];
+    var add = function (k, t) { out.push('<button type="button" class="tag" data-clear="' + k + '" aria-label="Remove filter ' + esc(t) + '">' + esc(t) + ' <i aria-hidden="true">&times;</i></button>'); };
+    if (f.sp) add('sp', f.sp);
+    if (f.mk) add('mk', f.mk);
+    if (f.src) add('src', f.src);
+    if (+f.days) add('days', 'Last ' + f.days + ' days');
+    if (f.q) add('q', '"' + f.q + '"');
+    Object.keys(LABELS).forEach(function (k) { if (f[k] !== '' && LABELS[k][f[k]] && (k !== 'focus' || f.sp || f.mk)) add(k, LABELS[k][f[k]]); });
+    if (f.up30) add('up30', 'Up over last 30 days');
+    if (f.followed) add('followed', 'Watchlist only');
+    return out.join('');
+  }
+  var shortDate = function (d) { return d ? nice(d) : 'n/a'; };
+  function rankRow(r, i) {
+    var picked = S.sel.indexOf(r.id) >= 0;
+    return '<tr' + (picked ? ' class="picked"' : '') + '><td class="l head"><div class="who"><span class="dim num rk">' + (i + 1) + '</span>' + star(r.c) + who(r.c, esc(r.src) + (r.focus != null ? ' &middot; ' + r.focus.toFixed(0) + '% here' : '')) + '</div></td>' +
+      '<td data-l="Record">' + rec(r.w, r.l, r.p) + '</td><td data-l="Win %">' + pct(r.win) + '</td><td data-l="Units">' + units(r.units) + '</td><td data-l="ROI" class="' + cls(r.roi) + '">' + sg(r.roi, 1, '%') + '</td>' +
+      '<td data-l="Drawdown">' + (r.dd == null ? '<span class="dim">n/a</span>' : (r.dd ? '&minus;' : '') + r.dd.toFixed(1) + 'u') + '</td>' +
+      '<td data-l="Months up">' + (r.cons == null ? '<span class="dim">n/a</span>' : r.months_up + ' of ' + r.months) + '</td><td data-l="Picks">' + num(r.n) + '</td><td data-l="Last pick">' + shortDate(r.last) + '</td><td data-l="Last 10">' + formBars(r.form) + '</td>' +
+      '<td class="act"><label class="cmpbox"><input type="checkbox" data-sel="' + esc(r.id) + '"' + (picked ? ' checked' : '') + (!picked && S.sel.length >= 4 ? ' disabled' : '') + '> Compare</label><button type="button" class="link" data-analyze="' + esc(r.id) + '">Analytics</button></td></tr>';
+  }
+  function compareTray() {
+    if (!S.sel.length) return '';
+    return '<div class="tray" role="region" aria-label="Comparison"><span class="traynames">' + S.sel.map(function (id) { var c = S.by[id] || { id: id }; return '<button type="button" class="tag" data-unsel="' + esc(id) + '" aria-label="Remove ' + esc(name(c)) + ' from comparison">' + esc(name(c)) + ' <i aria-hidden="true">&times;</i></button>'; }).join('') + '</span>' +
+      (S.sel.length > 1 ? '<a class="btn sm pro" href="compare.html?ids=' + S.sel.map(encodeURIComponent).join(',') + '">Compare ' + S.sel.length + '</a>' : '<span class="dim small">Pick at least one more</span>') + '</div>';
+  }
   function vRank() {
-    var f = S.rk, rows = rankRows(f), pages = Math.max(1, Math.ceil(rows.length / PAGE)); f.page = Math.min(f.page, pages - 1);
+    var f = S.rk, rows = rankRows(f), pages = Math.max(1, Math.ceil(rows.length / PAGE)); f.page = Math.max(0, Math.min(f.page, pages - 1));
     var pair = function (v) { return [v, v]; }, srcs = {}; S.index.cappers.forEach(function (c) { if (c.src) srcs[c.src] = 1; });
-    summary('<b>' + num(rows.length) + '</b> accounts match, with ' + num(f.min) + ' or more graded picks' + (+f.days ? ' in the last ' + f.days + ' days' : '') + (f.sp ? ' in ' + esc(f.sp) : '') + (f.mk ? ', ' + esc(f.mk.toLowerCase()) + ' only' : '') + '.');
-    var head = COLS.map(function (c) { return '<th class="' + (c[0] === 'name' || c[0] === 'src' ? 'l' : '') + '"' + (f.sort === c[0] ? ' aria-sort="' + (f.dir < 0 ? 'descending' : 'ascending') + '"' : '') + '><button type="button" data-sort="' + c[0] + '">' + c[1] + '</button></th>'; }).join('') + '<th>Details</th>';
-    var body = rows.slice(f.page * PAGE, f.page * PAGE + PAGE).map(function (r, i) {
-      return '<tr><td class="l head"><div class="who">' + '<span class="dim num" style="width:26px;flex:none">' + (f.page * PAGE + i + 1) + '</span>' + star(r.c) + who(r.c) + '</div></td><td class="l t" data-l="Source">' + esc(r.src) + '</td><td data-l="Record">' + rec(r.w, r.l, r.p) + '</td><td data-l="Win %">' + pct(r.win) + '</td><td data-l="Units">' + units(r.units) + '</td><td data-l="ROI" class="' + cls(r.roi) + '">' + sg(r.roi, 1, '%') + '</td><td data-l="Sample">' + num(r.n) + '</td><td data-l="Last 10">' + formBars(r.form) + '</td><td class="act"><button type="button" class="link" data-analyze="' + esc(r.id) + '">Analytics</button>' + (r.c.profile === false ? '' : '<a class="link alt" href="' + profileUrl(r.c) + '">Profile</a>') + '</td></tr>';
-    }).join('');
-    var sortOpts = []; COLS.forEach(function (c) { sortOpts.push([c[0], c[1]]); });
-    $('dview').innerHTML = '<div class="grid"><section class="card"><header><div><h2>Handicapper rankings</h2><p>Timeframes count games by date. Last 10 is the latest graded picks, any sport.</p></div><div style="display:flex;gap:8px"><button type="button" class="btn sm ghost ftoggle" data-ftoggle="rk" aria-expanded="' + f.open + '">Filters and sort</button><button type="button" class="btn sm ghost" data-rkcsv>Download CSV</button></div></header>' +
+    summary('<b>' + num(rows.length) + '</b> handicappers match, with ' + num(f.min) + ' or more graded picks' + (+f.days ? ' in the last ' + f.days + ' days' : '') + '.');
+    var head = COLS.map(function (c) { return '<th class="' + (c[0] === 'name' ? 'l' : '') + '"' + (f.sort === c[0] ? ' aria-sort="' + (f.dir < 0 ? 'descending' : 'ascending') + '"' : '') + '><button type="button" data-sort="' + c[0] + '">' + c[1] + '</button></th>'; }).join('') + '<th><span class="sr">Actions</span></th>';
+    var body = rows.slice(f.page * PAGE, f.page * PAGE + PAGE).map(function (r, i) { return rankRow(r, f.page * PAGE + i); }).join('');
+    var saved = screens(), chips = activeChips(), special = !!(f.sp || f.mk);
+    var presets = '<div class="chips2" role="group" aria-label="Quick screens">' + PRESETS.map(function (p) { return '<button type="button" class="chip2" data-preset="' + p[0] + '" aria-pressed="' + sameScreen(p[2]) + '">' + p[1] + '</button>'; }).join('') + '</div>';
+    var mine = '<div class="views">' + saved.map(function (v, i) { return '<span class="v"><button type="button" data-screen="' + i + '">' + esc(v.n) + '</button><button type="button" data-delscreen="' + i + '" aria-label="Delete saved screen ' + esc(v.n) + '">&times;</button></span>'; }).join('') +
+      '<form id="sform" class="savef"><label class="sr" for="sname">Name this screen</label><input class="inp" id="sname" maxlength="40" placeholder="Name this screen"><button class="btn sm ghost" type="submit">Save screen</button></form></div>';
+    var sortOpts = COLS.map(function (c) { return [c[0], c[1]]; });
+    var check = function (k, label) { return '<label class="chk"><input type="checkbox" data-rk="' + k + '"' + (f[k] ? ' checked' : '') + '> ' + label + '</label>'; };
+    $('dview').innerHTML = '<div class="grid"><section class="card disc"><header><div><h2>Find your handicappers</h2><p>Screen every graded record by sport, bet type, form and risk. Windows count games by date. Months up and last pick cover all sports.</p></div><div class="hbtns"><button type="button" class="btn sm ghost ftoggle" data-ftoggle="rk" aria-expanded="' + f.open + '">Filters</button><button type="button" class="btn sm ghost" data-rkcsv>Download CSV</button></div></header>' +
+      '<div class="in quick">' + presets + mine + '</div>' +
       '<div class="filters' + (f.open ? ' open' : '') + '">' +
       field('rk_sp', 'Sport', 'data-rk="sp"', f.sp, [['', 'All sports']].concat(uniqKeys(0).map(pair))) +
       field('rk_mk', 'Bet type', 'data-rk="mk"', f.mk, [['', 'All bet types']].concat(uniqKeys(1).map(pair))) +
-      field('rk_src', 'Source', 'data-rk="src"', f.src, [['', 'All sources']].concat(Object.keys(srcs).sort().map(pair))) +
+      field('rk_focus', 'Specialization', 'data-rk="focus"' + (special ? '' : ' disabled title="Pick a sport or bet type first"'), f.focus, opts('focus', special ? 'Any share' : 'Pick a sport first')) +
       field('rk_days', 'Timeframe', 'data-rk="days"', f.days, [[0, 'All time'], [90, 'Last 90 days'], [30, 'Last 30 days'], [7, 'Last 7 days']]) +
-      field('rk_min', 'Minimum sample', 'data-rk="min"', f.min, [[10, '10 picks'], [20, '20 picks'], [50, '50 picks'], [100, '100 picks'], [250, '250 picks'], [500, '500 picks']]) +
+      field('rk_min', 'Minimum picks', 'data-rk="min"', f.min, [[10, '10 picks'], [20, '20 picks'], [50, '50 picks'], [100, '100 picks'], [250, '250 picks'], [500, '500 picks']]) +
+      field('rk_minRoi', 'ROI', 'data-rk="minRoi"', f.minRoi, opts('minRoi', 'Any ROI')) +
+      field('rk_minUnits', 'Units', 'data-rk="minUnits"', f.minUnits, opts('minUnits', 'Any units')) +
+      field('rk_minWin', 'Win %', 'data-rk="minWin"', f.minWin, opts('minWin', 'Any win %')) +
+      field('rk_maxDd', 'Drawdown', 'data-rk="maxDd"' + (f.mk ? ' disabled title="Not published by bet type"' : ''), f.maxDd, opts('maxDd', f.mk ? 'Not by bet type' : 'Any drawdown')) +
+      field('rk_consist', 'Consistency', 'data-rk="consist"', f.consist, opts('consist', 'Any')) +
+      field('rk_active', 'Recent activity', 'data-rk="active"', f.active, opts('active', 'Any time')) +
+      field('rk_src', 'Source', 'data-rk="src"', f.src, [['', 'All sources']].concat(Object.keys(srcs).sort().map(pair))) +
       field('rk_sort', 'Sort by', 'data-rk="sort"', f.sort, sortOpts) +
-      '<div class="fld"><label for="rk_q">Name</label><input id="rk_q" data-rk="q" value="' + esc(f.q) + '" maxlength="60" placeholder="Search"></div></div>' +
+      '<div class="fld"><label for="rk_q">Name</label><input id="rk_q" data-rk="q" value="' + esc(f.q) + '" maxlength="60" placeholder="Search"></div>' +
+      '<div class="fld checks">' + check('up30', 'Up over last 30 days') + check('followed', 'Watchlist only') + '</div></div>' +
+      (chips ? '<div class="in tags">' + chips + '<button type="button" class="link" data-rkreset>Clear all</button></div>' : '') +
       (rows.length ? '<div class="tscroll"><table class="tbl cards"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div><div class="pager"><span>' + (f.page * PAGE + 1) + ' to ' + Math.min(rows.length, (f.page + 1) * PAGE) + ' of ' + num(rows.length) + '</span><span><button type="button" class="btn sm ghost" data-page="-1"' + (f.page ? '' : ' disabled') + '>Previous</button> <button type="button" class="btn sm ghost" data-page="1"' + (f.page < pages - 1 ? '' : ' disabled') + '>Next</button></span></div>'
-        : '<div class="empty2">No account has that many graded picks for these filters. Lower the minimum sample or widen the timeframe.<br><button type="button" class="btn sm ghost" data-rkreset>Reset filters</button></div>') + '</section></div>';
+        : '<div class="empty2">' + (f.followed && !S.follows.length ? 'Your watchlist is empty. Turn off Watchlist only, then star the handicappers you want to track.' : 'Nobody clears every filter. Remove one above, lower the minimum picks or widen the timeframe.') + '<br><button type="button" class="btn sm ghost" data-rkreset>Reset filters</button></div>') + compareTray() + '</section></div>';
   }
 
   // ---------- analytics ----------
@@ -682,9 +746,14 @@
     if (has('data-perfdays')) { S.perfDays = +a('data-perfdays'); return render(); }
     if (has('data-trend')) { S.trendDays = +a('data-trend'); return render(); }
     if (has('data-ftoggle')) { var t = S[a('data-ftoggle')]; t.open = !t.open; return render(); }
-    if (has('data-sort')) { var k = a('data-sort'); if (S.rk.sort === k) S.rk.dir = -S.rk.dir; else { S.rk.sort = k; S.rk.dir = k === 'name' || k === 'src' ? 1 : -1; } S.rk.page = 0; return render(); }
+    if (has('data-sort')) { var k = a('data-sort'); if (S.rk.sort === k) S.rk.dir = -S.rk.dir; else { S.rk.sort = k; S.rk.dir = k === 'name' || k === 'dd' ? 1 : -1; } S.rk.page = 0; return render(); }
     if (has('data-page')) { S.rk.page += +a('data-page'); render(); var top = $('dtitle'); if (top) top.scrollIntoView(); return; }
-    if (has('data-rkreset')) { Object.assign(S.rk, { sp: '', mk: '', src: '', days: 0, min: 10, q: '', page: 0 }); return render(); }
+    if (has('data-rkreset')) { applyScreen({ min: 10 }); return render(); }
+    if (has('data-preset')) { var pre = PRESETS.filter(function (p) { return p[0] === a('data-preset'); })[0]; applyScreen(pre[2]); ev('screen_preset', { name: pre[0] }); return render(); }
+    if (has('data-screen')) { applyScreen(screens()[+a('data-screen')]); return render(); }
+    if (has('data-delscreen')) { var sl = screens().slice(); sl.splice(+a('data-delscreen'), 1); return keepScreens(sl, 'Screen deleted.'); }
+    if (has('data-clear')) { var key = a('data-clear'); S.rk[key] = SCREEN_BASE[key]; S.rk.page = 0; return render(); }
+    if (has('data-unsel')) { S.sel = S.sel.filter(function (i) { return i !== a('data-unsel'); }); return render(); }
     if (has('data-rkcsv')) {
       var rows = rankRows(S.rk).map(function (r) { return { name: r.name, src: r.src, record: r.w + ' ' + r.l + ' ' + r.p, w: r.w, l: r.l, p: r.p, win: r.win == null ? '' : +r.win.toFixed(1), units: r.units, roi: r.roi == null ? '' : +r.roi.toFixed(2), n: r.n }; });
       ev('rankings_csv'); return download('watchdog-rankings-' + pday(Date.now()) + '.csv', ProLib.toCSV([['name', 'Handicapper'], ['src', 'Source'], ['w', 'Wins'], ['l', 'Losses'], ['p', 'Pushes'], ['win', 'Win %'], ['units', 'Units'], ['roi', 'ROI %'], ['n', 'Graded picks']], rows));
@@ -713,9 +782,16 @@
   root.addEventListener('change', function (e) {
     var t = e.target, k;
     if (t.getAttribute('data-rule')) return saveRule(t.closest('.rule'));
+    if ((k = t.getAttribute('data-sel'))) {
+      S.sel = S.sel.filter(function (i) { return i !== k; });
+      if (t.checked && S.sel.length < 4) S.sel.push(k);
+      return render();
+    }
     if ((k = t.getAttribute('data-rk')) && k !== 'q') {
-      S.rk[k] = k === 'days' || k === 'min' ? +t.value : t.value; S.rk.page = 0;
-      if (k === 'sort') S.rk.dir = t.value === 'name' || t.value === 'src' ? 1 : -1;
+      S.rk[k] = t.type === 'checkbox' ? t.checked : k === 'days' || k === 'min' ? +t.value : t.value; S.rk.page = 0;
+      if (k === 'sort') S.rk.dir = t.value === 'name' || t.value === 'dd' ? 1 : -1;
+      if (k === 'mk' && S.rk.mk) S.rk.maxDd = '';
+      if (!S.rk.sp && !S.rk.mk) S.rk.focus = '';
       // a short window or a single sport rarely holds 100 picks, so the sample floor follows it down
       if (k === 'days' && S.rk.days && S.rk.days < 90 && S.rk.min > 20) S.rk.min = S.rk.days === 7 ? 10 : 20;
       return render();
@@ -735,6 +811,13 @@
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.an.q) { S.an.q = ''; var i = $('anq'); if (i) i.value = ''; suggest(); } });
   root.addEventListener('submit', function (e) {
+    if (e.target.id === 'sform') {
+      e.preventDefault();
+      var label = $('sname').value.trim(); if (!label) return $('sname').focus();
+      var list = screens().filter(function (v) { return v.n !== label; });
+      if (list.length >= 12) return msg('You can keep 12 saved screens. Delete one first.');
+      ev('screen_saved'); return keepScreens(list.concat([Object.assign({ n: label }, snapshot())]), 'Screen saved.');
+    }
     if (e.target.id !== 'vform') return; e.preventDefault();
     var n = $('vname').value.trim(); if (!n || !S.prefs) return;
     var vs = S.prefs.views.filter(function (v) { return v.n !== n; });
