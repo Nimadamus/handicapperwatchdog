@@ -725,3 +725,23 @@ table.pkt td.l{white-space:normal}table.pkt td{vertical-align:top}table.pkt .up{
 table.cmp{min-width:980px;table-layout:fixed}table.cmp th,table.cmp td{white-space:normal;vertical-align:top;font-size:14px;line-height:1.5;padding:12px;overflow-wrap:anywhere}
 table.cmp th:nth-child(1){width:21%}table.cmp th:nth-child(5),table.cmp th:nth-child(6){width:9%}table.cmp small{display:block;color:var(--muted);margin-top:4px}table.cmp a{text-decoration:underline;text-underline-offset:3px}
 @media (max-width:760px){table.cmp{min-width:0}table.cmp,table.cmp tbody{display:block}table.cmp thead{display:none}table.cmp tr{display:block;padding:14px 4px;border-bottom:1px solid var(--line)}table.cmp tr[hidden]{display:none}table.cmp td{display:block;width:auto;border:0;padding:4px 12px;text-align:left}table.cmp td[data-l]::before{content:attr(data-l) ": ";font-weight:700;color:var(--ink)}}
+
+/* handicapper profiles: the dashboard type scale on wide screens */
+@media (min-width:1100px){
+body[data-page="capper"] .wrap{max-width:1560px}
+body[data-page="capper"] .muted.small{font-size:14px}
+body[data-page="capper"] .phero .idc{font-size:48px}
+body[data-page="capper"] .kpi b{font-size:30px}
+body[data-page="capper"] .kpi>span{font-size:13.5px}
+body[data-page="capper"] .tabs a{font-size:15px}
+body[data-page="capper"] .tabs button{font-size:15px}
+body[data-page="capper"] .ph h2{font-size:18px}
+body[data-page="capper"] .ph h3{font-size:18px}
+body[data-page="capper"] .panel td{font-size:15px}
+body[data-page="capper"] .panel th{font-size:12px}
+body[data-page="capper"] .mini td{font-size:14.5px}
+body[data-page="capper"] .facts li{font-size:15px;padding:11px 0}
+body[data-page="capper"] .note{font-size:13.5px}
+body[data-page="capper"] .badge{font-size:12.5px}
+body[data-page="capper"] .pgrid>.panel:first-child .chart svg{height:420px}
+}
