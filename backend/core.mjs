@@ -101,6 +101,29 @@ async function countEvent(env, body, ua, ip) {
   return true;
 }
 
+// ---------- Pro usage: which subscribers opened what, by Pacific day (random account id only, kept 120 days) ----------
+// A subscriber's page asks for a decrypt key to open the picks board, a handicapper or the consensus, so that request is
+// the premium view. One KV write per account, kind and day at most (free tier: 1,000 writes a day).
+const useKind = (id) => id === 'pending' ? 'board' : id === 'consensus' ? 'consensus' : 'profile';
+async function countUse(env, acctId, kind) {
+  try {
+    const key = 'use:' + ptDate(), day = (await kvGet(env, key)) || {}, seen = day[acctId] || [];
+    if (seen.includes(kind)) return;
+    day[acctId] = [...seen, kind];
+    await kvPut(env, key, day, 120 * 86400);
+  } catch { /* usage counting never blocks the key */ }
+}
+export function useSummary(days) {   // days: {date: {accountId: [kind]}} -> counts only, no ids
+  const kinds = { board: new Set(), profile: new Set(), consensus: new Set() }, perAcct = {};
+  for (const day of Object.values(days)) for (const [id, seen] of Object.entries(day)) {
+    perAcct[id] = (perAcct[id] || 0) + 1;
+    for (const k of seen) if (kinds[k]) kinds[k].add(id);
+  }
+  const counts = Object.values(perAcct);
+  return { subscribers: counts.length, returned_2_days: counts.filter((n) => n >= 2).length, returned_5_days: counts.filter((n) => n >= 5).length,
+    board: kinds.board.size, profile: kinds.profile.size, consensus: kinds.consensus.size };
+}
+
 async function accountByEmail(env, email, create) {
   email = email.trim().toLowerCase();
   const id = await env.KV.get('email:' + email);
@@ -558,7 +581,10 @@ async function route(req, env, deps) {
       for (let i = 0; i < n; i++) { const d = ptDate(Date.now() - i * 86400000); const v = await kvGet(env, 'ev:' + d); if (v) out[d] = v; }
       const cls = {};
       if (url.searchParams.get('classes') === '1') for (let i = 0; i < n; i++) { const d = ptDate(Date.now() - i * 86400000); const v = await kvGet(env, 'evc:' + d); if (v) cls[d] = v; }
-      return json(url.searchParams.get('classes') === '1' ? { days: out, classes: cls } : { days: out });
+      const used = {};
+      if (url.searchParams.get('use') === '1') for (let i = 0; i < n; i++) { const d = ptDate(Date.now() - i * 86400000); const v = await kvGet(env, 'use:' + d); if (v) used[d] = v; }
+      const extra = url.searchParams.get('use') === '1' ? { pro_use: useSummary(used) } : {};
+      return json(url.searchParams.get('classes') === '1' ? { days: out, classes: cls, ...extra } : { days: out, ...extra });
     }
 
     // Token routes for the mail scripts. They sit before the origin check because a script sends no Origin header:
@@ -875,6 +901,7 @@ If you did not write to us, ignore this email.`);  // never echo the visitor's t
       KEY_COUNTS.set(rk, n);
       if (n > KEY_RATE) return err(429, 'Too many requests. Try again later.');
       const key = await hmac(env.HWD_PRO_KEY, (id === 'pending' || id === 'consensus') ? id : 'capper:' + id);
+      await countUse(env, acct.id, useKind(id));
       return json({ key: b64(key) });
     }
 

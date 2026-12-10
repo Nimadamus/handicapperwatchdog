@@ -9,7 +9,7 @@ import { readFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handle, entitlement, verifyStripeSignature, phantomPath, cleanPrefs } from './core.mjs';
+import { handle, entitlement, verifyStripeSignature, phantomPath, cleanPrefs, useSummary } from './core.mjs';
 
 const SITE = 'https://handicapperwatchdog.com';
 const enc = new TextEncoder();
@@ -339,9 +339,9 @@ test('sign in email goes through Brevo when configured, with the one time link a
 test('Pro key requests do not write to KV (free tier allows 1,000 writes a day) and are capped per hour', async () => {
   const t = setup();
   await subscribe(t);
-  const before = t.env.KV.m.size;
+  let puts = 0; const put = t.env.KV.put; t.env.KV.put = (...x) => { puts++; return put(...x); };
   for (let i = 0; i < 5; i++) assert.equal((await t.call('GET', '/api/pro/key?id=0123456789')).status, 200);
-  assert.equal(t.env.KV.m.size, before);
+  assert.equal(puts, 1, 'one usage mark for the day, nothing per request');
   let last;
   for (let i = 0; i < 400; i++) last = await t.call('GET', '/api/pro/key?id=0123456789');
   assert.equal(last.status, 429);
@@ -753,4 +753,17 @@ test('the purchase email opens with the product and leaves billing to the end', 
   const t = setup({ DEV_MAIL_ECHO: '1' }); await subscribe(t);
   const m = JSON.parse(await t.env.KV.get('dev:mails')).find((x) => /dashboard is ready/.test(x.subject));
   assert.ok(m.text.indexOf('/dashboard.html') < m.text.indexOf('Billing and cancellation')); assert.match(m.text, /Covers King of Covers/);
+});
+
+test('Pro usage is counted once per account, kind and day, and reported as counts only', async () => {
+  const t = setup();
+  await t.call('GET', '/api/pro/key?id=pending');   // signed out: nothing counted
+  assert.equal([...t.env.KV.m.keys()].filter((k) => k.startsWith('use:')).length, 0);
+  await subscribe(t);
+  for (const id of ['pending', 'pending', '0123456789', 'abcdefabcd', 'consensus']) await t.call('GET', '/api/pro/key?id=' + id);
+  const keys = [...t.env.KV.m.keys()].filter((k) => k.startsWith('use:'));
+  assert.equal(keys.length, 1);
+  assert.deepEqual(Object.values(JSON.parse(t.env.KV.m.get(keys[0]).val))[0].sort(), ['board', 'consensus', 'profile']);
+  assert.deepEqual(useSummary({ a: { x: ['board'], y: ['profile'] }, b: { x: ['board'] } }),
+    { subscribers: 2, returned_2_days: 1, returned_5_days: 0, board: 1, profile: 1, consensus: 0 });
 });
