@@ -8,10 +8,8 @@ import build
 JS = r"""
 const fs = require('fs'), src = fs.readFileSync('dashboard.js', 'utf8'), rows = JSON.parse(fs.readFileSync(0, 'utf8'));
 const cut = (n) => { const i = src.indexOf('  function ' + n + '('); let d = 0, j = src.indexOf('{', i); for (let k = j; ; k++) { if (src[k] === '{') d++; if (src[k] === '}' && !--d) return src.slice(i, k + 1); } };
-const el = { innerHTML: '' }, S = { follows: [], by: {}, opened: {}, shown: 0 }, THEAD = '';
-const run = (x) => { const f = new Function('filtered', '$', 'S', 'THEAD', 'rec', 'cls', 'sg', 'cells',
-    cut('tally') + '\n' + cut('paintRows') + '\npaintRows();');
-  f(() => x, () => el, S, THEAD, (w, l, p) => [w, l, p].join('-'), () => '', (v, d, s) => v.toFixed(6) + s, () => ''); const m = /ROI (-?[\d.]+)%/.exec(el.innerHTML); return m ? +m[1] : null; };
+const roiLine = /^  var roi = function[^\n]*$/m.exec(src)[0];   // the dashboard's one ROI function, used by every tile and table
+const run = new Function('rows', cut('tally') + '\n' + roiLine + '\nconst t = tally(rows); return roi(t.w, t.l, t.net);');
 console.log(JSON.stringify({ dash: run(rows), push: run(rows.filter(r => r.result === 'P')) }));
 """
 
@@ -44,7 +42,7 @@ def main():
         assert build._write_odds_report(Path(d), {'odds_study': {'bands': bands, 'accts': [[110, 54.5, 50.0, 5.45]] * 60}}, 'x', {}, []) is not False
         page = ''.join(p.read_text(encoding='utf-8') for p in Path(d).rglob('*.html'))
     assert '+5.5%' in page and '+5.0%' not in page
-    print('PASS roi rule: build aggregate, ROI over time, dashboard table, odds research; ROI %.2f%%' % want)
+    print('PASS roi rule: build aggregate, ROI over time, dashboard totals, odds research; ROI %.2f%%' % want)
 
 
 main()

@@ -654,6 +654,17 @@ def profile_extras(hist, research):
     return out
 
 
+def describes(overview, s):
+    """True when a research overview and a ranking summary are the same graded record: W, L, P, pick count,
+    units and current streak (the streak catches two corrections that cancel out in the totals)."""
+    ov = overview or {}
+    cur = str((ov.get('streaks') or {}).get('current') or '')
+    if re.fullmatch(r'[WL]\d+', cur) and s.get('streak') is not None and int(cur[1:]) * (1 if cur[0] == 'W' else -1) != s['streak']:
+        return False
+    return (ov.get('w'), ov.get('l'), ov.get('p'), ov.get('picks')) == (s['w'], s['l'], s['p'], s['picks']) and \
+        (s['units'] is None or abs(float(ov.get('net') or 0) - s['units']) < 0.06)
+
+
 def minimal_profile(s, reason):
     """Headline only, straight from the tracker record, for accounts whose history is not reconciled or not fetched yet."""
     keep = ('id', 'w', 'l', 'p', 'picks', 'win_pct', 'units', 'roi', 'streak', 'sports', 'last_pick', 'name', 'src', 'link')
@@ -4437,6 +4448,10 @@ def main():
                 sigs[ckey(x)] = [cached['sig'], cached.get('fetched', 0)]
         sig = sig_of(x)
         changed = cached is None or cached.get('sig') != sig
+        # A saved history that no longer matches the ranked record (a regrade, void or late grade the tracker's research file
+        # had not picked up when it was last read) is read again on every build until the two agree.
+        behind_cache = cached is not None and not describes((cached.get('research') or {}).get('overview'), s)
+        changed = changed or behind_cache
         stale = changed or now - cached.get('fetched', 0) > PROFILE_TTL * 4
         if stale and fetched < (changed_budget if changed else MAX_FETCH):
             try:
@@ -4455,26 +4470,18 @@ def main():
             prof = build_profile(x, cached['research'])
             hist = prof.pop('_hist')
             ov = cached['research'].get('overview') or {}
-            # The detailed profile must describe the same record the rankings show right now.
-            current = (ov.get('w'), ov.get('l'), ov.get('p'), ov.get('picks')) == (s['w'], s['l'], s['p'], s['picks']) and                 (s['units'] is None or abs(float(ov.get('net') or 0) - s['units']) < 0.06)
+            # One account, one record: rankings, profile, charts, sport and bet type tables, dashboard windows and watchlists are
+            # all published from the same graded history, or no breakdown is published for that account until they agree.
+            current = describes(ov, s)
+            # The ranked record is authoritative. It never takes numbers from a history file: an older copy would undo a void or regrade.
             if prof['reconciled'] and not current:
                 behind += 1
-            # A reconciled snapshot is published even when newer grades have landed since (active accounts are always a few
-            # picks ahead of the tracker's research page); the page says how many newer picks the breakdown does not cover yet.
-            if prof['reconciled']:
-                # The board and the profile must show one record. When the research file is ahead of the board, the board takes its numbers.
-                if int(ov.get('picks') or 0) > s['picks']:
-                    cur_st = str((ov.get('streaks') or {}).get('current') or '')
-                    s.update(w=ov.get('w'), l=ov.get('l'), p=ov.get('p'), picks=ov.get('picks'), units=round(float(ov.get('net') or 0), 2), roi=ov.get('roi'), win_pct=ov.get('win_pct'),
-                             streak=(int(cur_st[1:]) * (1 if cur_st[0] == 'W' else -1)) if re.fullmatch(r'[WL]\d+', cur_st) else s['streak'])
-                    current = True
+            if prof['reconciled'] and current:
                 prof['summary'] = {k: v for k, v in s.items() if k not in ('by_sport', 'source', 'handle', 'slug')}
                 prof['summary']['tier'] = tier(s['picks'])
                 s.update({k: v for k, v in prof.pop('extra').items()})
                 prof['summary'].update({k: s[k] for k in ('r7', 'r30', 'r90', 'r365', 'first_pick', 'months', 'months_up', 'unpriced')})
                 prof['detail'] = True
-                if not current:
-                    prof['newer'] = max(0, int(s['picks'] or 0) - int(ov.get('picks') or 0))
                 acct = [0, 0, 0, 0.0, 0.0, 0.0]  # decided, wins, priced decided, implied sum, risk, pl
                 for h in hist:
                     band = price_band(h.get('odds'))
@@ -4546,7 +4553,7 @@ def main():
                     json.dump(prof, f, separators=(',', ':'))
                 s['profile'] = True
                 published += 1
-            else:
+            elif not prof['reconciled']:
                 unreconciled += 1
         if not s.get('profile'):
             with open(os.path.join(SITE, 'data', 'p', s['id'] + '.json'), 'w', encoding='utf-8') as f:
