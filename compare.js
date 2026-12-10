@@ -93,6 +93,10 @@
 
   function from() { return period ? new Date(Date.parse(builtAt) - period * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }) : ''; }
 
+  function asOf() { return new Date(builtAt).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }); }
+  // every section names the dates it covers
+  function span() { return period ? 'Games from ' + date(from()) + ' through ' + date(asOf()) : 'All tracked picks through ' + date(asOf()); }
+
   function update() {
     var q = [];
     if (ids.length) q.push('ids=' + ids.join(','));
@@ -145,7 +149,9 @@
         row('Tracked since', function (o) { return o.c.first_pick ? date(o.c.first_pick) : NA; });
     }
     var gone = cols.filter(function (o) { return !o.log; }).map(function (o) { return name(o.id); });
-    return h + '</tbody></table></div><p class="cnote muted small">' + (period ? 'Picks on games from ' + date(from()) + ' on. ' : '') + 'Highlighted: best among columns with at least ' + MIN_PICKS + ' graded picks. Past results do not guarantee future results.' +
+    return h + '</tbody></table></div><p class="cnote muted small">' + span() + '. ' + (period ? '' : 'All time starts when tracking began for each handicapper (see Tracked since). ') +
+      'ROI is units divided by wins plus losses. ' + (period ? '' : 'Closing line figures cover only picks that have a closing price (count shown). ') +
+      'Win rate leaves pushes out. Max drawdown is the largest fall from a high point in units inside the period. Highlighted: best among columns with at least ' + MIN_PICKS + ' graded picks. Past results do not guarantee future results.' +
       (gone.length ? ' The full pick log is not available right now for ' + esc(gone.join(', ')) + ', so some figures are blank.' : '') + '<button class="btn sm ghost" id="cmpcsv" type="button">Export CSV</button></p>';
   }
 
@@ -187,7 +193,7 @@
       g += '<path d="' + path + 'H' + (W - PR) + '" fill="none" stroke="' + COLORS[o.i] + '" stroke-width="2" stroke-linejoin="round"/>';
     });
     scale = { x0: x0, x1: x1, series: series };
-    return '<section class="csec"><h2>Units over time</h2><p class="muted small">Running total of units on graded picks, by game date.</p><div class="cchart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Running units for the selected handicappers">' + g +
+    return '<section class="csec"><h2>Units over time</h2><p class="muted small">Running total of units on graded picks, by game date. ' + span() + '.</p><div class="cchart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Running units for the selected handicappers">' + g +
       '<line id="cx" class="czero" y1="' + PT + '" y2="' + (H - PB) + '" style="display:none"/></svg><div class="ctip" id="ct" hidden></div></div></section>';
   }
   function wireChart(out) {
@@ -214,7 +220,7 @@
   function versus(cols, f) {
     var have = cols.filter(function (o) { return o.log; });
     if (have.length < 2) return '';
-    var h = '<section class="csec"><h2>Head to head</h2><p class="muted small">Games both had a graded pick on, matched on game, bet type and final score. Props are left out.</p>';
+    var h = '<section class="csec"><h2>Head to head</h2><p class="muted small">Games both had a graded pick on, matched on game, bet type and final score. Props are left out. Opposite sides can both win or both lose when the lines differ. ' + span() + '.</p>';
     have.forEach(function (a, i) {
       have.slice(i + 1).forEach(function (b) {
         var r = L.headToHead(a.log, b.log, f), an = esc(name(a.id)), bn = esc(name(b.id));
@@ -222,6 +228,7 @@
         if (!r.shared) { h += '<p class="muted small">No games in common in this period.</p></div>'; return; }
         h += '<div class="cnums"><span><b>' + r.shared + '</b>games in common</span><span><b>' + r.agreed + '</b>same side</span><span><b>' + r.split + '</b>opposite sides</span>' +
           (r.split ? '<span><b>' + r.aWon + ' to ' + r.bWon + '</b>wins when split, ' + an + ' first</span>' : '') + '</div>';
+        if (r.games.length > 5) h += '<p class="muted small">Latest 5 of ' + r.games.length + ' games.</p>';
         h += r.games.slice(0, 5).map(function (g) {
           var side = function (o, x) { return '<span>' + dot(o.i) + esc(x.pk) + ' <b class="' + (x.r === 'W' ? 'pos' : x.r === 'L' ? 'neg' : '') + '">' + x.r + '</b></span>'; };
           return '<div class="cgame"><span class="dim">' + date(g.d) + ' &middot; ' + esc(g.sp) + ' &middot; ' + esc(g.m) + '</span>' + side(a, g.a) + side(b, g.b) + '</div>';
@@ -237,7 +244,7 @@
     g.forEach(function (x) { Object.keys(x).forEach(function (k) { total[k] = (total[k] || 0) + x[k].picks; }); });
     var keys = Object.keys(total).sort(function (a, b) { return total[b] - total[a]; }).slice(0, 8);
     if (!keys.length) return '';
-    return '<section class="csec"><h2>' + title + '</h2><div class="tw"><table class="mini cmpt"><thead><tr><th class="l">Units</th>' + cols.map(function (o) { return '<th>' + dot(o.i) + esc(name(o.id)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    return '<section class="csec"><h2>' + title + '</h2><p class="muted small">Units, with won, lost and pushed picks underneath. ' + span() + '.' + (Object.keys(total).length > 8 ? ' The 8 with the most picks are shown.' : '') + '</p><div class="tw"><table class="mini cmpt"><thead><tr><th class="l">Units</th>' + cols.map(function (o) { return '<th>' + dot(o.i) + esc(name(o.id)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       keys.map(function (k) {
         return '<tr><td class="l">' + esc(k) + '</td>' + g.map(function (x) { var s = x[k]; return '<td>' + (s ? sgn(s.units, 2) + '<small>' + s.w + '-' + s.l + (s.p ? '-' + s.p : '') + '</small>' : NA) + '</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div></section>';
