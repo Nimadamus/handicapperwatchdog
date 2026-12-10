@@ -63,7 +63,7 @@
   var S = { prefs: null, index: null, by: {}, follows: [], data: null, net: [], netBy: {}, opened: {}, board: [], failed: 0, loading: 0, cons: null, sport: null,
     view: 'overview', perfDays: 30, netDays: 30, trendDays: 30,
     rk: { sp: '', mk: '', src: '', days: 0, min: 100, q: '', sort: 'units', dir: -1, page: 0, open: false, focus: '', minRoi: '', minUnits: '', minWin: '', maxDd: '', consist: '', active: '', up30: false, followed: false }, sel: [],
-    an: { id: '', sp: '', p: null, err: false, q: '', picks: 15, range: 0 },
+    an: { id: '', sp: '', p: null, err: false, q: '', picks: 15, range: 0, mk: '', pq: '', team: '' },
     f: { id: '', sp: '', mk: '', res: '', days: 30, q: '', open: false }, shown: PAGE };
   var charts = {}, me;
 
@@ -80,14 +80,15 @@
       var c = charts[el.getAttribute('data-chart')]; if (!c || !el.clientWidth) return;
       var W = el.clientWidth, H = c.h, L = 58, R = 12, T = 12, B = c.labels || c.dates ? 28 : 8, n = c.y.length;
       var ts = c.dates && n > 1 ? c.dates.map(function (d) { return Date.parse(d + 'T12:00:00Z'); }) : null;
-      var lo = Math.min.apply(null, c.y.concat(0)), hi = Math.max.apply(null, c.y.concat(0));
+      var zero = c.fmt ? [] : [0], lo = Math.min.apply(null, c.y.concat(zero)), hi = Math.max.apply(null, c.y.concat(zero));
+      var fmt = c.fmt || function (v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US') + 'u'; };
       if (hi === lo) hi = lo + 1;
       var Y = function (v) { return T + (H - T - B) * (hi - v) / (hi - lo); };
       var bw = (W - L - R) / (c.type === 'bar' ? n : Math.max(1, n - 1));
       var tx = function (t) { return L + (W - L - R) * (t - ts[0]) / ((ts[n - 1] - ts[0]) || 1); };
       var X = function (i) { return ts ? tx(ts[i]) : c.type === 'bar' ? L + bw * (i + .5) : n === 1 ? (L + W - R) / 2 : L + bw * i; };
       var g = ticks(lo, hi).map(function (v) {
-        return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + (v === 0 ? '#3a4d6c' : '#1b2940') + '"/><text x="' + (L - 9) + '" y="' + (Y(v) + 4.5) + '" text-anchor="end">' + (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US') + 'u</text>';
+        return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + (v === 0 ? '#3a4d6c' : '#1b2940') + '"/><text x="' + (L - 9) + '" y="' + (Y(v) + 4.5) + '" text-anchor="end">' + fmt(v) + '</text>';
       }).join('');
       var body = '';
       if (c.type === 'bar') {
@@ -99,7 +100,7 @@
       } else {
         var pts = c.y.map(function (v, i) { return X(i).toFixed(1) + ',' + Y(v).toFixed(1); }), col = c.color || '#e4c37a', gid = 'g_' + el.getAttribute('data-chart');
         body = '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".22"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>' +
-          '<path fill="url(#' + gid + ')" d="M' + X(0) + ',' + Y(0) + 'L' + pts.join('L') + 'L' + X(n - 1) + ',' + Y(0) + 'Z"/><path fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" d="M' + pts.join('L') + '"/>' +
+          '<path fill="url(#' + gid + ')" d="M' + X(0) + ',' + Y(c.fmt ? lo : 0) + 'L' + pts.join('L') + 'L' + X(n - 1) + ',' + Y(c.fmt ? lo : 0) + 'Z"/><path fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" d="M' + pts.join('L') + '"/>' +
           '<circle cx="' + X(n - 1) + '" cy="' + Y(c.y[n - 1]) + '" r="4" fill="' + col + '" stroke="#0f1725" stroke-width="2"/>';
       }
       var lab = '';
@@ -374,6 +375,13 @@
           : kpi('Last 90 days', wait || sg(m90.net, 2, 'u'), wait ? 'loading' : line30(m90), '', '#watchlist', cls(m90.net))) +
         (hot ? kpi('Your best this week', sg(hot.r.net, 2, 'u'), esc(name(hot.c)) + ' &middot; ' + rec(hot.r.w, hot.r.l, hot.r.p), '', '#analytics/' + hot.c.id, cls(hot.r.net)) : kpi('Your best this week', 'n/a', 'nothing graded in 7 days')) +
         '</div><div class="grid g21">' + perfBlock('perf', S.board, S.perfDays, 'data-perfdays', 'Watchlist performance', 'Running net units') + boardCard() + '</div>';
+      /* FORM_TABLE_20261210: every followed account, 7 and 30 days, from the same rows as the cards above */
+      var form = S.loading ? [] : S.follows.map(function (id) { return S.by[id]; }).filter(Boolean).map(function (c) { return { c: c, d7: windowOf(c, 7), d30: windowOf(c, 30) }; })
+        .sort(function (a, b) { return ((b.d30 && b.d30.net) || 0) - ((a.d30 && a.d30.net) || 0); }).slice(0, 25);
+      var cell = function (x) { return x && x.picks ? '<td><b class="' + cls(x.net) + '">' + sg(x.net, 2, 'u') + '</b><br><span class="dim">' + rec(x.w, x.l, x.p) + '</span></td>' : '<td class="dim">none</td>'; };
+      if (form.length > 1) mineHtml += '<div class="grid">' + card('How your handicappers are running', 'Last 7 and 30 days, most units over 30 days first',
+        '<div class="tscroll"><table class="tbl runs"><thead><tr><th class="l">Account</th><th>7 days</th><th>30 days</th></tr></thead><tbody>' +
+        form.map(function (r) { return '<tr><td class="l">' + who(r.c) + '</td>' + cell(r.d7) + cell(r.d30) + '</tr>'; }).join('') + '</tbody></table></div>') + '</div>';
       var recent = S.board.length ? card('Recent results', 'Latest graded picks from your watchlist', pickTable(S.board.slice(0, 8), true), '<a class="link" href="#results">All results</a>') : '';
       mineHtml += recent ? '<div class="grid">' + recent + '</div>' : '';
     }
@@ -579,7 +587,7 @@
     if (!id || !S.by[id]) id = defaultId();
     var a = S.an;
     if (a.id === id && a.p) return render();
-    a.id = id; a.p = null; a.err = false; a.sp = ''; a.q = ''; a.picks = 15; a.range = 0; render();
+    a.id = id; a.p = null; a.err = false; a.sp = ''; a.q = ''; a.picks = 15; a.range = 0; a.mk = ''; a.pq = ''; a.team = ''; render();
     var base = fetch('data/p/' + id + '.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
     Promise.all([base, HWD.capper(id).catch(function () { return null; })]).then(function (x) {
       var p = x[0], d = x[1];
@@ -597,6 +605,51 @@
     return { overall: s, curve: x.eq.pts, curve_dates: x.eq.dates, month: x.periods, sports: x.sport, markets: x.market, fav_dog: x.side, odds: x.odds,
       over_under: x.overunder, weekday: x.weekday };
   }
+  /* ANALYTICS_DEPTH_20261210: consistency, rolling form and teams from the full graded log. Sample floors are HWDA.MIN. */
+  function consistency(asc, months) {
+    var x = HWDA.streaks(asc), eq = HWDA.equity(asc), s = HWDA.summarize(asc);
+    var recent = [10, 25, 50, 100].filter(function (n) { return asc.length >= n; }).map(function (n) {
+      var t = HWDA.summarize(asc.slice(-n));
+      return kpi('Last ' + n + ' picks', sg(t.net, 2, 'u'), rec(t.w, t.l, t.p) + ' &middot; ROI ' + sg(t.roi, 1, '%'), '', '', cls(t.net));
+    }).join('');
+    var cells = [];
+    if (x.decided >= HWDA.MIN.streak) {
+      cells.push(kpi('Best run', x.best ? 'W' + x.best : 'none', 'most wins in a row', '', '', x.best ? 'pos' : ''));
+      cells.push(kpi('Worst run', x.worst ? 'L' + (-x.worst) : 'none', 'most losses in a row', '', '', x.worst ? 'neg' : ''));
+    }
+    if (asc.length >= HWDA.MIN.drawdown) {
+      var below = +(eq.final - eq.peak).toFixed(2);
+      cells.push(kpi('Below peak now', sg(below, 2, 'u'), below < 0 ? 'from a high of ' + sg(eq.peak, 1, 'u') : 'at the high point', '', '', cls(below)));
+      cells.push(kpi('Longest slide', num(eq.longest_underwater_picks) + ' picks', 'longest stretch below a prior high'));
+    }
+    if (asc.length >= HWDA.MIN.profit_factor && s.profit_factor != null) cells.push(kpi('Profit factor', s.profit_factor.toFixed(2), 'units won for each unit lost', '', '', s.profit_factor >= 1 ? 'pos' : 'neg'));
+    if (months.length > 1) {
+      var up = months.filter(function (m) { return m.net > 0; }).length, by = months.slice().sort(function (a, b) { return b.net - a.net; });
+      cells.push(kpi('Winning months', up + ' of ' + months.length, 'months that finished ahead'));
+      cells.push(kpi('Best month', sg(by[0].net, 2, 'u'), month(by[0].key), '', '', cls(by[0].net)));
+      cells.push(kpi('Worst month', sg(by[by.length - 1].net, 2, 'u'), month(by[by.length - 1].key), '', '', cls(by[by.length - 1].net)));
+    }
+    if (!recent && !cells.length) return '';
+    return (recent ? '<div class="grid g4 anstats">' + recent + '</div>' : '') + (cells.length ? '<div class="grid g4 anstats">' + cells.join('') + '</div>' : '');
+  }
+  function rollingCard(asc) {
+    var dec = asc.filter(function (r) { return r.r !== 'P'; }).length, n = dec >= 150 ? 50 : dec >= 60 ? 25 : 0;
+    if (!n) return '';
+    var r = HWDA.rolling(asc, n), y = r.pts, ds = r.dates.every(Boolean) ? r.dates : null;
+    return '<div class="grid">' + card('Rolling win rate', 'Win rate over each run of ' + n + ' decided picks', chart('roll', { h: 240, y: y, dates: ds, label: 'Rolling win rate', fmt: function (v) { return v.toFixed(0) + '%'; },
+      tip: function (i) { return '<span class="td">' + (ds ? nice(ds[i]) : 'Pick ' + (i + n)) + '</span><span class="big">' + y[i].toFixed(1) + '%</span>last ' + n + ' decided'; } })) + '</div>';
+  }
+  function teamsCard(asc, sel) {
+    var list = HWDA.teamList(asc).filter(function (t) { return t.picks >= HWDA.MIN.team; });
+    if (!list.length) return '';
+    var rows = list.slice(0, 12).map(function (t) { var d = HWDA.teamDrill(asc, t.team); return d; });
+    var body = '<div class="tscroll"><table class="tbl"><thead><tr><th class="l">Team backed</th><th>Record</th><th>Units</th><th>ROI</th></tr></thead><tbody>' + rows.map(function (d) {
+      var open = d.key === sel;
+      return '<tr><td class="l"><button type="button" class="link" data-anteam="' + esc(d.key) + '" aria-expanded="' + open + '">' + esc(d.key) + '</button></td><td>' + rec(d.w, d.l, d.p) + '</td><td>' + units(d.net) + '</td><td class="' + cls(d.roi) + '">' + sg(d.roi, 1, '%') + '</td></tr>' +
+        (open ? d.by_market.map(function (m) { return '<tr><td class="l t">' + esc(m.key) + '</td><td>' + rec(m.w, m.l, m.p) + '</td><td>' + units(m.net) + '</td><td class="' + cls(m.roi) + '">' + sg(m.roi, 1, '%') + '</td></tr>'; }).join('') : '');
+    }).join('') + '</tbody></table></div>';
+    return '<div class="grid">' + card('Teams backed', 'Picks on a named side, ' + HWDA.MIN.team + ' or more. Select a team for its bet types.', body) + '</div>';
+  }
   function vAnalytics() {
     var a = S.an, c = S.by[a.id];
     summary('Performance history, splits, monthly results and drawdowns for any tracked handicapper.');
@@ -613,22 +666,25 @@
     if (p.detail === false && c.picks) return done('<div class="card empty2"><b>' + rec(c.w, c.l, c.p) + ', ' + sg(c.units, 2, 'u') + '</b> from ' + num(c.picks) + ' graded picks.<br>The charts and splits for this account are updating and return once they match this record.</div>');
     var sports = Object.keys(p.sport_detail || {}), sd = a.sp && p.sport_detail[a.sp];
     var cut = p.full && a.range ? back(a.range) : null;
-    var inScope = function (r) { return (r.r === 'W' || r.r === 'L' || r.r === 'P') && (!a.sp || r.sp === a.sp) && (!cut || (r.d && r.d >= cut)); };
-    if (cut) sd = sliceDetail((p.ledger || []).filter(inScope));
+    var inScope = function (r) { return (r.r === 'W' || r.r === 'L' || r.r === 'P') && (!a.sp || r.sp === a.sp) && (!a.mk || r.mk === a.mk) && (!cut || (r.d && r.d >= cut)); };
+    var scoped = !!(cut || a.mk);
+    if (scoped) sd = sliceDetail((p.ledger || []).filter(inScope));
     var o = sd ? sd.overall : p.overview || {}, adv = sd ? sd.overall : p.advanced || {};
     var periodBar = p.full ? '<div style="margin-bottom:12px">' + seg('data-anrange', a.range, AN_PERIODS, 'Time period') + '</div>' : '';
-    if (!o.picks && !cut) return done('<div class="card empty2">No graded picks to analyze yet. The record fills in with the first grade.</div>');
+    if (!o.picks && !scoped) return done('<div class="card empty2">No graded picks to analyze yet. The record fills in with the first grade.</div>');
     var curve = (sd ? sd.curve : p.curve) || [], dates = sd ? sd.curve_dates || null : p.curve_dates;
     var peak = 0, dd = curve.map(function (v) { peak = Math.max(peak, v); return +(v - peak).toFixed(2); });
     var at = function (i) { return dates && dates[i] ? nice(dates[i]) : 'Point ' + (i + 1) + ' of ' + curve.length; };
     var months = ((sd ? sd.month : p.month) || []).slice().sort(function (x, y) { return x.key < y.key ? -1 : 1; });
     var mk = (sd ? sd.markets : p.markets) || [];
     var chips = sports.length > 1 ? '<div class="chips2" style="margin-bottom:12px" role="group" aria-label="Sport"><button type="button" class="chip2" data-ansp="" aria-pressed="' + !a.sp + '">All sports</button>' + sports.map(function (s) { return '<button type="button" class="chip2" data-ansp="' + esc(s) + '" aria-pressed="' + (a.sp === s) + '">' + esc(s) + '</button>'; }).join('') + '</div>' : '';
-    var streak = cut ? sd.overall.streaks : !sd && p.overview.streaks ? p.overview.streaks : null;
+    var kinds = p.full ? HWDA.group((p.ledger || []).filter(function (r) { return !a.sp || r.sp === a.sp; }), HWDA.KEYS.market).sort(function (x, y) { return y.picks - x.picks; }) : [];
+    if (kinds.length > 1) chips += '<div class="chips2" style="margin-bottom:12px" role="group" aria-label="Bet type"><button type="button" class="chip2" data-anmk="" aria-pressed="' + !a.mk + '">All bet types</button>' + kinds.slice(0, 8).map(function (g) { return '<button type="button" class="chip2" data-anmk="' + esc(g.key) + '" aria-pressed="' + (a.mk === g.key) + '">' + esc(g.key) + ' <span class="dim">' + num(g.picks) + '</span></button>'; }).join('') + '</div>';
+    var streak = scoped ? sd.overall.streaks : !sd && p.overview.streaks ? p.overview.streaks : null;
     // recent form: the same date cuts as everywhere else, from this account's pick log
-    var log = (p.ledger || []).filter(function (r) { return (r.r === 'W' || r.r === 'L' || r.r === 'P') && (!a.sp || r.sp === a.sp); }).map(norm);
+    var log = (p.ledger || []).filter(function (r) { return (r.r === 'W' || r.r === 'L' || r.r === 'P') && (!a.sp || r.sp === a.sp) && (!a.mk || r.mk === a.mk); }).map(norm);
     var win = function (label, t, none) { return '<div class="win"><span>' + label + '</span>' + (t && (t.w + t.l + t.p) ? '<b class="' + cls(t.net) + '">' + sg(t.net, 2, 'u') + '</b><small>' + rec(t.w, t.l, t.p) + ' &middot; ROI ' + sg(roi(t.w, t.l, t.net), 1, '%') + '</small>' : '<b class="dim">n/a</b><small>' + none + '</small>') + '</div>'; };
-    var recentTally = function (d) { return log.length ? tally(since(log, d)) : a.sp ? null : windowOf(c, d); };
+    var recentTally = function (d) { return log.length ? tally(since(log, d)) : a.sp || a.mk ? null : windowOf(c, d); };
     var forms = '<div class="grid"><section class="card"><div class="wins">' + win('Last 7 days', recentTally(7), 'nothing graded') + win('Last 30 days', recentTally(30), 'nothing graded') + win('Last 90 days', recentTally(90), 'nothing graded') +
       '<div class="win"><span>Current form</span><b>' + (formBars((S.data.cube[a.id] || {}).f) || 'n/a') + '</b><small>' + (+c.streak ? (c.streak > 0 ? 'Won ' : 'Lost ') + Math.abs(c.streak) + ' straight, all sports' : 'last 10 graded picks') + '</small></div></div></section></div>';
     // where the units come from and where they go, only splits with a usable sample
@@ -657,9 +713,13 @@
       split('Totals: over and under', sd ? sd.over_under : p.over_under), split('Home and away', sd ? null : p.home_away), split('By weekday', sd ? sd.weekday : p.weekday), split('Teams backed most', sd ? null : p.teams_backing)].filter(Boolean).join('');
     var logRows = (p.ledger || []).filter(inScope)
       .map(function (r) { return { id: a.id, date: r.d, sport: r.sp, game: r.m, pick: r.pk, odds: r.o, result: r.r, pl: +r.pl }; });
-    var picks = '<div class="grid">' + card('Recent graded picks', num(logRows.length) + ' in the log', pickTable(logRows.slice(0, a.picks)) + (logRows.length > a.picks ? '<p><button type="button" class="btn sm ghost" data-anmore>Show more</button></p>' : '')) + '</div>';
+    var find = a.pq.trim().toLowerCase(), hits = find ? logRows.filter(function (r) { return (r.pick + ' ' + r.game).toLowerCase().indexOf(find) >= 0; }) : logRows;
+    var found = find && hits.length ? tally(hits) : null;
+    var search = p.full && logRows.length > a.picks || find ? '<p><input class="inp" id="anpq" data-anpq value="' + esc(a.pq) + '" placeholder="Search picks by team or bet" aria-label="Search graded picks"></p>' : '';
+    var picks = '<div class="grid">' + card('Recent graded picks', num(hits.length) + (find ? ' matching' : ' in the log') + (found ? ' &middot; ' + rec(found.w, found.l, found.p) + ', ' + sg(found.net, 2, 'u') : ''), search + pickTable(hits.slice(0, a.picks)) + (hits.length > a.picks ? '<p><button type="button" class="btn sm ghost" data-anmore>Show more</button></p>' : '')) + '</div>';
+    var deep = p.full ? HWDA.asc((p.ledger || []).filter(inScope)) : [];
     if (!o.picks) return done(chips + periodBar + forms + '<div class="card empty2">No graded picks in this period.</div>');
-    done(chips + periodBar + forms + stats + history + edges + mtable + '<div class="grid g3">' + splits + '</div>' + picks + '<p class="dfoot">Past results, graded from public posts. Small samples swing widely.</p>');
+    done(chips + periodBar + forms + stats + (p.full ? consistency(deep, months) : '') + history + (p.full ? rollingCard(deep) : '') + edges + mtable + '<div class="grid g3">' + splits + '</div>' + (p.full ? teamsCard(deep, a.team) : '') + picks + '<p class="dfoot">Past results, graded from public posts. Small samples swing widely.</p>');
   }
   function suggest() {
     var box = $('sugg'), q = S.an.q.trim().toLowerCase(); if (!box) return;
@@ -768,7 +828,9 @@
       var rows = rankRows(S.rk).map(function (r) { return { name: r.name, src: r.src, record: r.w + ' ' + r.l + ' ' + r.p, w: r.w, l: r.l, p: r.p, win: r.win == null ? '' : +r.win.toFixed(1), units: r.units, roi: r.roi == null ? '' : +r.roi.toFixed(2), n: r.n }; });
       ev('rankings_csv'); return download('watchdog-rankings-' + pday(Date.now()) + '.csv', ProLib.toCSV([['name', 'Handicapper'], ['src', 'Source'], ['w', 'Wins'], ['l', 'Losses'], ['p', 'Pushes'], ['win', 'Win %'], ['units', 'Units'], ['roi', 'ROI %'], ['n', 'Graded picks']], rows));
     }
-    if (has('data-ansp')) { S.an.sp = a('data-ansp'); S.an.picks = 15; return render(); }
+    if (has('data-ansp')) { S.an.sp = a('data-ansp'); S.an.mk = ''; S.an.team = ''; S.an.picks = 15; return render(); }
+    if (has('data-anmk')) { S.an.mk = a('data-anmk'); S.an.team = ''; S.an.picks = 15; return render(); }
+    if (has('data-anteam')) { S.an.team = S.an.team === a('data-anteam') ? '' : a('data-anteam'); return render(); }
     if (has('data-anmore')) { S.an.picks += 30; return render(); }
     if (has('data-anretry')) { var cur = S.an.id; S.an.id = ''; return openAnalytics(cur); }
     if (has('data-sport')) { S.sport = a('data-sport'); return render(); }
@@ -814,6 +876,10 @@
   root.addEventListener('input', function (e) {
     var t = e.target;
     if (t.getAttribute('data-anq') != null) { S.an.q = t.value; return suggest(); }
+    if (t.getAttribute('data-anpq') != null) {
+      S.an.pq = t.value; S.an.picks = 15; clearTimeout(typing);
+      typing = setTimeout(function () { render(); var i = $('anpq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); return;
+    }
     var rk = t.getAttribute('data-rk') === 'q', f = t.getAttribute('data-f') === 'q';
     if (!rk && !f) return;
     if (rk) { S.rk.q = t.value; S.rk.page = 0; } else { S.f.q = t.value; S.shown = PAGE; }

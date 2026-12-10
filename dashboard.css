@@ -293,3 +293,4 @@ a.kp:hover{border-color:var(--edge2);background:var(--card2)}
  .tray{padding:10px 14px}
 }
 @media (max-width:900px){.disc .tray{bottom:calc(62px + env(safe-area-inset-bottom))}}
+@media (max-width:560px){.tbl.runs th,.tbl.runs td{padding-left:5px;padding-right:5px;letter-spacing:0}}
