@@ -35,6 +35,17 @@
       .then(function (plain) { return JSON.parse(new TextDecoder().decode(plain)); });
   }
 
+  // a file sealed with a daily key starts with its day: "20261209.<base64>"
+  function openDaily(file, name) {
+    return fetch(ROOT + file, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('file ' + r.status); return r.text(); }).then(function (text) {
+      var part = text.trim().split('.');
+      return key(name + '-' + part[0]).then(function (k) {
+        var raw = b64bytes(part[1]);
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, k, raw.slice(12));
+      }).then(function (plain) { return JSON.parse(new TextDecoder().decode(plain)); });
+    });
+  }
+
   // Content pages load this file only for the free email box (track.js sets HWD_LITE): their header and layout stay as built.
   var LITE = !!window.HWD_LITE;
 
@@ -185,7 +196,7 @@
         }); };
       });
     },
-    consensus: function () { var self = this; if (!this._cons) this._cons = open('data/x/consensus.bin', 'consensus').then(function (c) { if (!(Date.now() - Date.parse(c.fetched_at) < 216e5)) throw new Error('Open contest picks are more than 6 hours old.'); return c; }).catch(function (e) { self._cons = null; throw e; }); return this._cons; },
+    consensus: function () { var self = this; if (!this._cons) this._cons = openDaily('data/x/consensus.bin', 'consensus').then(function (c) { if (!(Date.now() - Date.parse(c.fetched_at) < 216e5)) throw new Error('Open contest picks are more than 6 hours old.'); return c; }).catch(function (e) { self._cons = null; throw e; }); return this._cons; },
     pending: function () { if (!this._pending) this._pending = open('data/x/pending.bin', 'pending'); return this._pending; }
   };
 

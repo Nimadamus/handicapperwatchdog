@@ -293,6 +293,28 @@ test('login does not reveal whether an email has an account, and is rate limited
   assert.equal((await t.call('POST', '/api/login', { email: 'nobody@example.com' })).status, 429);
 });
 
+test('contest picks: dated key, Pro only, old days and the fixed key rejected', async () => {
+  const t = setup();
+  const here = dirname(fileURLToPath(import.meta.url));
+  const dir = mkdtempSync(join(tmpdir(), 'hwd-'));
+  const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10).replace(/-/g, '');
+  const py = `import os,sys;os.environ['HWD_PRO_KEY']='pro_key_for_tests_only';sys.path.insert(0,${JSON.stringify(join(here, '..'))});import build;open(${JSON.stringify(join(dir, 'c.bin'))},'w').write(build.seal('consensus-${day(0)}',{'ok':1}))`;
+  execFileSync('python', ['-c', py]);
+  const raw = Buffer.from(readFileSync(join(dir, 'c.bin'), 'utf8'), 'base64');
+  const get = (id) => t.call('GET', '/api/pro/key?id=' + id);
+  assert.equal((await get('consensus-' + day(0))).status, 401);
+  await subscribe(t);
+  const k = await get('consensus-' + day(0));
+  assert.equal(k.status, 200);
+  const key = await crypto.subtle.importKey('raw', Buffer.from(k.body.key, 'base64'), 'AES-GCM', false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.subarray(0, 12) }, key, raw.subarray(12));
+  assert.equal(JSON.parse(new TextDecoder().decode(plain)).ok, 1);
+  assert.equal((await get('consensus-' + day(1))).status, 200);
+  assert.equal((await get('consensus-' + day(2))).status, 400);
+  assert.equal((await get('consensus-' + day(-1))).status, 400);
+  assert.equal((await get('consensus')).status, 400);
+});
+
 test('Pro key decrypts a file sealed by build.py, and only for a Pro account', async () => {
   const t = setup();
   const here = dirname(fileURLToPath(import.meta.url));

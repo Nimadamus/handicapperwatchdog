@@ -31,7 +31,11 @@ def unseal(secret, label, blob):
 def sealed(secret, label, name, stamp):
     req = urllib.request.Request(f'{SITE}/data/x/{name}.bin?d={stamp}', headers=D.UA)
     with urllib.request.urlopen(req, timeout=60) as r:
-        return unseal(secret, label, r.read())
+        blob = r.read().decode().strip()
+    if '.' in blob:  # sealed with a daily key: "20261209.<base64>"
+        day, blob = blob.split('.', 1)
+        label = f'{label}-{day}'
+    return unseal(secret, label, blob)
 
 
 def odds(o):
