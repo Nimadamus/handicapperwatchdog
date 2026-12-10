@@ -556,6 +556,27 @@ def no_contest_copy(html):
     return html
 
 
+def no_contest_js(site):
+    """The same rule for the scripts: with contest open picks off, no page offers them."""
+    def edit(name, pairs):
+        path = os.path.join(site, name)
+        with open(path, encoding='utf-8', newline='') as f:
+            js = f.read()
+        for pat, new in pairs:
+            js, n = re.subn(pat, lambda m: new, js)
+            assert n == 1, (name, pat)
+        with open(path, 'w', encoding='utf-8', newline='') as f:
+            f.write(js)
+    edit('account.js', [(r' has the open contest picks, your watchlist and its results\.', ' has your watchlist and its results.'),
+                        (r'<a class="btn ghost" href="top-picks\.html">Open contest picks</a>', '')])
+    edit('track.js', [(r'complete pick logs, open contest picks and a daily dashboard', 'complete pick logs and a daily dashboard')])
+    edit('capper.js', [(r"[ \t]*rows\.push\('<b>Open contest picks</b>[^\r\n]*\r?\n", '')])
+    edit('pricing.js', [(r'4\. Open contest picks and your dashboard', '4. Your dashboard'),
+                        (r'<li>Open picks from the top 100 of each sport[^\r\n]*?</li>', ''),
+                        (r'Contestants are separate from the accounts we grade\. ', '')])
+    edit('top-picks.js', [(r"set\('<div class=\"skel\"[^\r\n]*", "root.innerHTML = '<div class=\"pagehead\"><div><h1>Open contest picks</h1><p class=\"muted\">Open contest picks are not available right now. <a href=\"./\">Back to the rankings</a></p></div></div>'; return;")])
+
+
 def ledger_row(h):
     g, p = _ts(h.get('game')), _ts(h.get('posted'))
     lead = int((g - p).total_seconds() // 60) if g and p and g >= p else None
@@ -4361,6 +4382,8 @@ def main():
     for f in STATIC:
         if os.path.exists(os.path.join(HERE, f)):
             shutil.copy(os.path.join(HERE, f), SITE)
+    if os.environ.get('HWD_OPEN_PICKS') == '0':
+        no_contest_js(SITE)
     # HWD_BOARD=1 publishes the Pro board (staging until the owner approves it for production). Off by default.
     with_board = os.environ.get('HWD_BOARD') == '1'
     board_public, board_pro = {}, {}
@@ -4583,7 +4606,7 @@ def main():
     meta['pro']['contest'] = os.environ.get('HWD_OPEN_PICKS') != '0'
     if PRO_KEY:   # one sealed file, so the Pro dashboard and board load with one key request instead of one per account
         with open(os.path.join(SITE, 'data', 'x', 'board.bin'), 'w') as f:
-            f.write(seal('board', {'days': BOARD_DAYS, 'ledgers': board_pro, 'cube': dash_cube, 'through': dash_through}, gz=True))
+            f.write(seal('board', {'days': BOARD_DAYS, 'ledgers': board_pro, 'cube': dash_cube, 'through': dash_through, 'cuts': dict(zip((90, 30, 7), dash_cuts))}, gz=True))
         print('dashboard: %d accounts with filterable records, graded through %s' % (len(dash_cube), dash_through))
     if with_board:
         meta['pro']['board_days'] = BOARD_DAYS

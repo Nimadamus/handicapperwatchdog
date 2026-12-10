@@ -15,7 +15,8 @@
   var roi = function (w, l, u) { return w + l ? 100 * u / (w + l) : null; };   // the published rule: units / (wins + losses)
   var odds = function (o) { return o == null ? '<span class="dim">n/a</span>' : (o > 0 ? '+' : '&minus;') + Math.abs(o); };
   var pday = function (ms) { return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }); };
-  var back = function (n) { return pday(Date.now() - n * 864e5); };
+  // first game date inside an n day window: the build's own boundary, so every view counts exactly the same games
+  var back = function (n) { return (S.data && S.data.cuts && S.data.cuts[n]) || pday(Date.now() - n * 864e5); };
   var nice = function (d) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : 'n/a'; };
   var month = function (k) { return new Date(k + '-15T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }); };
   var ago = function (iso) { var m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 2 ? 'just now' : m < 90 ? m + ' minutes ago' : m < 2880 ? Math.round(m / 60) + ' hours ago' : Math.round(m / 1440) + ' days ago'; };
@@ -162,6 +163,14 @@
       var a = c.k[key]; w += a[o]; l += a[o + 1]; p += a[o + 2]; u += a[o + 3];
     });
     return { w: w, l: l, p: p, n: w + l + p, units: +u.toFixed(2), roi: roi(w, l, u), form: c.f };
+  }
+  // one account's last n days: the same cube Rankings uses, or its pick log when it is too small for the cube
+  function windowOf(c, days) {
+    // the pick log first (unrounded, same rows as Overview and Results), the Rankings cube when no log is loaded
+    var rows = logOf(c.id);
+    if (rows) { var t = tally(since(rows.map(norm), days)); return { w: t.w, l: t.l, p: t.p, net: t.net, picks: t.n }; }
+    var x = slice(c.id, '', '', days);
+    return x ? { w: x.w, l: x.l, p: x.p, net: x.units, picks: x.n } : null;
   }
   function rankRows(f) {
     var plain = !f.sp && !f.mk && !+f.days, q = f.q.trim().toLowerCase(), out = [];
@@ -362,7 +371,7 @@
       '<p class="dfoot">Charts and sport totals cover accounts with 100 or more graded picks. Records are past results, not predictions or a guarantee. Watchdog Pro does not tell you what to bet.</p>';
   }
   function ideas(n) {
-    var list = (S.index.cappers || []).filter(function (c) { return c.name && c.picks >= 100 && c.units > 0 && c.r7 && c.r7.picks >= 3 && !follows(c.id); }).sort(function (a, b) { return b.units - a.units; }).slice(0, n);
+    var list = (S.index.cappers || []).filter(function (c) { return c.name && c.picks >= 100 && c.units > 0 && (windowOf(c, 7) || {}).picks >= 3 && !follows(c.id); }).sort(function (a, b) { return b.units - a.units; }).slice(0, n);
     return list.map(function (c) { return '<div class="rule">' + who(c, rec(c.w, c.l, c.p) + ' &middot; ' + sg(c.units, 1, 'u')) + '<button type="button" class="btn sm ghost" data-follow="' + esc(c.id) + '">Follow</button></div>'; }).join('') || '<div class="empty2">No more suggestions right now.</div>';
   }
   function openSides(k, min) { return S.cons.sports[k].consensus.filter(function (e) { return e.n >= min && ProLib.contestOpen(e.d, pday(Date.now())); }); }
@@ -400,14 +409,14 @@
   function vWatch() {
     var rows = S.follows.map(function (id) { return S.by[id]; }).filter(Boolean).sort(function (a, b) { return String(b.last_pick || '').localeCompare(String(a.last_pick || '')); });
     var gone = S.follows.length - rows.length;
-    summary(rows.length ? 'The ' + rows.length + (rows.length === 1 ? ' account' : ' accounts') + ' you follow, with windows counted to the hour as on each profile.' : 'Follow accounts to track their results here.');
-    var sum = function (key) { var t = { w: 0, l: 0, p: 0, net: 0 }; rows.forEach(function (c) { var r = c[key]; if (r) { t.w += r.w || 0; t.l += r.l || 0; t.p += r.p || 0; t.net += r.net || 0; } }); return t; };
-    var a = sum('r7'), b = sum('r30'), all = { w: 0, l: 0, p: 0, net: 0 };
+    summary(rows.length ? 'The ' + rows.length + (rows.length === 1 ? ' account' : ' accounts') + ' you follow. Windows count games by date, the same as Overview, Rankings and Results.' : 'Follow accounts to track their results here.');
+    var sum = function (key) { var t = { w: 0, l: 0, p: 0, net: 0 }; rows.forEach(function (c) { var r = windowOf(c, key); if (r) { t.w += r.w || 0; t.l += r.l || 0; t.p += r.p || 0; t.net += r.net || 0; } }); return t; };
+    var a = sum(7), b = sum(30), all = { w: 0, l: 0, p: 0, net: 0 };
     rows.forEach(function (c) { all.w += c.w || 0; all.l += c.l || 0; all.p += c.p || 0; all.net += c.units || 0; });
     var tile = function (label, t) { return kpi(label, sg(t.net, 2, 'u'), rec(t.w, t.l, t.p) + ' &middot; ROI ' + sg(roi(t.w, t.l, t.net), 1, '%'), '', '', cls(t.net)); };
     var table = '<div class="tscroll"><table class="tbl cards"><thead><tr><th class="l">Account</th><th>Last 7 days</th><th>Last 30 days</th><th>All time</th><th>ROI</th><th>Streak</th><th>30 day trend</th><th>Follow</th></tr></thead><tbody>' + rows.map(function (c) {
       var win = function (r) { return r && r.picks ? rec(r.w, r.l, r.p) + ' ' + units(r.net) : '<span class="dim">none</span>'; }, st = +c.streak || 0;
-      return '<tr><td class="l head">' + who(c) + '</td><td data-l="Last 7 days">' + win(c.r7) + '</td><td data-l="Last 30 days">' + win(c.r30) + '</td><td data-l="All time">' + rec(c.w, c.l, c.p) + ' ' + units(c.units) + '</td><td data-l="ROI">' + sg(c.roi, 1, '%') + '</td><td data-l="Streak">' + (st ? (st > 0 ? 'W' : 'L') + Math.abs(st) : 'n/a') + '</td><td data-l="30 day trend">' + (spark(runOf(c.id, 30), 90, 26) || '<span class="dim">n/a</span>') + '</td><td class="act">' + star(c) + '</td></tr>';
+      return '<tr><td class="l head">' + who(c) + '</td><td data-l="Last 7 days">' + win(windowOf(c, 7)) + '</td><td data-l="Last 30 days">' + win(windowOf(c, 30)) + '</td><td data-l="All time">' + rec(c.w, c.l, c.p) + ' ' + units(c.units) + '</td><td data-l="ROI">' + sg(c.roi, 1, '%') + '</td><td data-l="Streak">' + (st ? (st > 0 ? 'W' : 'L') + Math.abs(st) : 'n/a') + '</td><td data-l="30 day trend">' + (spark(runOf(c.id, 30), 90, 26) || '<span class="dim">n/a</span>') + '</td><td class="act">' + star(c) + '</td></tr>';
     }).join('') + '</tbody></table></div>';
     $('dview').innerHTML = (rows.length ? '<div class="grid g3 tiles">' + tile('Last 7 days', a) + tile('Last 30 days', b) + tile('All time', all) + '</div>' : '') +
       '<div class="grid"><section class="card"><header><div><h2>Watchlist</h2><p>' + rows.length + ' followed</p></div><a class="btn sm ghost" href="#rankings">Add accounts</a></header>' +
@@ -510,8 +519,8 @@
 
   // ---------- results and saved views ----------
   function filtered() {
-    var f = S.f;
-    return ProLib.filterRows(S.board.length || S.follows.length ? S.board : [], { sports: f.sp ? [f.sp] : [], markets: f.mk ? [f.mk] : [], results: f.res ? [f.res] : [], recencyDays: f.days || null, today: pday(Date.now()), q: f.q, followedOnly: !!f.id, follows: [f.id] });
+    var f = S.f, cut = S.data.cuts && S.data.cuts[f.days], all = S.board.length || S.follows.length ? S.board : [];
+    return ProLib.filterRows(cut ? since(all, f.days) : all, { sports: f.sp ? [f.sp] : [], markets: f.mk ? [f.mk] : [], results: f.res ? [f.res] : [], recencyDays: cut ? null : f.days || null, today: pday(Date.now()), q: f.q, followedOnly: !!f.id, follows: [f.id] });
   }
   // graded picks already in an account's totals but not yet in its pick by pick log
   function lagOf(id) {
@@ -521,7 +530,7 @@
   }
   function lagNote(ids) {
     var n = ids.reduce(function (t, id) { return t + lagOf(id); }, 0);
-    return n ? '. ' + num(n) + ' newer graded pick' + (n > 1 ? 's count' : ' counts') + ' in the watchlist totals and ' + (n > 1 ? 'are' : 'is') + ' not listed yet' : '';
+    return n ? '. ' + num(n) + ' newer graded pick' + (n > 1 ? 's count' : ' counts') + ' in all time totals only until the pick log updates' : '';
   }
   function vResults() {
     var uniq = function (k) { var o = {}; S.board.forEach(function (r) { if (r[k]) o[r[k]] = 1; }); return Object.keys(o).sort(); };
