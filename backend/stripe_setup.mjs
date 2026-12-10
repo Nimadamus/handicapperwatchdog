@@ -69,7 +69,8 @@ if (webhookUrl) {
   const hooks = await api('GET', 'webhook_endpoints', { limit: 50 });
   if (!hooks.data.find((h) => h.url === webhookUrl)) {
     const h = await api('POST', 'webhook_endpoints', { url: webhookUrl, enabled_events: ['checkout.session.completed', 'customer.subscription.created',
-      'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.paid', 'invoice.payment_failed'], metadata: { app: 'hwd' } });
+      'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.paid', 'invoice.payment_failed',
+      'charge.refunded', 'charge.dispute.created'], metadata: { app: 'hwd' } });
     secret = h.secret;
   } else console.log('Webhook endpoint already exists. Copy its signing secret from the Stripe dashboard.');
 }

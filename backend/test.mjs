@@ -22,7 +22,7 @@ function memKV() {
 }
 
 function fakeStripe(env) {
-  const S = { customers: {}, subs: {}, sessions: {}, portal: 0, calls: [], refunds: [], invoicePayments: {} };
+  const S = { customers: {}, subs: {}, sessions: {}, portal: 0, calls: [], refunds: [], invoicePayments: {}, invoices: {} };
   const priceObj = (id) => ({ id });
   S.makeSub = (customer, price, status = 'active', extra = {}) => {
     const id = 'sub_' + Math.random().toString(36).slice(2, 10);
@@ -53,7 +53,8 @@ function fakeStripe(env) {
     }
     if (u.pathname === '/v1/subscriptions' && method === 'GET') {
       const customer = p.get('customer');
-      return ok({ data: Object.values(S.subs).filter((s) => !customer || s.customer === customer) });
+      const price = p.get('price');
+      return ok({ data: Object.values(S.subs).filter((s) => (!customer || s.customer === customer) && (!price || s.items.data[0].price.id === price)), has_more: false });
     }
     if ((m = u.pathname.match(/^\/v1\/subscriptions\/(sub_\w+)$/)) && method === 'GET') return ok(S.subs[m[1]] || null);
     if ((m = u.pathname.match(/^\/v1\/subscriptions\/(sub_\w+)$/)) && method === 'DELETE') {
@@ -65,7 +66,16 @@ function fakeStripe(env) {
       return ok(S.sessions[m[1]] || { id: m[1], status: 'expired' });
     }
     if (u.pathname === '/v1/refunds' && method === 'POST') { S.refunds.push(p.get('payment_intent')); return ok({ id: 're_test', status: 'succeeded' }); }
-    if (u.pathname === '/v1/invoice_payments' && method === 'GET') return ok({ data: S.invoicePayments[p.get('invoice')] || [] });
+    if (u.pathname === '/v1/invoice_payments' && method === 'GET') {
+      const pi = p.get('payment[payment_intent]');
+      if (!pi) return ok({ data: S.invoicePayments[p.get('invoice')] || [] });
+      return ok({ data: Object.entries(S.invoices).filter(([, v]) => v.pi === pi).map(([id]) => ({ invoice: id })) });
+    }
+    if ((m = u.pathname.match(/^\/v1\/invoices\/(in_\w+)$/))) return ok({ id: m[1], subscription: S.invoices[m[1]].sub });
+    if ((m = u.pathname.match(/^\/v1\/customers\/(cus_\w+)$/))) {
+      if (method === 'POST') S.customers[m[1]].email = p.get('email');
+      return ok(S.customers[m[1]]);
+    }
     if (u.pathname === '/v1/billing_portal/sessions') { S.portal++; return ok({ url: 'https://billing.stripe.com/p/session/test_' + p.get('customer') }); }
     if (u.hostname === 'api.resend.com' || u.hostname === 'api.brevo.com') {
       if ((S.mailStatus || 200) >= 400) return new Response('{}', { status: S.mailStatus });
@@ -81,6 +91,7 @@ function fakeStripe(env) {
     const sub = S.makeSub(customer, s.price);
     sub.latest_invoice = { id: 'in_' + sub.id, payment_intent: 'pi_' + sub.id };
     S.customers[customer] = { id: customer, email };
+    S.invoices['in_' + sub.id] = { sub: sub.id, pi: 'pi_' + sub.id };
     Object.assign(s, { status: 'complete', customer, subscription: sub.id, customer_details: { email }, payment_status: 'paid' });
     return { s, sub };
   };
@@ -179,6 +190,7 @@ test('webhook replay is ignored (idempotent)', async () => {
   const t = setup();
   const { sub } = await subscribe(t);
   const upd = { id: 'evt_dup', type: 'customer.subscription.updated', data: { object: { ...sub, status: 'canceled' } } };
+  t.S.subs[sub.id].status = 'canceled';
   assert.equal((await t.hook(upd)).body.ok, true);
   assert.equal((await t.call('GET', '/api/me')).body.pro, false);
   t.S.subs[sub.id].status = 'active';
@@ -224,8 +236,8 @@ test('failed payment: past_due keeps access through a 3 day grace, then loses it
   const me = await t.call('GET', '/api/me');
   assert.equal(me.body.pro, true); assert.equal(me.body.payment_failed, true);
   const pe = T();
-  assert.equal(entitlement({ status: 'past_due', period_end: pe }, pe + 2 * DAY).pro, true);
-  assert.equal(entitlement({ status: 'past_due', period_end: pe }, pe + 4 * DAY).pro, false);
+  assert.equal(entitlement({ status: 'past_due', past_due_since: pe }, pe + 2 * DAY).pro, true);
+  assert.equal(entitlement({ status: 'past_due', past_due_since: pe, period_end: pe + 30 * DAY }, pe + 4 * DAY).pro, false);
   assert.equal(entitlement({ status: 'unpaid', period_end: pe + DAY }).pro, false);
   assert.equal(entitlement({ status: 'incomplete' }).pro, false);
 });
@@ -233,9 +245,11 @@ test('failed payment: past_due keeps access through a 3 day grace, then loses it
 test('cancel at period end keeps access until Stripe ends the subscription', async () => {
   const t = setup();
   const { sub } = await subscribe(t);
+  t.S.subs[sub.id].cancel_at_period_end = true;
   await t.hook({ id: 'evt_c1', type: 'customer.subscription.updated', data: { object: { ...t.S.subs[sub.id], cancel_at_period_end: true } } });
   let me = await t.call('GET', '/api/me');
   assert.equal(me.body.pro, true); assert.equal(me.body.cancel_at_period_end, true);
+  t.S.subs[sub.id].status = 'canceled';
   await t.hook({ id: 'evt_c2', type: 'customer.subscription.deleted', data: { object: { ...t.S.subs[sub.id], status: 'canceled' } } });
   me = await t.call('GET', '/api/me');
   assert.equal(me.body.pro, false);
@@ -333,6 +347,7 @@ test('contest picks: the shipped pro.js opens new and old files for Pro; a cance
   const { sub } = await subscribe(t);
   assert.equal((await client()('new', 'consensus')).v, 'new');
   assert.equal((await client()('old', 'consensus')).v, 'old');
+  t.S.subs[sub.id].status = 'canceled';
   await t.hook({ id: 'evt_gate', type: 'customer.subscription.deleted', data: { object: { ...t.S.subs[sub.id], status: 'canceled' } } });
   await assert.rejects(client()('new', 'consensus'), /key 402/);
   await assert.rejects(client()('old', 'consensus'), /key 402/);
@@ -812,4 +827,223 @@ test('Pro usage is counted once per account, kind and day, and reported as count
   assert.deepEqual(Object.values(JSON.parse(t.env.KV.m.get(keys[0]).val))[0].sort(), ['board', 'consensus', 'profile']);
   assert.deepEqual(useSummary({ a: { x: ['board'], y: ['profile'] }, b: { x: ['board'] } }),
     { subscribers: 2, returned_2_days: 1, returned_5_days: 0, board: 1, profile: 1, consensus: 0 });
+});
+
+// ---------- customer lifecycle ----------
+const fail = (id, sub, created) => ({ id, type: 'invoice.payment_failed', created, data: { object: { id: 'in_' + id, customer: sub.customer, subscription: sub.id } } });
+const upd = (id, sub, type = 'updated') => ({ id, type: 'customer.subscription.' + type, created: T(), data: { object: { ...sub } } });
+const acctOf = async (t, email = 'fan@example.com') => JSON.parse(await t.env.KV.get('acct:' + await t.env.KV.get('email:' + email)));
+const put = async (t, a) => t.env.KV.put('acct:' + a.id, JSON.stringify(a));
+const mails = (t, to) => (t.S.mails || []).filter((m) => JSON.stringify(m.body.to).includes(to));
+const MAIL = { BREVO_API_KEY: 'brevo_test', MAIL_FROM: 'pro@handicapperwatchdog.com', DEV_MAIL_ECHO: '', ALERTS_TOKEN: 'job_token', PURCHASE_NOTIFY_EMAIL: 'owner@example.com' };
+const tokenIn = (m) => JSON.stringify(m.body).match(/account\.html\?(login|newemail)=([A-Za-z0-9_-]+)/)[2];
+const job = (t, token = 'job_token') => handle(new Request('https://api.example/api/reconcile', { method: 'POST', headers: { 'x-alerts-token': token } }), t.env, { fetch: t.S.fetch });
+
+test('welcome email signs a second device straight in, once', async () => {
+  const t = setup(MAIL);
+  await subscribe(t);
+  const welcome = mails(t, 'fan@example.com')[0];
+  assert.match(JSON.stringify(welcome.body), /next=dashboard/);
+  const tok = tokenIn(welcome);
+  t.setCookie('');
+  assert.equal((await t.call('GET', '/api/me')).body.signed_in, false);
+  assert.equal((await t.call('POST', '/api/login/verify', { token: tok })).body.pro, true);
+  assert.equal((await t.call('GET', '/api/me')).body.pro, true);
+  t.setCookie('');
+  assert.equal((await t.call('POST', '/api/login/verify', { token: tok })).status, 400);
+});
+
+test('stale or out of order webhooks never override what Stripe holds now', async () => {
+  const t = setup();
+  const { sub } = await subscribe(t);
+  const oldActive = upd('evt_old', t.S.subs[sub.id]);
+  t.S.subs[sub.id].status = 'canceled';
+  await t.hook(upd('evt_del', t.S.subs[sub.id], 'deleted'));
+  assert.equal((await t.call('GET', '/api/me')).body.pro, false);
+  await t.hook(oldActive); // delivered hours late
+  assert.equal((await t.call('GET', '/api/me')).body.pro, false);
+});
+
+test('grace is 3 days from the first failed charge, retries do not extend it, recovery clears it', async () => {
+  const t = setup();
+  const { sub } = await subscribe(t);
+  const s = t.S.subs[sub.id], first = T() - 2 * DAY;
+  s.status = 'past_due';
+  s.items.data[0].current_period_start = first - 3600;
+  s.items.data[0].current_period_end = T() + 28 * DAY; // Stripe already shows the next period
+  await t.hook(fail('f1', s, first));
+  assert.equal((await t.call('GET', '/api/me')).body.pro, true);
+  await t.hook(fail('f2', s, T()));
+  let a = await acctOf(t);
+  assert.equal(a.past_due_since, first);
+  assert.equal(entitlement(a, first + 3 * DAY + 60).pro, false);
+  s.status = 'active';
+  await t.hook({ id: 'evt_paid', type: 'invoice.paid', created: T(), data: { object: { customer: s.customer, subscription: s.id } } });
+  a = await acctOf(t);
+  assert.equal(a.past_due_since, undefined); assert.equal(a.payment_failed, false);
+  await t.hook(fail('f_late', s, first)); // a failure notice arriving after the money did
+  assert.equal((await acctOf(t)).payment_failed, false);
+  assert.equal((await t.call('GET', '/api/me')).body.pro, true);
+});
+
+test('renewal moves the period forward and access continues', async () => {
+  const t = setup();
+  const { sub } = await subscribe(t);
+  const end = T() + 60 * DAY;
+  t.S.subs[sub.id].items.data[0].current_period_end = end;
+  await t.hook({ id: 'evt_renew', type: 'invoice.paid', created: T(), data: { object: { customer: sub.customer, subscription: sub.id } } });
+  const me = await t.call('GET', '/api/me');
+  assert.equal(me.body.pro, true); assert.equal(me.body.period_end, end);
+});
+
+test('full refund of the current charge or a dispute ends access; partial, old month and other products do not', async () => {
+  const charge = (id, sub, refunded, type = 'charge.refunded') => ({ id, type, created: T(), data: { object: { payment_intent: 'pi_' + sub.id, refunded } } });
+  const t = setup();
+  const { sub } = await subscribe(t);
+  await t.hook(charge('r_part', sub, false));
+  assert.equal(t.S.subs[sub.id].status, 'active');
+  t.S.subs[sub.id].latest_invoice = 'in_newer';
+  await t.hook(charge('r_old', sub, true));
+  assert.equal(t.S.subs[sub.id].status, 'active');
+  await t.hook({ id: 'r_tmr', type: 'charge.refunded', data: { object: { payment_intent: 'pi_other_product', refunded: true } } });
+  assert.equal((await t.call('GET', '/api/me')).body.pro, true);
+  t.S.subs[sub.id].latest_invoice = 'in_' + sub.id;
+  await t.hook(charge('r_full', sub, true));
+  assert.equal(t.S.subs[sub.id].status, 'canceled');
+  assert.equal((await t.call('GET', '/api/me')).body.pro, false);
+  assert.equal((await t.call('GET', '/api/pro/key?id=0123456789')).status, 402);
+
+  const d = setup();
+  const x = await subscribe(d);
+  await d.hook(charge('dp', x.sub, undefined, 'charge.dispute.created'));
+  assert.equal(d.S.subs[x.sub.id].status, 'canceled');
+  assert.equal((await d.call('GET', '/api/me')).body.pro, false);
+});
+
+test('daily check repairs missed webhooks, creates a missing account, never cancels, needs the job token', async () => {
+  const t = setup(MAIL);
+  const { sub } = await subscribe(t);
+  t.S.subs[sub.id].status = 'canceled'; // webhook never arrived
+  t.S.customers.cus_lost = { id: 'cus_lost', email: 'Lost@Example.com' };
+  const lost = t.S.makeSub('cus_lost', 'price_a');
+  t.S.customers.cus_tmr = { id: 'cus_tmr', email: 'tmr@example.com' };
+  t.S.makeSub('cus_tmr', 'price_other_product');
+  assert.equal((await job(t, 'wrong')).status, 401);
+  const r = await (await job(t)).json();
+  assert.deepEqual(r, { checked: 2, changed: 2, duplicates: 0, errors: 0 });
+  assert.equal((await t.call('GET', '/api/me')).body.pro, false);
+  assert.equal(entitlement(await acctOf(t, 'lost@example.com')).pro, true);
+  assert.equal(await t.env.KV.get('email:tmr@example.com'), null);
+  assert.equal(mails(t, 'lost@example.com').length, 1);
+  assert.deepEqual(await (await job(t)).json(), { checked: 2, changed: 0, duplicates: 0, errors: 0 });
+  assert.equal(mails(t, 'lost@example.com').length, 1);
+  assert.equal(t.S.subs[lost.id].status, 'active');
+  assert.ok(!t.S.calls.some((c) => c.startsWith('DELETE') || c.includes('refunds')));
+});
+
+test('a resubscriber is not canceled because the account still shows the dead subscription', async () => {
+  const t = setup();
+  const { sub } = await subscribe(t);
+  t.S.subs[sub.id].status = 'canceled'; // deletion webhook missed, account still says active
+  const next = t.S.makeSub(sub.customer, 'price_m');
+  await t.hook(upd('evt_new', next, 'created'));
+  assert.equal(t.S.subs[next.id].status, 'active');
+  assert.equal(t.S.refunds.length, 0);
+  assert.equal((await acctOf(t)).subscription, next.id);
+});
+
+test('a paying subscriber with no account recovers access by email; strangers get the same reply and no mail', async () => {
+  const t = setup(MAIL);
+  t.S.customers.cus_old = { id: 'cus_old', email: 'early@example.com' };
+  t.S.makeSub('cus_old', 'price_m');
+  const none = await t.call('POST', '/api/login', { email: 'nobody@example.com' });
+  assert.equal(mails(t, 'nobody@example.com').length, 0);
+  const r = await t.call('POST', '/api/login', { email: 'Early@Example.com' });
+  assert.deepEqual(r.body, none.body);
+  const got = mails(t, 'early@example.com');
+  const link = got.map((m) => JSON.stringify(m.body)).filter((b) => b.includes('login=')).pop();
+  assert.equal((await t.call('POST', '/api/login/verify', { token: link.match(/login=([A-Za-z0-9_-]+)/)[1] })).body.pro, true);
+});
+
+test('email change needs the new inbox, tells the old one, moves Stripe and signs other devices out', async () => {
+  const t = setup(MAIL);
+  const { sub } = await subscribe(t);
+  const otherDevice = t.getCookie();
+  assert.equal((await t.call('POST', '/api/email', { email: 'new@example.com' })).status, 200);
+  assert.equal((await acctOf(t)).email, 'fan@example.com'); // nothing changes before the new inbox confirms
+  assert.match(JSON.stringify(mails(t, 'fan@example.com').pop().body), /Email change requested/);
+  const tok = tokenIn(mails(t, 'new@example.com')[0]);
+  assert.equal((await t.call('POST', '/api/email/confirm', { token: tok })).body.email, 'new@example.com');
+  assert.equal((await t.call('GET', '/api/me')).body.pro, true);
+  assert.equal(t.S.customers[sub.customer].email, 'new@example.com');
+  assert.equal(await t.env.KV.get('email:fan@example.com'), null);
+  assert.equal((await t.call('POST', '/api/email/confirm', { token: tok })).status, 400);
+  t.setCookie(otherDevice);
+  assert.equal((await t.call('GET', '/api/me')).body.signed_in, false);
+  t.setCookie('');
+  assert.equal((await t.call('POST', '/api/email', { email: 'x@example.com' })).status, 401);
+});
+
+test('email change cannot take over another subscriber', async () => {
+  const t = setup(MAIL);
+  await subscribe(t, 'monthly', 'victim@example.com');
+  t.setCookie('');
+  await subscribe(t, 'monthly', 'fan@example.com');
+  await t.call('POST', '/api/email', { email: 'victim@example.com' });
+  const tok = tokenIn(mails(t, 'victim@example.com').pop());
+  assert.equal((await t.call('POST', '/api/email/confirm', { token: tok })).status, 409);
+  assert.equal((await acctOf(t, 'victim@example.com')).email, 'victim@example.com');
+});
+
+test('sign in lasts 30 days from the last visit', async () => {
+  const t = setup();
+  await subscribe(t);
+  const real = Date.now;
+  try {
+    const old = t.getCookie();
+    Date.now = () => real() + 20 * DAY * 1000;
+    await t.call('GET', '/api/me');
+    assert.notEqual(t.getCookie(), old);
+    Date.now = () => real() + 45 * DAY * 1000; // past the first cookie, inside the renewed one
+    assert.equal((await t.call('GET', '/api/me')).body.signed_in, true);
+    t.setCookie(old);
+    assert.equal((await t.call('GET', '/api/me')).body.signed_in, false);
+  } finally { Date.now = real; }
+});
+
+test('premium keys change daily: build.py seals, shipped pro.js opens, cancelled gets no new key', async () => {
+  const t = setup();
+  const here = dirname(fileURLToPath(import.meta.url));
+  const dir = mkdtempSync(join(tmpdir(), 'hwd-'));
+  const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const py = `import os,sys;os.environ['HWD_PRO_KEY']='pro_key_for_tests_only';sys.path.insert(0,${JSON.stringify(join(here, '..'))});import build;d=${JSON.stringify(dir)};open(os.path.join(d,'c'),'w').write(build.seal_daily('capper:0123456789',{'v':'c'}));open(os.path.join(d,'p'),'w').write(build.seal_daily('pending',{'v':'p'}))`;
+  execFileSync('python', ['-c', py]);
+  const src = readFileSync(join(here, '..', 'pro.js'), 'utf8');
+  const cut = src.slice(src.indexOf('function b64bytes'), src.indexOf('// Content pages load this file only'));
+  const keys = [];
+  const open = new Function('fetch', 'API', 'ROOT', cut + 'return openDaily;')(async (url) => {
+    if (url.startsWith('/api/')) { const r = await t.call('GET', url); if (r.body.key) keys.push(r.body.key); return { ok: r.status === 200, status: r.status, json: async () => r.body }; }
+    return { ok: true, status: 200, text: async () => readFileSync(join(dir, url), 'utf8') };
+  }, '', '');
+  const { sub } = await subscribe(t);
+  assert.equal((await open('c', '0123456789')).v, 'c');
+  assert.equal((await open('p', 'pending')).v, 'p');
+  assert.ok(readFileSync(join(dir, 'c'), 'utf8').startsWith(day + '.'));
+  const undated = (await t.call('GET', '/api/pro/key?id=0123456789')).body.key;
+  assert.notEqual(keys[0], undated);
+  const future = new Date(Date.now() + 2 * DAY * 1000).toISOString().slice(0, 10).replace(/-/g, '');
+  assert.equal((await t.call('GET', '/api/pro/key?id=0123456789-' + future)).status, 400);
+  assert.equal((await t.call('GET', '/api/pro/key?id=pending-20200101')).status, 400);
+  t.S.subs[sub.id].status = 'canceled';
+  await t.hook(upd('evt_end', t.S.subs[sub.id], 'deleted'));
+  assert.equal((await t.call('GET', '/api/pro/key?id=0123456789-' + day)).status, 402);
+});
+
+test('daily check ends an account whose cancellation was missed, even when a newer ended duplicate exists', async () => {
+  const t = setup(MAIL);
+  const { sub } = await subscribe(t);
+  t.S.subs[sub.id].status = 'canceled';
+  t.S.makeSub(sub.customer, 'price_m', 'canceled', { created: T() + 10 });
+  assert.deepEqual(await (await job(t)).json(), { checked: 1, changed: 1, duplicates: 0, errors: 0 });
+  assert.equal((await t.call('GET', '/api/me')).body.pro, false);
 });

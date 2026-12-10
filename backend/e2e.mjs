@@ -14,9 +14,10 @@ async function req(path, opts = {}) {
 const j = async (path, opts) => { const r = await req(path, opts); return { status: r.status, body: await r.json() }; };
 async function step(name, fn) { try { await fn(); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name + ': ' + e.message]); } }
 async function decrypt(file, id) {
-  const k = await j('/api/pro/key?id=' + id);
+  const part = (await (await req(file)).text()).trim().split('.'); // "YYYYMMDD.<base64>": the key changes daily
+  const k = await j('/api/pro/key?id=' + id + (part.length > 1 ? '-' + part[0] : ''));
   if (k.status !== 200) throw new Error('key ' + k.status);
-  const raw = Buffer.from((await (await req(file)).text()).trim(), 'base64');
+  const raw = Buffer.from(part[part.length - 1], 'base64');
   const key = await crypto.subtle.importKey('raw', Buffer.from(k.body.key, 'base64'), 'AES-GCM', false, ['decrypt']);
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.subarray(0, 12) }, key, raw.subarray(12));
   return JSON.parse(new TextDecoder().decode(plain));

@@ -88,6 +88,11 @@ def seal(label, obj, gz=False):
     return base64.b64encode(iv + AESGCM(pro_key(label)).encrypt(iv, data, None)).decode()
 
 
+def seal_daily(label, obj, gz=False):
+    day = time.strftime('%Y%m%d', time.gmtime())  # a new key every UTC day (backend /api/pro/key)
+    return day + '.' + seal(label + '-' + day, obj, gz)
+
+
 def fetch_research(slug):
     """One account's research object. Public profile pages stopped carrying it on Nov 2, 2026, so the Watchdog serves it to this
     build behind the derived export token (/api/hwd/research); the public page is only a fallback."""
@@ -4539,7 +4544,7 @@ def main():
                 prof['ledger'] = (prof.get('ledger') or [])[:LEDGER_N]
                 if PRO_KEY:
                     with open(os.path.join(SITE, 'data', 'x', s['id'] + '.bin'), 'w') as f:
-                        f.write(seal('capper:' + s['id'], {'ledger': [ledger_row(h) for h in hist[::-1]], 'deep': deep, 'drill': drill}))
+                        f.write(seal_daily('capper:' + s['id'], {'ledger': [ledger_row(h) for h in hist[::-1]], 'deep': deep, 'drill': drill}))
                     sealed += 1
                 if PRO_KEY:  # the Pro dashboard filters every account by sport, bet type and timeframe
                     cube, form = {}, []
@@ -4626,11 +4631,11 @@ def main():
         board.sort(key=lambda r: (r.get('start') or '', -(r.get('cu') or -1e9)))
         meta['pro']['pending_count'] = len(board)  # only picks tied to a ranked ID are published
         with open(os.path.join(SITE, 'data', 'x', 'pending.bin'), 'w') as f:
-            f.write(seal('pending', {'baked_at': pend['board_baked_at'], 'built_at': meta['built_at'], 'picks': board}))
+            f.write(seal_daily('pending', {'baked_at': pend['board_baked_at'], 'built_at': meta['built_at'], 'picks': board}))
     meta['pro']['contest'] = os.environ.get('HWD_OPEN_PICKS') != '0'
     if PRO_KEY:   # one sealed file, so the Pro dashboard and board load with one key request instead of one per account
         with open(os.path.join(SITE, 'data', 'x', 'board.bin'), 'w') as f:
-            f.write(seal('board', {'days': BOARD_DAYS, 'ledgers': board_pro, 'cube': dash_cube, 'through': dash_through, 'cuts': dict(zip((90, 30, 7), dash_cuts))}, gz=True))
+            f.write(seal_daily('board', {'days': BOARD_DAYS, 'ledgers': board_pro, 'cube': dash_cube, 'through': dash_through, 'cuts': dict(zip((90, 30, 7), dash_cuts))}, gz=True))
         print('dashboard: %d accounts with filterable records, graded through %s' % (len(dash_cube), dash_through))
     if with_board:
         meta['pro']['board_days'] = BOARD_DAYS
@@ -4662,8 +4667,7 @@ def main():
                     top = None  # stale picks are never shown
             if top:
                 with open(os.path.join(SITE, 'data', 'x', 'consensus.bin'), 'w') as f:
-                    day = time.strftime('%Y%m%d', time.gmtime())  # new key every UTC day (backend /api/pro/key)
-                    f.write(day + '.' + seal('consensus-' + day, top))
+                    f.write(seal_daily('consensus', top))
         except Exception as e:
             print('contest_top skipped:', type(e).__name__)
     with open(os.path.join(SITE, 'data', 'index.json'), 'w', encoding='utf-8') as f:

@@ -14,7 +14,7 @@ const enc = new TextEncoder();
 const DAY = 86400;
 const GRACE_DAYS = 3;          // past_due keeps access this long past the period end while Stripe retries
 const SESSION_DAYS = 30;
-const LOGIN_TTL = 15 * 60;
+const LOGIN_TTL = 15 * 60, WELCOME_TTL = 7 * 86400;
 const KEY_RATE = 400;          // capper keys per account per hour
 const KEY_COUNTS = new Map();
 
@@ -145,13 +145,15 @@ async function saveAccount(env, a) {
 export function entitlement(a, t = now()) {
   if (!a || !a.status) return { pro: false, reason: 'no subscription' };
   if (a.status === 'active' || a.status === 'trialing') return { pro: true, reason: a.cancel_at_period_end ? 'cancels at period end' : a.status };
-  if (a.status === 'past_due' && a.period_end && t < a.period_end + GRACE_DAYS * DAY) return { pro: true, reason: 'payment retrying' };
+  // Grace runs from the first failed charge. Stripe moves period_end a full cycle ahead when a renewal fails, so it cannot be used.
+  const since = a.past_due_since || a.payment_failed_at;
+  if (a.status === 'past_due' && since && t < since + GRACE_DAYS * DAY) return { pro: true, reason: 'payment retrying' };
   return { pro: false, reason: a.status };
 }
 
 // ---------- session cookie ----------
-async function makeCookie(env, accountId) {
-  const body = b64u(enc.encode(JSON.stringify({ a: accountId, e: now() + SESSION_DAYS * DAY })));
+async function makeCookie(env, account) {
+  const body = b64u(enc.encode(JSON.stringify({ a: account.id, v: account.sv || 0, e: now() + SESSION_DAYS * DAY })));
   const sig = b64u(await hmac(env.SESSION_SECRET, body));
   return `hwd_s=${body}.${sig}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * DAY}`;
 }
@@ -163,7 +165,8 @@ async function readSession(env, req) {
   let p;
   try { p = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return null; }
   if (!p.a || p.e < now()) return null;
-  return kvGet(env, 'acct:' + p.a);
+  const acct = await kvGet(env, 'acct:' + p.a);
+  return acct && (acct.sv || 0) === (p.v || 0) ? { acct, exp: p.e } : null;
 }
 
 // ---------- Stripe ----------
@@ -263,8 +266,15 @@ async function cancelDuplicate(env, deps, sub) {
   return refundInvoice(env, deps, inv);
 }
 
-function applySubscription(env, a, sub) {
+// `at` is when Stripe reported the state (event time). It dates the start of a failed payment.
+function applySubscription(env, a, sub, at) {
   const item = sub.items && sub.items.data && sub.items.data[0];
+  if (a.subscription !== sub.id) delete a.past_due_since;
+  if (sub.status === 'past_due') {
+    const first = Math.max(at || 0, sub.current_period_start || (item && item.current_period_start) || 0) || now();
+    a.past_due_since = a.past_due_since ? Math.min(a.past_due_since, first) : first;
+  } else delete a.past_due_since;
+  if (sub.status === 'active' || sub.status === 'trialing') a.payment_failed = false;
   a.subscription = sub.id;
   a.customer = sub.customer;
   a.status = sub.status;
@@ -272,6 +282,111 @@ function applySubscription(env, a, sub) {
   a.period_end = sub.current_period_end || (item && item.current_period_end) || a.period_end || null;
   a.plan = planOf(env, item && item.price && item.price.id);
   return a;
+}
+
+// Webhooks arrive late, twice or out of order, so their snapshot is never trusted: this reads what Stripe holds now.
+async function currentSub(env, deps, id) {
+  if (!id) return null;
+  try { return await stripe(env, deps, 'GET', 'subscriptions/' + id); }
+  catch (e) { if (/No such subscription/i.test(String(e && e.message))) return null; throw e; }
+}
+// The account's own subscription, when Stripe says it is a different one that still gives access. The stored status
+// alone is not enough to cancel and refund another subscription: a missed webhook would make it look alive.
+async function otherLiveSub(env, deps, a, sub) {
+  if (!a.subscription || a.subscription === sub.id) return null;
+  const cur = await currentSub(env, deps, a.subscription);
+  if (!cur || !isOurPrice(env, cur)) return null;
+  const view = applySubscription(env, { ...a }, cur);
+  return entitlement(view).pro ? view : null;
+}
+// Write one Stripe subscription (just read from Stripe) to its account.
+async function syncSubscription(env, deps, sub, { at, cancel = true, provision = false } = {}) {
+  if (!sub || !isOurPrice(env, sub)) return null; // another product on a shared Stripe account is not ours
+  const id = await env.KV.get('cust:' + sub.customer);
+  let a = id && await kvGet(env, 'acct:' + id), created = false;
+  if (!a) {
+    if (!provision || !BILLABLE.has(sub.status)) return null; // accounts are created by checkout, sign in recovery or the daily check
+    const c = await stripe(env, deps, 'GET', 'customers/' + sub.customer);
+    const email = c && String(c.email || '').toLowerCase();
+    if (!validEmail(email)) return null;
+    created = !(await env.KV.get('email:' + email));
+    a = await accountByEmail(env, email, true);
+  }
+  if (a.subscription && a.subscription !== sub.id) {
+    const kept = await otherLiveSub(env, deps, a, sub);
+    if (kept) {
+      if (cancel && BILLABLE.has(sub.status)) await cancelDuplicate(env, deps, sub);
+      await saveAccount(env, kept);
+      return { account: kept, applied: false, duplicate: BILLABLE.has(sub.status) };
+    }
+    if (!BILLABLE.has(sub.status)) {
+      // An old ended subscription never replaces the account's own, but the account's own one is refreshed from Stripe.
+      const own = await currentSub(env, deps, a.subscription);
+      if (own && isOurPrice(env, own)) {
+        const before = JSON.stringify(a);
+        applySubscription(env, a, own);
+        const changed = JSON.stringify(a) !== before;
+        if (changed) await saveAccount(env, a);
+        return { account: a, applied: false, changed };
+      }
+    }
+  }
+  const before = JSON.stringify(a), had = a.subscription;
+  applySubscription(env, a, sub, at);
+  const changed = JSON.stringify(a) !== before;
+  if (changed) await saveAccount(env, a);
+  return { account: a, applied: true, changed, isNew: created || had !== sub.id };
+}
+// A full refund of the current invoice, or a chargeback, ends the subscription so it neither gives access nor bills again.
+async function onMoneyBack(env, deps, evtType, o) {
+  const pi = typeof o.payment_intent === 'string' ? o.payment_intent : (o.payment_intent && o.payment_intent.id);
+  if (!pi || (evtType === 'charge.refunded' && !o.refunded)) return; // a partial refund changes nothing
+  const rows = await stripe(env, deps, 'GET', 'invoice_payments', { payment: { type: 'payment_intent', payment_intent: pi }, limit: 1 });
+  const invId = rows.data && rows.data[0] && rows.data[0].invoice;
+  if (!invId) return;
+  const inv = await stripe(env, deps, 'GET', 'invoices/' + invId);
+  let s = await currentSub(env, deps, invoiceSubscriptionId(inv));
+  if (!s || !isOurPrice(env, s)) return;
+  const latest = typeof s.latest_invoice === 'string' ? s.latest_invoice : (s.latest_invoice && s.latest_invoice.id);
+  if (evtType === 'charge.refunded' && latest && latest !== inv.id) return; // refund of an older month: access stays
+  if (s.status !== 'canceled') {
+    try { await stripe(env, deps, 'DELETE', 'subscriptions/' + s.id); }
+    catch (e) { if (!/canceled|No such subscription/i.test(String(e && e.message))) throw e; }
+    s = await currentSub(env, deps, s.id);
+  }
+  const r = await syncSubscription(env, deps, s, { cancel: false });
+  const owner = (env.PURCHASE_NOTIFY_EMAIL || '').trim();
+  if (r && r.applied && owner) await sendOnce(env, deps, 'mail:moneyback:' + s.id, owner, 'Watchdog Pro access ended after ' + (evtType === 'charge.refunded' ? 'a refund' : 'a dispute'),
+    `Subscription ${s.id} was canceled and Pro access removed.\n\nAccount: ${r.account.email}\nTime: ${pacificNow()} PT`);
+}
+// Daily safety net for missed webhooks: every Watchdog subscription in Stripe is compared with its account.
+// It never cancels or refunds anything. The result is counts only, because the job log is public.
+async function reconcile(env, deps) {
+  const best = new Map(), out = { checked: 0, changed: 0, duplicates: 0, errors: 0 };
+  const rank = (s) => (BILLABLE.has(s.status) ? 1e12 : 0) + (s.created || 0);
+  for (const price of [env.STRIPE_PRICE_MONTHLY, env.STRIPE_PRICE_ANNUAL]) {
+    let after;
+    do {
+      const list = await stripe(env, deps, 'GET', 'subscriptions', { price, status: 'all', limit: 100, starting_after: after });
+      for (const s of list.data || []) {
+        const prev = best.get(s.customer);
+        if (prev && BILLABLE.has(prev.status) && BILLABLE.has(s.status)) out.duplicates++;
+        if (!prev || rank(s) > rank(prev)) best.set(s.customer, s);
+      }
+      after = list.has_more && list.data.length ? list.data[list.data.length - 1].id : undefined;
+    } while (after);
+  }
+  for (const s of best.values()) {
+    out.checked++;
+    try {
+      const r = await syncSubscription(env, deps, s, { cancel: false, provision: true });
+      if (!r) continue;
+      if (r.changed) out.changed++;
+      if (r.duplicate) out.duplicates++;
+      if (r.isNew && entitlement(r.account).pro) await sendPurchaseNotices(env, deps, r.account);
+    } catch { out.errors++; }
+  }
+  return out;
 }
 
 // Stripe-Signature: t=timestamp,v1=hex(hmac(secret, t + '.' + body)); 5 minute tolerance.
@@ -312,42 +427,39 @@ async function onWebhook(req, env, deps) {
     case 'customer.subscription.created':
     case 'customer.subscription.updated':
     case 'customer.subscription.deleted': {
-      const a = await byCustomer(o.customer, null);
-      if (!a || !isOurPrice(env, o)) break; // another product on a shared Stripe account is not ours
-      if (evt.type !== 'customer.subscription.deleted' && a.subscription && a.subscription !== o.id && entitlement(a).pro) {
-        await cancelDuplicate(env, deps, o);
-        break;
-      }
-      applySubscription(env, a, o);
-      await saveAccount(env, a);
-      if (evt.type === 'customer.subscription.deleted') {
-        await sendOnce(env, deps, 'mail:ended:' + o.id, a.email, 'Your Watchdog Pro subscription has ended',
+      const s = await currentSub(env, deps, o.id);
+      const r = await syncSubscription(env, deps, s, { at: evt.created });
+      if (r && r.applied && s.status === 'canceled' && evt.type === 'customer.subscription.deleted') {
+        await sendOnce(env, deps, 'mail:ended:' + o.id, r.account.email, 'Your Watchdog Pro subscription has ended',
           `Your Watchdog Pro subscription has ended.\n\nThe rankings stay free. You can subscribe again at ${env.SITE_URL || 'https://handicapperwatchdog.com'}/pricing.html`);
       }
       break;
     }
     case 'invoice.paid':
     case 'invoice.payment_failed': {
-      const a = await byCustomer(o.customer, null);
-      if (!a) break;
-      const subId = invoiceSubscriptionId(o);
-      const sub = subId ? await stripe(env, deps, 'GET', 'subscriptions/' + subId) : null;
       // An invoice with no Watchdog price must not flag this account or clear a real failure.
-      if (!sub || !isOurPrice(env, sub)) break;
-      if (sub && a.subscription && a.subscription !== sub.id && entitlement(a).pro) {
-        await cancelDuplicate(env, deps, sub);
-        break;
-      }
-      if (evt.type === 'invoice.paid') { a.last_paid = o.status_transitions && o.status_transitions.paid_at || now(); a.payment_failed = false; }
-      else { a.payment_failed = true; a.payment_failed_at = now(); }
-      if (sub) applySubscription(env, a, sub);
-      await saveAccount(env, a);
-      if (evt.type === 'invoice.payment_failed') {
+      const s = await currentSub(env, deps, invoiceSubscriptionId(o));
+      const failed = evt.type === 'invoice.payment_failed';
+      const r = await syncSubscription(env, deps, s, { at: failed ? evt.created : undefined });
+      if (!r || !r.applied) break;
+      const a = r.account;
+      if (!failed) {
+        a.last_paid = o.status_transitions && o.status_transitions.paid_at || now();
+        if (s.status !== 'past_due') a.payment_failed = false;
+        await saveAccount(env, a);
+      } else if (s.status === 'past_due' || s.status === 'unpaid') { // a late failure notice for a since paid invoice is ignored
+        a.payment_failed = true;
+        a.payment_failed_at = a.payment_failed_at && a.past_due_since && a.payment_failed_at >= a.past_due_since ? a.payment_failed_at : (evt.created || now());
+        await saveAccount(env, a);
         await sendOnce(env, deps, 'mail:fail:' + (o.id || evt.id), a.email, 'Watchdog Pro payment failed',
-          `Your Watchdog Pro renewal payment did not go through.\n\nPro stays on for ${GRACE_DAYS} days while Stripe retries. Update your card from ${env.SITE_URL || 'https://handicapperwatchdog.com'}/account.html so access does not end.`);
+          `Your Watchdog Pro renewal payment did not go through.\n\nPro stays on for ${GRACE_DAYS} days from the first failed charge while Stripe retries. Update your card from ${env.SITE_URL || 'https://handicapperwatchdog.com'}/account.html so access does not end.`);
       }
       break;
     }
+    case 'charge.refunded':
+    case 'charge.dispute.created':
+      await onMoneyBack(env, deps, evt.type, o);
+      break;
     default:
       break;
   }
@@ -394,8 +506,15 @@ async function sendPurchaseNotices(env, deps, a) {
   if (!a || !a.email || !a.subscription) return;
   const plan = planLabel(a.plan);
   const site = env.SITE_URL || 'https://handicapperwatchdog.com';
-  await sendOnce(env, deps, 'mail:purchase:' + a.subscription, a.email, 'Your Watchdog Pro dashboard is ready',
-    `Your Watchdog Pro dashboard is ready:\n${site}/dashboard.html\n\nThree things to do first:\n\n1. See where the top contest players agree today: ${site}/top-picks.html\n   Open picks from the 100 best records in each public Covers King of Covers contest.\n\n2. Follow a few handicappers: ${site}/cappers.html\n   Their new graded results collect on your dashboard.\n\n3. Turn on the daily summary from your dashboard to get those results by email.\n\nSign in on any device with this email address.\n\nPlan: ${plan}. Billing and cancellation: ${site}/account.html. Stripe emails the receipt separately.`);
+  const sentKey = 'mail:purchase:' + a.subscription;
+  let signIn = '';
+  if (!(await env.KV.get(sentKey))) {
+    const tok = randomId(24);
+    await kvPut(env, 'login:' + tok, { a: a.id, v: a.sv || 0 }, WELCOME_TTL);
+    signIn = `${site}/account.html?login=${tok}&next=dashboard`;
+  }
+  await sendOnce(env, deps, sentKey, a.email, 'Your Watchdog Pro dashboard is ready',
+    `Your Watchdog Pro dashboard is ready. Open it and sign in with one tap:\n${signIn}\n\nThat link works once, for 7 days. After that, or on any other device, go to ${site}/account.html, enter this email address and we send you a new sign in link. No password needed.\n\nDashboard: ${site}/dashboard.html\n\nThree things to do first:\n\n1. See where the top contest players agree today: ${site}/top-picks.html\n   Open picks from the 100 best records in each public Covers King of Covers contest.\n\n2. Follow a few handicappers: ${site}/cappers.html\n   Their new graded results collect on your dashboard.\n\n3. Turn on the daily summary from your dashboard to get those results by email.\n\nPlan: ${plan}. Billing and cancellation: ${site}/account.html (update your card, see invoices, switch plan or cancel in Manage billing). Stripe emails the receipt separately.`);
   const owner = (env.PURCHASE_NOTIFY_EMAIL || '').trim().toLowerCase();
   if (owner && owner !== a.email.toLowerCase()) {
     await sendOnce(env, deps, 'mail:owner:' + a.subscription, owner, 'New Watchdog Pro subscription',
@@ -411,7 +530,7 @@ async function sendLogin(env, deps, email, link) {
 async function adoptSubscription(env, deps, a, sub) {
   if (!sub || !isOurPrice(env, sub)) return { account: a, duplicate: false };
   const fresh = (await kvGet(env, 'acct:' + a.id)) || a;
-  if (fresh.subscription && fresh.subscription !== sub.id && entitlement(fresh).pro) {
+  if (await otherLiveSub(env, deps, fresh, sub)) {
     const refunded = await cancelDuplicate(env, deps, sub);
     await sendOnce(env, deps, 'mail:dup:' + sub.id, fresh.email || a.email, 'Duplicate Watchdog Pro checkout canceled',
       `You already have Watchdog Pro, so this extra checkout was canceled${refunded ? ' and the charge was refunded' : ''}.\n\nManage the subscription you already have: ${env.SITE_URL || 'https://handicapperwatchdog.com'}/account.html`);
@@ -487,8 +606,9 @@ async function loadPending(env, deps) {
   const site = env.SITE_URL || 'https://handicapperwatchdog.com';
   const r = await deps.fetch(site + '/data/x/pending.bin?alerts=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error('pending.bin ' + r.status);
-  const raw = Uint8Array.from(atob((await r.text()).trim()), (c) => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey('raw', await hmac(env.HWD_PRO_KEY, 'pending'), 'AES-GCM', false, ['decrypt']);
+  const part = (await r.text()).trim().split('.'); // "YYYYMMDD.<base64>"; files built before daily keys have no day
+  const raw = Uint8Array.from(atob(part[part.length - 1]), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('raw', await hmac(env.HWD_PRO_KEY, part.length > 1 ? 'pending-' + part[0] : 'pending'), 'AES-GCM', false, ['decrypt']);
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12));
   return JSON.parse(new TextDecoder().decode(plain));
 }
@@ -642,12 +762,21 @@ async function route(req, env, deps) {
       return json({ day, accounts: out });
     }
 
+    if (path === '/api/reconcile' && req.method === 'POST') {
+      const t = req.headers.get('x-alerts-token') || '';
+      if (!env.ALERTS_TOKEN || !safeEqual(t, env.ALERTS_TOKEN)) return err(401, 'no');
+      if (!billingReady(env) || liveBlocked(env)) return err(503, 'billing off');
+      const out = await reconcile(env, deps);
+      return json(out, out.errors ? 500 : 200);
+    }
+
     // every other POST must come from our own pages
     if (req.method === 'POST') {
       const origin = req.headers.get('origin');
       if (origin !== new URL(site).origin) return err(403, 'cross origin request refused');
     }
-    const acct = await readSession(env, req);
+    const session = await readSession(env, req);
+    const acct = session && session.acct;
 
     if (path === '/api/health') return json({ ok: true, billing: billingReady(env) ? (liveBlocked(env) ? 'live key present, not approved' : /_live_/.test(env.STRIPE_SECRET_KEY) ? 'live' : 'test') : 'not configured' });
 
@@ -664,9 +793,11 @@ async function route(req, env, deps) {
 
     if (path === '/api/me' && req.method === 'GET') {
       const e = entitlement(acct);
+      // 30 days from the last visit: renew at most once a day.
+      const renew = acct && session.exp < now() + (SESSION_DAYS - 1) * DAY ? { 'set-cookie': await makeCookie(env, acct) } : undefined;
       return json({ signed_in: !!acct, email: acct && acct.email, pro: e.pro, reason: e.reason, plan: acct && acct.plan || null,
         status: acct && acct.status || null, period_end: acct && acct.period_end || null, cancel_at_period_end: !!(acct && acct.cancel_at_period_end), alerts: !!(acct && acct.alerts), digest: !!(acct && acct.digest), digest_reviews: !!(acct && acct.digest_reviews), follows: acct && acct.follows ? acct.follows.length : 0,
-        payment_failed: !!(acct && acct.payment_failed), billing: billingReady(env) && !liveBlocked(env) });
+        payment_failed: !!(acct && acct.payment_failed), billing: billingReady(env) && !liveBlocked(env) }, 200, renew);
     }
 
     if (path === '/api/checkout' && req.method === 'POST') {
@@ -729,7 +860,7 @@ async function route(req, env, deps) {
       } else await saveAccount(env, a);
       if (a.email) await env.KV.delete('openchk:' + a.email);
       await env.KV.put('cs:' + sid, a.id, { expirationTtl: 90 * DAY });
-      return json({ ok: true, pro: entitlement(a).pro, email: a.email, plan: a.plan || null, duplicate }, 200, { 'set-cookie': await makeCookie(env, a.id) });
+      return json({ ok: true, pro: entitlement(a).pro, email: a.email, plan: a.plan || null, duplicate }, 200, { 'set-cookie': await makeCookie(env, a) });
     }
 
     if (path === '/api/portal' && req.method === 'POST') {
@@ -810,7 +941,7 @@ If you did not ask for this, ignore this email and nothing will be sent.`);
       if (rec.reviews || !rec.follow) a.digest_reviews = true;
       a.confirmed = a.confirmed || now();
       await setDigest(env, a, true);
-      return json({ ok: true, email: a.email, follows: (a.follows || []).length, reviews: !!a.digest_reviews }, 200, { 'set-cookie': await makeCookie(env, a.id) });
+      return json({ ok: true, email: a.email, follows: (a.follows || []).length, reviews: !!a.digest_reviews }, 200, { 'set-cookie': await makeCookie(env, a) });
     }
     if (path === '/api/digest' && req.method === 'POST') {
       if (!acct) return err(401, 'Sign in first.');
@@ -864,11 +995,25 @@ If you did not write to us, ignore this email.`);  // never echo the visitor's t
       if (n >= 5) return err(429, 'Too many sign in links. Try again in an hour.');
       await env.KV.put(rl, String(n + 1), { expirationTtl: 3600 });
       // Links only go to addresses that already have an account; the reply is the same either way.
-      const a = await accountByEmail(env, e, false);
+      let a = await accountByEmail(env, e, false);
+      // A paying customer whose account is missing or behind is rebuilt from Stripe, so they can always get back in.
+      if ((!a || !entitlement(a).pro) && billingReady(env) && !liveBlocked(env)) {
+        const ipk = 'rl:login:ip:' + (req.headers.get('cf-connecting-ip') || 'x'), hits = +(await env.KV.get(ipk) || 0);
+        if (hits < 20) {
+          await env.KV.put(ipk, String(hits + 1), { expirationTtl: 3600 });
+          for (const c of await customersByEmail(env, deps, e)) {
+            const s = await ourBillableSub(env, deps, c.id);
+            if (!s) continue;
+            a = a || await accountByEmail(env, e, true);
+            a = (await adoptSubscription(env, deps, a, s)).account;
+            break;
+          }
+        }
+      }
       let dev;
       if (a) {
         const tok = randomId(24);
-        await kvPut(env, 'login:' + tok, { a: a.id }, LOGIN_TTL);
+        await kvPut(env, 'login:' + tok, { a: a.id, v: a.sv || 0 }, LOGIN_TTL);
         const link = site + '/account.html?login=' + tok;
         await sendLogin(env, deps, e, link);
         if (env.DEV_MAIL_ECHO === '1') dev = link; // local testing only; never set this in production
@@ -884,7 +1029,52 @@ If you did not write to us, ignore this email.`);  // never echo the visitor's t
       await env.KV.delete('login:' + token);
       const a = await kvGet(env, 'acct:' + rec.a);
       if (!a) return err(400, 'Account not found.');
-      return json({ ok: true, pro: entitlement(a).pro, email: a.email }, 200, { 'set-cookie': await makeCookie(env, a.id) });
+      if ((rec.v || 0) !== (a.sv || 0)) return err(400, 'That link has expired or was already used.');
+      return json({ ok: true, pro: entitlement(a).pro, email: a.email }, 200, { 'set-cookie': await makeCookie(env, a) });
+    }
+
+    // Change the sign in email: the new address must open a link, the old one is told, other devices are signed out.
+    if (path === '/api/email' && req.method === 'POST') {
+      if (!acct) return err(401, 'Sign in first.');
+      const b = await req.json().catch(() => ({}));
+      const email = String(b.email || '').trim().toLowerCase();
+      if (!validEmail(email)) return err(400, 'Enter a valid email.');
+      if (email === acct.email) return err(400, 'That is already your email.');
+      const rl = 'rl:email:' + acct.id, n = +(await env.KV.get(rl) || 0);
+      if (n >= 3) return err(429, 'Too many tries. Try again in an hour.');
+      await env.KV.put(rl, String(n + 1), { expirationTtl: 3600 });
+      const tok = randomId(24);
+      await kvPut(env, 'echange:' + tok, { a: acct.id, email, v: acct.sv || 0 }, 3600);
+      const link = site + '/account.html?newemail=' + tok;
+      await sendMail(env, deps, email, 'Confirm your new Handicapper Watchdog email',
+        `Tap to use this address to sign in to Handicapper Watchdog:\n\n${link}\n\nThe link works once and expires in 1 hour. If you did not ask for it, ignore this email.`);
+      await sendMail(env, deps, acct.email, 'Email change requested on your Handicapper Watchdog account',
+        `A signed in device asked to move your account to a different email address. Nothing changes unless the new address confirms it.\n\nIf this was not you, write to us now: ${site}/contact.html`);
+      return json({ ok: true, message: 'Check the new address for a confirmation link.', ...(env.DEV_MAIL_ECHO === '1' ? { dev_link: link } : {}) });
+    }
+    if (path === '/api/email/confirm' && req.method === 'POST') {
+      const { token } = await req.json().catch(() => ({}));
+      if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{20,64}$/.test(token)) return err(400, 'Bad link.');
+      const rec = await kvGet(env, 'echange:' + token);
+      const a = rec && await kvGet(env, 'acct:' + rec.a);
+      if (!a || (rec.v || 0) !== (a.sv || 0)) return err(400, 'That link has expired or was already used.');
+      const other = await accountByEmail(env, rec.email, false);
+      if (other && other.id !== a.id && (other.customer || other.subscription)) return err(409, 'That email already has its own subscription record. Contact us to merge them.');
+      if (a.customer && billingReady(env) && !liveBlocked(env)) await stripe(env, deps, 'POST', 'customers/' + a.customer, { email: rec.email });
+      await env.KV.delete('echange:' + token);
+      if (other && other.id !== a.id) { // a free email signup at the new address: keep its follows
+        a.follows = [...new Set([...(a.follows || []), ...(other.follows || [])])].slice(0, 100);
+        await setDigest(env, other, false);
+      }
+      const old = a.email;
+      await env.KV.delete('email:' + old);
+      await env.KV.put('email:' + rec.email, a.id);
+      a.email = rec.email;
+      a.sv = (a.sv || 0) + 1;
+      await saveAccount(env, a);
+      await sendMail(env, deps, old, 'Your Handicapper Watchdog email was changed',
+        `Your account now signs in with a different email address, and other devices were signed out.\n\nIf this was not you, write to us now: ${site}/contact.html`);
+      return json({ ok: true, email: a.email }, 200, { 'set-cookie': await makeCookie(env, a) });
     }
 
     if (path === '/api/logout' && req.method === 'POST') return json({ ok: true }, 200, { 'set-cookie': 'hwd_s=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
@@ -893,19 +1083,23 @@ If you did not write to us, ignore this email.`);  // never echo the visitor's t
       if (!acct) return err(401, 'Sign in to Watchdog Pro.');
       if (!entitlement(acct).pro) return err(402, 'Watchdog Pro is required.');
       const id = url.searchParams.get('id') || '';
-      if (!/^([0-9a-f]{10}|pending|consensus|consensus-[0-9]{8}|board)$/.test(id)) return err(400, 'Bad id.');
-      // The contest file is sealed with a new key every UTC day, so a key saved while subscribed stops working after cancelling.
+      const m = id.match(/^([0-9a-f]{10}|pending|consensus|board)(?:-([0-9]{8}))?$/);
+      if (!m) return err(400, 'Bad id.');
+      // Every sealed file gets a new key each UTC day, so a key saved while subscribed stops working after cancelling.
       // TRANSITION: the fixed id 'consensus' still opens files built before the daily key. Remove it once the site serves dated files.
-      const dated = id.startsWith('consensus-');
-      if (dated && ![now(), now() - 86400].some((t) => id.slice(10) === new Date(t * 1000).toISOString().slice(0, 10).replace(/-/g, ''))) return err(400, 'Bad id.');
+      // Never a future day. Up to a week back, so a stalled site build cannot lock out a paying member.
+      const [, base, day] = m;
+      const back = base === 'consensus' ? 1 : 7;
+      if (day && !Array.from({ length: back + 1 }, (_, i) => new Date((now() - i * 86400) * 1000).toISOString().slice(0, 10).replace(/-/g, '')).includes(day)) return err(400, 'Bad id.');
       // Counted in memory per Worker instance, not in KV: KV's free tier allows 1,000 writes a day and every
       // profile a subscriber opens asks for a key. A best effort cap per instance is enough to stop bulk copying.
       const rk = acct.id + ':' + Math.floor(now() / 3600), n = (KEY_COUNTS.get(rk) || 0) + 1;
       if (KEY_COUNTS.size > 5000) KEY_COUNTS.clear();
       KEY_COUNTS.set(rk, n);
       if (n > KEY_RATE) return err(429, 'Too many requests. Try again later.');
-      const key = await hmac(env.HWD_PRO_KEY, (id === 'pending' || id === 'consensus' || id === 'board' || dated) ? id : 'capper:' + id);
-      await countUse(env, acct.id, useKind(id));
+      const label = (base === 'pending' || base === 'consensus' || base === 'board' ? base : 'capper:' + base) + (day ? '-' + day : '');
+      const key = await hmac(env.HWD_PRO_KEY, label);
+      await countUse(env, acct.id, useKind(base));
       return json({ key: b64(key) });
     }
 

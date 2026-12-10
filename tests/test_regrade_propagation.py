@@ -52,7 +52,10 @@ ID = B.mask('target')
 
 
 def sealed(name, label):
-    raw = base64.b64decode(open(os.path.join(B.SITE, 'data', 'x', name), encoding='utf-8').read())
+    text = open(os.path.join(B.SITE, 'data', 'x', name), encoding='utf-8').read().strip()
+    day, text = text.split('.', 1)   # sealed with a daily key
+    label += '-' + day
+    raw = base64.b64decode(text)
     data = AESGCM(B.pro_key(label)).decrypt(raw[:12], raw[12:], None)
     return json.loads(gzip.decompress(data) if data[:2] == b'\x1f\x8b' else data)
 

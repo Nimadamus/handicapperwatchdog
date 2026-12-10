@@ -33,3 +33,8 @@ jobs:
         env:
           ALERTS_TOKEN: ${{ secrets.HWD_ALERTS_TOKEN }}
           HWD_PRO_KEY: ${{ secrets.HWD_PRO_KEY }}
+      - name: Match accounts to Stripe (missed webhooks)
+        if: always()
+        run: curl -fsS -X POST -H "x-alerts-token: $ALERTS_TOKEN" https://api.handicapperwatchdog.com/api/reconcile
+        env:
+          ALERTS_TOKEN: ${{ secrets.HWD_ALERTS_TOKEN }}
