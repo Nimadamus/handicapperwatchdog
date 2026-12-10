@@ -9,7 +9,7 @@ sample, out = os.path.abspath(args[0]), os.path.abspath(args[1])
 pending = '--pending' in sys.argv
 if os.path.isdir(out): shutil.rmtree(out)
 os.makedirs(out + '/data/p')
-COPY = ['style.css', 'home.css', 'app.js', 'pro.js', 'track.js', 'pricing.js', 'compare.js', 'pro-lib.js', 'pro-board.js', 'pro-mock.js', 'favicon.svg', 'favicon.ico']
+COPY = ['style.css', 'home.css', 'app.js', 'pro.js', 'track.js', 'pricing.js', 'compare.js', 'pro-lib.js', 'pro-board.js', 'pro-desk.js', 'pro-board.css', 'pro-mock.js', 'favicon.svg', 'favicon.ico']
 for f in COPY:
     if os.path.exists(os.path.join(root, f)): shutil.copy(os.path.join(root, f), out)
 if pending: shutil.copy(os.path.join(root, 'pro-pending.js'), out)

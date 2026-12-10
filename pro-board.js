@@ -7,8 +7,8 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var sg = function (v, d) { return v == null ? '<span class="dim">not posted</span>' : '<span class="' + (v > 0 ? 'pos' : v < 0 ? 'neg' : '') + '">' + (v > 0 ? '+' : '') + (+v).toFixed(d == null ? 2 : d) + '</span>'; };
   var ls = { get: function (k, d) { try { var v = localStorage.getItem('hwd_pro_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem('hwd_pro_' + k, JSON.stringify(v)); } catch (e) {} } };
-  var S = { pro: false, index: null, board: [], today: '', follows: [], tab: 'board', f: { roiWindow: 'all', recencyDays: '' }, sort: { k: 'date', d: 'desc' }, limit: 100, extraTabs: [] };
-  window.HWDHub = { L: L, S: S, esc: esc, ls: ls, addTab: function (id, label, render) { S.extraTabs.push({ id: id, label: label, render: render }); } };
+  var S = { pro: false, index: null, board: [], today: '', follows: [], tab: 'caps', f: { roiWindow: 'all', recencyDays: '' }, sort: { k: 'date', d: 'desc' }, limit: 100, extraTabs: [] };
+  window.HWDHub = { L: L, S: S, esc: esc, ls: ls, toggleFollow: function (id) { toggleFollow(id); }, addTab: function (id, label, render) { S.extraTabs.push({ id: id, label: label, render: render }); } };
 
   function download(name, text, type) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
   function getJSON(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); }
@@ -46,12 +46,13 @@
       '<div class="card"><span>Net of that day</span><b>' + sg(Math.round(net * 100) / 100) + 'u</b><span>graded results only</span></div>' +
       '<div class="card"><span>Consensus on finished games</span><b>' + consensus().length + '</b><span>2+ qualified accounts, same side</span></div>' +
       '<div class="card"><span>Since your last visit' + (last ? ' (' + esc(last) + ')' : '') + '</span><b>' + (S.pro ? sv.picks + ' graded' : 'Pro') + '</b><span>' + (S.pro ? sv.w + '-' + sv.l + ', ' + (sv.net > 0 ? '+' : '') + sv.net + 'u from ' + S.follows.length + ' followed' : 'followed accounts activity') + '</span></div></div>';
-    var tabs = [['board', 'Board'], ['cons', 'Consensus'], ['follow', 'Follows and alerts'], ['digest', 'Daily digest']].concat(S.extraTabs.map(function (t) { return [t.id, t.label]; }));
+    var feed = !!(S.index.meta && S.index.meta.pro && S.index.meta.pro.pending_feed);
+    var tabs = [['caps', 'Handicappers']].concat(feed ? [['pending', 'Open picks']] : []).concat([['board', 'Graded board'], ['cons', 'Consensus'], ['follow', 'Follows and alerts'], ['digest', 'Daily digest']]).concat(S.extraTabs.map(function (t) { return [t.id, t.label]; }));
     h += '<div class="tabs" role="tablist" aria-label="Pro sections">' + tabs.map(function (t) { return '<button role="tab" data-t="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="pane"></div>';
     box.innerHTML = h;
     box.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { S.tab = b.getAttribute('data-t'); render(); }; });
     var pane = document.getElementById('pane');
-    if (S.tab === 'board') board(pane); else if (S.tab === 'cons') cons(pane); else if (S.tab === 'follow') follow(pane); else if (S.tab === 'digest') digest(pane);
+    if (S.tab === 'caps') window.HWDHub.desk(pane); else if (S.tab === 'pending' && feed) window.HWDHub.pending(pane); else if (S.tab === 'board') board(pane); else if (S.tab === 'cons') cons(pane); else if (S.tab === 'follow') follow(pane); else if (S.tab === 'digest') digest(pane);
     else S.extraTabs.forEach(function (t) { if (t.id === S.tab) t.render(pane, S); });
   }
   function lock(why) { return '<div class="pb center" style="padding:28px 16px"><span class="lock">Watchdog Pro</span><h2 style="margin:8px 0 4px;font-size:18px">' + esc(why) + '</h2><p class="muted small" style="margin:0 0 12px">The graded record above is free for everyone. Pro adds the tools to act on it.</p><a class="btn pro" href="pricing.html">See Watchdog Pro</a></div>'; }
