@@ -96,6 +96,7 @@
       '<li><span>Status</span><b>' + status + '</b></li><li><span>Following</span><b>' + (s.follows || 0) + ' accounts</b></li></ul>' +
       '<div class="notice" style="margin-top:14px"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="dg"' + (s.digest ? ' checked' : '') + '><span><b>Free weekly email</b><br><span class="muted small">Every Monday: graded results of the accounts you follow, plus the best and worst records of the week. Never picks before a game.</span></span></label>' +
       '<label style="display:flex;gap:10px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="dgr"' + (s.digest_reviews ? ' checked' : '') + '><span>Include new review pages on pick sellers</span></label><p class="muted small" id="dgmsg" style="margin:6px 0 0"></p></div>' +
+      '<form id="ef" class="row" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px"><input id="ne" type="email" required placeholder="New email address" autocomplete="email" aria-label="New email address"><button class="btn ghost" type="submit">Change email</button><p class="muted small" id="emsg" style="flex-basis:100%;margin:0"></p></form>' +
       '<div id="gs">' + steps(s) + '</div>' +
       '<div id="fw"></div>' +
       (s.pro && s.cancel_at_period_end ? '<div class="notice">Renewal is off and you will not be charged again. Pro stays open until ' + day(s.period_end) + '. To keep it after that, turn renewal back on in Manage billing.</div>' : '') +
@@ -113,6 +114,15 @@
       HWD.digest(dg.checked, dgr.checked).then(function (d) { dg.disabled = dgr.disabled = false; if (d.error) { m.textContent = d.error; return; } dg.checked = !!d.digest; dgr.checked = !!d.digest_reviews; s.digest = !!d.digest; var gs = document.getElementById('gs'); if (gs) gs.innerHTML = steps(s); m.textContent = d.digest ? 'Weekly email on.' : 'Weekly email off.'; })
         .catch(function () { dg.disabled = dgr.disabled = false; m.textContent = 'Could not save. Try again.'; }); };
     if (dg) { dg.onchange = saveDg; dgr.onchange = saveDg; }
+    var ef = document.getElementById('ef');
+    ef.onsubmit = function (e) {
+      e.preventDefault();
+      var ne = document.getElementById('ne'), m = document.getElementById('emsg');
+      if (HWD.checkEmail && !HWD.checkEmail(ne, m)) return;
+      HWD.changeEmail(ne.value).then(function (d) {
+        m.innerHTML = esc(d.message || d.error || 'Something went wrong.') + (d.dev_link ? ' <a href="' + esc(d.dev_link) + '" style="text-decoration:underline">Test link</a>' : '');
+      }).catch(function () { m.textContent = 'Could not send. Try again.'; });
+    };
     var bill = document.getElementById('bill');
     if (bill) bill.onclick = function () { bill.disabled = true; HWD.portal().then(function (d) { if (!d.url) { bill.disabled = false; alertBox(d.error); } }); };
     document.getElementById('out').onclick = function () { HWD.logout(); };
@@ -121,7 +131,7 @@
 
   HWD.ready.then(function (s) {
     if (!s.api) { box.innerHTML = '<div class="ph"><h1>Watchdog Pro accounts</h1></div><div class="pb"><p class="muted" style="margin:0">Accounts are not available right now. Please try again shortly.</p></div>'; return; }
-    var sid = P.get('session_id'), tok = P.get('login'), conf = P.get('confirm');
+    var sid = P.get('session_id'), tok = P.get('login'), conf = P.get('confirm'), change = P.get('newemail'), next = P.get('next');
     var backBar = function () {
       var to = HWD.returnTo(); if (!to) return;
       var el = document.createElement('p'); el.className = 'muted small'; el.style.margin = '12px 0 0';
@@ -150,10 +160,18 @@
         return fetch(HWD.api + '/api/me', { credentials: 'include' }).then(function (r) { return r.json(); }).then(function (me) { setTimeout(backBar, 0); signedIn(me, 'Confirmed. Your free weekly email starts next Monday. Follow more accounts from any profile.'); });
       });
     }
+    if (change) {
+      return HWD.confirmEmail(change).then(function (d) {
+        clean();
+        if (d._status !== 200) return s.signed_in ? signedIn(s, d.error) : signedOut(d.error);
+        return fetch(HWD.api + '/api/me', { credentials: 'include' }).then(function (r) { return r.json(); }).then(function (me) { signedIn(me, 'Your email is now ' + me.email + '. Other devices were signed out.'); });
+      });
+    }
     if (tok) {
       return HWD.verify(tok).then(function (d) {
         clean();
-        if (d._status !== 200) return signedOut(d.error);
+        if (d._status !== 200) return s.signed_in ? signedIn(s, d.error) : signedOut(d.error);
+        if (next === 'dashboard' && d.pro) return location.replace('dashboard.html?welcome=1');
         return fetch(HWD.api + '/api/me', { credentials: 'include' }).then(function (r) { return r.json(); }).then(function (me) { setTimeout(backBar, 0); signedIn(me, 'You are signed in.'); });
       });
     }

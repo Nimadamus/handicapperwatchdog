@@ -86,6 +86,11 @@ def seal(label, obj):
     return base64.b64encode(iv + AESGCM(pro_key(label)).encrypt(iv, data, None)).decode()
 
 
+def seal_daily(label, obj):
+    day = time.strftime('%Y%m%d', time.gmtime())  # a new key every UTC day (backend /api/pro/key)
+    return day + '.' + seal(label + '-' + day, obj)
+
+
 def fetch_research(slug):
     """One account's research object. Public profile pages stopped carrying it on Nov 2, 2026, so the Watchdog serves it to this
     build behind the derived export token (/api/hwd/research); the public page is only a fallback."""
@@ -4455,7 +4460,7 @@ def main():
                 prof['ledger'] = (prof.get('ledger') or [])[:LEDGER_N]
                 if PRO_KEY:
                     with open(os.path.join(SITE, 'data', 'x', s['id'] + '.bin'), 'w') as f:
-                        f.write(seal('capper:' + s['id'], {'ledger': [ledger_row(h) for h in hist[::-1]], 'deep': deep, 'drill': drill}))
+                        f.write(seal_daily('capper:' + s['id'], {'ledger': [ledger_row(h) for h in hist[::-1]], 'deep': deep, 'drill': drill}))
                     sealed += 1
                 with open(os.path.join(SITE, 'data', 'p', s['id'] + '.json'), 'w', encoding='utf-8') as f:
                     json.dump(prof, f, separators=(',', ':'))
@@ -4517,7 +4522,7 @@ def main():
         board.sort(key=lambda r: (r.get('start') or '', -(r.get('cu') or -1e9)))
         meta['pro']['pending_count'] = len(board)  # only picks tied to a ranked ID are published
         with open(os.path.join(SITE, 'data', 'x', 'pending.bin'), 'w') as f:
-            f.write(seal('pending', {'baked_at': pend['board_baked_at'], 'built_at': meta['built_at'], 'picks': board}))
+            f.write(seal_daily('pending', {'baked_at': pend['board_baked_at'], 'built_at': meta['built_at'], 'picks': board}))
     if PRO_KEY:  # Pro only: pending picks of the top 100 contest handicappers + consensus. Last good copy kept in .cache.
         try:
             sys.path.insert(0, os.path.join(HERE, 'tools'))
@@ -4542,8 +4547,7 @@ def main():
                     top = None  # stale picks are never shown
             if top:
                 with open(os.path.join(SITE, 'data', 'x', 'consensus.bin'), 'w') as f:
-                    day = time.strftime('%Y%m%d', time.gmtime())  # new key every UTC day (backend /api/pro/key)
-                    f.write(day + '.' + seal('consensus-' + day, top))
+                    f.write(seal_daily('consensus', top))
         except Exception as e:
             print('contest_top skipped:', type(e).__name__)
     with open(os.path.join(SITE, 'data', 'index.json'), 'w', encoding='utf-8') as f:

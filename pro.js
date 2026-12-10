@@ -26,15 +26,6 @@
       .catch(function (e) { delete keys[id]; throw e; });   // a failed call can be tried again
     return keys[id];
   }
-  function open(file, id) {
-    return Promise.all([fetch(ROOT + file, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('file ' + r.status); return r.text(); }), key(id)])
-      .then(function (x) {
-        var raw = b64bytes(x[0].trim());
-        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, x[1], raw.slice(12));
-      })
-      .then(function (plain) { return JSON.parse(new TextDecoder().decode(plain)); });
-  }
-
   // a file sealed with a daily key starts with its day: "20261209.<base64>"
   function openDaily(file, name) {
     return fetch(ROOT + file, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('file ' + r.status); return r.text(); }).then(function (text) {
@@ -143,8 +134,10 @@
     verify: function (token) { return post('/api/login/verify', { token: token }); },
     complete: function (sid) { return fetch(API + '/api/checkout/complete?session_id=' + encodeURIComponent(sid), { credentials: 'include' }).then(function (r) { return r.json().then(function (d) { d._status = r.status; return d; }); }); },
     api: API,
+    changeEmail: function (email) { return post('/api/email', { email: email }); },
+    confirmEmail: function (token) { return post('/api/email/confirm', { token: token }); },
     logout: function () { return post('/api/logout').then(function () { location.href = ROOT; }); },
-    capper: function (id) { var c = this._c || (this._c = {}); return c[id] || (c[id] = open('data/x/' + id + '.bin', id).catch(function (e) { delete c[id]; throw e; })); },
+    capper: function (id) { var c = this._c || (this._c = {}); return c[id] || (c[id] = openDaily('data/x/' + id + '.bin', id).catch(function (e) { delete c[id]; throw e; })); },
     // Pro preferences (daily summary, saved views, watchlist rules). Returns the stored object plus _status.
     savePrefs: function (p) { return post('/api/prefs', p); },
     // like follows(), but an API error is an error and not an empty list
@@ -198,7 +191,7 @@
       });
     },
     consensus: function () { var self = this; if (!this._cons) this._cons = openDaily('data/x/consensus.bin', 'consensus').then(function (c) { if (!(Date.now() - Date.parse(c.fetched_at) < 216e5)) throw new Error('Open contest picks are more than 6 hours old.'); return c; }).catch(function (e) { self._cons = null; throw e; }); return this._cons; },
-    pending: function () { if (!this._pending) this._pending = open('data/x/pending.bin', 'pending'); return this._pending; }
+    pending: function () { if (!this._pending) this._pending = openDaily('data/x/pending.bin', 'pending'); return this._pending; }
   };
 
   // every "unlock" call to action says plainly when checkout is not open
@@ -211,7 +204,7 @@
 
   // header: account link and Pro badge
   ready.then(function (s) {
-    if (LITE) return;
+    if (LITE && !s.signed_in) return;   // content pages keep their built header for visitors; members get the same one everywhere
     var nav = document.querySelector('.top .wrap'), cta = nav && nav.querySelector('.btn.pro');
     if (!cta) return;
     var menu = document.getElementById('sitenav');
