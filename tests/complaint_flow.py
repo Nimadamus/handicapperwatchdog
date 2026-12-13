@@ -37,6 +37,11 @@ def verify(browser, base, width):
         page.fill('#cfm', 'Local fixture <img src=x> disputed result')
         page.check('#case-consent')
     fill()
+    page.fill('#cfm','https://example.com/account.html?login=private')
+    send.click()
+    page.wait_for_selector('#cfout.err')
+    assert not posted
+    page.fill('#cfm','Local fixture <img src=x> disputed result')
     send.click()
     page.wait_for_selector('#case-review')
     assert not posted and not page.locator('#case-review img').count()
@@ -54,13 +59,20 @@ def verify(browser, base, width):
     assert len(posted)==1 and posted[0]['topic']=='Consumer complaint'
     ref=page.inner_text('#cfout').split('follow-up: ')[1].split('.')[0]
     assert ref and not page.input_value('#cfm')
-    page.click('a[href="#follow-up"]')
+    with page.expect_download() as download:
+        page.click('#receipt-save')
+    text = download.value.path().read_text()
+    assert ref in text and 'fixture@example.com' not in text and 'Edited evidence' not in text
+    page.click('#receipt-update')
+    assert page.input_value('#case-ref') == ref
     fill()
     page.fill('#case-ref',ref)
     page.select_option('#case-stage',label='Business reply')
     send.click()
     send.click()
     page.wait_for_selector('#cfout.ok')
+    assert ref in page.inner_text('#receipt-ids') and 'Update reference' in page.inner_text('#receipt-ids')
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     assert len(posted)==2 and ref in posted[1]['message'] and 'Business reply' in posted[1]['message']
     mails=page.evaluate("fetch('/api/dev/mails').then(r=>r.json()).then(x=>x.mails)")
     assert ref in mails[-4]['text'] and 'Edited evidence' in mails[-4]['text']

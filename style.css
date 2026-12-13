@@ -930,3 +930,7 @@ body:has(.wd-dialog[open]){overflow:hidden}
 #case-review{padding:18px;border:1px solid var(--accent-line);border-radius:14px;background:var(--bg2);scroll-margin-top:85px}
 #case-review pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6}
 @media(max-width:640px){.case-grid{grid-template-columns:1fr}#cf :is(input,select,textarea){font-size:16px;width:100%}#cf .case-consent input{width:20px}#cf{grid-template-columns:minmax(0,1fr)}}
+
+#case-receipt{border:1px solid var(--accent-line);background:var(--accent-bg);padding:18px;border-radius:var(--r);overflow-wrap:anywhere}
+#case-receipt button{margin:6px 8px 0 0;min-height:44px;white-space:normal}
+#receipt-ids{font-weight:700;color:var(--ink)}

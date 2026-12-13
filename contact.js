@@ -10,6 +10,30 @@
   const hint = message.placeholder;
   const value = id => el('case-' + id).value.trim();
   let approvedText = '', sending = false;
+  const receipt = el('case-receipt');
+  function showReceipt(original, current) {
+    const ids = 'Original reference: ' + original + (original === current ? '' : ' · Update reference: ' + current);
+    const text = ['Handicapper Watchdog', ids, 'Submitted: ' + new Date().toISOString(),
+      'Receipt only. No verified outcome.', 'https://handicapperwatchdog.com/contact.html#follow-up'].join('\n');
+    el('receipt-ids').textContent = ids;
+    receipt.hidden = false;
+    el('receipt-save').onclick = () => {
+      const url = URL.createObjectURL(new Blob([text], {type:'text/plain;charset=utf-8'}));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'watchdog-receipt-' + current + '.txt';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    };
+    el('receipt-update').onclick = () => {
+      history.replaceState(null, '', '#follow-up');
+      fromLink();
+      el('case-ref').value = original;
+      notice('');
+      receipt.hidden = true;
+      form.email.focus({preventScroll:true});
+    };
+  }
   const account = window.HWD;
   if (account) account.ready.then(s => {
     if (s?.email && !form.email.value && preview.hidden) form.email.value = s.email;
@@ -70,6 +94,9 @@
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (sending || !form.reportValidity()) return;
+    if (!fields.disabled && /[?&](login|session_id|token|confirm|newemail)=/i.test(report())) {
+      return notice('Remove private sign-in or account links before continuing.', 'err');
+    }
     const isCase = !fields.disabled;
     const body = isCase ? report() : message.value.trim();
     if (message.value.trim().length < 10) return notice('Please describe what happened in at least 10 characters.', 'err');
@@ -88,6 +115,7 @@
         return;
       }
     }
+    const original = topic.value === 'Complaint follow-up' ? value('ref') : '';
     const data = {email:form.email.value, topic:topic.value, message:body, website:form.website.value};
     const controls = [...form.elements].filter(x => !x.disabled && x.tagName !== 'FIELDSET');
     sending = true;
@@ -104,6 +132,7 @@
         return;
       }
       sent = true;
+      if (isCase) showReceipt(original || result.ref, result.ref);
       notice('Sent. Keep this reference for follow-up: ' + result.ref + '. Watchdog replies by email.', 'ok');
       if (!isCase && typeof window.gtag === 'function') window.gtag('event','contact_submit',{topic:data.topic});
     } catch {

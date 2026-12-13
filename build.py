@@ -3847,7 +3847,7 @@ def _write_legal(site, meta=None):
 <div class="fld"><label for="case-date">Incident date (if known)</label><input type="date" id="case-date"></div>
 <div class="fld"><label for="case-place">State or country (optional)</label><input id="case-place" maxlength="60"></div>
 </div>
-<div class="fld" id="case-update" hidden><label for="case-ref">Original Watchdog reference</label><input id="case-ref" maxlength="64" autocomplete="off"><label for="case-stage">What changed?</label><select id="case-stage"><option>Additional evidence</option><option>Business reply</option><option>Still unresolved</option><option>Partially resolved</option><option>Resolved by agreement</option><option>Correction or withdrawal</option></select></div>
+<div class="fld" id="case-update" hidden><label for="case-ref">Original Watchdog reference</label><input id="case-ref" pattern="[A-Za-z0-9_\\-]{8,64}" title="Use the reference from the Watchdog email, without spaces" maxlength="64" autocomplete="off"><label for="case-stage">What changed?</label><select id="case-stage"><option>Additional evidence</option><option>Business reply</option><option>Still unresolved</option><option>Partially resolved</option><option>Resolved by agreement</option><option>Correction or withdrawal</option></select></div>
 <div class="fld"><label for="case-prior">What have you already tried?</label><textarea id="case-prior" maxlength="600" placeholder="Describe prior contact and any response, or say you have not contacted them."></textarea></div>
 <div class="fld"><label for="case-proof">Supporting evidence</label><textarea id="case-proof" maxlength="750" placeholder="Describe a dated receipt, published rule or public post. Say if no evidence is available." required></textarea></div>
 <div class="fld"><label for="case-goal">Requested outcome</label><input id="case-goal" required maxlength="250"></div>
@@ -3861,9 +3861,21 @@ def _write_legal(site, meta=None):
 </section>
 <div><button class="btn" type="submit" disabled>Send message</button></div>
 <p id="cfout" class="cfout" role="status" aria-live="polite"></p>
+<section id="case-receipt" hidden aria-labelledby="receipt-heading">
+<h2 id="receipt-heading">Keep your reference</h2>
+<p id="receipt-ids"></p>
+<p>This confirms receipt only. Save the original reference for all updates. The download contains reference numbers and a date only.</p>
+<button class="btn ghost" type="button" id="receipt-save">Download receipt</button>
+<button class="btn ghost" type="button" id="receipt-update">Follow up on this case</button>
+</section>
 </form>
 </div></section>
 <section class="panel" style="margin-bottom:18px"><div class="pb prose">
+<h2>How a dispute is reviewed</h2>
+<ol><li><b>Intake.</b> Save the reference. A submission is a report, not a finding.</li>
+<li><b>Review.</b> We check the timeline against dated evidence. If we need more information or permission to share details, we ask by email.</li>
+<li><b>Reply.</b> Businesses can submit their account of events. We check the sender and supporting documentation before relying on a reply.</li>
+<li><b>Outcome.</b> An agreement reported by one party stays unverified until we can corroborate the outcome. If the evidence conflicts, the issue can remain unresolved. Either party can submit new evidence.</li></ol>
 <h2>Following up on a dispute</h2>
 <p>Keep your reference and the original evidence. <a href="#follow-up">Send an update, response or correction</a> with that reference. A reference identifies a message. It does not establish identity or prove a claim.</p>
 <p>We distinguish a reported outcome from an independently verified resolution. We review documents and seek a response before publishing material criticism. Never include private evidence in a public post.</p>
@@ -3875,7 +3887,7 @@ def _write_legal(site, meta=None):
 <p><a href="reviews/cappertek.html#corrections">CapperTek corrections</a> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a></p>
 </div></section>
 <script src="pro.js"></script>
-<script src="contact.js"></script></div></section>'''),
+<script src="contact.js?v=5"></script></div></section>'''),
     )
     meta = meta or {}
     rdir = os.path.join(site, 'reviews')

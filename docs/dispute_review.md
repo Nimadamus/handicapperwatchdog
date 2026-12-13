@@ -1,0 +1,12 @@
+# Private dispute review
+
+Use the existing Watchdog support inbox. The local register records references and review decisions only. It does not import email, contact a business, alter a subscriber or publish a case. Keep the register on one access-controlled staff device. Its location is ~/.hwd/disputes.sqlite. Never put that file in the repository or website build.
+
+1. Open the original support message. Record its system-issued reference with `python tools/dispute_register.py received ORIGINAL`. Replace uppercase arguments with actual message references. Add `--related-party` for Watchdog, TrustMyRecord or another conflict. Assign a separate reviewer for related-party findings and leave the outcome unverified if independent review is unavailable.
+2. Use `python tools/dispute_register.py reviewing ORIGINAL`. Treat the report as an allegation. Check the timeline, source dates and identities. Never trust a pasted reference as proof of identity. Match follow-ups to the original correspondence privately before linking them with `--message UPDATE`.
+3. Obtain consent before disclosing details externally. Redact private information. Use `awaiting-reply` to document outreach. A business reply must come from a confirmed representative. Absence of a reply does not prove fault.
+4. Record a claimed outcome with `reported ORIGINAL --message UPDATE`. Log corroborating correspondence separately under the same original. A staff reviewer must verify actual performance of the remedy from dated documentation and an independent response. Only then run `python tools/dispute_register.py verified ORIGINAL --message UPDATE --evidence DOCUMENT --reply RESPONSE --corroborated`. The tool checks references, not document truth.
+5. If evidence conflicts use `unresolved`. Use `withdrawn` for a confirmed withdrawal. Reopen with `reviewing` for corrections or new evidence. Check `queue` for latest states or `history ORIGINAL` for the sequence of decisions. Preserve earlier decisions.
+6. Respond privately with reasons and the original reference. No report, assessment, identity or resolution is automatically public. Separate editorial review, evidence checks, right of reply and explicit publication approval are required for any public case.
+
+The contact service retains its support record for 180 days. Email and the private staff register have separate lifecycles. Review retention on closure and remove unnecessary local data according to the owner's retention policy.
