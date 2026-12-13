@@ -111,7 +111,7 @@
       e.preventDefault();
       if (submit.disabled) return;
       submit.disabled = keep.disabled = true;
-      message.textContent = 'Turning off renewal…';
+      message.textContent = 'Turning off renewal...';
       var reason = select ? select.value : '';
       fetch(HWD.api + '/api/cancel', { method: 'POST', credentials: 'include',
         headers: { 'content-type': 'application/json' },
