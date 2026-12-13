@@ -4,32 +4,28 @@ from pathlib import Path
 import sqlite3
 import sys
 from urllib.parse import urljoin, urlsplit
-from xml.etree import ElementTree
 import requests
 from bs4 import BeautifulSoup
 
-INDEXES = {
+MANUAL_ONLY = {
     'MA news': 'https://massgaming.com/feed/',
     'MA penalties': 'https://massgaming.com/regulations/noncompliance-enforcement-actions/',
+}
+INDEXES = {
     'PA releases': 'https://gamingcontrolboard.pa.gov/news-and-transparency/press-release',
     'NV releases': 'https://www.gaming.nv.gov/about-us/press-releases-public-statements/',
 }
 
 
 def discover(label, url):
+    if INDEXES.get(label) != url:
+        raise ValueError('Manual monitoring only')
     response = requests.get(url, timeout=18, allow_redirects=False)
     if response.status_code != 200 or len(response.content) > 5000000:
         raise ValueError('Check response size or status %d' % response.status_code)
-    if label == 'MA news':
-        items = [(i.findtext('link'), i.findtext('title')) for i in
-                 ElementTree.fromstring(response.content).findall('./channel/item')]
-    else:
-        doc = BeautifulSoup(response.content, 'html.parser')
-        selector = 'table a[href]' if label == 'MA penalties' else 'main a[href*="/press-release/"]'
-        if label == 'PA releases':
-            selector = 'a[href*="/press-release/"]'
-        items = [(a['href'], (a.find_parent('tr') or a).get_text(' ', strip=True))
-                 for a in doc.select(selector)]
+    doc = BeautifulSoup(response.content, 'html.parser')
+    selector = 'a[href*="/press-release/"]'
+    items = [(a['href'], a.get_text(' ', strip=True)) for a in doc.select(selector)]
     leads = {}
     for path, title in items:
         if not path or not title:
@@ -56,7 +52,7 @@ def main():
         for name, url in INDEXES.items():
             try:
                 rows = discover(name, url)
-            except (requests.RequestException, ValueError, ElementTree.ParseError) as exc:
+            except (requests.RequestException, ValueError) as exc:
                 print(name, 'manual check required', exc, file=sys.stderr)
                 failed = True
                 continue

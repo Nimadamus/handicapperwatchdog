@@ -48,10 +48,10 @@ if __name__ == '__main__':
         site.mkdir()
         preview(root, site)
     for code, body in [(403, b'Blocked'), (200, b'<html>Challenge</html>'),
-                       (200, b'<table><tr><td><a href="https://invalid.example/a">Offsite</a></td></tr></table>')]:
+                       (200, b'<table><tr><td><a href="https://invalid.example/press-release/a">Offsite</a></td></tr></table>')]:
         with patch.object(leads.requests, 'get', return_value=Mock(status_code=code, content=body)):
             try:
-                leads.discover('MA penalties', leads.INDEXES['MA penalties'])
+                leads.discover('NV releases', leads.INDEXES['NV releases'])
             except ValueError:
                 continue
             raise AssertionError('Invalid discovery result')
