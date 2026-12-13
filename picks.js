@@ -12,7 +12,7 @@
   var day = function (iso) { return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }); };
   var head = '<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Latest graded picks</span></nav>' +
     '<div class="pagehead"><div><div class="eyebrow">Graded picks</div><h1>Latest graded picks</h1>' +
-    '<p class="muted">The newest graded picks from established records (100 or more graded picks). Each pick was captured from a public post before its game started and has a final score. Dates are game dates in Pacific time.</p>' +
+    '<p class="muted">The newest graded picks from established records (100 or more graded picks). These records use public post times. Watchdog may collect a post later. This sample covers up to 40 accounts and their 10 newest grades each. Dates are game dates in Pacific time.</p>' +
     '<p style="margin:14px 0 0"><a class="btn pro" href="research/today.html">Today on the board</a> <a class="btn ghost" href="cappers.html">Rankings</a></p></div></div>';
   root.innerHTML = head + '<div id="pkBody" class="muted" style="margin:24px 0">Loading graded picks&hellip;</div>';
   var body = function () { return document.getElementById('pkBody'); };
@@ -26,16 +26,32 @@
     // last_pick is the newest post day; a game can fall a day or two after its post, so accounts are picked from a wider window
     var cutPost = new Date(new Date(cut + 'T12:00:00Z') - 2 * 864e5).toISOString().slice(0, 10);
     var pick = est.filter(function (r) { return r.last_pick >= cutPost; }).sort(function (a, b) { return b.last_pick.localeCompare(a.last_pick) || b.picks - a.picks; }).slice(0, MAX_ACCOUNTS);
-    var rows = [], i = 0, live = 0;
+    var rows = [], i = 0, live = 0, failed = 0;
+    function read(url, retry) {
+      var ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 10000);
+      return fetch(url, { signal: ctrl.signal }).then(function (r) {
+        if (!r.ok) throw Error('Profile unavailable');
+        return r.json();
+      }).then(function (p) {
+        if (!p || !Array.isArray(p.ledger) || !p.ledger.length || p.ledger.some(function (g) {
+          return !g || !g.d || ['W','L','P'].indexOf(g.r) < 0 || !Number.isFinite(g.pl);
+        })) throw Error('Incomplete profile');
+        return p;
+      }).finally(function () { clearTimeout(timer); }).catch(function (e) {
+        if (!retry) throw e;
+        return read(url, false);
+      });
+    }
     var next = function () {
       if (i >= pick.length) { if (!live) render(); return; }
       var r = pick[i++]; live++;
-      fetch('data/p/' + r.id + '.json').then(function (x) { return x.ok ? x.json() : null; }).then(function (p) {
+      read('data/p/' + r.id + '.json', true).then(function (p) {
         ((p && p.ledger) || []).forEach(function (g) { if (g.d && g.d >= cut && g.r) rows.push({ c: r, g: g }); });
-      }).catch(function () {}).then(function () { live--; next(); });
+      }).catch(function () { failed++; }).then(function () { live--; next(); });
     };
     var render = function () {
-      if (!rows.length) { fail(); return; }
+      if (!rows.length && failed) { fail(); return; }
+      if (!rows.length) { body().textContent = 'No graded picks for these dates.'; return; }
       rows.sort(function (a, b) { return b.g.d.localeCompare(a.g.d) || (b.c.units - a.c.units); });
       var w = 0, l = 0, p = 0, net = 0;
       rows.forEach(function (x) { if (x.g.r === 'W') w++; else if (x.g.r === 'L') l++; else p++; net += x.g.pl || 0; });
@@ -50,10 +66,12 @@
       }).join('');
       body().className = '';
       body().innerHTML = '<p class="muted small">' + rows.length + ' graded picks from ' + from + ' established records with a game since ' + esc(day(cut)) +
-        '. Together: ' + w + '-' + l + (p ? '-' + p : '') + ', ' + sgn(net, 2) + ' units at 1 unit each. Records update every 30 minutes.</p>' +
+        (failed ? '. Partial results. ' + failed + ' of ' + pick.length + ' profiles could not load. Combined totals withheld. <a href="picks.html">Retry</a>' :
+          '. Together: ' + w + '-' + l + (p ? '-' + p : '') + ', ' + sgn(net, 2) + ' units at 1 unit each.') + ' Records update every 30 minutes.</p>' +
         '<div class="panel"><div class="tw"><table class="mini stk pkt"><thead><tr><th class="l s2">Game day</th><th class="l s3">Handicapper</th><th class="l hm">Sport</th><th class="l s1">Pick</th><th class="s2">Odds</th><th class="s5">Result</th><th class="s2">Final</th><th class="s6">Units</th></tr></thead><tbody>' +
         tr + '</tbody></table></div></div>';
     };
-    for (var k = 0; k < CONC; k++) next();
+    if (!pick.length) render();
+    for (var k = 0; k < Math.min(CONC, pick.length); k++) next();
   }).catch(fail);
 })();

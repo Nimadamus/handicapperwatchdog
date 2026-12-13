@@ -42,6 +42,9 @@ FILLER = ['won', 'lost']
 state = {'board': OLD, 'research': OLD}
 tmp = tempfile.mkdtemp()
 B.SITE, B.CACHE = os.path.join(tmp, 'site'), os.path.join(tmp, 'cache', 'profiles')
+# Freeze the fixture's build date. Its historical November picks must be in range.
+B.BUILD_AT = B.datetime.fromisoformat('2026-12-01T00:00:00+00:00')
+B.BUILD_DAY = B.BUILD_AT.astimezone(B.PT).date()
 B.get = lambda url: ''
 B.live_stats = lambda: None
 B.stamp_public_pages = lambda site: None                      # editorial pages are not what this checks

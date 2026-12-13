@@ -8,12 +8,26 @@
   // every link and data file is resolved from this script's own address, so nested pages never build a path under their own folder
   var ROOT = ((document.currentScript && document.currentScript.src) || new URL('/', location.href).href).replace(/[^/]*$/, '');
   var state = { api: false, pro: false, signed_in: false, billing: false };
+  function accountRequest(url, init) {
+    var ctrl = new AbortController(), timeout = setTimeout(function () { ctrl.abort(); }, 15000);
+    return fetch(url, Object.assign({}, init, {signal: ctrl.signal})).then(function (r) {
+      return r.json().then(function (d) {
+        if (!d || typeof d !== 'object' || Array.isArray(d) || r.status >= 500) throw Error('Account request unavailable');
+        d._status = r.status;
+        return d;
+      });
+    }).finally(function () { clearTimeout(timeout); });
+  }
   var post = function (path, body) {
+    if (['/api/portal', '/api/login', '/api/login/verify'].indexOf(path) >= 0) {
+      return accountRequest(API + path, {method:'POST', credentials:'include',
+        headers:{'content-type':'application/json'}, body: JSON.stringify(body || {})});
+    }
     return fetch(API + path, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) })
       .then(function (r) { return r.json().then(function (d) { d._status = r.status; return d; }); });
   };
-  var ready = fetch(API + '/api/me', { credentials: 'include', cache: 'no-store' })
-    .then(function (r) { if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) throw 0; return r.json(); })
+  var ready = accountRequest(API + '/api/me', { credentials: 'include', cache: 'no-store' })
+    .then(function (d) { if (d._status !== 200) throw Error('Session unavailable'); return d; })
     .then(function (d) { state = Object.assign({ api: true }, d); return state; })
     .catch(function () { return state; });
 
@@ -133,10 +147,16 @@
     checkout: function (plan, email, attr) {
       return post('/api/checkout', { plan: plan, email: email || undefined, attr: attr }).then(function (d) { if (d.url) location.href = d.url; return d; });
     },
-    portal: function () { return post('/api/portal').then(function (d) { if (d.url) location.href = d.url; return d; }); },
+    portal: function () { return post('/api/portal').then(function (d) { if (d._status === 200 && d.url) location.href = d.url; else delete d.url; return d; }); },
     login: function (email) { return post('/api/login', { email: email }); },
     verify: function (token) { return post('/api/login/verify', { token: token }); },
     complete: function (sid) { return fetch(API + '/api/checkout/complete?session_id=' + encodeURIComponent(sid), { credentials: 'include' }).then(function (r) { return r.json().then(function (d) { d._status = r.status; return d; }); }); },
+    refreshSession: function () {
+      return accountRequest(API + '/api/me', {credentials:'include', cache:'no-store'}).then(function (d) {
+        if (d._status !== 200 || !d.signed_in) throw Error('Session not confirmed');
+        return d;
+      });
+    },
     api: API,
     changeEmail: function (email) { return post('/api/email', { email: email }); },
     confirmEmail: function (token) { return post('/api/email/confirm', { token: token }); },

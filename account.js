@@ -9,7 +9,7 @@
   function signedOut(msg) {
     box.innerHTML = '<div class="ph"><h1>Sign in</h1></div><div class="pb">' + (msg ? '<div class="notice">' + esc(msg) + '</div>' : '') +
       '<p class="muted" style="margin:0 0 14px">Enter the email you used for Watchdog Pro or the free weekly email and we will send you a sign in link. New here? Follow any account from its profile for a free weekly results email, or <a href="pricing.html" style="text-decoration:underline">see Watchdog Pro</a>.</p>' +
-      '<form id="lf" class="row"><input id="em" type="email" required placeholder="you@example.com" autocomplete="email" aria-label="Email"><button class="btn" type="submit">Email me a link</button></form><p class="muted small" id="lm"></p></div>';
+      '<form id="lf" class="row"><input id="em" type="email" required placeholder="you@example.com" autocomplete="email" aria-label="Email"><button class="btn" type="submit">Email me a link</button></form><p class="muted small" id="lm" role="status"></p></div>';
     document.getElementById('lf').addEventListener('submit', function (e) {
       e.preventDefault();
       if (window.HWD && HWD.checkEmail && !HWD.checkEmail(document.getElementById('em'), document.getElementById('lm'))) return;
@@ -17,6 +17,9 @@
       HWD.login(document.getElementById('em').value).then(function (d) {
         b.disabled = false;
         document.getElementById('lm').innerHTML = esc(d.message || d.error || 'Something went wrong.') + (d.dev_link ? ' <a href="' + esc(d.dev_link) + '" style="text-decoration:underline">Test link</a>' : '');
+      }).catch(function () {
+        b.disabled = false;
+        document.getElementById('lm').textContent = 'We could not confirm delivery. Check your inbox or request another link.';
       });
     });
   }
@@ -166,10 +169,13 @@
       }).catch(function () { m.textContent = 'Could not send. Try again.'; });
     };
     var bill = document.getElementById('bill');
-    if (bill) bill.onclick = function () { bill.disabled = true; HWD.portal().then(function (d) { if (!d.url) { bill.disabled = false; alertBox(d.error); } }); };
+    if (bill) bill.onclick = function () { bill.disabled = true; HWD.portal().then(function (d) { if (!d.url) { bill.disabled = false; alertBox(d.error); } }).catch(function () {
+      bill.disabled = false;
+      alertBox('Billing could not open. Please try again. You can still use the cancellation option here if available.');
+    }); };
     document.getElementById('out').onclick = function () { HWD.logout(); };
   }
-  function alertBox(m) { var n = document.createElement('div'); n.className = 'notice'; n.textContent = m || 'Billing is not available right now.'; box.querySelector('.pb').prepend(n); }
+  function alertBox(m) { var n = document.createElement('div'); n.className = 'notice'; n.setAttribute('role','alert'); n.textContent = m || 'Billing is not available right now.'; box.querySelector('.pb').prepend(n); }
 
   HWD.ready.then(function (s) {
     if (!s.api) { box.innerHTML = '<div class="ph"><h1>Watchdog Pro accounts</h1></div><div class="pb"><p class="muted" style="margin:0">Accounts are not available right now. Please try again shortly.</p></div>'; return; }
@@ -210,11 +216,14 @@
       });
     }
     if (tok) {
+      clean();
       return HWD.verify(tok).then(function (d) {
-        clean();
         if (d._status !== 200) return s.signed_in ? signedIn(s, d.error) : signedOut(d.error);
         if (next === 'dashboard' && d.pro) return location.replace('dashboard.html?welcome=1');
-        return fetch(HWD.api + '/api/me', { credentials: 'include' }).then(function (r) { return r.json(); }).then(function (me) { setTimeout(backBar, 0); signedIn(me, 'You are signed in.'); });
+        return HWD.refreshSession().then(function (me) { setTimeout(backBar, 0); signedIn(me, 'You are signed in.'); });
+      }).catch(function () {
+        var msg = 'We could not verify this sign-in. Refresh to check your session or request a new link.';
+        if (s.signed_in) signedIn(s, msg); else signedOut(msg);
       });
     }
     return s.signed_in ? signedIn(s) : signedOut();

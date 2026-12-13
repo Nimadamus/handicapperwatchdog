@@ -30,13 +30,28 @@
   var TIER = { established: ['est', 'Established record', '100 or more graded picks.'], developing: ['dev', 'Developing record', '20 to 99 graded picks. Results can still swing a lot.'], small: ['sm', 'Small sample', 'Under 20 graded picks. Too few to judge skill.'] };
 
   if (!/^[0-9a-f]{10}$/.test(id)) { root.innerHTML = missing(); return; }
-  fetch('data/p/' + id + '.json?v=' + Math.floor(Date.now() / 6e4)).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (p) {
+  function loadProfile() {
+    var ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 12000);
+    fetch('data/p/' + id + '.json?v=' + Math.floor(Date.now() / 6e4), {signal: ctrl.signal, cache:'no-cache'}).then(function (r) {
+      if (!r.ok) throw Error('profile ' + r.status);
+      return r.json();
+    }).finally(function () { clearTimeout(timer); }).then(function (p) {
+    if (!p || !p.summary || p.summary.id !== id) throw Error('Invalid profile');
     if (!p.gated || !window.HWD) return p;
     return HWD.ready.then(function (st) {
       if (!st.pro) return p;
       return HWD.capper(id).then(function (d) { Object.assign(p, d.deep || {}); p.unlocked = true; return p; }).catch(function () { return p; });
     });
-  }).then(render).catch(function () { root.innerHTML = missing(); });
+  }).then(render).catch(function (err) {
+      var status = err.message === 'profile 404' ? 'Profile not found' : 'Profile temporarily unavailable';
+      root.innerHTML = '<div class="empty" role="alert"><h1>' + status +
+        '</h1><button type="button" class="btn" id="retryProfile">Retry</button> <a href="cappers.html">Browse rankings</a></div>';
+      document.getElementById('retryProfile').onclick = function () {
+        this.disabled = true; this.textContent = 'Retrying...'; loadProfile();
+      };
+    });
+  }
+  loadProfile();
 
   function missing() {
     return '<div class="empty" style="padding:70px 20px"><h1 style="font-size:22px;margin-bottom:8px">Profile not available yet</h1><p class="muted">Profiles are built as records come in. This capper may still be in the queue.</p><a class="btn" href="cappers.html">Browse the rankings</a></div>';
@@ -193,7 +208,7 @@
 
     h += '<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><a href="cappers.html">Rankings</a><span aria-hidden="true">/</span><span aria-current="page">' + esc(w) + '</span></nav>';
     h += '<section class="phero"><div><div class="pid"><div class="pav">' + esc((w.replace(/^u\//, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || c.slice(0, 2)).toUpperCase()) + '</div><div><div class="eyebrow">' + (s.src ? 'Tracked on ' + esc(s.src) : 'Watchdog ID') + '</div>' +
-      '<h1 class="idc">' + esc(w) + '</h1>' + (s.link && s.src ? '<p class="muted small" style="margin:6px 0 0">Public account: <a href="' + esc(s.link) + '" rel="nofollow noopener" target="_blank">' + esc(w) + ' on ' + esc(s.src) + '</a></p>' : '') +
+      '<h1 class="idc">' + esc(w) + '</h1>' + (s.link && s.src ? '<p class="muted small" style="margin:6px 0 0">Public account: <a href="' + esc(s.link) + '" rel="nofollow noopener" target="_blank">' + esc(w) + ' on ' + esc(s.src) + '</a></p>' : '<p class="muted small">' + (s.name ? 'Public source link unavailable.' : 'Public source name and link unavailable. Use the Watchdog ID for this record.') + '</p>') +
       '<div class="pmeta"><span class="badge ' + t[0] + '" title="' + t[2] + '">' + t[1] + '</span>' +
       (s.sports || []).slice(0, 4).map(function (x) { return '<a class="badge" href="' + sportHref(x) + '">' + esc(x) + '</a>'; }).join('') + '</div>' +
       '<p class="muted small" style="margin:8px 0 0">' + statusTag(p.status) + ' Tracked since ' + day(s.first_pick) + ' · last graded game ' + day(p.last_game || s.last_pick) + ' · verified through ' + day(p.generated_at) + '</p></div></div></div>' +
@@ -259,7 +274,7 @@
         '<div class="tfoot"><span id="lcount" class="muted small"></span><div class="pager"><button class="btn sm ghost" id="lprev" type="button">Previous</button><span id="lpg"></span><button class="btn sm ghost" id="lnext" type="button">Next</button></div></div>'
         : '<div class="empty small">No graded picks to list yet.</div>') +
       '<div class="lockfoot" id="lockfoot"><span class="lock">Watchdog Pro</span><span>' + (CONV ? fmt(Math.max(0, (+o.picks || 0) - L.length)) + ' more graded picks and the picks behind every stat row open in Watchdog Pro.' : 'The complete log of all ' + fmt(o.picks) + ' graded picks, and the picks behind every stat row, are in Watchdog Pro.') + '</span><a class="btn sm pro" href="' + PRO + '">View Watchdog Pro</a></div></div>' +
-      '<p class="note">Before start shows how long before the start the pick was captured. Odds are the posted price when the post had one; picks without a price count in the record but not in units.</p></section>';
+      '<p class="note">Before start measures the time from the public post to the scheduled game start. Watchdog may have collected the post later. Odds are the posted price when the post had one; picks without a price count in the record but not in units.</p></section>';
 
     root.innerHTML = h;
     if (location.hash) { var at = document.getElementById(location.hash.slice(1)); if (at) setTimeout(function () { at.scrollIntoView(); }, 0); }   // sections exist only after render
@@ -390,7 +405,7 @@
       : 'The detailed breakdown for this account is still being built. The headline record below comes straight from the grading ledger.';
     var bs = (p.by_sport || []).map(function (b) { var r = String(b.record || '').split('-').map(Number); return { key: b.key, picks: b.picks, w: r[0] || 0, l: r[1] || 0, p: r[2] || 0, net: b.units, roi: b.roi, win_pct: b.win_pct }; });
     root.innerHTML = '<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><a href="cappers.html">Rankings</a><span aria-hidden="true">/</span><span aria-current="page">' + esc(w) + '</span></nav>' +
-      '<section class="phero"><div><div class="pid"><div class="pav">' + esc((w.replace(/^u\//, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || c.slice(0, 2)).toUpperCase()) + '</div><div><div class="eyebrow">' + (s.src ? 'Tracked on ' + esc(s.src) : 'Watchdog ID') + '</div><h1 class="idc">' + esc(w) + '</h1>' + (s.link && s.src ? '<p class="muted small" style="margin:6px 0 0">Public account: <a href="' + esc(s.link) + '" rel="nofollow noopener" target="_blank">' + esc(w) + ' on ' + esc(s.src) + '</a></p>' : '') +
+      '<section class="phero"><div><div class="pid"><div class="pav">' + esc((w.replace(/^u\//, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || c.slice(0, 2)).toUpperCase()) + '</div><div><div class="eyebrow">' + (s.src ? 'Tracked on ' + esc(s.src) : 'Watchdog ID') + '</div><h1 class="idc">' + esc(w) + '</h1>' + (s.link && s.src ? '<p class="muted small" style="margin:6px 0 0">Public account: <a href="' + esc(s.link) + '" rel="nofollow noopener" target="_blank">' + esc(w) + ' on ' + esc(s.src) + '</a></p>' : '<p class="muted small">' + (s.name ? 'Public source link unavailable.' : 'Public source name and link unavailable. Use the Watchdog ID for this record.') + '</p>') +
       '<div class="pmeta"><span class="badge ' + t[0] + '" title="' + t[2] + '">' + t[1] + '</span></div><p class="muted small" style="margin:8px 0 0">' + (s.last_pick ? 'Last pick ' + day(s.last_pick) : 'No graded picks yet') + '</p></div></div></div>' +
       (none ? '' : '<div class="unl"><span class="lock">Watchdog Pro</span><b>See this account&rsquo;s full record</b><p>Watchdog Pro adds the complete graded pick log.</p><a class="btn pro" style="width:100%" href="' + PRO + '">View Watchdog Pro</a></div>') + '</section>' +
       kpis([[rec(s), 'Record'], [sgn(s.units, 2), 'Units won'], [sgn(s.roi, 1, '%'), 'ROI'], [pct(s.win_pct), 'Win %'], [fmt(s.picks), 'Graded picks'], [s.streak > 0 ? '<span class="pos">W' + s.streak + '</span>' : s.streak < 0 ? '<span class="neg">L' + (-s.streak) + '</span>' : '<span class="dim">n/a</span>', 'Current streak']]) +

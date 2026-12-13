@@ -16,7 +16,8 @@
   var odds = function (o) { return o == null ? '<span class="dim">n/a</span>' : (o > 0 ? '+' : '&minus;') + Math.abs(o); };
   var pday = function (ms) { return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }); };
   // first game date inside an n day window: the build's own boundary, so every view counts exactly the same games
-  var back = function (n) { return (S.data && S.data.cuts && S.data.cuts[n]) || pday(Date.now() - n * 864e5); };
+  function asOfDay() { return pday(S.index && S.index.meta && S.index.meta.built_at || Date.now()); }
+  var back = function (n) { return new Date(Date.parse(asOfDay()) - (n - 1) * 864e5).toISOString().slice(0, 10); };
   var nice = function (d) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : 'n/a'; };
   var month = function (k) { return new Date(k + '-15T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }); };
   var ago = function (iso) { var m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 2 ? 'just now' : m < 90 ? m + ' minutes ago' : m < 2880 ? Math.round(m / 60) + ' hours ago' : Math.round(m / 1440) + ' days ago'; };
@@ -165,7 +166,7 @@
 
   // ---------- data helpers ----------
   function tally(rows) { var t = { w: 0, l: 0, p: 0, net: 0, n: 0 }; rows.forEach(function (r) { if (r.result === 'W') t.w++; else if (r.result === 'L') t.l++; else if (r.result === 'P') t.p++; else return; t.n++; t.net += r.pl || 0; }); return t; }
-  function since(rows, days) { var from = back(days); return rows.filter(function (r) { return r.date && r.date >= from; }); }
+  function since(rows, days) { var from = back(days), end = asOfDay(); return rows.filter(function (r) { return r.date && r.date >= from && r.date <= end; }); }
   function daily(rows) {   // running units by game date
     var by = {}; rows.forEach(function (r) { if (!r.date) return; var d = by[r.date] = by[r.date] || { net: 0, w: 0, l: 0, p: 0 }; d.net += r.pl || 0; d[r.result.toLowerCase()]++; });
     var run = 0; return Object.keys(by).sort().map(function (d) { run += by[d].net; return { d: d, day: by[d], run: +run.toFixed(2) }; });
@@ -703,8 +704,8 @@
     if (!p) return done('<div class="grid g4">' + '<div class="card kp"><div class="skel"></div></div>'.repeat(4) + '</div>');
     if (p.detail === false && c.picks) return done('<div class="card empty2"><b>' + rec(c.w, c.l, c.p) + ', ' + sg(c.units, 2, 'u') + '</b> from ' + num(c.picks) + ' graded picks.<br>The charts and splits for this account are updating and return once they match this record.</div>');
     var sports = Object.keys(p.sport_detail || {}), sd = a.sp && p.sport_detail[a.sp];
-    var cut = p.full && a.range ? back(a.range) : null;
-    var inScope = function (r) { return (r.r === 'W' || r.r === 'L' || r.r === 'P') && (!a.sp || r.sp === a.sp) && (!a.mk || r.mk === a.mk) && (!cut || (r.d && r.d >= cut)); };
+    var cut = p.full && a.range ? back(a.range) : null, endDay = asOfDay();
+    var inScope = function (r) { return (r.r === 'W' || r.r === 'L' || r.r === 'P') && (!a.sp || r.sp === a.sp) && (!a.mk || r.mk === a.mk) && (!cut || (r.d && r.d >= cut && r.d <= endDay)); };
     var scoped = !!(cut || a.mk);
     if (scoped) sd = sliceDetail((p.ledger || []).filter(inScope));
     var o = sd ? sd.overall : p.overview || {}, adv = sd ? sd.overall : p.advanced || {};

@@ -78,7 +78,7 @@
     fetch('data/sample.json').then(function (x) { return x.json(); }).then(function (p) {
       r = Object.assign({}, r, p.summary || {});
       var o = p.overview || {}, a = p.advanced || {}, st = p.streaks || {}, z = a.z || {}, be = a.break_even || {}, W = p.windows || {}, c = code(r.id);
-      var name = function (k) { return esc(String(k).replace('|', ' Â· ')); };
+      var name = function (k) { return esc(String(k).replace('|', ' · ')); };
       var tbl = function (head, rows, n) {
         return '<div class="st"><h4>' + head + '</h4><table><thead><tr><th class="l"></th><th>Picks</th><th>Record</th><th>Win %</th><th>Units</th><th>ROI</th></tr></thead><tbody>' +
           (rows || []).slice(0, n || 8).map(function (x) { return '<tr><td class="l">' + name(x.key) + '</td><td>' + fmt(x.picks) + '</td><td>' + recTxt(x) + '</td><td>' + pct(x.win_pct) + '</td><td>' + sgn(x.net, 2) + '</td><td>' + sgn(x.roi, 1, '%') + '</td></tr>'; }).join('') + '</tbody></table></div>';
@@ -192,7 +192,8 @@
 
   function capCell(r) {
     var t = TIER[r.tier] || TIER.small;
-    return '<div class="cap"><span class="av">' + esc(ini(r)) + '</span><span class="nm"><b class="idc">' + esc(who(r)) + '</b>' +
+    return '<div class="cap"><span class="av">' + esc(ini(r)) + '</span><span class="nm"><b class="idc">' +
+        (link(r) ? '<a href="' + esc(link(r)) + '">' + esc(who(r)) + '</a>' : esc(who(r))) + '</b>' +
       '<small><span class="badge ' + t[0] + '">' + t[1] + '</span></small></span></div>';
   }
 
@@ -523,7 +524,7 @@
         desk.textContent = 'Filter by sport and timeframe in Pro';
         scopeNote.append(' ', desk);
       }
-      var act = +$('fAct').value || 0, actCut = act ? new Date(Date.parse(pacificDay(M.built_at)) - act * DAY).toISOString().slice(0, 10) : '';
+      var act = +$('fAct').value || 0, actCut = act ? new Date(Date.parse(pacificDay(M.built_at)) - (act - 1) * DAY).toISOString().slice(0, 10) : '';
       var min = $('fMin').value === '' ? 1 : +$('fMin').value, roi = $('fRoi').value, win = $('fWin').value, un = $('fUnits').value, sort = $('fSort').value;
       view = [];
       all.forEach(function (r) {
@@ -564,7 +565,7 @@
           '</td><td>' + recTxt(x) + '</td><td class="hm">' + pct(x.win_pct) + '</td><td>' + sgn(x.units, 2) + '</td><td>' + sgn(x.roi, 1, '%') + '</td><td class="hm">' + strk(r.streak) + '</td><td class="hm muted">' + ago(r.last_pick) + '</td></tr>';
       }).join('') : '<tr><td colspan="10" class="empty">No handicappers match these filters. Try a smaller minimum or another timeframe.</td></tr>';
       var pages = Math.max(1, Math.ceil(view.length / PER));
-      $('count').textContent = fmt(view.length) + (view.length === 1 ? ' handicapper' : ' handicappers') + ($('fSport').value ? ' Â· ' + $('fSport').value + ' records only' : $('fTime').value !== 'all' ? ' Â· ' + $('fTime').selectedOptions[0].text : '');
+      $('count').textContent = fmt(view.length) + (view.length === 1 ? ' handicapper' : ' handicappers') + ($('fSport').value ? ' · ' + $('fSport').value + ' records only' : $('fTime').value !== 'all' ? ' · ' + $('fTime').selectedOptions[0].text : '');
       $('pg').textContent = pageNo + ' / ' + pages;
       $('prev').disabled = pageNo <= 1; $('next').disabled = pageNo >= pages;
       document.querySelector('.pager').hidden = pages < 2;

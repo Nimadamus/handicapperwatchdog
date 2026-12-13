@@ -56,11 +56,14 @@ def pt_day(iso):
     if not s:
         return None
     if len(s) == 10:
-        return s
+        try:
+            return datetime.strptime(s, '%Y-%m-%d').date().isoformat()
+        except ValueError:
+            return None
     try:
         t = datetime.fromisoformat(s.replace('Z', '+00:00'))
     except ValueError:
-        return s[:10]
+        return None
     if t.tzinfo is None:
         t = t.replace(tzinfo=timezone.utc)
     return t.astimezone(PT).strftime('%Y-%m-%d')
@@ -205,12 +208,12 @@ def load_names():
 def name_for(slug):
     """(display name, platform label, profile link or None) for a tracked account, or None when it is not in the names file."""
     v = load_names().get(mask(slug) if PREVIEW["names"] else slug)
-    if not v or not isinstance(v[1], str):
+    if not isinstance(v, (list, tuple)) or len(v) < 2 or not isinstance(v[1], str):
         return None
     plat, handle = str(v[0] or ''), re.sub(r'\s+', ' ', v[1]).strip().lstrip('@')[:40]
     if not handle or plat not in PLATFORM_LABEL:
         return None
-    link = v[2] if isinstance(v[2], str) and _LINK.fullmatch(v[2]) else None
+    link = v[2] if len(v) > 2 and isinstance(v[2], str) and _LINK.fullmatch(v[2]) else None
     shown = '@' + handle if plat == 'x' else 'u/' + handle if plat == 'reddit' and not handle.lower().startswith('u/') else handle
     return shown, PLATFORM_LABEL[plat], link
 
@@ -514,7 +517,7 @@ def drill_map(prof, research, hist):
                 idx = list(range(min(int(ki or 0), len(newest))))
             elif dim == 'd':
                 cut = window_cut(int(ki or 0))
-                idx = [i for i, h in enumerate(newest) if (pt_day(h.get('game')) or cut) >= cut]
+                idx = [i for i, h in enumerate(newest) if cut <= (pt_day(h.get('game')) or '') <= BUILD_DAY.isoformat()]
             else:
                 idx = [i for i, h in enumerate(newest) if member((h.get('b') or {}).get(dim), ki)]
             keep('%s:%s' % (dim, ki), idx, pr)
@@ -608,15 +611,19 @@ def ledger_row(h):
             'pl': h.get('pl'), 'f': h.get('final'), 'lead': lead}
 
 
+BUILD_AT = datetime.now(timezone.utc)
+BUILD_DAY = BUILD_AT.astimezone(PT).date()
+
+
 def window_cut(days):
     """First Pacific game date inside a last N days window. Profiles, rankings, the dashboard and watchlists all use this
     one cut, so "Last 30 days" is the same number everywhere."""
-    return datetime.fromtimestamp(time.time() - days * 86400, PT).strftime('%Y-%m-%d')
+    return (BUILD_DAY - timedelta(days=max(0, days-1))).isoformat()
 
 
 def window_rows(hist, days):
     cut = window_cut(days)
-    return [h for h in hist if (pt_day(h.get('game')) or cut) >= cut]
+    return [h for h in hist if cut <= (pt_day(h.get('game')) or '') <= BUILD_DAY.isoformat()]
 
 
 def profile_extras(hist, research):
@@ -739,17 +746,26 @@ def live_stats():
 def exact_roi(s, hist):
     """ROI_EXACT_INPUT_20261210: the published units total is rounded to 2 dp, so ROI taken from it drifted from the 7, 30
     and 90 day figures, which add up the graded picks. Once the pick history matches the ranked record, all-time and per
-    sport ROI use that same history. Record and units stay exactly as published."""
+    sport ROI use that same history. Use a single displayed net once the graded ledger and ranking reconcile."""
     def apply(target, rows, record, units):
         a = agg(rows)
         w, l, p = record
         net = sum(float(r.get('pl') or 0) for r in rows)
         if (a['w'], a['l'], a['p']) == (w, l, p) and units is not None and abs(net - float(units)) < 0.06:
+            target['units'] = a['net']
             target['roi'] = roi_from(w, l, net)
     apply(s, hist, (s['w'], s['l'], s['p']), s.get('units'))
     for sport, v in (s.get('by_sport') or {}).items():
         if v.get('record'):
             apply(v, [h for h in hist if (h.get('sport') or 'Other') == sport], rec(v['record']), v.get('units'))
+
+
+def reconcile_display(s, prof, hist):
+    exact_roi(s, hist)
+    if prof.get('overview'):
+        prof['overview'].update(roi=s['roi'], net=s['units'])
+        if prof.get('curve'):
+            prof['curve'][-1] = s['units']
 
 
 def summary(x):
@@ -964,7 +980,7 @@ def _home_top3(cappers, limit=3):
         roi = _num(r.get('roi'))
         rows.append('<li><span class="medal m%d" aria-label="Rank %d">%d</span>'
                     '<span class="t3n"><span class="t3w">%s<span class="ck" role="img" aria-label="Established record: 100 or more graded picks" '
-                    'title="Established record: 100 or more graded picks, each captured before the game"></span></span>'
+                    'title="Established record: 100 or more graded picks, each posted before the game"></span></span>'
                     '<small>%s graded picks</small></span>'
                     '<span class="t3r"><b>%s</b><small>Record</small></span>'
                     '<span class="t3roi%s"><b>%s</b><small>ROI</small></span></li>' % (
@@ -1128,7 +1144,7 @@ def _reality(meta, cappers):
     bars = _platform_bars(meta, cappers)
     return ('<div class="eyebrow">Established records, 100 or more picks</div><div class="big">%d%%</div>'
             '<p class="muted small">are up money: %s of %s handicappers. Among records with 20 or more picks, %s of %s are up money. '
-            'Each record shows the account name. These are past results, not predictions.</p>%s') % (
+            'Records show a public name when available, otherwise a Watchdog ID. These are past results, not predictions.</p>%s') % (
                 pct, f'{up:,}', f'{est:,}', f'{prof:,}', f'{qual:,}', bars)
 
 
@@ -1225,7 +1241,7 @@ def _fresh(meta):
         when = '%s %d, %d PT' % ('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()[dt.month - 1], dt.day, dt.year)
     except (TypeError, ValueError):
         pass
-    return '%s handicappers with graded picks. Every record shows the account name. Updated %s.' % (f'{int(meta.get("tracked") or 0):,}', when)
+    return '%s handicappers with graded picks. Records show a public name when available, otherwise a Watchdog ID. Updated %s.' % (f'{int(meta.get("tracked") or 0):,}', when)
 
 
 def _pending(meta):
@@ -1614,7 +1630,7 @@ def _write_guides(site, meta, cappers):
     pending = _esc(_pending(meta))
     grade = _document(0, 'how-we-grade.html',
                       'How Handicapper Watchdog Grades a Record',
-                      'How public handicapper picks are captured, graded on the final score, and ranked. Every record shows the account name.',
+                      'How public handicapper picks are captured, graded on the final score, and ranked. Records show a public name when available, otherwise a Watchdog ID.',
                       'https://handicapperwatchdog.com/how-we-grade.html',
                       '''<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">How we grade</span></nav>
 <div class="pagehead"><div><div class="eyebrow">Methodology</div><h1>How a record gets graded</h1>
@@ -1626,7 +1642,7 @@ def _write_guides(site, meta, cappers):
 </div>
 <section class="panel" style="margin-bottom:18px"><div class="pb">
 <h2>What the free board shows</h2>
-<p>Rank, record, units, ROI, win rate and sample size are public. Each record shows the account name and a link to the public account it was captured from, so anyone can read the posts and check the record for themselves.</p>
+<p>Rank, record, units, ROI, win rate and sample size are public. Profiles show verified public names and links where available. A Watchdog ID identifies an account when a public name is unavailable.</p>
 <p>A handicapper cannot pay for a higher rank, a feature, or a verified label. Rank is the graded record. Watchdog Pro adds the full graded pick log and deeper research. It is not a badge that a record is legitimate.</p>
 <p>People looking for a verified handicapper record are looking for a timestamp and a sample, not a badge. On this site a pick counts only when it was posted in public before the start, and the free board opens at 100 graded picks. A directory can still print the word verified and show the pick after the start. The <a href="reviews/cappertek.html">CapperTek review</a> is that case. CapperTek says the public reveal is 30 minutes after the event starts.</p>
 <p>Pending picks are not mixed into a record. %s</p>
@@ -1644,7 +1660,7 @@ def _write_guides(site, meta, cappers):
 </div></section>''' % (pending, f'{tracked:,}', f'{graded:,}', f'{up:,}', f'{est:,}'))
     board = _document(0, 'the-board.html',
                       'How Many Handicappers Are Actually Up | Handicapper Watchdog',
-                      'The share of tracked handicappers who are up money, split by sample size. Every record shows the account name.',
+                      'The share of tracked handicappers who are up money, split by sample size. Records show a public name when available, otherwise a Watchdog ID.',
                       'https://handicapperwatchdog.com/the-board.html',
                       '''<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">The board</span></nav>
 <div class="pagehead"><div><div class="eyebrow">The board</div><h1>How many handicappers are actually up</h1>
@@ -1657,7 +1673,7 @@ def _write_guides(site, meta, cappers):
 </div>
 <section class="panel" style="margin-bottom:18px"><div class="pb">
 <p>Established means 100 or more graded picks. The median ROI on those records is %s. A record with 20 picks can still be a hot streak, which is why the free rankings open on the established list.</p>
-<p>These are past results, not predictions. Every record shows the account name. <a href="how-we-grade.html">How a record is graded</a>. Named services are reviewed apart from this board: <a href="reviews/index.html">handicapper reviews</a>.</p>
+<p>These are past results, not predictions. Records show a public name when available, otherwise a Watchdog ID. <a href="how-we-grade.html">How a record is graded</a>. Named services are reviewed apart from this board: <a href="reviews/index.html">handicapper reviews</a>.</p>
 <p><a class="btn" href="cappers.html">See the established rankings</a></p>
 </div></section>
 %s
@@ -1714,7 +1730,7 @@ def _write_guides(site, meta, cappers):
 <div class="pb" id="pvBody"><p class="muted">Pro opens the dashboard, open contest picks, the complete graded pick log, the exact picks behind every stat row, advanced filters and side by side compare. A live example from a tracked account loads here.</p></div></section>
 <section class="panel" style="margin-bottom:28px"><div class="pb">
 <h2>Names are public</h2>
-<p>Every record shows the account name and a link to the public account it was captured from. Names and every profile breakdown are free for everyone. Pro adds the complete pick logs behind them. Open contest picks are listed by contest rank and record, without usernames.</p>
+<p>Public names and source links appear where available. Other accounts use a Watchdog ID. Names and every profile breakdown are free for everyone. Pro adds the complete pick logs behind them. Open contest picks are listed by contest rank and record, without usernames.</p>
 <p>%s</p>
 <p>Watchdog Pro is not a verified badge. A handicapper cannot pay to be ranked higher, to be featured, or to receive a label that the record is legitimate.</p>
 <p class="billnote"><b>Who bills you:</b> Handicapper Watchdog is operated by TrustMyRecord. Your card statement shows HANDICAPPER WATCHDOG. Stripe receipts and the billing portal show the TrustMyRecord business name.</p>
@@ -2377,7 +2393,7 @@ def _write_today(site, meta, cappers):
     body = (
         '<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="./">Research</a><span aria-hidden="true">/</span><span aria-current="page">Today on the board</span></nav>\n'
         '<div class="pagehead"><div><div class="eyebrow">Updated through the day</div><h1>Today on the board</h1>\n'
-        '<p class="muted">What changed among independently graded handicapper records. Every record shows the account name. Last update ' + nice + ', ' + stamp + '.</p></div></div>\n'
+        '<p class="muted">What changed among independently graded handicapper records. Records show a public name when available, otherwise a Watchdog ID. Last update ' + nice + ', ' + stamp + '.</p></div></div>\n'
         '<div class="edstack">\n' + '\n'.join(sec) + '\n'
         + ('<section class="panel edcard"><h2>Weekly report</h2><div class="prose"><ul>' + wl + '</ul></div></section>\n' if wl else '')
         + '<section class="panel edcard"><h2>How to read this page</h2><div class="prose"><ul>'
@@ -2462,7 +2478,7 @@ def _write_weekly(site, meta, cappers, snaps, man, now):
     body = (
         '<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="./">Research</a><span aria-hidden="true">/</span><span aria-current="page">Week ending ' + label + '</span></nav>\n'
         '<div class="pagehead"><div><div class="eyebrow">Weekly report</div><h1>The graded week ending ' + label + '</h1>\n'
-        '<p class="muted">Every pick graded on the Watchdog board from ' + since + ' to ' + label + ', from public posts captured before the start.</p></div></div>\n'
+        '<p class="muted">Every pick graded on the Watchdog board from ' + since + ' to ' + label + ', from pregame public posts.</p></div></div>\n'
         '<div class="edstack">\n'
         '<section class="panel edcard answer"><h2>The week in numbers</h2><div class="prose"><p>'
         + '{:,}'.format(graded) + ' picks from ' + '{:,}'.format(len(act)) + ' accounts were graded. All of them together finished ' + _sg(crowd) + ' units, using the posted odds or a reference price when the post had none. '
@@ -4319,7 +4335,7 @@ SEO_TITLES = {
 }
 SEO_DESCRIPTIONS = {
     'index.html': 'Before you pay for picks, verify the record. Handicapper Watchdog captures public picks before games start, grades them and keeps the full history.',
-    'cappers.html': 'Handicapper rankings by units won, ROI, win rate and recent form. Every record shows the account name. Filter by sport, timeframe and sample size.',
+    'cappers.html': 'Handicapper rankings by units won, ROI, win rate and recent form. Records show a public name when available, otherwise a Watchdog ID. Filter by sport, timeframe and sample size.',
     'pricing.html': 'Watchdog Pro is $49.99 a month or $499 a year: open contest picks and consensus, a daily dashboard and watchlist, and complete graded pick logs.',
     'learn/index.html': 'Plain guides to judging a sports handicapper: break even win rates, units and ROI, sample size, closing line value, verified records and scam red flags.',
     'reviews/index.html': 'Reviews of named handicappers and pick marketplaces: what they advertise, prices we could read, what customers say, and why Watchdog has not scored them.',
@@ -4451,7 +4467,7 @@ def main():
     board_public, board_pro = {}, {}
     dash_cube, dash_through = {}, ''  # dashboard rankings: per account totals by sport|bet type and timeframe
     dash_cuts = [window_cut(d) for d in (90, 30, 7)]
-    board_cut = datetime.fromtimestamp(time.time() - BOARD_DAYS * 86400, PT).strftime('%Y-%m-%d')
+    board_cut = window_cut(BOARD_DAYS)
     if with_board:
         for f in ('pro-board.html', 'pro-board.js'):
             shutil.copy(os.path.join(HERE, f), SITE)
@@ -4528,9 +4544,7 @@ def main():
             if prof['reconciled'] and not current:
                 behind += 1
             if prof['reconciled'] and current:
-                exact_roi(s, hist)
-                if prof.get('overview'):
-                    prof['overview']['roi'] = s['roi']
+                reconcile_display(s, prof, hist)
                 prof['summary'] = {k: v for k, v in s.items() if k not in ('by_sport', 'source', 'handle', 'slug')}
                 prof['summary']['tier'] = tier(s['picks'])
                 s.update({k: v for k, v in prof.pop('extra').items()})
@@ -4589,7 +4603,7 @@ def main():
                         dash_through = max(dash_through, r['d'] or '')
                         slot = cube.setdefault('%s|%s' % (r['sp'] or 'Other', r['mk'] or 'Other'), [0] * 16)
                         for w, cut in enumerate([''] + dash_cuts):
-                            if cut and not (r['d'] and r['d'] >= cut):
+                            if cut and not (r['d'] and cut <= r['d'] <= BUILD_DAY.isoformat()):
                                 continue
                             slot[w * 4 + 'WLP'.index(r['r'])] += 1
                             slot[w * 4 + 3] += float(r['pl'] or 0)
@@ -4608,7 +4622,7 @@ def main():
                     if graded and with_board:
                         board_public[s['id']] = graded
                     if PRO_KEY:
-                        recent = [r for r in (ledger_row(h) for h in hist[::-1]) if r['d'] and r['d'] >= board_cut and r['r'] in ('W', 'L', 'P')]
+                        recent = [r for r in (ledger_row(h) for h in hist[::-1]) if r['d'] and board_cut <= r['d'] <= BUILD_DAY.isoformat() and r['r'] in ('W', 'L', 'P')]
                         if recent:
                             board_pro[s['id']] = recent
                 with open(os.path.join(SITE, 'data', 'p', s['id'] + '.json'), 'w', encoding='utf-8') as f:
@@ -4643,7 +4657,7 @@ def main():
                 bucket[1] += 1
     by_platform = [{'name': k, 'n': v[0], 'up': v[1]} for k, v in sorted(roll.items(), key=lambda kv: -kv[1][0])]
     index = [public_row(s) for s in index]
-    meta = {'built_at': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+    meta = {'built_at': BUILD_AT.isoformat(timespec='seconds'),
             'newest_pick': max((s['last_pick'] or '' for s in index), default=None),
             'tracked': sum(1 for s in index if s['picks'] > 0), 'monitored': len(index),
             'graded_picks': sum(s['picks'] for s in index), 'qualified': len(qual),

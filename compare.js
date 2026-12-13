@@ -91,7 +91,7 @@
     var el = document.getElementById('chips'); el.innerHTML = h; el.hidden = !h;
   }
 
-  function from() { return period ? new Date(Date.parse(builtAt) - period * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }) : ''; }
+  function from() { return period ? new Date(Date.parse(asOf()) - (Number(period) - 1) * 864e5).toISOString().slice(0, 10) : ''; }
 
   function asOf() { return new Date(builtAt).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }); }
   // every section names the dates it covers
@@ -111,7 +111,12 @@
       if (mine !== seq) return;
       var f = from();
       var cols = ids.map(function (id, i) {
-        var g = got[i], c = idx[id], st = g.log ? L.periodStats(g.log, f) : null;
+        var g = got[i], c = idx[id];
+        if (period && g.log) {
+          var end = asOf();
+          g = Object.assign({}, g, {log: g.log.filter(function (r) { return r.d && r.d >= f && r.d <= end; })});
+        }
+        var st = g.log ? L.periodStats(g.log, f) : null;
         var s = period ? st : { w: c.w, l: c.l, p: c.p || 0, picks: c.picks, units: c.units, roi: c.roi, win_pct: c.win_pct, drawdown: g.p && g.p.advanced ? g.p.advanced.max_drawdown : null };
         return { id: id, i: i, c: c, p: g.p, log: g.log, st: st, s: s };
       });
