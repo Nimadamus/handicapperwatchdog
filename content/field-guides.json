@@ -1,0 +1,203 @@
+[
+  {
+    "slug": "are-sports-handicappers-legit",
+    "label": "Check a handicapper’s sales claim",
+    "title": "What would a subscriber actually have earned?",
+    "opening": "Imagine a service advertises 60% winners and +12 units. It shows 30 wins and 20 losses. Before accepting either profit figure, ask for the original release time, odds, stake and settlement on all 50 plays. Keep free picks, premium picks and special packages separate.",
+    "example": "At one unit risked per play and −150 throughout, each winner earns two thirds of a unit. Thirty wins earn 20 units. Twenty losses cost 20. The win rate checks out, but the result is zero before fees. To explain +12, the seller would need different prices, stakes or a different set of picks.",
+    "action": "Request the full ledger for the advertised dates, including losing days and edited entries. Match several release times against independently archived prices. If the quoted price was unavailable when subscribers received the pick, calculate their result separately. Label any missing prices unknown.",
+    "question": "What if the service cost $49 and a unit was $20?",
+    "answer": "The example breaks even on wagers. The fee leaves a $49 loss, or 2.45 units. A refund in future picks would not restore the cash. Try the subscription calculator with the actual package price.",
+    "links": [
+      [
+        "Subscription calculator",
+        "../#calculator"
+      ],
+      [
+        "Public grading rules",
+        "../how-we-grade.html"
+      ]
+    ]
+  },
+  {
+    "slug": "verified-handicapper-records",
+    "label": "Spot a misleading record",
+    "title": "Rebuild a record that drops losing bets",
+    "opening": "An illustrative results card says 8–2. The public archive contains those ten settled selections, two other losses, a push and one pick still awaiting a result. All fourteen entries belong to the advertised package and period.",
+    "example": "Keep one row per original pick. Record the event, market, line, odds, stake, time zone, first visible timestamp, changes and settlement. Link revisions to the original row. Check whether two posts describe a single wager before counting both.",
+    "action": "With the two omitted losses the settled win rate is 8 ÷ 12, or 66.7%, instead of 80%. Show the push separately and leave the open wager pending. If the two extra losses came from another package, keep them outside this calculation and explain the boundary.",
+    "question": "Can an 8–4 record still lose money?",
+    "answer": "Yes. Suppose each win earned one unit and each loss cost three. The ledger is down four units. Look at stake sizes and odds before deciding what the record means. A missing post warrants a question, not a finding of deceit.",
+    "links": [
+      [
+        "How we grade",
+        "../how-we-grade.html"
+      ],
+      [
+        "Units and ROI",
+        "units-and-roi.html"
+      ]
+    ]
+  },
+  {
+    "slug": "scam-handicapper-red-flags",
+    "label": "Investigate a suspicious promotion",
+    "title": "Read a guarantee as a contract",
+    "opening": "Consider a fictional promotion offering a guaranteed weekend and a refund for a losing record. The checkout terms promise seven more days of selections, exclude discounted orders and require a request within 24 hours. A buyer expecting money back would be purchasing something different.",
+    "example": "Save the offer, checkout terms, renewal date and cancellation method together. Ask how pushes, unavailable odds and missed releases count. Ask whether the remedy returns cash to your payment method. If the answer conflicts with the offer, pause before paying.",
+    "action": "Trace a featured endorsement to its original post. Look for a commission, free access or shared ownership. The FTC explains that an unexpected relationship affecting the weight a reader gives an endorsement should be disclosed. A paid relationship alone does not establish fraud.",
+    "question": "Someone offers to recover your payment for an upfront fee. What now?",
+    "answer": "Stop the exchange. Contact your payment provider using the number on your card or its official app. Ask about dispute options and time limits. Keep the receipts. Never share a sign-in code, remote access or a private account link.",
+    "links": [
+      [
+        "FTC endorsement guidance",
+        "https://www.ftc.gov/news-events/topics/truth-advertising/advertisement-endorsements"
+      ],
+      [
+        "FTC recovery scams",
+        "https://consumer.ftc.gov/articles/refund-and-recovery-scams"
+      ],
+      [
+        "Report a concern",
+        "../contact.html#complaint"
+      ]
+    ]
+  },
+  {
+    "slug": "sample-size",
+    "label": "Test a statistical claim",
+    "title": "What happens when you search 100 records?",
+    "opening": "Suppose 100 independent sellers each make ten independent even-money picks, with a 50% chance of winning each pick. You see a seller who won at least nine. Decide whether you picked that seller before seeing the records or searched for the strongest result afterward.",
+    "example": "For one seller there are 1,024 equally likely sequences. Ten have exactly nine wins and one has ten. The chance of at least nine wins is 11 ÷ 1,024, roughly 1.07%. Across 100 sellers the chance of at least one such run is 1 − (1 − 11/1,024)¹⁰⁰, roughly 66%.",
+    "action": "Real records share games, lines and bets. Those dependencies make the 100 independent records assumption unreliable. The calculation illustrates selection bias. It cannot assign a probability of skill to a real seller.",
+    "question": "How would you test the leader fairly?",
+    "answer": "Write down the seller, market, minimum price, stake rule and end date before collecting another result. Track every qualifying pick over a fresh period. Report profit after fees and the number of distinct events. Keep the original ten picks out of that test.",
+    "links": [
+      [
+        "NIST binomial distribution",
+        "https://itl.nist.gov/div898/handbook/eda/section3/eda366i.htm"
+      ],
+      [
+        "Watchdog follow-up research",
+        "../research/do-hot-handicappers-stay-hot.html"
+      ]
+    ]
+  },
+  {
+    "slug": "sportsbook-restrictions",
+    "label": "Understand sportsbook restrictions",
+    "title": "Why did the sportsbook reject my request?",
+    "opening": "Separate a refused wager, a personal safety limit, a verification hold and a disputed settlement. Each involves a different record. Start with the exact notice, time, location and transaction status.",
+    "example": "Imagine a bet slip shows $100 requested, $15 accepted and an account entry for $15. Save the confirmation showing the accepted amount and price. A quote on a slip alone cannot establish that $100 was accepted. If the account instead shows a $100 debit, ask for a reconciliation against the bet ID.",
+    "action": "For a limit set in your account, look up the product, period, time zone and whether the setting measures deposits, stakes, losses or time. DraftKings describes a waiting period before a limit can be loosened. Keep protective limits in place. Do not open a second account to work around them.",
+    "question": "Does a lower maximum stake mean your balance is frozen?",
+    "answer": "The stake message concerns a wager. Check withdrawal status separately. Ask support to identify the affected function, the rule and any outstanding verification step. Use only the operator’s authenticated upload process for identity documents.",
+    "links": [
+      [
+        "DraftKings limits policy",
+        "https://support.draftkings.com/dk/en-us/draftkings-limits-overview?id=kb_article_view&sysparm_article=KB0010544"
+      ],
+      [
+        "Compare sportsbook policies",
+        "../sportsbooks/comparison/"
+      ],
+      [
+        "Dispute process",
+        "consumer-disputes.html"
+      ]
+    ],
+    "chapters": [
+      [
+        "When a withdrawal stalls",
+        "Write down the withdrawal reference, request date, amount, payment method and last status change. Keep the full reference private. Compare the operator’s processing estimate with the payment provider’s delivery estimate. Check which period starts after approval and whether weekends count.",
+        "Ask whether the transaction is awaiting verification, was declined, was reversed to the account or has already been sent. For a sent payment, ask for a trace reference. For a reversal, match the credit against the account history. Avoid sending extra funds to anyone promising to unlock a balance."
+      ],
+      [
+        "When a wager is voided",
+        "Find the house rules that applied in the jurisdiction on the acceptance date. Capture the sport-specific section, the market label and the official result. A full-game wager and a regulation-only wager can have different settlement terms.",
+        "Ask for the exact clause and a calculation showing stake returned, winnings credited and any promotion adjustment. If the reply relies on a later rule version, ask which version governed the accepted ticket."
+      ]
+    ]
+  },
+  {
+    "slug": "variance-and-risk",
+    "label": "Understand variance and risk",
+    "title": "How a winning record can hide a painful drawdown",
+    "opening": "Variance describes how widely outcomes can spread. Drawdown measures the fall from a previous high. A final profit figure hides the size and timing of losses along the way.",
+    "example": "Take two hypothetical ledgers starting at $100. Each has six $10 wins and four $10 losses. In ledger A all four losses come first. The balance falls to $60 and finishes at $120. In ledger B the first eight results alternate wins and losses, followed by two wins. It also ends at $120.",
+    "action": "Track the highest balance seen so far after every entry, including the starting balance. Subtract the current balance from that high. Divide by the high for percentage drawdown. Ledger A falls $40 from $100, or 40%. Ledger B falls at most $10 from $110, about 9.1%.",
+    "question": "What percentage gain takes $60 back to $100?",
+    "answer": "The $40 shortfall is two thirds of $60. Recovery would require a 66.7% gain. The arithmetic explains why a loss can be difficult to recover. It provides no reason to continue wagering.",
+    "links": [
+      [
+        "Responsible Play guidance",
+        "https://responsibleplay.org/"
+      ],
+      [
+        "Interpreting sample size",
+        "sample-size.html"
+      ],
+      [
+        "Understanding ROI",
+        "units-and-roi.html"
+      ]
+    ],
+    "chapters": [
+      [
+        "Why five losses can arrive together",
+        "With independent 50–50 outcomes, the chance of losing the next five is 1 in 32. The chance of seeing such a run somewhere in a longer record is greater. Overlapping five-bet windows share results, so multiplying the window count by 1/32 gives no reliable probability of at least one streak.",
+        "Five wagers on one game may hinge on the same injury or weather. Group related bets by event and total the potential loss if all fail. A list of five $10 risks can represent $50 exposed to one result."
+      ],
+      [
+        "Make the stopping decision in advance",
+        "Separate deposits and withdrawals from betting returns. A deposit can hide a drawdown on a balance chart. Include outstanding stakes when checking exposure and record fees separately. Never treat an expected win as money available for expenses.",
+        "Choose time and money limits before playing. Exclude essential funds and borrowed money. Stop at either limit, even when a seller promises a recovery pick. If losses are affecting bills or you feel pressure to chase them, pause and use the support options below."
+      ]
+    ]
+  },
+  {
+    "slug": "consumer-disputes",
+    "label": "Resolve a betting dispute",
+    "title": "How to document and escalate a sportsbook dispute",
+    "opening": "Preserve the ticket and rules, send a written complaint to the operator and check the correct regulator’s procedure promptly. Rights, deadlines and available remedies depend on the jurisdiction, product and facts.",
+    "example": "Suppose a $20 cash wager at +150 was marked void. Your statement shows $20 returned. A win would return $50 including the stake. If the rules support a win, the amount still in question is $30. A promotion or partial settlement could change this calculation.",
+    "action": "Build a timeline with one line per event. Include the time zone, accepted market and odds, final result, settlement, support contact and written reply. Keep originals private. Remove account numbers, barcodes, identity documents and personal links from any copy sent outside the official process.",
+    "question": "Which details belong in the operator complaint?",
+    "answer": "Write “On [date and time zone], ticket [ID] was settled as [result]. Rule [version and clause] appears to require [outcome]. I received [amount] and request review of [difference]. Please provide your calculation, case number and written decision.” Send through the official channel and retain proof of delivery.",
+    "links": [
+      [
+        "Michigan dispute overview",
+        "https://www.michigan.gov/mgcb/internet-gaming-and-fantasy-contests/resources/patron-disputes"
+      ],
+      [
+        "Michigan online complaint instructions",
+        "https://www.michigan.gov/mgcb/patron-disputes/internet-gaming-and-sports-betting-complaint"
+      ],
+      [
+        "Private Watchdog report",
+        "../contact.html#complaint"
+      ],
+      [
+        "Follow up with Watchdog",
+        "../contact.html#follow-up"
+      ]
+    ],
+    "chapters": [
+      [
+        "Find the right authority",
+        "Identify the licensed business and the jurisdiction governing the wager using the ticket and account terms. Confirm the regulator through its official site. A pick subscription, a sportsbook wager and an event contract can involve different complaint routes. A sportsbook regulator may have no authority over a subscription refund.",
+        "Look up deadlines immediately. Save the filing instructions and submission receipt. Keep the operator case number separate from any regulator reference. A report to Watchdog does not file a regulatory complaint, extend a deadline or guarantee recovery."
+      ],
+      [
+        "Michigan example for online sports betting",
+        "The Michigan Gaming Control Board’s overview calls for a written complaint and written response. Its online filing instructions also address an unanswered complaint after 10 business days. Save the original email and any replies. If the operator is silent, consult the current filing instructions and ask the board about eligibility.",
+        "Do not assume this timeline applies elsewhere. If a deadline is close, contact the relevant authority directly. This guide provides general information. For advice about your specific rights, consult a qualified professional."
+      ],
+      [
+        "Keep a resolution record",
+        "After a promised adjustment, check the actual transaction and date against the written offer. Record a partial credit as partial. A support message promising review is different from a completed settlement.",
+        "Watchdog accepts private reports and supporting descriptions. Use your original reference to report a reply or correction. Watchdog cannot compel payment or act as the regulator."
+      ]
+    ]
+  }
+]

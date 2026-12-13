@@ -2942,7 +2942,12 @@ def _write_learn(site, meta, cappers):
 
     base = 'https://handicapperwatchdog.com/learn/'
     org = {'@type': 'Organization', 'name': 'Handicapper Watchdog', 'url': 'https://handicapperwatchdog.com/'}
+    from field_guides import extend
     arts = learn['articles']
+    tasks = extend(arts)
+    learn['hub'].update(h1='Sports betting guides for consumers',
+                        dek='Check a claim, trace a settlement or understand risk with worked examples and primary sources.',
+                        description='Learn how to evaluate picks, recognize deceptive offers, understand risk and document a sportsbook dispute.')
     by_slug = {a['slug']: a for a in arts}
     folder = os.path.join(site, 'learn')
     os.makedirs(folder, exist_ok=True)
@@ -2969,6 +2974,8 @@ def _write_learn(site, meta, cappers):
         if faq:
             graph.append({'@type': 'FAQPage', 'mainEntity': [
                 {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': ans}} for q, ans in faq]})
+        cta = '' if a.get('eyebrow') == 'Consumer guide' else (
+            '<section class="ctaband"><div><h2>See the graded records</h2><p class="muted">%s handicappers, %s picks graded from public posts made before the game.</p></div><p><a class="btn" href="../cappers.html">Open the free rankings</a> <a class="btn sm pro" href="../pricing.html">Watchdog Pro</a></p></section>' % (stats['tracked'], stats['graded']))
         body = '''<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="./">Guides</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>
 <div class="pagehead"><div><div class="eyebrow">%s</div><h1>%s</h1>
 <p class="muted">%s</p></div></div>
@@ -2976,12 +2983,12 @@ def _write_learn(site, meta, cappers):
 <section class="panel edcard answer"><h2>The short answer</h2><div class="prose"><p>%s</p></div></section>
 %s
 %s
-<section class="ctaband"><div><h2>See the graded records</h2><p class="muted">%s handicappers, %s picks graded from public posts made before the game.</p></div><p><a class="btn" href="../cappers.html">Open the free rankings</a> <a class="btn sm pro" href="../pricing.html">Watchdog Pro</a></p></section>
+%s
 %s
 </div>
 <p class="muted small">Updated %s. Past results are not predictions. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
-%s''' % (_esc(h1), _esc(a['eyebrow']), _esc(h1), _esc(fill(a['dek'])), _esc(answer), sections, faq_html,
-         stats['tracked'], stats['graded'], rel_html, time.strftime('%B %d, %Y', time.strptime(a.get('updated', learn['updated']), '%Y-%m-%d')).replace(' 0', ' '), ld({'@context': 'https://schema.org', '@graph': graph}))
+%s''' % (_esc(h1), _esc(a['eyebrow']), _esc(h1), _esc(fill(a['dek'])), _esc(answer), a.get('case', '') + sections, faq_html,
+         cta, rel_html, time.strftime('%B %d, %Y', time.strptime(a.get('updated', learn['updated']), '%Y-%m-%d')).replace(' 0', ' '), ld({'@context': 'https://schema.org', '@graph': graph}))
         html = _document(1, 'learn/', fill(a['title']), fill(a['description']), url, body)
         with open(os.path.join(folder, a['slug'] + '.html'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(html)
@@ -2996,6 +3003,7 @@ def _write_learn(site, meta, cappers):
 %s''' % (_esc(hub['h1']), _esc(fill(hub['dek'])), cards, ld({
         '@context': 'https://schema.org', '@type': 'CollectionPage', 'name': 'Handicapper Watchdog guides', 'url': base,
         'hasPart': [{'@type': 'Article', 'headline': fill(a['h1']), 'url': base + a['slug'] + '.html'} for a in arts]}))
+    body = body.replace('<section class="featgrid"', tasks + '<h2>All guides</h2><section class="featgrid"', 1)
     html = _document(1, 'learn/', hub['title'], fill(hub['description']), base, body)
     with open(os.path.join(folder, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)

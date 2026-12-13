@@ -959,3 +959,16 @@ body:has(.wd-dialog[open]){overflow:hidden}
 .wire footer{border-top:1px solid var(--line);margin:22px 0 0;padding:16px 0 0;background:none}
 .wire a:hover,.wirelead a:hover{text-decoration:underline}
 @media(max-width:820px){.wiregrid{display:block}.wire{margin-top:26px}.wiretools label{width:100%}.wiretools select{margin:0;display:block;width:100%}}
+
+.fieldmenu{margin:12px 0 38px}
+.fieldmenu>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:10px}
+.fieldmenu a,.fieldrefs a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
+.fieldmenu a{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:15px 18px;color:var(--ink);font-weight:700}
+.fieldmenu a:hover,.fieldmenu a:focus-visible{border-color:var(--accent2)}
+.fieldmenu span,.fieldcase .eyebrow{color:var(--accent2)}
+.fieldcase{scroll-margin-top:90px;border-top:3px solid var(--accent2);overflow-wrap:anywhere}
+.fieldcase .eyebrow{margin-bottom:12px}
+.fieldcase .faq{background:var(--bg2);padding:12px 16px;border-radius:10px;margin:20px 0}
+.fieldcase .faq summary{cursor:pointer;color:var(--ink);font-weight:700}
+.fieldrefs{border-top:1px solid var(--line);padding-top:16px;margin:18px 0 10px}
+.fieldrefs strong{display:block;color:var(--muted);font-size:14px}
