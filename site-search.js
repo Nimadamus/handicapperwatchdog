@@ -42,6 +42,8 @@
     ['How we score sportsbooks', 'sportsbooks/how-we-score/', 'Method', 'ratings criteria'],
     ['Editorial standards', 'about.html#standards', 'Policy', 'independence ownership disclosures'],
     ['Request a correction', 'about.html#corrections', 'Policy', 'corrections dispute reply'],
+    ['Consumer complaints', 'contact.html#complaint', 'Support', 'report dispute sportsbook withdrawal refund scam forum'],
+    ['Update a complaint', 'contact.html#follow-up', 'Support', 'dispute resolution reference response reply'],
     ['Contact Watchdog', 'contact.html', 'Support'],
     ['Betting guides', 'learn/', 'Directory', 'learn education'],
     ['Break-even win rate', 'learn/break-even-win-rate.html', 'Guide', 'breakeven'],

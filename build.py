@@ -3639,7 +3639,7 @@ def _write_sportsbook_pages(site, written):
         '<p class="muted">Compare dated operator policies. '
         'Missing details mean we could not confirm a feature. Check current local terms.</p>'
         '<p>No paid placement. No accounts opened or payouts timed. '
-        '<a href="../how-we-score/">Why scores are withheld</a> · <a href="../../about.html#corrections">Report a correction</a></p></div></div>'
+        '<a href="../how-we-score/">Why scores are withheld</a> · <a href="../../about.html#corrections">Report a correction</a> · <a href="../../contact.html#complaint">Report a dispute</a></p></div></div>'
     ) + sportsbook_evidence.matrix(doc, reviews)
     compare += _cmp_deep(doc, reviews, cmp_chk, schema)
     save('comparison',
@@ -3809,7 +3809,7 @@ def _write_legal(site, meta=None):
 <p>Each page loads Google Analytics with the measurement id G-SC607ZYK1F. Google can receive the usual analytics fields for that tag, including the page address, a rough location, and the device. That tag is how visits are counted. Google's own policy is at <a href="https://policies.google.com/privacy" rel="noopener noreferrer">policies.google.com/privacy</a>.</p>
 <p>The public domain registration uses a privacy service. It does not list a personal name. This policy does not publish a home address.</p>
 <p>Handicapper Watchdog does not sell personal information and does not run a marketing list. Pro members get account emails only: sign in links, receipts and billing notices.</p>
-<p>Questions, data requests and corrections go through the <a href="contact.html">contact page</a>, which reaches us by email.</p>
+<p>Consumer complaints submitted by the contact form are stored as support records for 180 days. Support email is separate. Questions, data requests and corrections go through the <a href="contact.html">contact page</a>, which reaches us by email.</p>
 <p class="muted small">Domain registration checked 28 Oct 2026. 21+.</p>
 </div></section>'''),
         ('terms.html',
@@ -3828,19 +3828,45 @@ def _write_legal(site, meta=None):
          'Contact and Support | Handicapper Watchdog',
          'Contact Handicapper Watchdog for Watchdog Pro support, billing questions and corrections. We reply by email.',
          '''<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Contact</span></nav>
-<div class="pagehead"><div><div class="eyebrow">Contact</div><h1>Support and corrections</h1>
+<div class="pagehead"><div><div class="eyebrow">Contact</div><h1>Support and corrections</h1><a class="case-link" href="#complaint">Report a consumer dispute or update a complaint &rarr;</a>
 <p class="muted">Questions about Watchdog Pro, billing, your account, or a record on the site. We reply by email, usually within one business day.</p></div></div>
 <section class="panel" style="margin:16px 0 18px"><div class="pb">
-<form id="cf" class="cform" novalidate>
+<div id="complaint"><div id="follow-up"></div></div>
+<form id="cf" class="cform" method="post" action="/api/contact" novalidate>
+<noscript>Enable JavaScript to submit this form. Do not send account credentials or payment details.</noscript>
 <div class="fld"><label for="cfe">Your email</label><input id="cfe" name="email" type="email" required autocomplete="email" placeholder="you@example.com"></div>
-<div class="fld"><label for="cft">Topic</label><select id="cft" name="topic"><option>Watchdog Pro question</option><option>Billing or cancellation</option><option>Sign in problem</option><option>Correction to a record</option><option>Something else</option></select></div>
+<div class="fld"><label for="cft">Topic</label><select id="cft" name="topic"><option>Watchdog Pro question</option><option>Billing or cancellation</option><option>Sign in problem</option><option>Correction to a record</option><option>Something else</option><option value="Consumer complaint">Consumer complaint</option><option value="Complaint follow-up">Complaint follow-up or reply</option></select></div>
+<fieldset id="case-details" hidden disabled>
+<legend>Consumer disputes</legend>
+<p>Report an issue with a sportsbook, pick service, forum or Watchdog. Your report goes to Watchdog support for review. We cannot order refunds, reverse grades at another company or guarantee a response from that company.</p>
+<p class="case-note">TrustMyRecord operates Watchdog. We have a conflict of interest when a report concerns one of our own products. <a href="about.html#corrections">Review and correction policy</a></p>
+<div class="case-grid">
+<div class="fld"><label for="case-name">Business or community</label><input id="case-name" maxlength="100" required></div>
+<div class="fld"><label for="case-kind">Issue</label><select id="case-kind" required><option value="">Choose an issue</option>
+<option>Withdrawal or deposit</option><option>Account restriction</option><option>Grading or record</option><option>Subscription or refund</option><option>Advertising or sales claim</option><option>Moderation or impersonation</option><option>Other</option></select></div>
+<div class="fld"><label for="case-date">Incident date (if known)</label><input type="date" id="case-date"></div>
+<div class="fld"><label for="case-place">State or country (optional)</label><input id="case-place" maxlength="60"></div>
+</div>
+<div class="fld" id="case-update" hidden><label for="case-ref">Original Watchdog reference</label><input id="case-ref" maxlength="64" autocomplete="off"><label for="case-stage">What changed?</label><select id="case-stage"><option>Additional evidence</option><option>Business reply</option><option>Still unresolved</option><option>Partially resolved</option><option>Resolved by agreement</option><option>Correction or withdrawal</option></select></div>
+<div class="fld"><label for="case-prior">What have you already tried?</label><textarea id="case-prior" maxlength="600" placeholder="Describe prior contact and any response, or say you have not contacted them."></textarea></div>
+<div class="fld"><label for="case-proof">Supporting evidence</label><textarea id="case-proof" maxlength="750" placeholder="Describe a dated receipt, published rule or public post. Say if no evidence is available." required></textarea></div>
+<div class="fld"><label for="case-goal">Requested outcome</label><input id="case-goal" required maxlength="250"></div>
+</fieldset>
 <div class="fld"><label for="cfm">Message</label><textarea id="cfm" name="message" required maxlength="4000" placeholder="For a correction, include the Watchdog page, the sentence, and the source that shows otherwise."></textarea></div>
 <div class="hp" aria-hidden="true"><label for="cfw">Leave this empty</label><input id="cfw" name="website" tabindex="-1" autocomplete="off"></div>
-<div><button class="btn" type="submit">Send message</button></div>
+<section id="case-actions" hidden>
+<p>Omit passwords, sign-in links, ID documents, full account numbers and payment details. Use public evidence only. Watchdog stores a support record for 180 days. Support email may remain separately.</p>
+<label class="case-consent"><input type="checkbox" id="case-consent">I have removed sensitive details and understand this is a private report to Watchdog. It does not file a complaint with a regulator or authorize publication.</label>
+<div id="case-review" hidden><h2>Review your report</h2><pre></pre><button class="btn ghost" type="button" id="case-edit">Edit report</button></div>
+</section>
+<div><button class="btn" type="submit" disabled>Send message</button></div>
 <p id="cfout" class="cfout" role="status" aria-live="polite"></p>
 </form>
 </div></section>
 <section class="panel" style="margin-bottom:18px"><div class="pb prose">
+<h2>Following up on a dispute</h2>
+<p>Keep your reference and the original evidence. <a href="#follow-up">Send an update, response or correction</a> with that reference. A reference identifies a message. It does not establish identity or prove a claim.</p>
+<p>We distinguish a reported outcome from an independently verified resolution. We review documents and seek a response before publishing material criticism. Never include private evidence in a public post.</p>
 <h2>Billing, fast</h2>
 <p>Manage or cancel Watchdog Pro any time from <a href="account.html">your account</a>. That opens Stripe's billing portal, where you can switch plans, update your card and download invoices. Canceling keeps Pro until the end of the period you paid for.</p>
 <h2>Corrections</h2>

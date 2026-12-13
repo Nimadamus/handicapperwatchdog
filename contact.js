@@ -1,21 +1,121 @@
-// Contact form: posts to the Watchdog API, which emails support with the sender as reply-to.
-(function () {
+(() => {
   'use strict';
-  var f = document.getElementById('cf'); if (!f) return;
-  var out = document.getElementById('cfout'), btn = f.querySelector('button[type=submit]');
-  var api = (window.HWD && window.HWD.api) || '';
-  if (window.HWD && HWD.ready) HWD.ready.then(function (s) { if (s && s.email && !f.email.value) f.email.value = s.email; });
-  f.addEventListener('submit', function (e) {
+  const el = id => document.getElementById(id);
+  const form = el('cf');
+  if (!form) return;
+  const fields = el('case-details'), topic = el('cft'), message = el('cfm');
+  const out = el('cfout'), send = form.querySelector('[type=submit]');
+  const preview = el('case-review'), consent = el('case-consent');
+  const label = form.querySelector('label[for=cfm]');
+  const hint = message.placeholder;
+  const value = id => el('case-' + id).value.trim();
+  let approvedText = '', sending = false;
+  const account = window.HWD;
+  if (account) account.ready.then(s => {
+    if (s?.email && !form.email.value && preview.hidden) form.email.value = s.email;
+  });
+  function notice(text, kind = '') {
+    out.className = 'cfout ' + kind;
+    out.textContent = text;
+  }
+  function edit() {
+    approvedText = '';
+    preview.hidden = true;
+    preview.querySelector('pre').textContent = '';
+    send.textContent = fields.disabled ? 'Send message' : 'Review report';
+  }
+  function configure() {
+    const update = topic.value === 'Complaint follow-up';
+    const on = update || topic.value === 'Consumer complaint';
+    fields.hidden = fields.disabled = el('case-actions').hidden = !on;
+    el('case-update').hidden = !update;
+    el('case-ref').required = update;
+    el('case-ref').disabled = !update;
+    consent.required = on;
+    consent.checked = false;
+    label.textContent = on ? 'What happened?' : 'Message';
+    message.placeholder = on ? 'Describe events in order. Separate what you observed from what you suspect.' : hint;
+    edit();
+  }
+  function fromLink() {
+    if (sending || !['#complaint', '#follow-up'].includes(location.hash)) return;
+    topic.value = location.hash === '#follow-up' ? 'Complaint follow-up' : 'Consumer complaint';
+    configure();
+    form.scrollIntoView({block:'start',behavior:'instant'});
+  }
+  function report() {
+    return [
+      'Submitted account of events. Unverified.',
+      'Subject: ' + value('name'), 'Issue: ' + value('kind'),
+      value('date') && 'Incident date: ' + value('date'),
+      value('place') && 'Location: ' + value('place'),
+      topic.value === 'Complaint follow-up' && 'Prior reference: ' + value('ref') + '\nReported update: ' + value('stage'),
+      'Account of events: ' + message.value.trim(),
+      value('prior') && 'Prior contact: ' + value('prior'),
+      'Evidence described: ' + value('proof'), 'Requested outcome: ' + value('goal')
+    ].filter(Boolean).join('\n\n');
+  }
+  topic.addEventListener('change', configure);
+  form.addEventListener('input', () => { edit(); notice(''); });
+  el('case-edit').onclick = () => { edit(); message.focus(); };
+  window.addEventListener('hashchange', fromLink);
+  document.querySelectorAll('a[href="#complaint"],a[href="#follow-up"]').forEach(a => {
+    a.addEventListener('click', e => {
+      if (a.hash === location.hash) { e.preventDefault(); fromLink(); }
+    });
+  });
+  configure();
+  fromLink();
+  send.disabled = false;
+  form.addEventListener('submit', async e => {
     e.preventDefault();
-    btn.disabled = true; out.className = 'cfout'; out.textContent = 'Sending...';
-    fetch(api + '/api/contact', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email: f.email.value, topic: f.topic.value, message: f.message.value, website: f.website.value }) })
-      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-      .then(function (x) {
-        if (x.ok) { out.className = 'cfout ok'; out.textContent = 'Sent. We reply by email, usually within one business day. A copy is on its way to your inbox.' + (x.d.ref ? ' Reference ' + x.d.ref + '.' : ''); f.reset(); if (window.gtag) gtag('event', 'contact_submit', { topic: f.topic.value }); }
-        else { out.className = 'cfout err'; out.textContent = (x.d && x.d.error) || 'The message did not send. Please try again.'; }
-      })
-      .catch(function () { out.className = 'cfout err'; out.textContent = 'The message did not send. Check your connection and try again.'; })
-      .then(function () { btn.disabled = false; });
+    if (sending || !form.reportValidity()) return;
+    const isCase = !fields.disabled;
+    const body = isCase ? report() : message.value.trim();
+    if (message.value.trim().length < 10) return notice('Please describe what happened in at least 10 characters.', 'err');
+    if (body.length > 4000) return notice('Shorten your combined message by ' + (body.length - 4000) + ' characters.', 'err');
+    if (isCase) {
+      if (!value('name') || !value('proof') || !value('goal') || (el('case-ref').required && !value('ref'))) {
+        return notice('Complete the required fields using more than spaces.', 'err');
+      }
+      const text = topic.value + '\nReply to: ' + form.email.value + '\n\n' + body;
+      if (approvedText !== text) {
+        approvedText = text;
+        preview.querySelector('pre').textContent = text;
+        preview.hidden = false;
+        send.textContent = 'Send to Watchdog';
+        preview.scrollIntoView({block:'start'});
+        return;
+      }
+    }
+    const data = {email:form.email.value, topic:topic.value, message:body, website:form.website.value};
+    const controls = [...form.elements].filter(x => !x.disabled && x.tagName !== 'FIELDSET');
+    sending = true;
+    controls.forEach(x => { x.disabled = true; });
+    notice('Sending…');
+    let sent = false;
+    try {
+      const response = await fetch((account?.api || '') + '/api/contact', {
+        method:'POST', credentials:'include', headers:{'content-type':'application/json'}, body:JSON.stringify(data)
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok || !result.ref) {
+        notice(result.error || 'Delivery was not confirmed. Your draft is still here.', 'err');
+        return;
+      }
+      sent = true;
+      notice('Sent. Keep this reference for follow-up: ' + result.ref + '. Watchdog replies by email.', 'ok');
+      if (!isCase && typeof window.gtag === 'function') window.gtag('event','contact_submit',{topic:data.topic});
+    } catch {
+      if (!sent) notice('Delivery was not confirmed. Check your inbox before retrying. Your draft is still here.', 'err');
+    } finally {
+      controls.forEach(x => { x.disabled = false; });
+      sending = false;
+      if (sent) {
+        form.reset();
+        configure();
+        out.scrollIntoView({block:'center'});
+      }
+    }
   });
 })();

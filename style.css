@@ -910,3 +910,23 @@ body:has(.wd-dialog[open]){overflow:hidden}
 .community-review .src a{display:inline-block;padding-block:10px}
 @media(max-width:1000px){.community-cards,.community-topic>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.community-topic>div{grid-template-columns:1fr}#communities .community-entry{padding:12px;justify-content:center}.community-entry b{font-size:15px}.community-entry p{display:none}#community-compare select{width:100%}#communities .community-owner{padding:12px}.community-review .edsec{padding:12px}}
+
+/* Private dispute intake shares the contact form and its delivery service. */
+#complaint,#follow-up{scroll-margin-top:88px}
+#cf{max-width:780px;scroll-margin-top:88px}
+#cf [hidden]{display:none!important}
+#cf .fld{min-width:0}
+#cf :is(input,select,textarea){max-width:100%}
+#case-details{padding:0;margin:8px 0;border:0;min-width:0;display:grid;gap:16px}
+#case-details legend{font:700 clamp(24px,4vw,34px)/1.2 var(--display);margin-bottom:12px}
+#case-details p,#case-actions p{color:var(--ink2);line-height:1.6;margin:0}
+#case-details .case-note{background:var(--s2);border-left:3px solid var(--warn);border-radius:9px;padding:14px}
+#case-details a,.case-link{color:#7ed6ff;text-decoration:underline;text-underline-offset:3px}
+.case-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#case-details textarea{min-height:94px}
+#cf select,#cf input:not([type=checkbox]){min-height:44px}
+.case-consent{display:flex;gap:12px;align-items:flex-start;margin:14px 0;line-height:1.5;cursor:pointer}
+.case-consent input{flex:none;width:20px;height:20px;accent-color:var(--accent2)}
+#case-review{padding:18px;border:1px solid var(--accent-line);border-radius:14px;background:var(--bg2);scroll-margin-top:85px}
+#case-review pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6}
+@media(max-width:640px){.case-grid{grid-template-columns:1fr}#cf :is(input,select,textarea){font-size:16px;width:100%}#cf .case-consent input{width:20px}#cf{grid-template-columns:minmax(0,1fr)}}
