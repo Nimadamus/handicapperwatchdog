@@ -22,6 +22,13 @@
   }
 
   const catalog = [
+    ['Expected value calculator', 'research/tools.html#value', 'Tool', 'EV probability research tools'],
+    ['Bankroll risk', 'research/tools.html#exposure', 'Tool', 'exposure stakes loss'],
+    ['Statistical significance', 'research/tools.html#evidence', 'Tool', 'binomial confidence interval p value'],
+    ['Losing streaks and drawdown', 'research/tools.html#drawdown', 'Tool', 'balance losses'],
+    ['Subscription profit after fees', 'research/tools.html#fees', 'Tool', 'net units'],
+    ['Sportsbook odds comparison', 'research/tools.html#prices', 'Tool', 'prices implied payout'],
+    ['Historical record comparison', 'research/tools.html#history', 'Tool', 'performance public records'],
     ['Compare handicapper records', 'compare.html', 'Tool', 'compare records cappers'],
     ['Compare sportsbooks', 'sportsbooks/comparison/', 'Tool', 'sportsbook comparison withdrawal policies'],
     ['Compare betting communities', 'reviews/index.html#communities', 'Tool', 'forum forums community reviews moderation complaints'],
