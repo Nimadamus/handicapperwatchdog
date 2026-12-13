@@ -129,6 +129,11 @@ try:
 except Exception as e:
     use = None; rep['pro_use_error'] = str(e)[:120]
 if use is not None: rep['pro_use'] = use
+try:
+    r = urllib.request.Request('https://api.handicapperwatchdog.com/api/ev/summary?days=30&feedback=1', headers={'x-alerts-token': S['ALERTS_TOKEN'], 'user-agent': 'hwd-metrics'})
+    rep['account_exit_feedback_30d'] = json.load(urllib.request.urlopen(r, timeout=60)).get('cancel_feedback')
+except Exception:
+    rep['account_exit_feedback_30d'] = None
 if '--json' in sys.argv: print(json.dumps(rep, indent=1))
 else:
     for k, v in rep.items(): print(f'{k:28} {v}')

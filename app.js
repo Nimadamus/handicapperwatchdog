@@ -78,7 +78,7 @@
     fetch('data/sample.json').then(function (x) { return x.json(); }).then(function (p) {
       r = Object.assign({}, r, p.summary || {});
       var o = p.overview || {}, a = p.advanced || {}, st = p.streaks || {}, z = a.z || {}, be = a.break_even || {}, W = p.windows || {}, c = code(r.id);
-      var name = function (k) { return esc(String(k).replace('|', ' · ')); };
+      var name = function (k) { return esc(String(k).replace('|', ' Â· ')); };
       var tbl = function (head, rows, n) {
         return '<div class="st"><h4>' + head + '</h4><table><thead><tr><th class="l"></th><th>Picks</th><th>Record</th><th>Win %</th><th>Units</th><th>ROI</th></tr></thead><tbody>' +
           (rows || []).slice(0, n || 8).map(function (x) { return '<tr><td class="l">' + name(x.key) + '</td><td>' + fmt(x.picks) + '</td><td>' + recTxt(x) + '</td><td>' + pct(x.win_pct) + '</td><td>' + sgn(x.net, 2) + '</td><td>' + sgn(x.roi, 1, '%') + '</td></tr>'; }).join('') + '</tbody></table></div>';
@@ -210,7 +210,9 @@
     return { picks: r.picks, units: r.units, roi: r.roi, win_pct: r.win_pct, w: r.w, l: r.l, p: r.p };
   }
   var recTxt = function (x) { return x.w + '-' + x.l + (x.p ? '-' + x.p : ''); };
-  var ago = function (d) { if (!d) return 'n/a'; var n = Math.round((Date.now() - new Date(d + 'T12:00:00Z')) / DAY); return n <= 0 ? 'Today' : n === 1 ? 'Yesterday' : n + 'd ago'; };
+  var pacificDay = function (t) { return new Date(t).toLocaleDateString('sv-SE', { timeZone: 'America/Los_Angeles' }); };
+  var todayPT = Date.parse(pacificDay(Date.now()));
+  var ago = function (d) { if (!d) return 'n/a'; var n = Math.round((todayPT - Date.parse(d)) / DAY); return n <= 0 ? 'Today' : n === 1 ? 'Yesterday' : n + 'd ago'; };
   var link = function (r) { return r.profile ? 'handicappers/' + encodeURIComponent(r.id) + '.html' : ''; };
 
   document.addEventListener('click', function (e) {
@@ -494,6 +496,11 @@
     ['fTime', 'fSort', 'fMin'].forEach(function (id) { var el = $(id); if (el && el.tagName === 'SELECT' && el.selectedIndex < 0) { var d = [].filter.call(el.options, function (o) { return o.defaultSelected; })[0]; el.selectedIndex = d ? d.index : 0; } });  // an old link with a removed option falls back to the default
     var cols = [['l', '#', ''], ['l', 'Handicapper', ''], ['hm l', 'Trend', ''], ['', 'Picks', 'picks'], ['', 'Record', ''], ['hm', 'Win %', 'win_pct'], ['', 'Units', 'units'], ['', 'ROI', 'roi'], ['hm', 'Streak', 'streak'], ['hm', 'Last pick', 'last_pick']];
 
+    var scopeNote = document.createElement('p');
+    scopeNote.className = 'muted small';
+    scopeNote.id = 'rankScope';
+    scopeNote.setAttribute('aria-live', 'polite');
+    $('head').closest('.tw').before(scopeNote);
     function head() {
       var s = $('fSort').value;
       $('head').innerHTML = '<tr>' + cols.map(function (c) { return '<th class="' + c[0] + (c[2] ? ' sortable' + (s === c[2] ? ' sorted' : '') : '') + '"' + (c[2] ? ' data-k="' + c[2] + '"' : '') + '>' + c[1] + '</th>'; }).join('') + '</tr>';
@@ -502,8 +509,21 @@
 
     function apply() {
       var q = $('q').value.trim().toLowerCase().replace(/^#/, ''), sp = $('fSport').value, t = sp ? 'all' : $('fTime').value;
+      if (sp) $('fTime').value = 'all';
       $('fTime').disabled = !!sp;
-      var act = +$('fAct').value || 0, actCut = act ? new Date(new Date(M.built_at) - act * DAY).toISOString().slice(0, 10) : '';
+      document.querySelector('label[for=fMin]').textContent = sp ? 'Minimum account picks' : 'Minimum picks';
+      var scoped = sp || t !== 'all';
+      cols[8][1] = scoped ? 'Overall streak' : 'Streak';
+      cols[9][1] = scoped ? 'Last account pick' : 'Last pick';
+      scopeNote.textContent = sp ? 'All tracked ' + sp + ' results. Each record has at least 30 picks in this sport. The minimum applies to the account across all sports. ' : '';
+      if (scoped) scopeNote.textContent += 'Activity and current streak cover the entire account.';
+      if (sp) {
+        var desk = document.createElement('a');
+        desk.href = 'dashboard.html#rankings';
+        desk.textContent = 'Filter by sport and timeframe in Pro';
+        scopeNote.append(' ', desk);
+      }
+      var act = +$('fAct').value || 0, actCut = act ? new Date(Date.parse(pacificDay(M.built_at)) - act * DAY).toISOString().slice(0, 10) : '';
       var min = $('fMin').value === '' ? 1 : +$('fMin').value, roi = $('fRoi').value, win = $('fWin').value, un = $('fUnits').value, sort = $('fSort').value;
       view = [];
       all.forEach(function (r) {
@@ -512,12 +532,21 @@
         if (actCut && !(r.last_pick && r.last_pick >= actCut)) return;
         var x = m(r, t, sp); if (!x) return;
         if (sp) { if (r.picks < min || x.picks < 30) return; }
-        else if (x.picks < min && !(q && r.id.indexOf(q) === 0)) return;
+        else if (x.picks < min) return;
         if (roi !== '' && !(x.roi != null && x.roi >= +roi && (+roi > 0 || x.roi > 0))) return;
         if (win !== '' && !(x.win_pct != null && x.win_pct >= +win)) return;
         if (un !== '' && !(x.units != null && x.units >= +un && (+un > 0 || x.units > 0))) return;
         view.push({ r: r, x: x });
       });
+      if (q && !view.length) {
+        var exact = all.find(function (r) { return r.profile && (r.id === q || code(r.id).toLowerCase() === q || (r.name && bare(r.name) === bare(q))); });
+        if (exact) {
+          var profile = document.createElement('a');
+          profile.href = link(exact);
+          profile.textContent = 'View profile for ' + (exact.name || code(exact.id));
+          scopeNote.append(' Outside the current filters. ', profile);
+        }
+      }
       var key = sort === 'worst' ? 'units' : sort, dir = sort === 'worst' ? 1 : -1;
       var val = function (o) { return key === 'streak' ? o.r.streak : key === 'last_pick' ? (o.r.last_pick || '') : key === 'active' ? (o.r.r30 ? o.r.r30.picks : 0) : o.x[key]; };
       view.sort(function (a, b) { var x = val(a), y = val(b); if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * dir; });
@@ -535,7 +564,7 @@
           '</td><td>' + recTxt(x) + '</td><td class="hm">' + pct(x.win_pct) + '</td><td>' + sgn(x.units, 2) + '</td><td>' + sgn(x.roi, 1, '%') + '</td><td class="hm">' + strk(r.streak) + '</td><td class="hm muted">' + ago(r.last_pick) + '</td></tr>';
       }).join('') : '<tr><td colspan="10" class="empty">No handicappers match these filters. Try a smaller minimum or another timeframe.</td></tr>';
       var pages = Math.max(1, Math.ceil(view.length / PER));
-      $('count').textContent = fmt(view.length) + ' handicappers' + ($('fSport').value ? ' · ' + $('fSport').value + ' records only' : $('fTime').value !== 'all' ? ' · ' + $('fTime').selectedOptions[0].text : '');
+      $('count').textContent = fmt(view.length) + (view.length === 1 ? ' handicapper' : ' handicappers') + ($('fSport').value ? ' Â· ' + $('fSport').value + ' records only' : $('fTime').value !== 'all' ? ' Â· ' + $('fTime').selectedOptions[0].text : '');
       $('pg').textContent = pageNo + ' / ' + pages;
       $('prev').disabled = pageNo <= 1; $('next').disabled = pageNo >= pages;
       document.querySelector('.pager').hidden = pages < 2;

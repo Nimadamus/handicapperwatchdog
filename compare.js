@@ -220,18 +220,21 @@
   function versus(cols, f) {
     var have = cols.filter(function (o) { return o.log; });
     if (have.length < 2) return '';
-    var h = '<section class="csec"><h2>Head to head</h2><p class="muted small">Games both had a graded pick on, matched on game, bet type and final score. Props are left out. Opposite sides can both win or both lose when the lines differ. ' + span() + '.</p>';
+    var h = '<section class="csec"><h2>Head to head</h2><p class="muted small">Each match uses the same game, bet type and final score. Props and markets with conflicting picks are excluded. Opposite sides can both win or both lose when the lines differ. ' + span() + '.</p>';
     have.forEach(function (a, i) {
       have.slice(i + 1).forEach(function (b) {
         var r = L.headToHead(a.log, b.log, f), an = esc(name(a.id)), bn = esc(name(b.id));
         h += '<div class="cvs"><h3>' + dot(a.i) + an + ' vs ' + dot(b.i) + bn + '</h3>';
-        if (!r.shared) { h += '<p class="muted small">No games in common in this period.</p></div>'; return; }
-        h += '<div class="cnums"><span><b>' + r.shared + '</b>games in common</span><span><b>' + r.agreed + '</b>same side</span><span><b>' + r.split + '</b>opposite sides</span>' +
-          (r.split ? '<span><b>' + r.aWon + ' to ' + r.bWon + '</b>wins when split, ' + an + ' first</span>' : '') + '</div>';
-        if (r.games.length > 5) h += '<p class="muted small">Latest 5 of ' + r.games.length + ' games.</p>';
+        if (!r.shared) { h += '<p class="muted small">No matching markets in this period.</p></div>'; return; }
+        h += '<div class="cnums"><span><b>' + r.shared + '</b>matching markets</span><span><b>' + r.agreed + '</b>same side</span><span><b>' + r.split + '</b>opposite sides</span>' +
+          (r.split ? '<span><b>' + r.aWon + ' to ' + r.bWon + '</b>outright split wins, ' + an + ' first</span>' : '') +
+          (r.bothWon ? '<span><b>' + r.bothWon + '</b>both won</span>' : '') +
+          (r.bothLost ? '<span><b>' + r.bothLost + '</b>both lost</span>' : '') +
+          (r.pushed ? '<span><b>' + r.pushed + '</b>with a push</span>' : '') + '</div>';
+        if (r.games.length > 5) h += '<p class="muted small">Latest 5 of ' + r.games.length + ' matches.</p>';
         h += r.games.slice(0, 5).map(function (g) {
           var side = function (o, x) { return '<span>' + dot(o.i) + esc(x.pk) + ' <b class="' + (x.r === 'W' ? 'pos' : x.r === 'L' ? 'neg' : '') + '">' + x.r + '</b></span>'; };
-          return '<div class="cgame"><span class="dim">' + date(g.d) + ' &middot; ' + esc(g.sp) + ' &middot; ' + esc(g.m) + '</span>' + side(a, g.a) + side(b, g.b) + '</div>';
+          return '<div class="cgame"><span class="dim">' + date(g.d) + ' &middot; ' + esc(g.sp) + ' &middot; ' + esc(g.m) + ' &middot; ' + esc(g.a.mk) + '</span>' + side(a, g.a) + side(b, g.b) + '</div>';
         }).join('') + '</div>';
       });
     });

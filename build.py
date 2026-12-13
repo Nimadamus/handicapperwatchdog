@@ -562,6 +562,7 @@ def _series(values, points):
 
 def no_contest_copy(html):
     """Pricing copy for a build with contest open picks switched off (HWD_OPEN_PICKS=0): nothing is sold that is not there."""
+    html = html.replace('<p class="muted">Open picks come from Covers contest leaders. The accounts in our rankings show graded results only.</p>', '')
     cuts = (r'<tr><td class="l">Open picks and consensus from[^\n]*\n', r'<li style="margin:4px 0"><b>See where the contest leaders agree\.</b>[^\n]*\n')
     for pat in cuts:
         html, n = re.subn(pat, '', html)
@@ -1671,8 +1672,10 @@ def _write_guides(site, meta, cappers):
                       'Watchdog Pro is $49.99 a month or $499 a year: open contest picks and consensus, a daily dashboard and watchlist, and complete graded pick logs.',
                       'https://handicapperwatchdog.com/pricing.html',
                       '''<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Pricing</span></nav>
-<div class="pagehead"><div><div class="eyebrow">Watchdog Pro</div><h1>Research the record, then see what comes next</h1>
-<p class="muted">The free site shows every ranking and every profile&rsquo;s full analytics: charts, sport and market breakdowns, prices, teams and calendar. Watchdog Pro adds a daily dashboard with open contest picks and your watchlist, the complete graded pick log, and the exact picks behind every stat. Both plans include the same features.</p>
+<div class="pagehead"><div><div class="eyebrow">Watchdog Pro</div><h1>What Watchdog Pro includes</h1>
+<p class="muted"><b>$49.99 monthly or $499 yearly.</b> Both plans include complete graded pick logs, comparisons and a daily dashboard with open contest picks and your watchlist.</p>
+<p class="muted">Open picks come from Covers contest leaders. The accounts in our rankings show graded results only.</p>
+<p class="muted small">Renews automatically. Turn off renewal in <a href="account.html">your account</a> or <a href="contact.html">get billing help</a>.</p>
 <p class="pcnote" style="margin:10px 0 0"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span></p></div></div>
 <p class="disclosure" id="notice" hidden></p>
 <div class="fld" id="buyerBox" style="display:none;max-width:360px;margin:0 0 14px"><label for="buyerEmail">Email for your Watchdog Pro account</label><input id="buyerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>

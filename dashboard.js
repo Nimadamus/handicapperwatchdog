@@ -632,6 +632,44 @@
     if (!recent && !cells.length) return '';
     return (recent ? '<div class="grid g4 anstats">' + recent + '</div>' : '') + (cells.length ? '<div class="grid g4 anstats">' + cells.join('') + '</div>' : '');
   }
+  // Single-day sensitivity. Remove a whole date, including every correlated pick.
+  function dayImpact(rows) {
+    var by = Object.create(null), n = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r.count === 0) continue;
+      if (!Number.isInteger(r.count) || r.count < 1 || !/^\d{4}-\d{2}-\d{2}$/.test(r.date) || !Number.isFinite(r.net)) return null;
+      by[r.date] = (by[r.date] || 0) + r.net;
+      n += r.count;
+    }
+    var dates = Object.keys(by).sort();
+    if (dates.length < 3) return null;
+    var best = dates[0], worst = dates[0], total = 0, positive = 0;
+    dates.forEach(function (d) {
+      total += by[d];
+      if (by[d] > by[best]) best = d;
+      if (by[d] < by[worst]) worst = d;
+      if (by[d] > 0) positive++;
+    });
+    function round(x) { return Math.round(x * 100) / 100; }
+    return { n: n, days: dates.length, first: dates[0], last: dates[dates.length - 1], positive: positive,
+      best: best, worst: worst, gain: round(by[best]), low: round(by[worst]), total: round(total),
+      withoutBest: round(total - by[best]), withoutWorst: round(total - by[worst]) };
+  }
+  function impactCard(rows) {
+    var x = dayImpact(rows.map(function (r) {
+      return { date: r.d, count: 1, net: r.pl == null || r.pl === '' ? null : Number(r.pl) };
+    }));
+    if (!x) return '';
+    var note = x.total > 0 && x.withoutBest <= 0 ? 'The record loses its profit without the best day. ' : '';
+    var tiles = kpi('Selected record', sg(x.total, 2, 'u'), x.n + ' graded picks') +
+      kpi('Profitable days', x.positive + ' of ' + x.days, 'Days with graded picks') +
+      kpi('Without best day', sg(x.withoutBest, 2, 'u'), x.best + ' removed (' + sg(x.gain, 2, 'u') + ')') +
+      kpi('Without worst day', sg(x.withoutWorst, 2, 'u'), x.worst + ' removed (' + sg(x.low, 2, 'u') + ')');
+    return '<div class="grid">' + card('How much did one day matter?', x.first + ' through ' + x.last + ' · Pacific game dates',
+      '<div class="grid g4">' + tiles + '</div><p class="muted small">' + note +
+      'Each comparison leaves out one entire day. Ties use the earliest date. This does not predict future results.</p>') + '</div>';
+  }
   function rollingCard(asc) {
     var dec = asc.filter(function (r) { return r.r !== 'P'; }).length, n = dec >= 150 ? 50 : dec >= 60 ? 25 : 0;
     if (!n) return '';
@@ -715,11 +753,11 @@
       .map(function (r) { return { id: a.id, date: r.d, sport: r.sp, game: r.m, pick: r.pk, odds: r.o, result: r.r, pl: +r.pl }; });
     var find = a.pq.trim().toLowerCase(), hits = find ? logRows.filter(function (r) { return (r.pick + ' ' + r.game).toLowerCase().indexOf(find) >= 0; }) : logRows;
     var found = find && hits.length ? tally(hits) : null;
-    var search = p.full && logRows.length > a.picks || find ? '<p><input class="inp" id="anpq" data-anpq value="' + esc(a.pq) + '" placeholder="Search picks by team or bet" aria-label="Search graded picks"></p>' : '';
+    var search = (p.full && logRows.length > 15) || find ? '<p><input class="inp" id="anpq" data-anpq value="' + esc(a.pq) + '" placeholder="Search picks by team or bet" aria-label="Search graded picks"></p>' : '';
     var picks = '<div class="grid">' + card('Recent graded picks', num(hits.length) + (find ? ' matching' : ' in the log') + (found ? ' &middot; ' + rec(found.w, found.l, found.p) + ', ' + sg(found.net, 2, 'u') : ''), search + pickTable(hits.slice(0, a.picks)) + (hits.length > a.picks ? '<p><button type="button" class="btn sm ghost" data-anmore>Show more</button></p>' : '')) + '</div>';
     var deep = p.full ? HWDA.asc((p.ledger || []).filter(inScope)) : [];
     if (!o.picks) return done(chips + periodBar + forms + '<div class="card empty2">No graded picks in this period.</div>');
-    done(chips + periodBar + forms + stats + (p.full ? consistency(deep, months) : '') + history + (p.full ? rollingCard(deep) : '') + edges + mtable + '<div class="grid g3">' + splits + '</div>' + (p.full ? teamsCard(deep, a.team) : '') + picks + '<p class="dfoot">Past results, graded from public posts. Small samples swing widely.</p>');
+    done(chips + periodBar + forms + stats + (p.full ? consistency(deep, months) + impactCard(deep) : '') + history + (p.full ? rollingCard(deep) : '') + edges + mtable + '<div class="grid g3">' + splits + '</div>' + (p.full ? teamsCard(deep, a.team) : '') + picks + '<p class="dfoot">Past results, graded from public posts. Small samples swing widely.</p>');
   }
   function suggest() {
     var box = $('sugg'), q = S.an.q.trim().toLowerCase(); if (!box) return;

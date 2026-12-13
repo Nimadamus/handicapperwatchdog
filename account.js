@@ -85,6 +85,47 @@
       });
     }).catch(function () {});
   }
+  function cancellationControl(s) {
+    var area = document.createElement('div');
+    area.style.marginTop = '16px';
+    box.querySelector('.pb').appendChild(area);
+    area.innerHTML = '<button class="btn ghost" type="button" aria-expanded="false" aria-controls="stopForm">Cancel subscription</button>' +
+      '<form id="stopForm" class="notice" hidden novalidate>' +
+      '<p>Turn off automatic renewal? You keep access through ' + day(s.period_end) + '.</p>' +
+      (s.feedback_recorded ? '' : '<label for="exitReason">Why are you canceling? (optional)</label>' +
+      '<select id="exitReason" style="width:100%;min-height:44px;font-size:16px;color:#122334;background:white"><option value="">No answer</option><option value="too_expensive">Too expensive</option><option value="low_value">Not enough value for the price</option><option value="unused">Rarely use it</option><option value="one_time">Only needed it for one month</option><option value="renewal_control">Prefer to renew manually</option><option value="picks">Expected different picks or coverage</option><option value="accuracy">Concerns about record accuracy</option><option value="too_complex">Difficult to use</option><option value="missing_features">Missing features</option><option value="technical">Technical problems</option><option value="other">Other</option></select>' +
+      '<div id="exitOther" hidden><label for="exitNote">Tell us more (optional)</label><textarea style="width:100%;box-sizing:border-box" id="exitNote" maxlength="500"></textarea></div>') +
+      '<p class="small">You can cancel without answering.</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" type="submit">Confirm cancellation</button>' +
+      '<button class="btn ghost" type="button">Keep subscription</button></div><p role="status"></p></form>';
+    var open = area.querySelector('button'), form = area.querySelector('form'), select = form.querySelector('select');
+    var submit = form.querySelector('[type=submit]'), keep = form.querySelector('[type=button]');
+    var message = form.querySelector('[role=status]');
+    if (select) select.onchange = function () { form.querySelector('#exitOther').hidden = select.value !== 'other'; };
+    open.onclick = function () { open.hidden = true; form.hidden = false; open.setAttribute('aria-expanded', 'true'); (select || submit).focus(); };
+    keep.onclick = function () {
+      form.reset(); if (select) select.onchange();
+      form.hidden = true; open.hidden = false; open.setAttribute('aria-expanded', 'false'); open.focus();
+    };
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (submit.disabled) return;
+      submit.disabled = keep.disabled = true;
+      message.textContent = 'Turning off renewal…';
+      var reason = select ? select.value : '';
+      fetch(HWD.api + '/api/cancel', { method: 'POST', credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ reason: reason, comment: reason === 'other' ? form.querySelector('#exitNote').value : '' })
+      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        if (!d || !d.ok) throw Error();
+        signedIn(Object.assign({}, s, { cancel_at_period_end: true, period_end: d.period_end || s.period_end }));
+      }).catch(function () {
+        submit.disabled = keep.disabled = false;
+        message.textContent = 'We could not confirm cancellation. Check Manage billing above to verify or cancel there.';
+      });
+    };
+  }
+
   function signedIn(s, msg) {
     nav(s);
     var status = s.pro ? (s.cancel_at_period_end ? 'Active, ends ' + day(s.period_end) : s.payment_failed ? 'Payment failed, Stripe is retrying' : 'Active, renews ' + day(s.period_end)) :
@@ -103,6 +144,7 @@
       (s.payment_failed ? '<div class="notice">Your last payment did not go through. Update your card in billing to keep Pro.</div>' : '') +
       '<div class="row" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">' + (s.pro || s.status && s.status !== 'none' ? '' : '<a class="btn pro" href="pricing.html">Get Watchdog Pro</a>') +
       '<a class="btn ghost" href="cappers.html">Open rankings</a>' + (s.pro || s.status && s.status !== 'none' ? '<button class="btn ghost" id="bill" type="button">Manage billing</button>' : '') + '<button class="btn ghost" id="out" type="button">Sign out</button></div></div>';
+    if (s.can_cancel && !s.cancel_at_period_end) cancellationControl(s);
     followed();
     var al = document.getElementById('alrt');
     if (al) al.onchange = function () { al.disabled = true; var m = document.getElementById('alrtmsg');

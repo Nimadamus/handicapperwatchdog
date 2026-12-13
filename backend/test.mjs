@@ -18,7 +18,8 @@ const DAY = 86400, T = () => Math.floor(Date.now() / 1000);
 function memKV() {
   const m = new Map();
   return { m, get: async (k) => { const v = m.get(k); if (!v) return null; if (v.exp && v.exp < Date.now()) { m.delete(k); return null; } return v.val; },
-    put: async (k, val, o) => { m.set(k, { val, exp: o && o.expirationTtl ? Date.now() + o.expirationTtl * 1000 : 0 }); }, delete: async (k) => { m.delete(k); } };
+    list: async ({ prefix }) => ({ list_complete: true, keys: [...m].filter(([k]) => k.startsWith(prefix)).map(([name, v]) => ({ name, metadata: v.metadata })) }),
+    put: async (k, val, o) => { m.set(k, { val, metadata: o?.metadata, exp: o && o.expirationTtl ? Date.now() + o.expirationTtl * 1000 : 0 }); }, delete: async (k) => { m.delete(k); } };
 }
 
 function fakeStripe(env) {
@@ -55,6 +56,11 @@ function fakeStripe(env) {
       const customer = p.get('customer');
       const price = p.get('price');
       return ok({ data: Object.values(S.subs).filter((s) => (!customer || s.customer === customer) && (!price || s.items.data[0].price.id === price)), has_more: false });
+    }
+    if ((m = u.pathname.match(/^\/v1\/subscriptions\/(sub_\w+)$/)) && method === 'POST') {
+      assert.equal(p.get('cancel_at_period_end'), 'true');
+      S.subs[m[1]].cancel_at_period_end = true;
+      return ok(S.subs[m[1]]);
     }
     if ((m = u.pathname.match(/^\/v1\/subscriptions\/(sub_\w+)$/)) && method === 'GET') return ok(S.subs[m[1]] || null);
     if ((m = u.pathname.match(/^\/v1\/subscriptions\/(sub_\w+)$/)) && method === 'DELETE') {
@@ -104,10 +110,11 @@ function setup(over = {}) {
     DEV_MAIL_ECHO: '1', ...over };
   const S = fakeStripe(env);
   let cookie = '';
+  const jobs = [];
   const call = async (method, path, body, headers = {}) => {
     const h = { origin: SITE, ...(cookie ? { cookie } : {}), ...headers };
     if (body !== undefined && typeof body !== 'string') { h['content-type'] = 'application/json'; body = JSON.stringify(body); }
-    const r = await handle(new Request(SITE + path, { method, headers: h, body }), env, { fetch: S.fetch });
+    const r = await handle(new Request(SITE + path, { method, headers: h, body }), env, { fetch: S.fetch, waitUntil: task => jobs.push(task) });
     const sc = r.headers.get('set-cookie');
     if (sc) cookie = sc.split(';')[0].endsWith('=') ? '' : sc.split(';')[0];
     return { status: r.status, body: await r.json() };
@@ -119,7 +126,7 @@ function setup(over = {}) {
     const r = await handle(new Request(SITE + '/api/webhook', { method: 'POST', headers: { 'stripe-signature': `t=${t},v1=${sig}` }, body }), env, { fetch: S.fetch });
     return { status: r.status, body: await r.json() };
   };
-  return { env, S, call, hook, setCookie: (c) => { cookie = c; }, getCookie: () => cookie };
+  return { jobs, env, S, call, hook, setCookie: (c) => { cookie = c; }, getCookie: () => cookie };
 }
 
 async function subscribe(t, plan = 'monthly', email = 'fan@example.com') {
@@ -1050,4 +1057,52 @@ test('daily check ends an account whose cancellation was missed, even when a new
   t.S.makeSub(sub.customer, 'price_m', 'canceled', { created: T() + 10 });
   assert.deepEqual(await (await job(t)).json(), { checked: 1, changed: 1, duplicates: 0, errors: 0 });
   assert.equal((await t.call('GET', '/api/me')).body.pro, false);
+});
+
+test('optional exit: no response, invalid, other and all choices cancel exactly once', async () => {
+  for (const reason of ['', 'bad', 'too_expensive', 'low_value', 'unused', 'one_time', 'renewal_control', 'picks', 'accuracy', 'too_complex', 'missing_features', 'technical', 'other']) {
+    const t = setup({ EXIT_REPORT_TOKEN: 'private' });
+    const {sub} = await subscribe(t);
+    assert.equal((await t.call('GET','/api/me')).body.can_cancel,true);
+    const send = () => t.call('POST','/api/cancel',{reason,comment:'my note'});
+    assert.equal((await send()).status,200);
+    assert.equal((await send()).status,200);
+    assert.ok(t.S.subs[sub.id].cancel_at_period_end);
+    assert.equal(t.S.calls.filter(x=>x==='POST /v1/subscriptions/'+sub.id).length,1);
+    await Promise.all(t.jobs);
+    assert.equal((await t.call('GET','/api/exit-report')).status,401);
+    const result = (await t.call('GET','/api/exit-report',undefined,{'x-exit-token':'private'})).body;
+    assert.deepEqual(result.counts,{[!reason || reason==='bad'?'skip':reason]:1});
+    assert.equal(result.notes[0]?.comment,reason==='other'?'my note':undefined);
+  }
+});
+test('optional exit: rejects other customers, other products and unsigned requests', async () => {
+  const t = setup();
+  const send = () => t.call('POST','/api/cancel',{});
+  assert.equal((await send()).status,401);
+  const {sub} = await subscribe(t);
+  const s = t.S.subs[sub.id], customer=s.customer;
+  s.customer='cus_other';
+  assert.equal((await send()).status,409);
+  s.customer=customer; s.items.data[0].price.id='price_elsewhere';
+  assert.equal((await send()).status,409);
+  assert.equal(s.cancel_at_period_end,false);
+});
+test('optional exit: feedback failure cannot prevent cancellation', async () => {
+  const t=setup(); const {sub}=await subscribe(t,'annual');
+  const put=t.env.KV.put;
+  t.env.KV.put=(key,...args)=>key.startsWith('exit:')?Promise.reject(Error('offline')):put(key,...args);
+  assert.equal((await t.call('POST','/api/cancel',{reason:'other'})).status,200);
+  await Promise.all(t.jobs);
+  assert.ok(t.S.subs[sub.id].cancel_at_period_end);
+});
+test('optional exit: portal answer suppresses prompt and survives repeated webhook', async () => {
+  const t=setup({EXIT_REPORT_TOKEN:'private'}); const {sub}=await subscribe(t);
+  const s=t.S.subs[sub.id]; s.cancel_at=T()+86400; s.cancellation_details={feedback:'unused'};
+  for (const id of ['evt_p1','evt_p2']) await t.hook({id,type:'customer.subscription.updated',data:{object:s}});
+  await new Promise(r=>setTimeout(r,20));
+  const me=(await t.call('GET','/api/me')).body;
+  assert.ok(me.feedback_recorded && me.cancel_at_period_end);
+  const r=await t.call('GET','/api/exit-report',undefined,{'x-exit-token':'private'});
+  assert.deepEqual(r.body.counts,{unused:1});
 });

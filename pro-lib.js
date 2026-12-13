@@ -295,7 +295,7 @@
     if (!scope || teams.length !== 2 || !r.d) return null;
     if (/total$/.test(scope)) { var ou = /^(over|under)\b/i.exec(pk); side = ou ? ou[1].toLowerCase() : null; }
     else teams.forEach(function (t) { if (pk === t || pk.indexOf(t + ' ') === 0) side = t; });
-    return side ? { key: [r.d, r.sp, r.m, scope].join('|'), side: side } : null;
+    return side ? { key: [r.d, r.sp, r.m, r.mk].join('|'), side: side } : null;
   }
   // games both accounts have a graded pick on: how often they agreed, and who was right when they did not
   function headToHead(logA, logB, from) {
@@ -305,20 +305,23 @@
         if (!decided(r) || (from && r.d < from)) return;
         var s = pickSide(r); if (!s) return;
         var k = s.key + '|' + (r.f || '');   // the final score keeps two games of a doubleheader apart
-        if (!o[k]) o[k] = { side: s.side, r: r }; else if (o[k].side !== s.side) o[k].mixed = true;
+        if (!o[k]) o[k] = { side: s.side, r: r }; else if (o[k].side !== s.side || o[k].r.pk !== r.pk || o[k].r.r !== r.r) o[k].mixed = true;
       });
       return o;
     }
-    var a = index(logA), b = index(logB), out = { shared: 0, agreed: 0, split: 0, aWon: 0, bWon: 0, games: [] };
+    var a = index(logA), b = index(logB), out = { shared: 0, agreed: 0, split: 0, aWon: 0, bWon: 0, bothWon: 0, bothLost: 0, pushed: 0, games: [] };
     Object.keys(a).forEach(function (k) {
       var x = a[k], y = b[k]; if (!y || x.mixed || y.mixed) return;
       out.shared++;
       if (x.side === y.side) { out.agreed++; return; }
       out.split++;
       if (x.r.r === 'W' && y.r.r === 'L') out.aWon++; else if (y.r.r === 'W' && x.r.r === 'L') out.bWon++;
+      else if (x.r.r === 'P' || y.r.r === 'P') out.pushed++;
+      else if (x.r.r === 'W') out.bothWon++;
+      else out.bothLost++;
       out.games.push({ d: x.r.d, sp: x.r.sp, m: x.r.m, a: x.r, b: y.r });
     });
-    out.games.sort(function (p, q) { return p.d < q.d ? 1 : p.d > q.d ? -1 : 0; });
+    out.games.sort(function (p, q) { return q.d.localeCompare(p.d) || p.m.localeCompare(q.m) || p.a.mk.localeCompare(q.a.mk); });
     return out;
   }
 

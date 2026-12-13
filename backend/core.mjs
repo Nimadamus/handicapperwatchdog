@@ -44,6 +44,48 @@ const validEmail = (e) => typeof e === 'string' && e.length <= 254 && /^[^\s@]+@
 const kvGet = async (env, k) => { const v = await env.KV.get(k); return v ? JSON.parse(v) : null; };
 const kvPut = (env, k, v, ttl) => env.KV.put(k, JSON.stringify(v), ttl ? { expirationTtl: ttl } : undefined);
 
+const feedbackChoices = new Set(['too_expensive', 'low_value', 'unused', 'one_time', 'renewal_control', 'picks', 'accuracy', 'too_complex', 'missing_features', 'technical', 'other']);
+async function recordExit(env, sub, answer) {
+  const details = sub.cancellation_details || {};
+  const stripeAnswered = details.feedback || details.comment;
+  const reason = stripeAnswered ? (details.feedback || 'other') : feedbackChoices.has(answer?.reason) ? answer.reason : 'skip';
+  const note = stripeAnswered ? details.comment : reason === 'other' ? answer?.comment : '';
+  const end = sub.items?.data?.[0]?.current_period_end || sub.current_period_end || sub.cancel_at;
+  const key = 'exit:' + hex(await hmac(env.SESSION_SECRET, 'exit:' + sub.id + ':' + end));
+  if (await env.KV.get(key)) return;
+  const comment = typeof note === 'string' ? note.trim().slice(0, 500) : '';
+  await env.KV.put(key, JSON.stringify({ comment }), {
+    metadata: { reason, at: now(), note: !!comment, source: stripeAnswered ? 'portal' : 'account' },
+    expirationTtl: 365 * DAY
+  });
+}
+
+function background(deps, job) {
+  const task = job.catch(() => console.warn('Optional exit feedback unavailable'));
+  if (deps.waitUntil) deps.waitUntil(task);
+  return task;
+}
+
+async function feedbackReport(env, days, includeNotes) {
+  const counts = {}, rows = [];
+  let cursor;
+  do {
+    const page = await env.KV.list({ prefix: 'exit:', cursor });
+    for (const { name, metadata: m } of page.keys) {
+      if (!m || m.at < now() - days * DAY) continue;
+      counts[m.reason] = (counts[m.reason] || 0) + 1;
+      if (includeNotes) rows.push({ key: name, ...m });
+    }
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+  const notes = [];
+  for (const row of rows.filter(r => r.note).sort((a,b) => b.at - a.at).slice(0, 25)) {
+    const data = await kvGet(env, row.key);
+    if (data?.comment) notes.push({ comment: data.comment, reason: row.reason, at: row.at });
+  }
+  return { counts, notes, days };
+}
+
 // ---------- first party funnel counters (no personal data: event, traffic source host, landing path, offer slot) ----------
 // Aggregate daily counts only, keyed by Pacific date, kept 120 days. Read back with GET /api/ev/summary (alerts token).
 const EVENTS = new Set(['land', 'pricing', 'offer_click', 'checkout', 'cancel', 'engaged']);
@@ -278,7 +320,8 @@ function applySubscription(env, a, sub, at) {
   a.subscription = sub.id;
   a.customer = sub.customer;
   a.status = sub.status;
-  a.cancel_at_period_end = !!sub.cancel_at_period_end;
+  a.cancel_at_period_end = !!(sub.cancel_at_period_end || sub.cancel_at);
+  a.feedback_recorded = !!(sub.cancellation_details?.feedback || sub.cancellation_details?.comment);
   a.period_end = sub.current_period_end || (item && item.current_period_end) || a.period_end || null;
   a.plan = planOf(env, item && item.price && item.price.id);
   return a;
@@ -335,6 +378,7 @@ async function syncSubscription(env, deps, sub, { at, cancel = true, provision =
   applySubscription(env, a, sub, at);
   const changed = JSON.stringify(a) !== before;
   if (changed) await saveAccount(env, a);
+  if (a.cancel_at_period_end && a.feedback_recorded) background(deps, recordExit(env, sub, null));
   return { account: a, applied: true, changed, isNew: created || had !== sub.id };
 }
 // A full refund of the current invoice, or a chargeback, ends the subscription so it neither gives access nor bills again.
@@ -702,6 +746,10 @@ async function route(req, env, deps) {
       return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Alerts</title><body style="font:16px system-ui;background:#0b1220;color:#e6edf6;padding:40px"><h1 style="font-size:22px">${a ? (dailyOnly ? 'Your daily summary is off' : 'Email alerts are off') : 'That link is not valid'}</h1><p>${a ? (dailyOnly ? 'You will not get more daily summary emails. Turn the summary back on any time from your dashboard.' : 'You will not get more alert emails from Handicapper Watchdog. Turn them back on any time from your account page.') : 'Turn alerts off from your account page instead.'}</p><p><a style="color:#e7c675" href="${env.SITE_URL || 'https://handicapperwatchdog.com'}/account.html">Your account</a></p></body>`, { status: a ? 200 : 400, headers: { 'content-type': 'text/html; charset=utf-8' } });
     }
 
+    if (path === '/api/exit-report' && req.method === 'GET') {
+      if (!env.EXIT_REPORT_TOKEN || !safeEqual(req.headers.get('x-exit-token') || '', env.EXIT_REPORT_TOKEN)) return err(401, 'no');
+      return json(await feedbackReport(env, Math.max(1, Math.min(365, Number(url.searchParams.get('days')) || 30)), true));
+    }
     if (path === '/api/ev/summary' && req.method === 'GET') {
       const t = req.headers.get('x-alerts-token') || '';
       if (!env.ALERTS_TOKEN || !safeEqual(t, env.ALERTS_TOKEN)) return err(401, 'no');
@@ -712,6 +760,7 @@ async function route(req, env, deps) {
       const used = {};
       if (url.searchParams.get('use') === '1') for (let i = 0; i < n; i++) { const d = ptDate(Date.now() - i * 86400000); const v = await kvGet(env, 'use:' + d); if (v) used[d] = v; }
       const extra = url.searchParams.get('use') === '1' ? { pro_use: useSummary(used) } : {};
+      if (url.searchParams.get('feedback') === '1') extra.cancel_feedback = (await feedbackReport(env, n, false)).counts;
       return json(url.searchParams.get('classes') === '1' ? { days: out, classes: cls, ...extra } : { days: out, ...extra });
     }
 
@@ -803,7 +852,8 @@ async function route(req, env, deps) {
       const e = entitlement(acct);
       // 30 days from the last visit: renew at most once a day.
       const renew = acct && session.exp < now() + (SESSION_DAYS - 1) * DAY ? { 'set-cookie': await makeCookie(env, acct) } : undefined;
-      return json({ signed_in: !!acct, email: acct && acct.email, pro: e.pro, reason: e.reason, plan: acct && acct.plan || null,
+      return json({ can_cancel: !!(acct?.customer && acct.subscription && BILLABLE.has(acct.status) && billingReady(env) && !liveBlocked(env)),
+        feedback_recorded: !!acct?.feedback_recorded, signed_in: !!acct, email: acct && acct.email, pro: e.pro, reason: e.reason, plan: acct && acct.plan || null,
         status: acct && acct.status || null, period_end: acct && acct.period_end || null, cancel_at_period_end: !!(acct && acct.cancel_at_period_end), alerts: !!(acct && acct.alerts), digest: !!(acct && acct.digest), digest_reviews: !!(acct && acct.digest_reviews), follows: acct && acct.follows ? acct.follows.length : 0,
         payment_failed: !!(acct && acct.payment_failed), billing: billingReady(env) && !liveBlocked(env) }, 200, renew);
     }
@@ -869,6 +919,22 @@ async function route(req, env, deps) {
       if (a.email) await env.KV.delete('openchk:' + a.email);
       await env.KV.put('cs:' + sid, a.id, { expirationTtl: 90 * DAY });
       return json({ ok: true, pro: entitlement(a).pro, email: a.email, plan: a.plan || null, duplicate }, 200, { 'set-cookie': await makeCookie(env, a) });
+    }
+
+    if (path === '/api/cancel' && req.method === 'POST') {
+      if (!acct) return err(401, 'Sign in first.');
+      if (!billingReady(env) || liveBlocked(env)) return err(503, 'Billing unavailable.');
+      if (!acct.customer || !acct.subscription) return err(409, 'No subscription.');
+      const sub = await currentSub(env, deps, acct.subscription);
+      if (!sub || !isOurPrice(env, sub) || sub.customer !== acct.customer || !BILLABLE.has(sub.status)) return err(409, 'Check Manage billing.');
+      const scheduled = sub.cancel_at_period_end || sub.cancel_at;
+      const updated = scheduled ? sub : await stripe(env, deps, 'POST', 'subscriptions/' + sub.id, { cancel_at_period_end: 'true' });
+      if (!updated.cancel_at_period_end && !updated.cancel_at) return err(502, 'Check Manage billing.');
+      if (!scheduled) {
+        background(deps, req.json().catch(() => null).then(answer => recordExit(env, updated, answer)));
+      }
+      // The regular Stripe webhook remains the authority for persisted account state.
+      return json({ ok: true, period_end: updated.cancel_at || updated.items?.data?.[0]?.current_period_end || updated.current_period_end });
     }
 
     if (path === '/api/portal' && req.method === 'POST') {
