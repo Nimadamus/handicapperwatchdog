@@ -32,4 +32,3 @@ class Records(unittest.TestCase):
             self.assertIsNone(build.name_for('bad'))
             self.assertIsNone(build.name_for('absent'))
 if __name__=='__main__':unittest.main()
-
