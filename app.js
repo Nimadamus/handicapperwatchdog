@@ -134,76 +134,6 @@
     }).catch(function () { box.innerHTML = '<p class="muted">The sample profile did not load. <a href="cappers.html">Open the rankings</a>.</p>'; });
   }
 
-  // edit distance against the best matching stretch of a name, so small misspellings still find a review
-  function near(a, b) {
-    var best = 99;
-    for (var st = 0; st <= Math.max(0, b.length - a.length); st++) {
-      var w = b.substr(st, a.length + 1), prev = [], i, j;
-      for (j = 0; j <= w.length; j++) prev[j] = j;
-      for (i = 1; i <= a.length; i++) {
-        var cur = [i];
-        for (j = 1; j <= w.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === w[j - 1] ? 0 : 1));
-        prev = cur;
-      }
-      best = Math.min(best, Math.min.apply(null, prev.slice(Math.max(0, a.length - 1))));
-    }
-    return best;
-  }
-
-  function verifySearch() {
-    var input = $('vq'), box = $('vlist'), form = $('vsearch'), services = [], items = [], on = -1, all = [], sports = [], loaded;
-    if (!input) return;
-    // the search lists load when a visitor starts searching, never with the page
-    function load() {
-      if (!loaded) loaded = Promise.all([fetch('data/services.json').then(function (r) { return r.json(); }), fetch('data/ids.json').then(function (r) { return r.json(); })]).then(function (x) {
-        services = x[0]; sports = x[1].sports || [];
-        all = (x[1].ids || []).map(function (a) { var p = a[2].split('-'); return { id: a[0], picks: a[1], w: +p[0], l: +p[1], p: +(p[2] || 0), profile: true, name: a[3] || '' }; });
-        if (document.activeElement === input && input.value) show();
-      }).catch(function () { loaded = null; });
-      return loaded;
-    }
-    function find(q) {
-      var s = q.trim().toLowerCase().replace(/^#/, ''), out = [];
-      if (!s) return out;
-      services.forEach(function (v) { if (v.name.toLowerCase().indexOf(s) >= 0) out.push({ href: v.page, a: v.name, b: v.kind || 'Service review' }); });
-      var seen = {}, nq = bare(s);
-      var hit = function (r) { if (seen[r.id]) return; seen[r.id] = 1; out.push({ href: link(r), a: who(r), b: r.picks ? recTxt(r) + ', ' + fmt(r.picks) + ' graded picks' : 'No graded picks yet' }); };
-      if (nq.length >= 2) all.filter(function (r) { return r.name && bare(r.name).indexOf(nq) >= 0; }).sort(function (a, b) { return (bare(a.name).indexOf(nq) ? 1 : 0) - (bare(b.name).indexOf(nq) ? 1 : 0) || b.picks - a.picks; }).slice(0, 6).forEach(hit);
-      if (/^[0-9a-f]{2,10}$/.test(s)) all.filter(function (r) { return r.id.indexOf(s) === 0; }).sort(function (a, b) { return b.picks - a.picks; }).slice(0, 5).forEach(hit);
-      sports.forEach(function (v) { if (v.toLowerCase().indexOf(s) === 0) out.push({ href: 'cappers.html?sport=' + encodeURIComponent(v), a: v, b: 'Rankings' }); });
-      if (!out.length && s.length >= 4) services.map(function (v) { return { v: v, d: near(s, v.name.toLowerCase()) }; }).filter(function (x) { return x.d <= 2; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 3)
-        .forEach(function (x) { out.push({ href: x.v.page, a: x.v.name, b: x.v.kind ? 'Did you mean this sportsbook?' : 'Did you mean this review?' }); });
-      return out.slice(0, 7);
-    }
-    function show() {
-      items = find(input.value); on = -1;
-      var q = input.value.trim();
-      if (!q) { box.hidden = true; input.setAttribute('aria-expanded', 'false'); return; }
-      box.innerHTML = !items.length && !all.length && !services.length ? '<li class="vnone-li"><span class="vnone">Searching&hellip;</span></li>' : items.length ? items.map(function (o, i) { return '<li role="option" id="vo' + i + '"><a href="' + esc(o.href) + '">' + esc(o.a) + '<span>' + esc(o.b) + '</span></a></li>'; }).join('') :
-        '<li class="vnone-li"><span class="vnone">No match. Try a <a href="reviews/index.html">named service review</a>, a <a href="sportsbooks/">sportsbook</a> or the <a href="cappers.html">rankings</a>.</span></li>';
-      box.hidden = false; input.setAttribute('aria-expanded', 'true');
-    }
-    input.addEventListener('input', function () { load(); show(); });
-    input.addEventListener('focus', function () { load(); show(); });
-    input.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { box.hidden = true; input.setAttribute('aria-expanded', 'false'); return; }
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' || !items.length) return;
-      e.preventDefault(); on = (on + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
-      [].forEach.call(box.children, function (li, i) { li.classList.toggle('on', i === on); });
-      input.setAttribute('aria-activedescendant', 'vo' + on);
-    });
-    document.addEventListener('click', function (e) { if (!form.contains(e.target)) box.hidden = true; });
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      (load() || Promise.resolve()).then(function () {
-        items = find(input.value); var hit = items[on >= 0 ? on : 0];
-        if (hit) location.href = hit.href; else if (input.value.trim()) show(); else input.focus();
-      });
-    });
-    var cv = $('closeVerify');
-    if (cv) cv.addEventListener('click', function (e) { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); input.focus({ preventScroll: true }); });
-  }
-
   function capCell(r) {
     var t = TIER[r.tier] || TIER.small;
     return '<div class="cap"><span class="av">' + esc(ini(r)) + '</span><span class="nm"><b class="idc">' +
@@ -257,7 +187,6 @@
   function home(d) {
     var M = d.meta, all = d.cappers, L = M.live, built = new Date(M.built_at);
     M.nets = d.nets;
-    verifySearch();
     var set = function (id, html) { var el = $(id); if (el) el.innerHTML = html; };
     // tracker panel: every figure read from the Watchdog stats endpoint at build time
     if (L) {

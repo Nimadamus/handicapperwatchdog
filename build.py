@@ -39,7 +39,7 @@ KEY = (os.environ.get('HWD_MASK_KEY') or secrets.token_hex(16)).encode()
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.cache', 'profiles')
 SITE = os.path.join(HERE, '_site')
-STATIC = ('index.html', 'home.css', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
+STATIC = ('site-search.js', 'index.html', 'home.css', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
           'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'review2.js', 'review-stadium.webp', 'CNAME', 'robots.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
 PROFILE_TTL = int(os.environ.get('HWD_PROFILE_TTL', str(6 * 3600)))
 MAX_FETCH = int(os.environ.get('HWD_MAX_FETCH', '400'))
@@ -977,6 +977,19 @@ def _home_book_date():
     return 'Checked %s. ' % _esc(checked) if checked else ''
 
 
+def _home_coverage(cappers):
+    """Use the same snapshot as the leaderboard, even before client scripts run."""
+    graded = sum(int(row.get('picks') or 0) for row in cappers)
+    accounts = len(_established(cappers))
+    if not graded or not accounts:
+        return ''
+    return (
+        '<div class="coverage"><a href="the-board.html"><strong>{:,}</strong> graded picks</a>'
+        '<a href="cappers.html"><strong>{:,}</strong> established records</a>'
+        '<a href="how-we-grade.html">How we grade <span aria-hidden="true">→</span></a></div>'
+    ).format(graded, accounts)
+
+
 def _home_top3(cappers, limit=3):
     """First screen ranking card: the same established ranking as the board (100 or more graded picks, by units won).
     The check mark states that one criterion and nothing else."""
@@ -1499,10 +1512,18 @@ def _nav(depth, current):
         for href, label in items)
 
 
+def _research_navigation(html):
+    if '<body><main' not in html:
+        return html
+    return html.replace('<style>.wrap{', '<style>main.wrap table{display:block;overflow-x:auto}main.wrap{overflow-wrap:anywhere;', 1).replace(
+        '<body><main', '<body>' + _header(1, 'research/') + '<main', 1)
+
+
 def _header(depth, current):
     home = '../' * depth if depth else './'
     prefix = '../' * depth
     return (
+        '<script defer src="%ssite-search.js"></script>'
         '<header class="top"><div class="wrap">'
         '<a class="brand" href="%s"><img src="%sfavicon.svg" alt="" width="24" height="24"><span>Handicapper <b>Watchdog</b></span></a>'
         '<input id="navtoggle" class="navtoggle" type="checkbox">'
@@ -1513,7 +1534,7 @@ def _header(depth, current):
         '<input name="q" placeholder="Search name or sport" aria-label="Search cappers"></form>'
         '<a class="btn sm pro" href="%spricing.html">Watchdog Pro</a>'
         '</div></header>'
-    ) % (home, prefix, _nav(depth, current), prefix, prefix)
+    ) % (prefix, home, prefix, _nav(depth, current), prefix, prefix)
 
 
 FOOTER_SPORTS = []  # (slug, label) of sports/<slug>.html written this build; each had 1 internal link (GSC 2026-11-09)
@@ -2837,7 +2858,15 @@ def _write_research(site, meta, cappers):
     if os.path.isdir(_rs):
         os.makedirs(os.path.join(site, 'research'), exist_ok=True)
         for _n in os.listdir(_rs):
-            shutil.copy(os.path.join(_rs, _n), os.path.join(site, 'research', _n))
+            src = os.path.join(_rs, _n)
+            dst = os.path.join(site, 'research', _n)
+            if _n.endswith('.html'):
+                with open(src, encoding='utf-8') as report:
+                    html = _research_navigation(report.read())
+                with open(dst, 'w', encoding='utf-8', newline='\n') as out:
+                    out.write(html)
+            else:
+                shutil.copy(src, dst)
     hub = (
         '<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span aria-current="page">Research</span></nav>\n'
         '<div class="pagehead"><div><div class="eyebrow">Research</div><h1>Watchdog research</h1>\n'
@@ -3917,7 +3946,7 @@ def stamp_public_pages(site):
         lastmod = datetime.now(timezone.utc).date().isoformat()
     pages = {
         'index.html': {
-            'live': _live(meta), 'board': _ranked(cappers, 100000), 'sports': _sports(cappers),
+            'coverage': _home_coverage(cappers), 'live': _live(meta), 'board': _ranked(cappers, 100000), 'sports': _sports(cappers),
             'reality': _reality(meta, cappers), 'pending': _esc(_pending(meta)),
             'jsonld': _itemlist(cappers, 'https://handicapperwatchdog.com/', 'Top established handicappers by units'),
             'top': _home_top(cappers), 'books': _home_books(), 'bookdate': _home_book_date(), 'recent': _home_reviews(), 'stats': _home_stats(meta, cappers),

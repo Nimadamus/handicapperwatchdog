@@ -35,6 +35,13 @@ def verify(archive, expected, site):
     remaining = paths(site)
     tags = re.compile(rb'<(?:link|meta)\b[^>]*(?:canonical|robots|googlebot)[^>]*>', re.I)
     assets = {'home.css', 'style.css', 'app.js'}
+    # Search is an additional static asset, never a replacement data feed.
+    search = site / 'site-search.js'
+    source = Path(__file__).resolve().parents[1] / search.name
+    require(search.is_file() and not search.is_symlink() and
+            search.read_bytes().replace(b'\r\n', b'\n') == source.read_bytes().replace(b'\r\n', b'\n'),
+            'Expected the release search script')
+    assets.add(search.name)
     hashes = {}
     pages = 0
     with zipfile.ZipFile(archive) as z, z.open('artifact.tar') as stream, tarfile.open(fileobj=stream, mode='r|*') as tar:
@@ -52,13 +59,20 @@ def verify(archive, expected, site):
                 pages += 1
                 require(tags.findall(before) == tags.findall(after), 'Metadata changed: ' + name)
                 if name.startswith('handicappers/'):
-                    # The new shared navigation can change this label only.
-                    require(after == before or after.replace(b'>Pick services</a>', b'>Reviews</a>', 1) == before,
-                            'Profile changed beyond navigation: ' + name)
+                    # Only the exact shared script insertion is new in Phase 2.
+                    if name == 'handicappers/index.html':
+                        anchor = b'<header class="top">'
+                        insert = b'<script defer src="../site-search.js"></script>'
+                    else:
+                        anchor = b'</head>'
+                        insert = b'<script defer src="site-search.js"></script>\n'
+                    expected_page = before if insert in before else before.replace(anchor, insert + anchor, 1)
+                    require(after == expected_page, 'Profile changed beyond search: ' + name)
             elif name not in assets:
                 require(before == after, 'Protected file differs: ' + name)
             if name.startswith('data/'):
                 hashes[name] = digest(after)
+    remaining.discard(search.name)
     require(not remaining, 'Extra files: ' + str(sorted(remaining)[:5]))
     doc = json.loads((site / 'data/index.json').read_bytes())
     rows = doc['cappers']
