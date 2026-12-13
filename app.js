@@ -72,11 +72,25 @@
     var box = $('sdash');
     if (!box || !r) return;
     if ('IntersectionObserver' in window && !sampleProfile.go) {
-      var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { io.disconnect(); sampleProfile.go = 1; sampleProfile(r); } }, { rootMargin: '700px' });
-      io.observe(box); return;
+      var io = new IntersectionObserver(function (en) { if (en.some(function (e) { return e.isIntersecting; })) { io.disconnect(); sampleProfile.go = 1; sampleProfile(r); } }, { rootMargin: '700px' });
+      io.observe(box); if ($('pro')) io.observe($('pro')); return;
     }
     fetch('data/sample.json').then(function (x) { return x.json(); }).then(function (p) {
       r = Object.assign({}, r, p.summary || {});
+      // Only the existing public sample can populate this preview.
+      var preview = $('proSample'), results = { W: 'Win', L: 'Loss', P: 'Push' };
+      var recent = (p.ledger || []).filter(function (g) {
+        return g && g.d && g.pk && Object.prototype.hasOwnProperty.call(results, g.r);
+      }).slice(0, 4);
+      if (preview && recent.length && p.summary && p.summary.id) {
+        $('sampleRows').innerHTML = recent.map(function (g) {
+          return '<tr><td class="l">' + esc(g.d) + '</td><td class="l">' + esc(g.pk) +
+            '</td><td>' + results[g.r] + '</td></tr>';
+        }).join('');
+        $('sampleSource').innerHTML = '<a href="handicappers/' + encodeURIComponent(p.summary.id) +
+          '.html">' + esc(who(p.summary)) + ' &middot; View record</a>';
+        preview.hidden = false;
+      }
       var o = p.overview || {}, a = p.advanced || {}, st = p.streaks || {}, z = a.z || {}, be = a.break_even || {}, W = p.windows || {}, c = code(r.id);
       var name = function (k) { return esc(String(k).replace('|', ' · ')); };
       var tbl = function (head, rows, n) {
@@ -458,31 +472,7 @@
       ', and the median ROI is ' + (med == null ? 'n/a' : (med > 0 ? '+' : '') + med.toFixed(1) + '%') + '. Being up so far does not mean being up next week.</p>' +
       (bars ? '<div class="eyebrow" style="margin-bottom:4px">Up money by source, 20 or more picks</div>' + bars : ''));
 
-    // pick log preview: real public records, placeholder games and picks
-    var MOCK = ['NFL', 'NCAAF', 'NBA', 'NHL'], mrows = [];
-    MOCK.forEach(function (sp) {
-      all.filter(function (r) { return r.picks >= 100 && r.bs && r.bs[sp] && r.bs[sp][0] >= 20; })
-        .sort(function (a, b) { return (b.bs[sp][1] || 0) - (a.bs[sp][1] || 0); }).slice(0, 1)
-        .forEach(function (r) { mrows.push({ r: r, sp: sp, b: r.bs[sp] }); });
-    });
-    // the light homepage file carries no sport splits: fall back to the top established records, lifetime
-    if (!mrows.length) est.slice(0, 4).forEach(function (r) { mrows.push({ r: r, sp: 'All sports', b: [r.picks, r.units] }); });
-    var lockCell = '<span class="lockcell"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="blur">Away at Home</span></span>';
-    function mock(f) {
-      var rows = mrows.filter(function (o) { return !f || o.sp === f; });
-      set('mockRows', rows.map(function (o) {
-        var h = link(o.r);
-        return '<tr><td class="l"><a href="' + (h || 'cappers.html') + '"><b class="idc">' + esc(who(o.r)) + '</b></a></td><td class="l"><span class="idc small">' + recTxt(o.r) + '</span> <span class="dim small">' + esc(o.sp) + ' ' + sgn(o.b[1], 1, 'u') + '</span></td>' +
-          '<td class="l">' + lockCell + '</td><td class="l"><span class="blur">Side 3.5</span></td><td class="hp"><span class="blur">Win</span></td></tr>';
-      }).join('') || '<tr><td colspan="5" class="empty">No established records in this sport yet.</td></tr>');
-    }
-    var mf = $('mockF');
-    if (mf) mf.addEventListener('click', function (ev) {
-      var b = ev.target.closest('.chip'); if (!b) return;
-      mf.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('on', c === b); });
-      mock(b.getAttribute('data-s'));
-    });
-    mock('');
+
   }
 
   // ---------------- rankings ----------------

@@ -160,22 +160,25 @@
     <div class="in progrid">
       <div class="protext">
         <span class="lock">Watchdog Pro</span>
-        <h2 id="proH">See every full record.</h2>
+        <h2 id="proH">Explore the full pick log.</h2>
         <div class="p2">
-          <div><b>Every graded pick</b><p>The complete pick log behind every record: game, pick, odds, result, units and post time.</p></div>
-          <div><b>Every account&rsquo;s entire history</b><p>The full breakdown by sport, team, market, price, side and calendar.</p></div>
+          <div><b>Every graded pick</b><p>For records with reconciled histories, see the game, pick, odds, result, units and post time.</p></div>
+          <div><b>Historical breakdowns</b><p>The full breakdown by sport, team, market, price, side and calendar.</p></div>
           <div><b>Compare records</b><p>Put up to four handicappers side by side on record, form, prices and consistency.</p></div>
-          <div><b>Names you can check</b><p>Every record shows the account name and a link to the public account.</p></div>
+          <div><b>Names you can check</b><p>Check account names and original profile links where available.</p></div>
         </div>
         <div class="buy"><div class="price"><b>$49.99</b><span>a month, or $499 a year</span></div>
         <a class="btn pro lg" href="pricing.html">View Watchdog Pro</a></div>
         <p class="muted small ctanote" data-cta-note hidden></p>
         <p class="fine"><span id="featPending"><!--seo:pending-->Tracked picks waiting on a result are never counted in a record.<!--/seo:pending--></span></p>
       </div>
-      <div class="mock" aria-label="Preview of the Watchdog Pro pick log">
-        <div class="mockbar"><span class="lock">Watchdog Pro</span><b>Pick log</b><span class="mocktag">Preview</span></div>
-                <div class="tw"><table class="mini mockt"><thead><tr><th class="l">Handicapper</th><th class="l">Record</th><th class="l">Game</th><th class="l">Pick</th><th class="hp">Result</th></tr></thead><tbody id="mockRows"></tbody></table></div>
-        <p class="mockfoot">Handicapper records in this preview are real rows from today&rsquo;s board. Games and picks are placeholders. Full pick logs are inside Watchdog Pro.</p>
+      <div class="mock" id="proSample" hidden>
+        <div class="mockbar"><b>Recent graded picks</b><span class="mocktag">Public sample</span></div>
+        <div class="tw"><table class="mini" aria-label="Recent graded picks from one tracked account">
+          <thead><tr><th class="l">Game date</th><th class="l">Pick</th><th>Result</th></tr></thead>
+          <tbody id="sampleRows"></tbody>
+        </table></div>
+        <p class="mockfoot" id="sampleSource"></p>
       </div>
     </div>
   </section>
@@ -234,7 +237,7 @@
     <div class="in">
       <div class="eyebrow">What Pro opens on every profile</div>
       <h2 id="sampleH">Every tracked pick tells a story. This is one account.</h2>
-      <p class="lead3">Here is one real account, fully opened. Watchdog Pro gives you this same file on every tracked profile with graded picks.</p>
+      <p class="lead3">Here is one real account, fully opened. Full logs are available when the graded history matches the published record.</p>
       <div class="sdash" id="sdash"><div class="skel"></div></div>
       <p class="fine">Real data from one account on today&rsquo;s board. Past results are not predictions or guarantees.</p>
     </div>
