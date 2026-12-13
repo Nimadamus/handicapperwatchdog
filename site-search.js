@@ -24,6 +24,11 @@
   const catalog = [
     ['Compare handicapper records', 'compare.html', 'Tool', 'compare records cappers'],
     ['Compare sportsbooks', 'sportsbooks/comparison/', 'Tool', 'sportsbook comparison withdrawal policies'],
+    ['Compare betting communities', 'reviews/index.html#communities', 'Tool', 'forum forums community reviews moderation complaints'],
+    ['Covers Forum', 'reviews/index.html#covers-forum', 'Community', 'covers forum'],
+    ['Reddit · r/sportsbook', 'reviews/index.html#reddit-sportsbook', 'Community', 'reddit sportsbook potd'],
+    ['Sportsbook Review Forum', 'reviews/index.html#sbr-forum', 'Community', 'sbr forum'],
+    ['TrustMyRecord', 'reviews/index.html#trustmyrecord', 'Community', 'trust my record tmr'],
     ['Compare pick services', 'reviews/compare-paid-pick-services.html', 'Tool', 'compare paid picks pricing'],
     ['Subscription calculator', '#calculator', 'Tool', 'cost fees picks profit'],
     ['Handicapper rankings', 'cappers.html', 'Records', 'leaderboard filters'],
@@ -166,7 +171,11 @@
       const r = panel.getBoundingClientRect();
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) panel.close();
     }});
-    panel.addEventListener('close', () => { hide(); trigger.focus(); });
+    panel.addEventListener('close', () => {
+      hide();
+      if (panel.returnValue !== 'destination') trigger.focus();
+      panel.returnValue = '';
+    });
     input.type = 'search';
     input.placeholder = 'Search records, reviews, tools and guides';
     header.querySelector('svg')?.remove();
@@ -278,17 +287,33 @@
     document.addEventListener('pointerdown', e => { if (!form.contains(e.target)) hide(); });
     form.addEventListener('focusout', e => { if (e.relatedTarget && !form.contains(e.relatedTarget)) hide(); });
   }
+  function follow(path) {
+    const destination = new URL(path, root);
+    if (panel?.open && destination.hash &&
+        destination.origin === location.origin && destination.pathname === location.pathname) {
+      panel.close('destination');
+    }
+    location.assign(destination);
+  }
+  box.addEventListener('click', event => {
+    const anchor = event.target.closest('a');
+    if (anchor && panel?.open && anchor.hash && anchor.pathname === location.pathname &&
+        !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      follow(anchor.href);
+    }
+  });
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const q = input.value;
     if (!q.trim() && selected < 0) { input.focus(); return; }
     if (dismissed) { input.focus(); dismissed = false; show(); }
     const chosen = matches[selected];
-    if (chosen) { location.assign(new URL(chosen.path, root)); return; }
+    if (chosen) { follow(chosen.path); return; }
     await Promise.all(feeds.map(f => f.pending));
     if (dismissed || input.value !== q) return;
     const match = find(q)[0];
-    if (match) location.assign(new URL(match.path, root));
+    if (match) follow(match.path);
     else { input.focus(); show(); }
   });
 })();

@@ -1,0 +1,459 @@
+[
+  {
+    "slug": "covers-forum",
+    "name": "Covers Forum",
+    "dek": "Member editing and staff intervention follow different rules.",
+    "checked": "13 Dec 2026",
+    "approved": true,
+    "disclosure": "TrustMyRecord operates Handicapper Watchdog and is also reviewed in this comparison.",
+    "sources": [
+      {
+        "title": "Covers forum guidelines",
+        "url": "https://www.covers.com/forum/Guidelines",
+        "checked": "2026-12-13"
+      },
+      {
+        "title": "Forum FAQ and editing rules",
+        "url": "https://www.covers.com/forum/FAQ",
+        "checked": "2026-12-13"
+      },
+      {
+        "title": "Covers advertising and affiliate disclosure",
+        "url": "https://www.covers.com/betting/affiliate-disclosure",
+        "checked": "2026-12-13"
+      }
+    ],
+    "sections": [
+      {
+        "title": "Moderation",
+        "basis": "Published policy",
+        "body": [
+          "Covers describes moderator intervention and a restricted area called the Penalty Box. Its FAQ says staff identify edits they make. We did not measure consistency."
+        ],
+        "references": [
+          1,
+          2
+        ]
+      },
+      {
+        "title": "Commercial transparency",
+        "basis": "Published policy",
+        "body": [
+          "Member sales promotions are restricted to Website Promotions. Separately, Covers discloses revenue from operator signups through affiliate links."
+        ],
+        "references": [
+          1,
+          3
+        ]
+      },
+      {
+        "title": "Authenticity",
+        "basis": "Published policy",
+        "body": [
+          "The FAQ says members cannot revise published comments. Staff can change or remove content. This limits what a surviving thread can prove about an entire record."
+        ],
+        "references": [
+          2
+        ]
+      },
+      {
+        "title": "Scam prevention",
+        "basis": "Published policy",
+        "body": [
+          "Covers restricts redirects promoting paid picks and links to personal sales pages. A post remaining visible does not establish seller approval."
+        ],
+        "references": [
+          1
+        ]
+      },
+      {
+        "title": "Access and usefulness",
+        "basis": "Published policy",
+        "body": [
+          "Guests can read discussions. A free registration is required to contribute."
+        ],
+        "references": [
+          2
+        ]
+      },
+      {
+        "title": "Privacy",
+        "basis": "Published policy",
+        "body": [
+          "Forum rules restrict disclosure of personal information. Redact contact details and payment identifiers before posting evidence."
+        ],
+        "references": [
+          1
+        ]
+      },
+      {
+        "title": "Complaint handling",
+        "basis": "Published policy",
+        "body": [
+          "The guidelines direct rule complaints to the Covers Help forum. We could not establish a response deadline or appeal outcome from those guidelines."
+        ],
+        "references": [
+          1
+        ]
+      },
+      {
+        "title": "What to check next",
+        "body": [
+          "Keep the pregame link and a timestamped copy. A restriction on author edits cannot establish that a poster shared every losing pick."
+        ],
+        "basis": "Editorial assessment",
+        "references": [
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "reddit-sportsbook",
+    "name": "Reddit · r/sportsbook",
+    "dek": "A dated Pick of the Day thread shows what contributors were asked to disclose.",
+    "checked": "13 Dec 2026",
+    "approved": true,
+    "disclosure": "TrustMyRecord operates Handicapper Watchdog and is also reviewed in this comparison.",
+    "sources": [
+      {
+        "title": "Pick of the Day thread, 21 September 2026",
+        "url": "https://www.reddit.com/r/sportsbook/comments/1wlv7g9/pick_of_the_day_92126_monday/",
+        "checked": "2026-12-13"
+      },
+      {
+        "title": "Reddit Help · Editing posts and comments",
+        "url": "https://support.reddithelp.com/hc/en-us/articles/205191195-Can-I-edit-my-posts-and-comments",
+        "checked": "2026-12-13"
+      },
+      {
+        "title": "Reddit Help · Reporting content",
+        "url": "https://support.reddithelp.com/hc/en-us/articles/360058309512-How-do-I-report-a-post-or-comment",
+        "checked": "2026-12-13"
+      },
+      {
+        "title": "Reddit Help · Mod mail",
+        "url": "https://support.reddithelp.com/hc/en-us/articles/210896606-What-s-mod-mail-and-how-do-I-send-a-message",
+        "checked": "2026-12-13"
+      },
+      {
+        "title": "Reddit privacy policy",
+        "url": "https://www.reddit.com/policies/privacy-policy",
+        "checked": "2026-12-13"
+      }
+    ],
+    "sections": [
+      {
+        "title": "Moderation",
+        "basis": "Observed practice",
+        "body": [
+          "The sampled thread includes a moderator removal notice. The notice by itself cannot establish the reason, fairness or frequency of removals."
+        ],
+        "references": [
+          1
+        ]
+      },
+      {
+        "title": "Commercial transparency",
+        "basis": "Observed practice",
+        "body": [
+          "The 21 September 2026 Pick of the Day instructions allowed tip links and barred other promotion in that thread. The permission was specific to that discussion."
+        ],
+        "references": [
+          1
+        ]
+      },
+      {
+        "title": "Authenticity",
+        "basis": "Observed practice",
+        "body": [
+          "The sampled instructions asked for continuing records without resets. Reddit lets authors edit comments and post text. A displayed record alone cannot reconstruct earlier versions."
+        ],
+        "references": [
+          1,
+          2
+        ]
+      },
+      {
+        "title": "Scam prevention",
+        "basis": "Published policy",
+        "body": [
+          "Reddit directs readers to report the specific post or comment. Preserve the link and context before reporting a suspected solicitation."
+        ],
+        "references": [
+          3
+        ]
+      },
+      {
+        "title": "Access and usefulness",
+        "basis": "Observed practice",
+        "body": [
+          "The sampled thread required a single selection with an explanation and event details. These fields help match a comment to a result."
+        ],
+        "references": [
+          1
+        ]
+      },
+      {
+        "title": "Privacy",
+        "basis": "Published policy",
+        "body": [
+          "Reddit warns that public contributions may appear outside the platform. Leave private account and payment details out of public replies."
+        ],
+        "references": [
+          5
+        ]
+      },
+      {
+        "title": "Complaint handling",
+        "basis": "Published policy",
+        "body": [
+          "Reddit describes mod mail as a shared channel to community moderators. Use it for context beyond a single report. We did not test response times."
+        ],
+        "references": [
+          4
+        ]
+      },
+      {
+        "title": "What to check next",
+        "body": [
+          "For a record claim, match the original pregame comments against the running total. Preserve later edits separately. The sampled thread cannot establish a community-wide compliance rate."
+        ],
+        "basis": "Editorial assessment",
+        "references": [
+          1,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "sbr-forum",
+    "name": "Sportsbook Review Forum",
+    "dek": "A posted betting slip is a different kind of evidence from a complete pick history.",
+    "checked": "13 Dec 2026",
+    "approved": true,
+    "disclosure": "TrustMyRecord operates Handicapper Watchdog and is also reviewed in this comparison.",
+    "sources": [
+      {
+        "title": "Forum FAQ and posting guidelines",
+        "url": "https://www.sportsbookreview.com/forum/faq",
+        "checked": "2026-12-13"
+      },
+      {
+        "title": "Forum terms of service",
+        "url": "https://www.sportsbookreview.com/forum/terms-of-service?do=showrules",
+        "checked": "2026-12-13"
+      },
+      {
+        "title": "SBR advertising and affiliate disclosure",
+        "url": "https://www.sportsbookreview.com/betting-sites/affiliate-disclosure/",
+        "checked": "2026-12-13"
+      }
+    ],
+    "sections": [
+      {
+        "title": "Moderation",
+        "basis": "Published policy",
+        "body": [
+          "SBR reserves discretion to move, edit and remove posts. Its terms acknowledge limits on reviewing every message. We could not measure enforcement coverage."
+        ],
+        "references": [
+          1,
+          2
+        ]
+      },
+      {
+        "title": "Commercial transparency",
+        "basis": "Published policy",
+        "body": [
+          "The forum prohibits member referral links to sportsbooks and casinos. SBR separately discloses potential commissions on qualifying partner actions."
+        ],
+        "references": [
+          1,
+          3
+        ]
+      },
+      {
+        "title": "Authenticity",
+        "basis": "Published policy",
+        "body": [
+          "The rules permit betting slips and allow staff edits. The cited rules do not establish a complete revision log or automatic grading of forum picks."
+        ],
+        "references": [
+          1
+        ]
+      },
+      {
+        "title": "Scam prevention",
+        "basis": "Published policy",
+        "body": [
+          "The FAQ prohibits recruiting members by private message to share the cost of paid picks. It also limits members to one account."
+        ],
+        "references": [
+          1
+        ]
+      },
+      {
+        "title": "Access and usefulness",
+        "basis": "Observed practice",
+        "body": [
+          "The public FAQ exposes a search field with options for matching phrases. Availability of search cannot establish archive completeness."
+        ],
+        "references": [
+          1
+        ]
+      },
+      {
+        "title": "Privacy",
+        "basis": "Published policy",
+        "body": [
+          "SBR bars posting personal details and reserves the ability to monitor private messages. Treat account identifiers as sensitive in both channels."
+        ],
+        "references": [
+          1
+        ]
+      },
+      {
+        "title": "Complaint handling",
+        "basis": "Published policy",
+        "body": [
+          "The FAQ directs members to the Report tool for rule violations. We found no resolution timetable in that guidance and did not test a complaint."
+        ],
+        "references": [
+          1
+        ]
+      },
+      {
+        "title": "What to check next",
+        "body": [
+          "For a screenshot claim, ask for a continuous sequence of pregame posts including losses and voids. A single slip cannot show how the example was selected."
+        ],
+        "basis": "Editorial assessment",
+        "references": [
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "trustmyrecord",
+    "name": "TrustMyRecord",
+    "dek": "The platform distinguishes submitted picks from account-level enforcement.",
+    "checked": "13 Dec 2026",
+    "approved": true,
+    "disclosure": "TrustMyRecord operates Handicapper Watchdog. This is a review of our own product.",
+    "sources": [
+      {
+        "title": "Platform rules and enforcement",
+        "url": "https://trustmyrecord.com/rules/",
+        "checked": "2026-12-13"
+      },
+      {
+        "title": "How picks are tracked",
+        "url": "https://trustmyrecord.com/how-it-works/",
+        "checked": "2026-12-13"
+      },
+      {
+        "title": "Editorial standards and sponsorships",
+        "url": "https://trustmyrecord.com/editorial-standards/",
+        "checked": "2026-12-13"
+      },
+      {
+        "title": "Account deletion and privacy",
+        "url": "https://trustmyrecord.com/privacy/",
+        "checked": "2026-12-13"
+      },
+      {
+        "title": "Support and pending wagers",
+        "url": "https://trustmyrecord.com/support/",
+        "checked": "2026-12-13"
+      }
+    ],
+    "sections": [
+      {
+        "title": "Moderation",
+        "basis": "Published policy",
+        "body": [
+          "TrustMyRecord says staff review account flags before penalties and retain discretion over enforcement. We did not independently verify consistency or appeals."
+        ],
+        "references": [
+          1
+        ]
+      },
+      {
+        "title": "Commercial transparency",
+        "basis": "Published policy",
+        "body": [
+          "The editorial policy describes sportsbook relationships and contest sponsors. It says labels are provided. We did not audit individual placements or independently test sponsor influence."
+        ],
+        "references": [
+          3
+        ]
+      },
+      {
+        "title": "Authenticity",
+        "basis": "Published policy",
+        "body": [
+          "The rules say submitted picks are timestamped and locked against edits and deletion. They also allow disqualification and removal of invalid accounts from results. The lock claim concerns picks, not ordinary forum messages."
+        ],
+        "references": [
+          1,
+          2
+        ]
+      },
+      {
+        "title": "Scam prevention",
+        "basis": "Published policy",
+        "body": [
+          "Rules prohibit duplicate accounts and unauthorized advertising. The operator describes checks for coordinated activity. No independent detection rate was established."
+        ],
+        "references": [
+          1
+        ]
+      },
+      {
+        "title": "Access and usefulness",
+        "basis": "Published policy",
+        "body": [
+          "The operator describes public profiles with sport-level histories. Rules require users to be at least 18. We did not independently sample the full archive."
+        ],
+        "references": [
+          1,
+          2
+        ]
+      },
+      {
+        "title": "Privacy",
+        "basis": "Published policy",
+        "body": [
+          "The privacy policy allows deletion requests and says anonymized pick histories may remain. A deletion request may therefore leave historical results in the dataset."
+        ],
+        "references": [
+          4
+        ]
+      },
+      {
+        "title": "Complaint handling",
+        "basis": "Published policy",
+        "body": [
+          "The support center describes a ticket-level route for an overdue ungraded pick and a general support channel. We did not independently test an appeal or obtain resolution statistics."
+        ],
+        "references": [
+          5
+        ]
+      },
+      {
+        "title": "What to check next",
+        "body": [
+          "Ask for the original ticket, settlement basis and any later adjustment. The lock policy alone cannot establish grading accuracy or whether all off-platform bets were posted. Our ownership is a conflict of interest."
+        ],
+        "basis": "Editorial assessment",
+        "references": [
+          1,
+          2
+        ]
+      }
+    ]
+  }
+]
