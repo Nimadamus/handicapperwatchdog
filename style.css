@@ -934,3 +934,28 @@ body:has(.wd-dialog[open]){overflow:hidden}
 #case-receipt{border:1px solid var(--accent-line);background:var(--accent-bg);padding:18px;border-radius:var(--r);overflow-wrap:anywhere}
 #case-receipt button{margin:6px 8px 0 0;min-height:44px;white-space:normal}
 #receipt-ids{font-weight:700;color:var(--ink)}
+
+/* News desk */
+.wirelead,.wiretools,.wiremeta,.wire footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+.wirelead{margin:16px auto;width:min(94%,1180px);padding:14px 20px;background:var(--s1);border:1px solid var(--line);border-radius:12px;font-weight:700}
+.wirelead a:first-child,.wiremeta strong{color:var(--accent2);font-size:12px;letter-spacing:.09em;text-transform:uppercase}
+.wirelead a+a,.wire h2 a{color:var(--ink)}
+.wire{margin:40px auto 64px;max-width:1100px;line-height:1.65;color:var(--ink2)}
+.wire h1,.wire h2{color:var(--ink);line-height:1.14;letter-spacing:-.035em;margin:12px 0}
+.wire h1{font-size:clamp(32px,4vw,52px)}
+.wire h2{font-size:clamp(23px,2.5vw,32px)}
+.wiretools{border-block:1px solid var(--line);padding:16px 0;margin:24px 0;font-size:14px}
+.wiretools select{font:inherit;margin-left:6px;border-radius:8px;background:var(--s2);border:1px solid var(--line2);padding:10px;max-width:100%;color:var(--ink)}
+.wiretools a{margin-left:auto}
+.wiregrid{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:24px;align-items:start}
+.wire article,.wire aside{border-radius:var(--r);padding:clamp(18px,3vw,32px);background:var(--s1);border:1px solid var(--line);margin-bottom:20px;scroll-margin-top:100px}
+.wire article:target{border-color:var(--accent2)}
+.wire aside{padding:22px;font-size:14px}
+.wire aside h2{font-size:21px;margin-top:0}
+.wire aside a,.wiretake b{display:block;margin-top:10px}
+.wiretake{padding-left:16px;border-left:3px solid var(--pro)}
+.wiretake b{color:var(--pro);font-size:14px}
+.wire small,.wiremeta,.wire footer{font-size:13px;color:var(--muted)}
+.wire footer{border-top:1px solid var(--line);margin:22px 0 0;padding:16px 0 0;background:none}
+.wire a:hover,.wirelead a:hover{text-decoration:underline}
+@media(max-width:820px){.wiregrid{display:block}.wire{margin-top:26px}.wiretools label{width:100%}.wiretools select{margin:0;display:block;width:100%}}

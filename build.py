@@ -1546,6 +1546,7 @@ def _footer(depth):
         ('cappers.html', 'Rankings'),
         ('reviews/index.html', 'Reviews'),
         ('sportsbooks/', 'Sportsbooks'),
+        ('news/', 'News and alerts'),
         ('sportsbooks/justbet.html', 'JustBet'),
         ('learn/', 'Betting guides'),
         ('learn/what-bettors-say-about-handicappers.html', 'What bettors say'),
@@ -3971,6 +3972,8 @@ def stamp_public_pages(site):
     _write_sport_pages(site, cappers)
     _write_editorial(site, cappers)
     _write_legal(site, meta)
+    import newsroom
+    newsroom.write(site, _document)
     _write_pro_legal(site)
     _write_retired_rating(site)
     _seo_pass(site)
