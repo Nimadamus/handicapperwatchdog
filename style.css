@@ -842,3 +842,39 @@ body:has(.wd-dialog[open]){overflow:hidden}
 @media(max-width:640px){
  body[data-page="rank"] .proband{grid-template-columns:minmax(0,1fr)!important;padding:20px;gap:14px}
 }
+
+/* Sportsbook evidence and topic comparisons */
+.sb-focus,.sb-matrix section>div{display:grid;grid-template-columns:repeat(var(--columns,3),minmax(0,1fr));gap:14px}
+.sb-focus{grid-template-columns:1fr 1fr;padding:clamp(16px,3vw,30px);margin:20px 0;gap:28px;border-top:3px solid var(--accent2)}
+.sb-focus small{display:block;color:var(--muted);margin-top:5px}
+.sb-focus a{display:inline-block;margin-right:14px}
+.sb-focus h2,.sb-matrix h2{font:700 clamp(21px,2.1vw,29px)/1.24 var(--display);margin:8px 0 14px}
+.sb-focus p,.sb-matrix p{color:var(--ink2);line-height:1.6;margin:8px 0 16px}
+.sb-matrix{margin-bottom:28px;scroll-margin-top:90px}
+.sb-matrix form{padding:20px}
+.sb-matrix fieldset,.sb-matrix form>div,.sb-matrix label{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.sb-matrix fieldset{padding:0;border:none;min-width:0;margin:0 0 16px}
+.sb-matrix legend{font-weight:750;margin-bottom:12px}
+.sb-matrix fieldset label,.sb-matrix select,.sb-matrix button{min-height:44px;background:var(--s2);border:1px solid var(--line2);color:var(--ink);padding:9px 12px;border-radius:10px;font:600 14px var(--font);cursor:pointer;max-width:100%}
+.sb-matrix fieldset label:has(:checked){background:var(--accent-bg);border-color:var(--accent-line)}
+.sb-matrix input{accent-color:var(--accent2);width:17px;height:17px;margin:0}
+.sb-matrix output{margin-left:auto;color:var(--muted);font-size:14px}
+.sb-matrix section{margin-top:30px}
+.sb-matrix article{display:flex;flex-direction:column;background:var(--s1);border:1px solid var(--line);padding:18px;border-radius:14px;overflow-wrap:anywhere}
+.sb-matrix article h3{font-size:17px;margin:0}
+.sb-matrix article>a{margin-top:auto;font-size:13px}
+.sb-matrix [hidden]{display:none}
+@media(max-width:900px){.sb-matrix section>div{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}}
+@media(max-width:680px){.sb-focus,.sb-matrix section>div{grid-template-columns:1fr;gap:10px}.sb-matrix form{padding:14px}.sb-matrix fieldset label{flex:1 0 42%;flex-wrap:nowrap;padding:8px;font-size:13px}.sb-matrix form>div label,.sb-matrix select{width:100%}.sb-matrix output{margin:0}.sb-matrix article{padding:14px}}
+.sb-intro a,.sb-focus a,.sb-matrix a{color:#72d5ff;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#72d5ff80}
+.sb-intro a:hover,.sb-focus a:hover,.sb-matrix a:hover{text-decoration-color:currentColor}
+.sb-matrix{padding-top:16px}
+.sb-focus a,.sb-matrix article>a{display:inline-flex;align-items:center;min-height:44px}
+.sb-focus>div+div{border-left:1px solid var(--line2);padding-left:24px}
+@media(max-width:680px){.sb-focus>div+div{border-left:0;border-top:1px solid var(--line2);padding:18px 0 0}}
+.sb-refs{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;margin-top:auto;color:var(--muted);font-size:14px}
+.sb-refs a{display:inline-flex;align-items:center;min-height:44px}
+.sb-refs small{margin-left:auto;font-size:13px}
+.srcpanel li[id]{scroll-margin-top:96px}
+.srcpanel li:target{background:var(--accent-bg);outline:2px solid var(--accent-line);border-radius:5px}
+.edsec .prose a[href^="#citation-"]{display:inline-flex;align-items:center;min-height:44px;padding-right:12px}

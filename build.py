@@ -39,7 +39,7 @@ KEY = (os.environ.get('HWD_MASK_KEY') or secrets.token_hex(16)).encode()
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.cache', 'profiles')
 SITE = os.path.join(HERE, '_site')
-STATIC = ('site-search.js', 'index.html', 'home.css', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
+STATIC = ('sportsbook-comparison.js', 'site-search.js', 'index.html', 'home.css', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
           'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'review2.js', 'review-stadium.webp', 'CNAME', 'robots.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
 PROFILE_TTL = int(os.environ.get('HWD_PROFILE_TTL', str(6 * 3600)))
 MAX_FETCH = int(os.environ.get('HWD_MAX_FETCH', '400'))
@@ -3346,7 +3346,7 @@ def _write_editorial(site, cappers=None):
 <div class="pagehead"><div><div class="eyebrow">Ratings</div><h1>The 100 point Watchdog rating</h1>
 <p class="muted">%s</p></div></div>
 <section class="panel" style="margin-bottom:18px"><div class="tw"><table class="mini"><thead><tr><th class="l">Part</th><th>Points</th><th class="l">What has to be in the file first</th></tr></thead><tbody>%s</tbody></table></div></section>
-<section class="panel" style="margin-bottom:28px"><div class="pb prose"><p>%s</p><p>Sportsbook pages are not given this score. A book is not a handicapper. The sportsbook file has its own method, and a commercial relationship cannot buy a rating. <a href="../sportsbooks/how-we-score/">How a sportsbook score would be built</a>. Records on the free board are graded separately. <a href="../how-we-grade.html">How a record is graded</a>. <a href="../cappers.html">Established rankings</a>.</p></div></section>''' % (
+<section class="panel" style="margin-bottom:28px"><div class="pb prose"><p>%s</p><p>Sportsbook pages are not given this score. A book is not a handicapper. The sportsbook file has its own method, and a commercial relationship cannot buy a rating. <a href="../sportsbooks/how-we-score/">How we assess sportsbooks</a>. Records on the free board are graded separately. <a href="../how-we-grade.html">How a record is graded</a>. <a href="../cappers.html">Established rankings</a>.</p></div></section>''' % (
         _esc(reviews['unrated_note']), rubric_rows, _esc(reviews['independence']))
     rate_html = _document(1, 'reviews/how-we-rate.html',
                           'How Handicapper Watchdog Rates a Service',
@@ -3395,13 +3395,9 @@ document.getElementById('revq').addEventListener('input', function () {
     with open(os.path.join(out_reviews, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(index_html)
 
-    offer_rows = ''.join(
-        '<tr><td class="l">%s</td><td class="l">%s</td><td class="l">%s</td></tr>' % (
-            _esc(o['name']), _esc(o['terms']), _esc(o['status']))
-        for o in book['offers'])
-    feature_rows = ''.join(
-        '<article class="featcard"><span>%02d</span><p>%s</p></article>' % (i, _esc(x))
-        for i, x in enumerate(book['features'], 1))
+    import sportsbook_evidence
+    sportsbook_evidence.validate_edition(book)
+    links, findings = research_ui.findings(book)
     ready = book.get('affiliate_url') or ''
     if book.get('affiliate_enabled'):
         if ready != 'https://www.justbet.co/?aff=BETLEGEND':
@@ -3409,53 +3405,22 @@ document.getElementById('revq').addEventListener('input', function () {
         cta = ('<a class="btn lg pro" href="%s" target="_blank" rel="sponsored nofollow noopener">Join JustBet</a>'
                % ready)
         cta_note = ('This button uses the confirmed JustBet affiliate link. 21+. '
-                    'It does not check your age or your location. The quotations below are not a bonus from this site.')
+                    'It does not check your age or your location. Watchdog does not issue a bonus.')
     else:
-        cta = '<span class="btn disabled lg" aria-disabled="true">Registration link not enabled</span>'
-        cta_note = ('This page does not publish a registration link. JustBet\'s own site still has a new account form, '
-                    'checked 28 Oct 2026. Nothing here tracks a click. The quotations below are not a bonus from this site.')
-    book_body = '''<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span aria-current="page">JustBet</span></nav>
-<header class="bookhero">
-<div class="bookintro">
-<p class="eyebrow">Sportsbook review</p>
-<h1>JustBet</h1>
-<p class="lede">%s</p>
-<div class="trustrow"><span>Offers checked 27 Oct 2026</span><span>Signup path checked 28 Oct 2026</span><span>21+</span><span>No signup link</span></div>
-<div class="ctaslot">
-%s
-<p>%s</p>
-</div>
-</div>
-</header>
-<div class="disclosure"><b>Affiliate disclosure</b><p class="muted">%s</p></div>
-<section class="edsec"><h2>Overview</h2><div class="prose">%s</div></section>
-<section class="edsec"><h2>What JustBet publishes</h2><div class="featgrid">%s</div></section>
-<section class="edsec"><h2>Quotations from JustBet on 27 Oct 2026</h2>
-<p class="lede tight">None of these is an offer from Handicapper Watchdog. None is confirmed still available.</p>
-<div class="tw"><table class="mini offers"><thead><tr><th class="l">Offer</th><th class="l">Terms we could read</th><th class="l">Status</th></tr></thead><tbody>%s</tbody></table></div>
-</section>
-<div class="split">
-<section class="panel edsec good"><h2>Pros</h2><div class="prose">%s</div></section>
-<section class="panel edsec bad"><h2>Cons</h2><div class="prose">%s</div></section>
-</div>
-<section class="panel edsec"><h2>Jurisdictions</h2><div class="prose"><p>%s</p></div></section>
-<section class="edsec"><h2>Questions</h2><div class="faqs">%s</div></section>
-<section class="panel care"><h2>Responsible gambling</h2><p>%s</p></section>
-<section class="ctaband">
-<div>
-<p class="eyebrow">Account link</p>
-<h2>No registration link on this page</h2>
-<p>%s</p>
-</div>
-%s
-</section>
-<section class="panel srcpanel"><div class="pb prose"><h2>Sources</h2>%s
-<p><a href="./">Sportsbook research</a> is the wider section. This page does not link a signup. JustBet's own new account form was still up on 28 Oct 2026.</p>
-<p class="muted small">This page is not a handicapper rating and it is not legal advice. 21+. Gambling problem? Call 1 800 GAMBLER.</p></div></section>''' % (
-        _esc(book['dek']), cta, _esc(cta_note), _esc(book['disclosure']), paras(book['overview']), feature_rows, offer_rows,
-        paras(book['pros']), paras(book['cons']), _esc(book['jurisdictions']),
-        ''.join('<details class="faq"><summary>%s</summary><p>%s</p></details>' % (_esc(q['q']), _esc(q['a'])) for q in book['faq']),
-        _esc(book['responsible']), _esc(cta_note), cta, sources(book['sources']))
+        cta = ''
+        cta_note = ''
+    book_body = (
+        '<nav class="crumbs"><a href="../">Home</a> / <a href="./">Sportsbooks</a> / JustBet</nav>'
+        '<header class="bookhero"><div class="bookintro"><p class="eyebrow">Sportsbook review</p>'
+        '<h1>JustBet</h1><p class="lede">%s</p><div class="trustrow"><span>Checked %s</span>'
+        '<span>Not scored</span><span>21+</span></div>%s%s</div></header>'
+        '<div class="disclosure"><b>Affiliate disclosure</b><p>%s</p></div>%s%s'
+        '<section class="panel srcpanel" id="evidence"><div class="pb prose"><h2>Sources checked %s</h2>%s'
+        '<a href="./how-we-score/">Scoring method</a> · <a href="../about.html#corrections">Corrections</a>'
+        '<p>21+. Gambling problem? Call 1-800-GAMBLER.</p>%s</div></section>'
+    ) % (_esc(book['dek']), _esc(book['checked']), cta, _esc(cta_note), _esc(book['disclosure']),
+         research_ui.research_nav(book, '../', links), findings, _esc(book['checked']),
+         research_ui.citations(book['sources']), cta)
     book_html = _document(1, 'sportsbooks/', book['title'], book['description'],
                           'https://handicapperwatchdog.com/sportsbooks/justbet.html', book_body)
     written.append(book_html)
@@ -3483,20 +3448,20 @@ def _nw(n):
 
 
 def _cmp_deep(doc, reviews, checked, schema):
-    """Comparison page depth (30 Nov 2026): per book standing and an FAQ, every answer composed from the cited cells in content/sportsbooks.json."""
+    """Comparison page depth: per book standing and an FAQ, every answer composed from the cited cells in content/sportsbooks.json."""
     cell = lambda b, k: ((b.get('compare') or {}).get(k) or 'Not documented on this check').rstrip('.')
     cards = ''.join(
         '<div class="panel" style="padding:14px 16px"><h3 style="font-size:16px;margin:0 0 4px"><a href="../%s/">%s</a></h3>'
         '<p class="muted small" style="margin:0 0 8px">%s</p><p style="margin:0 0 8px">%s</p>'
-        '<p class="small" style="margin:0 0 4px"><b>Supported:</b> %s</p><p class="small" style="margin:0"><b>Not supported:</b> %s</p></div>' % (
+        '<p class="small" style="margin:0"><b>Watchdog advice</b> %s</p></div>' % (
             b['slug'], _esc(b['name']), _esc(b['status']), _esc(b['dek']),
-            _esc((b.get('pros') or ['Nothing beyond the operator pages cited.'])[0]), _esc((b.get('cons') or ['Nothing flagged on this check.'])[0]))
+            _esc(b['compare']['Consumer checkpoint']))
         for b in reviews)
     odds_w = next((w['weight'] for w in doc['weights'] if w['label'].lower().startswith('odds')), None)
     per = lambda k: ' '.join('%s: %s.' % (b['name'], cell(b, k)) for b in reviews)
     faq = [
         ('Which of these sportsbooks is available in the most states?',
-         'Going only by each operator\'s own pages, read %s. %s A list that was not fully captured is not counted as small; it is counted as unknown.' % (checked, per('States the operator named'))),
+         'We cannot rank coverage from a mix of regulator records and partial operator lists. Checked %s. %s A list that was not fully captured is not counted as small; it is counted as unknown.' % (checked, per('State evidence'))),
         ('Which sportsbook has the best odds?',
          'Watchdog has not measured it for any of the %s. Odds and pricing would carry %s of a score, and it needs a dated sample of the same markets at the same time. '
          'Until that exists, no book is called the best price, and no overall score is published.' % (_nw(len(reviews)), ('%d%%' % odds_w) if odds_w else 'a large share')),
@@ -3511,12 +3476,12 @@ def _cmp_deep(doc, reviews, checked, schema):
         {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}, ensure_ascii=True).replace('<', '\\u003c')
     return (
         '<section class="panel edcard" style="margin-top:18px"><h2>Where each book stands</h2>'
-        '<p class="muted small">From the same check, %s. The full sourced reading is on each review.</p>'
+        '<p class="muted small">Checked %s. Open a review for its evidence.</p>'
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:10px">%s</div></section>'
         '<section class="panel edcard" style="margin-top:18px"><h2>How to use this comparison</h2><div class="prose">'
-        '<p>Start with the first two rows. A sportsbook is only useful if it is legal and live where you are standing when you bet, and the operator pages read for this check say you must be physically inside a listed state.</p>'
-        '<p>Then read the tools row. Deposit, loss and time limits, timeouts and self exclusion are the controls that protect a bankroll, and they differ more than the ads suggest.</p>'
-        '<p>Price is the part no table here settles. The same bet can cost more at one book than another on the same day. If you follow a handicapper, the posted odds on their picks are what decide '
+        '<p>Start with state evidence. Check your local regulator and the specific product before relying on a listing.</p>'
+        '<p>Compare the scope of account limits and the routes for withdrawing money. Posted processing windows are operator statements. We did not test them.</p>'
+        '<p>We did not sample prices. If you follow a handicapper, the odds you receive affect '
         'whether a winning record is a profitable one. See <a href="../../learn/break-even-win-rate.html">the break even win rate guide</a> and '
         '<a href="../../research/odds-and-profit.html">how odds decide profit</a>.</p></div></section>'
         '<section class="panel edcard" style="margin-top:18px"><h2>Sportsbook comparison questions</h2><div class="prose">%s</div></section>'
@@ -3528,6 +3493,7 @@ def _cmp_deep(doc, reviews, checked, schema):
 def _write_sportsbook_pages(site, written):
     """Sportsbook research pages. Facts come from content/sportsbooks.json. No numeric score."""
     import pathlib
+    import sportsbook_evidence
     path = pathlib.Path(HERE) / 'content' / 'sportsbooks.json'
     if not path.is_file():
         return
@@ -3541,6 +3507,10 @@ def _write_sportsbook_pages(site, written):
     def paras(items):
         return ''.join('<p>%s</p>' % _esc(x) for x in items or [])
 
+    for entry in books:
+        sportsbook_evidence.validate_edition(entry)
+        if entry['checked_iso'] != doc['checked_iso'] or entry['checked'] != checked:
+            raise ValueError('Sportsbook edition dates disagree')
     research_ui.validate(books, 'sportsbook', checked)
 
     def schema(title, description, canonical, crumb):
@@ -3618,7 +3588,7 @@ def _write_sportsbook_pages(site, written):
             '<aside class="plate">%s<p class="plate-k">Editorial score</p><p class="plate-v">%s</p>'
             '<p class="muted small">%s <a href="../how-we-score/">How a score would be built</a>.</p></aside></header>'
             '<div class="disclosure"><b>Independent research</b><p class="muted">No operator paid for this page. There is no referral link. '
-            'The reading is from the sources at the bottom, checked %s. It is not a hands-on test, and a bet is not a plan to make money.</p></div>'
+            'Sources were reviewed %s. The date records our reading, not a guarantee that terms remain unchanged. It is not a hands-on test, and a bet is not a plan to make money.</p></div>'
             '%s%s'
             '<section class="panel srcpanel" id="evidence"><div class="pb prose"><h2>Sources checked %s</h2>%s'
             '<p class="muted small">Operator names belong to the operators. Watchdog did not copy logo artwork. '
@@ -3629,20 +3599,20 @@ def _write_sportsbook_pages(site, written):
             _esc(book['name']),
             'Status' if book['kind'] == 'status' else 'Sportsbook research',
             _esc(book['name']), _esc(book['dek']), _esc(bchk), _mark(book['mark']), plate, _esc(book['status']),
-            _esc(bchk), jump + split, sections + faq_html, _esc(bchk), research_ui.citations(book['sources']), related,
+            _esc(bchk), jump + (sportsbook_evidence.assessment(book, bchk) if book["kind"] == "review" else "") + split, sections + faq_html, _esc(bchk), research_ui.citations(book['sources']), related,
             schema(book['title'], book['description'], canonical, book['name']) + faq_ld)
         save(book['slug'], book['title'], book['description'], body)
 
     method = (
         '<nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span>'
         '<a href="../">Sportsbooks</a><span aria-hidden="true">/</span><span aria-current="page">How we score</span></nav>'
-        '<div class="pagehead"><div><div class="eyebrow">Method</div><h1>How a sportsbook score would be built</h1>'
-        '<p class="muted">The weights below are the proposed split. They are not scores. A category stays Not scored until the file contains the evidence in the last column. Checked %s.</p></div></div>'
+        '<div class="pagehead"><div><div class="eyebrow">Method</div><h1>How we assess sportsbooks</h1>'
+        '<p class="muted">These proposed weights describe the importance of each category. Method reviewed %s.</p></div></div>'
+        '<section class="panel pb prose"><h2>Why we withhold scores</h2><p>We separate dated operator statements from our editorial assessment. We need comparable evidence across all seven categories before publishing an overall rating. Missing evidence never counts as zero and we never redistribute its weight.</p><p>Our reviews lack a simultaneous odds sample. We have also left app usability and service response times untested. We publish what the documents support and link the sources so you can check our work. <a href="../../about.html#corrections">Send a correction with the source and date</a>.</p></section>'
         '<section class="panel" style="margin-bottom:18px"><div class="tw"><table class="cmp"><thead><tr><th class="l">Category</th><th>Weight</th><th class="l">Evidence required before any number</th></tr></thead><tbody>%s</tbody></table></div></section>'
         '<section class="panel" style="margin-bottom:18px"><div class="pb prose">'
-        '<p>Odds and pricing are a quarter of the weight, and that category was not measured for any book in this edition. Mobile usability and support speed were not measured either. An overall number would hide those blanks, so no overall number is published.</p>'
         '<p>A documented fact is not converted into points. A license mentioned by the operator, a state on the operator\'s own list, or a help-center article about limits can be reported as a finding. It does not become an 8 out of 10.</p>'
-        '<p>Hands-on testing is labeled as hands-on testing. This edition has none. If a page says the reading is documented research, that is the whole test.</p>'
+        '<p>Source numbers open the corresponding entry in each review. Regulatory lists establish only the named jurisdiction. A published processing window is a policy statement. Consumer checkpoints are Watchdog advice.</p>'
         '<p>No operator pays for a higher score. A later sponsorship would be labeled on the page and would not move these weights. There is no referral link in this edition. Promotions are quoted only when the operator\'s own terms were read on the check date, and they are the operator\'s offer, not Watchdog\'s.</p>'
         '<p>This is separate from the <a href="../../reviews/how-we-rate.html">handicapper rating</a>, and from <a href="../../how-we-grade.html">how a handicapper record is graded</a>. A book is not a handicapper. The handicapper pages stay unrated for their own reasons.</p>'
         '<p><a href="../">Sportsbook research</a> · <a href="../comparison/">Compare the books</a> · <a href="../../reviews/index.html">Handicapper reviews</a> · <a href="../../cappers.html">Rankings</a></p>'
@@ -3656,39 +3626,20 @@ def _write_sportsbook_pages(site, written):
     reviews = [b for b in books if b['kind'] == 'review']
     own = [b for b in reviews if b.get('checked') and b['checked'] != checked]
     cmp_chk = checked + ''.join(', and %s on %s' % (b['name'], b['checked']) for b in own)
-    head = '<tr><th class="l">Factor</th>' + ''.join('<th>%s</th>' % _esc(b['name']) for b in reviews) + '</tr>'
-    body_rows = []
-    for key in doc['compare_keys']:
-        cells = ''.join('<td>%s</td>' % _esc((b.get('compare') or {}).get(key) or 'Not documented') for b in reviews)
-        body_rows.append('<tr><th class="l">%s</th>%s</tr>' % (_esc(key), cells))
-    picks = ''.join(
-        '<label><input type="checkbox" checked data-col="%d"> %s</label>' % (i, _esc(b['name']))
-        for i, b in enumerate(reviews, 1))
     compare = (
-        '<nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span>'
-        '<a href="../">Sportsbooks</a><span aria-hidden="true">/</span><span aria-current="page">Compare</span></nav>'
-        '<div class="pagehead"><div><div class="eyebrow">Comparison</div><h1>Side by side, from the same check</h1>'
-        '<p class="muted">Every cell is a finding from the operator pages cited on the review. Last checked %s. Uncheck a book to hide its column. The full table is in the page either way.</p></div></div>'
-        '<div class="cmpicks" id="cmpicks">%s</div>'
-        '<section class="panel"><div class="tw"><table class="cmp" id="cmptable"><thead>%s</thead><tbody>%s</tbody></table></div></section>'
-        '<p class="muted small" style="margin:14px 0 28px">No overall score is shown because the weighted categories that need a measurement are still Not scored. '
-        '<a href="../how-we-score/">The method</a> · <a href="../">Directory</a>. 21+. Gambling problem? Call 1 800 GAMBLER.</p>'
-        '<script>'
-        'document.querySelectorAll("#cmpicks input").forEach(function (box) {'
-        '  box.addEventListener("change", function () {'
-        '    var col = box.getAttribute("data-col");'
-        '    document.querySelectorAll("#cmptable tr").forEach(function (row) {'
-        '      var cell = row.children[Number(col)];'
-        '      if (cell) cell.hidden = !box.checked;'
-        '    });'
-        '  });'
-        '});'
-        '</script>'
-    ) % (_esc(cmp_chk), picks, head, ''.join(body_rows))
+        '<nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a> / '
+        '<a href="../">Sportsbooks</a> / <span aria-current="page">Compare</span></nav>'
+        '<div class="pagehead sb-intro"><div><div class="eyebrow">Independent research</div>'
+        '<h1>Compare sportsbooks</h1>'
+        '<p class="muted">Compare dated operator policies. '
+        'Missing details mean we could not confirm a feature. Check current local terms.</p>'
+        '<p>No paid placement. No accounts opened or payouts timed. '
+        '<a href="../how-we-score/">Why scores are withheld</a> · <a href="../../about.html#corrections">Report a correction</a></p></div></div>'
+    ) + sportsbook_evidence.matrix(doc, reviews)
     compare += _cmp_deep(doc, reviews, cmp_chk, schema)
     save('comparison',
          'Sportsbook Comparison | Handicapper Watchdog',
-         'Compare DraftKings, FanDuel, bet365, Fanatics, BetMGM and Caesars side by side: states, limits, cashier and support, from each operator\'s own pages. No paid scores.',
+         'Compare published evidence on DraftKings, FanDuel, bet365, Fanatics, BetMGM and Caesars using regulator and operator records. No paid scores.',
          compare)
 
     cards = []
@@ -3715,7 +3666,8 @@ def _write_sportsbook_pages(site, written):
         '<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span>'
         '<span aria-current="page">Sportsbooks</span></nav>'
         '<header class="directory-head"><div class="eyebrow">Independent research</div><h1>Sportsbook reviews</h1>'
-        '<p>Compare published policies on withdrawals, state availability and account limits. Check each review for its sources and dates.</p>'
+        '<p>Compare published withdrawal policies, state evidence and account limits. Sources checked '
+        + _esc(checked) + '.</p>'
         '<a class="directory-compare" href="comparison/">Compare sportsbooks &rarr;</a>'
         '<details><summary>Evidence and scoring limits</summary><p>%s</p>'
         '<a href="how-we-score/">Why we withhold scores</a> · <a href="../about.html#standards">Editorial standards</a> · '
@@ -3723,15 +3675,15 @@ def _write_sportsbook_pages(site, written):
         '<div class="book-search"><label for="bookquery">Find a sportsbook</label><input type="search" id="bookquery" placeholder="Search by name" aria-controls="sbgrid"></div>'
         '<div class="sbfilters" role="group" aria-label="Filter sportsbooks">'
         '<button type="button" class="on" aria-pressed="true" data-filter="all">All</button>'
-        '<button type="button" data-filter="mapped">Operator list read</button>'
-        '<button type="button" data-filter="partial">List incomplete</button>'
+        '<button type="button" data-filter="mapped">Full operator list read</button>'
+        '<button type="button" data-filter="partial">Partial evidence</button>'
         '<button type="button" data-filter="status">Status notes</button>'
         '</div>'
-        '<div class="fld" style="max-width:320px;margin:0 0 14px"><label for="sbstate">State on an operator list</label>'
+        '<div class="fld" style="max-width:320px;margin:0 0 14px"><label for="sbstate">State named in our evidence</label>'
         '<select id="sbstate"><option value="">Any state</option>%s</select>'
-        '<p class="muted small" id="sbstatehelp">A partial list stays on screen. Missing from that list is not a finding that the book is absent.</p></div>'
+        '<p class="muted small" id="sbstatehelp">Only documented matches are shown. Coverage is partial. An omitted book may still be available.</p></div>'
         '<p id="bookcount" role="status"></p><div class="sbgrid" id="sbgrid">%s</div>'
-        '<section class="panel" style="margin-bottom:18px"><div class="pb prose"><h2>Checked, and not given a review</h2><ul>%s</ul>'
+        '<section class="panel" style="margin-bottom:18px"><div class="pb prose"><h2>Outside the comparison</h2><ul>%s</ul>'
         '<p><a href="comparison/">Compare the six reviews</a> · <a href="how-we-score/">Scoring method</a> · <a href="justbet.html">JustBet</a> · <a href="../reviews/index.html">Handicapper reviews</a> · <a href="../how-we-grade.html">How handicapper records are graded</a> · <a href="../cappers.html">Rankings</a></p>'
         '</div></section>'
         '<script>'
@@ -3750,7 +3702,7 @@ def _write_sportsbook_pages(site, written):
         '        || (filter === "partial" && partial && kind === "review")'
         '        || (filter === "promo" && promo)'
         '        || (filter === "status" && kind === "status");'
-        '      if (state && kind === "review" && !partial && states.indexOf(state) < 0) ok = false;'
+        '      if (state && (kind !== "review" || states.indexOf(state) < 0)) ok = false;'
         '      card.hidden = !ok || !card.dataset.name.includes(query);'
         '      if (!card.hidden) count++;'
         '    });'
@@ -3771,7 +3723,7 @@ def _write_sportsbook_pages(site, written):
     ) % (_esc(doc['intro']), options, ''.join(cards), withheld)
     save('',
          'Sportsbook Research and Comparison | Handicapper Watchdog',
-         'Original sportsbook research for DraftKings, FanDuel, bet365, Fanatics, and BetMGM. Findings only where a source was checked. No numeric scores and no signup links.',
+         'Sportsbook research for DraftKings, FanDuel, bet365, Fanatics, Caesars and BetMGM. Findings only where a source was checked. No numeric scores and no signup links.',
          index)
 
 
