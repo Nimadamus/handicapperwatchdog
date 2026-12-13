@@ -765,3 +765,36 @@ table.cmpt th{text-align:right;white-space:normal;vertical-align:bottom}table.cm
 .cnums{display:flex;flex-wrap:wrap;gap:10px 26px;margin-bottom:6px}.cnums span{color:var(--muted);font-size:12px}.cnums b{display:block;color:var(--ink);font:600 20px var(--mono)}
 .cgame{display:flex;flex-wrap:wrap;gap:2px 18px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}.cgame>span:first-child{flex-basis:100%}
 @media (max-width:600px){.cseg{width:100%}.cseg button{flex:1}table.cmpt th,table.cmpt td{padding:8px 4px;font-size:11px;letter-spacing:0;text-transform:none;overflow-wrap:anywhere}table.cmpt td.l,table.cmpt th.l{padding-left:10px;white-space:normal;max-width:80px;overflow-wrap:normal}table.cmpt th .cdot{display:block;margin:0 0 4px auto}.cchart{padding:0 8px}table.cmpt thead th{font-size:10px;padding-left:1px;padding-right:3px}}
+
+/* Consumer research and evidence navigation */
+.research-nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px;margin:18px 0 26px;padding:16px 20px;background:rgba(50,144,220,.08);border:1px solid rgba(90,164,230,.28);border-radius:14px;font-size:15px;font-weight:600}
+.research-nav details{margin-left:auto}
+.research-nav details[open]{flex-basis:100%}
+.research-nav summary{cursor:pointer}
+.research-nav details div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px;margin:18px 0 6px}
+.research-nav a,.research-nav summary{padding:6px 0}
+[id^="finding-"],[id^="citation-"],#evidence,#standards,#corrections{scroll-margin-top:100px}
+[id^="citation-"]:target{background:rgba(60,160,245,.2)}
+.book-search{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:22px 0 12px;font-weight:700}
+.book-search input{font:inherit;font-weight:400;background:rgba(90,164,230,.08);border:1px solid rgba(90,164,230,.5);color:inherit;border-radius:9px;padding:11px 14px;width:min(100%,320px)}
+.book-search input::placeholder{color:inherit;opacity:.75}
+#sbgrid .sbcard[hidden]{display:none}
+#bookcount{font-variant-numeric:tabular-nums;font-weight:600}
+@media(max-width:650px){
+ .research-nav{display:grid;gap:6px}
+ .research-nav details{margin:0}
+ .book-search input{width:100%}
+}
+.directory-head{background:linear-gradient(115deg,#102644,#0d182b);border:1px solid var(--line2);border-radius:18px;padding:clamp(18px,3vw,34px);margin:16px 0}
+.directory-head h1{margin:8px 0;font:800 clamp(30px,4vw,52px)/1.12 var(--font);letter-spacing:-.035em}
+.directory-head p{max-width:70ch;color:var(--ink2);line-height:1.55}
+.directory-head summary{cursor:pointer;margin-top:16px;font-weight:600}
+.directory-head .eyebrow,.research-nav a,.directory-head a{color:#80d7ff}
+.directory-head .directory-compare{display:inline-block;color:#07172c;background:#68cfff;padding:12px 16px;border-radius:9px;font-weight:750}
+body:has(.research-nav,.directory-head,#standards) .brand b{color:#65cdff}
+body:has(.research-nav) .edhero h1{font-family:var(--font);font-weight:800}
+@media(max-width:650px){
+ body:has(.research-nav) .edhero{padding:16px;gap:12px}
+ body:has(.research-nav) .plate{padding:12px}
+ body:has(.research-nav) .plate .mono{float:right}
+}

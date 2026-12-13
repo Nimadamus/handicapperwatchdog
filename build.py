@@ -31,6 +31,8 @@ from urllib.parse import quote
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 
+import review_framework as research_ui
+
 BASE = 'https://trustmyrecord.com/around-the-web/'
 ALLOWED = {'x', 'reddit', 'covers', 'therx', 'sbr', 'predictem'}  # outside handicappers only, never TMR members
 KEY = (os.environ.get('HWD_MASK_KEY') or secrets.token_hex(16)).encode()
@@ -1481,7 +1483,7 @@ def _rel(depth, href):
 def _nav(depth, current):
     items = (
         ('cappers.html', 'Rankings'),
-        ('reviews/index.html', 'Reviews'),
+        ('reviews/index.html', 'Pick services'),
         ('sportsbooks/', 'Sportsbooks'),
         ('learn/', 'Guides'),
         ('research/', 'Research'),
@@ -3505,10 +3507,7 @@ def _write_sportsbook_pages(site, written):
     def paras(items):
         return ''.join('<p>%s</p>' % _esc(x) for x in items or [])
 
-    def source_list(rows):
-        return '<ul class="src">%s</ul>' % ''.join(
-            '<li><a href="%s" rel="noopener noreferrer">%s</a></li>' % (_esc(r['url']), _esc(r['title']))
-            for r in rows)
+    research_ui.validate(books, 'sportsbook', checked)
 
     def schema(title, description, canonical, crumb):
         data = {
@@ -3551,9 +3550,8 @@ def _write_sportsbook_pages(site, written):
     for book in books:
         if book['kind'] == 'review' and sum(w['weight'] for w in doc['weights']) != 100:
             raise SystemExit('sportsbook weights must add to 100')
-        sections = ''.join(
-            '<section class="edsec"><h2>%s</h2><div class="prose">%s</div></section>' % (_esc(sec['title']), paras(sec['body']))
-            for sec in book['sections'])
+        links, sections = research_ui.findings(book)
+        jump = research_ui.research_nav(book, '../../', links)
         split = ''
         if book.get('pros') or book.get('cons'):
             split = (
@@ -3588,7 +3586,7 @@ def _write_sportsbook_pages(site, written):
             '<div class="disclosure"><b>Independent research</b><p class="muted">No operator paid for this page. There is no referral link. '
             'The reading is from the sources at the bottom, checked %s. It is not a hands-on test, and a bet is not a plan to make money.</p></div>'
             '%s%s'
-            '<section class="panel srcpanel"><div class="pb prose"><h2>Sources checked %s</h2>%s'
+            '<section class="panel srcpanel" id="evidence"><div class="pb prose"><h2>Sources checked %s</h2>%s'
             '<p class="muted small">Operator names belong to the operators. Watchdog did not copy logo artwork. '
             '<a href="../">All sportsbook research</a> · <a href="../comparison/">Compare</a> · <a href="../how-we-score/">Scoring method</a> · '
             '<a href="../justbet.html">JustBet</a> · <a href="../../reviews/index.html">Handicapper reviews</a> · '
@@ -3597,7 +3595,7 @@ def _write_sportsbook_pages(site, written):
             _esc(book['name']),
             'Status' if book['kind'] == 'status' else 'Sportsbook research',
             _esc(book['name']), _esc(book['dek']), _esc(bchk), _mark(book['mark']), plate, _esc(book['status']),
-            _esc(bchk), split, sections + faq_html, _esc(bchk), source_list(book['sources']), related,
+            _esc(bchk), jump + split, sections + faq_html, _esc(bchk), research_ui.citations(book['sources']), related,
             schema(book['title'], book['description'], canonical, book['name']) + faq_ld)
         save(book['slug'], book['title'], book['description'], body)
 
@@ -3682,23 +3680,23 @@ def _write_sportsbook_pages(site, written):
     index = (
         '<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span>'
         '<span aria-current="page">Sportsbooks</span></nav>'
-        '<header class="edhero"><div><div class="eyebrow">Sportsbook research</div><h1>What the books actually publish</h1>'
-        '<p class="lede">%s</p>'
-        '<div class="trustrow"><span>Checked %s</span><span>No scores</span><span>No signup links</span><span>21+</span></div></div>'
-        '<aside class="plate">%s<p class="plate-k">This edition</p><p class="plate-v">Not scored</p>'
-        '<p class="muted small"><a href="how-we-score/">Why there is no overall number</a></p></aside></header>'
-        '<div class="disclosure"><b>Editorial, not an ad</b><p class="muted">These pages are research. They are not placements. A later paid placement would be labeled, and it would not change a score. There are no scores to change. '
-        'JustBet remains a separate page, and its registration button is still off.</p></div>'
+        '<header class="directory-head"><div class="eyebrow">Independent research</div><h1>Sportsbook reviews</h1>'
+        '<p>Compare published policies on withdrawals, state availability and account limits. Check each review for its sources and dates.</p>'
+        '<a class="directory-compare" href="comparison/">Compare sportsbooks &rarr;</a>'
+        '<details><summary>Evidence and scoring limits</summary><p>%s</p>'
+        '<a href="how-we-score/">Why we withhold scores</a> · <a href="../about.html#standards">Editorial standards</a> · '
+        '<a href="../about.html#corrections">Corrections</a></details></header>'
+        '<div class="book-search"><label for="bookquery">Find a sportsbook</label><input type="search" id="bookquery" placeholder="Search by name" aria-controls="sbgrid"></div>'
         '<div class="sbfilters" role="group" aria-label="Filter sportsbooks">'
-        '<button type="button" class="on" data-filter="all">All</button>'
+        '<button type="button" class="on" aria-pressed="true" data-filter="all">All</button>'
         '<button type="button" data-filter="mapped">Operator list read</button>'
         '<button type="button" data-filter="partial">List incomplete</button>'
         '<button type="button" data-filter="status">Status notes</button>'
         '</div>'
-        '<div class="fld" style="max-width:320px;margin:0 0 14px"><label for="sbstate">State on a verified list</label>'
+        '<div class="fld" style="max-width:320px;margin:0 0 14px"><label for="sbstate">State on an operator list</label>'
         '<select id="sbstate"><option value="">Any state</option>%s</select>'
         '<p class="muted small" id="sbstatehelp">A partial list stays on screen. Missing from that list is not a finding that the book is absent.</p></div>'
-        '<div class="sbgrid" id="sbgrid">%s</div>'
+        '<p id="bookcount" role="status"></p><div class="sbgrid" id="sbgrid">%s</div>'
         '<section class="panel" style="margin-bottom:18px"><div class="pb prose"><h2>Checked, and not given a review</h2><ul>%s</ul>'
         '<p><a href="comparison/">Compare the six reviews</a> · <a href="how-we-score/">Scoring method</a> · <a href="justbet.html">JustBet</a> · <a href="../reviews/index.html">Handicapper reviews</a> · <a href="../how-we-grade.html">How handicapper records are graded</a> · <a href="../cappers.html">Rankings</a></p>'
         '</div></section>'
@@ -3707,6 +3705,7 @@ def _write_sportsbook_pages(site, written):
         '  var filter = "all";'
         '  var state = "";'
         '  function apply() {'
+        '    var query = document.getElementById("bookquery").value.trim().toLowerCase(), count = 0;'
         '    document.querySelectorAll("#sbgrid .sbcard").forEach(function (card) {'
         '      var kind = card.getAttribute("data-kind");'
         '      var partial = card.getAttribute("data-partial") === "1";'
@@ -3718,9 +3717,13 @@ def _write_sportsbook_pages(site, written):
         '        || (filter === "promo" && promo)'
         '        || (filter === "status" && kind === "status");'
         '      if (state && kind === "review" && !partial && states.indexOf(state) < 0) ok = false;'
-        '      card.hidden = !ok;'
+        '      card.hidden = !ok || !card.dataset.name.includes(query);'
+        '      if (!card.hidden) count++;'
         '    });'
+        '    document.getElementById("bookcount").textContent = count ? count + (count === 1 ? " result" : " results") : "No matches. Clear the name or change the filters.";'
         '  }'
+        '  document.getElementById("bookquery").addEventListener("input", apply);'
+        '  apply();'
         '  document.querySelectorAll(".sbfilters button").forEach(function (btn) {'
         '    btn.addEventListener("click", function () {'
         '      filter = btn.getAttribute("data-filter");'
@@ -3731,7 +3734,7 @@ def _write_sportsbook_pages(site, written):
         '  document.getElementById("sbstate").addEventListener("change", function () { state = this.value; apply(); });'
         '})();'
         '</script>'
-    ) % (_esc(doc['intro']), _esc(checked), _mark('SB'), options, ''.join(cards), withheld)
+    ) % (_esc(doc['intro']), options, ''.join(cards), withheld)
     save('',
          'Sportsbook Research and Comparison | Handicapper Watchdog',
          'Original sportsbook research for DraftKings, FanDuel, bet365, Fanatics, and BetMGM. Findings only where a source was checked. No numeric scores and no signup links.',
@@ -3746,9 +3749,19 @@ def _write_legal(site, meta=None):
          'About Handicapper Watchdog: Neutral Records and Sourced Reviews',
          'A neutral site: we grade picks posted in public and collect what bettors say about pick sellers, with every source linked. You decide.',
          '''<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">About</span></nav>
-<div class="pagehead"><div><div class="eyebrow">About Handicapper Watchdog</div><h1>We collect what is posted. You decide.</h1>
-<p class="muted">Handicapper Watchdog is a neutral site. We do not sell picks, we do not work for any handicapper, and we have no stake in whether anyone wins or loses. We gather what is public, show you where we found it, and leave the verdict to you.</p></div></div>
+<div class="pagehead"><div><div class="eyebrow">About Handicapper Watchdog</div><h1>Independent research for sports bettors</h1>
+<p class="muted">We serve the bettor. We grade public picks, examine sales claims and compare sportsbook policies so readers can check the evidence for themselves.</p></div></div>
 <section class="panel" style="margin-bottom:18px"><div class="pb prose">
+<h2 id="standards">Editorial standards</h2>
+<p>TrustMyRecord operates Handicapper Watchdog. <a href="pricing.html">Watchdog Pro subscriptions</a> fund our work. Nobody can buy a ranking, favorable coverage, a verification label or the removal of a finding. We disclose relevant ownership, compensation and commercial ties on the affected review. Related businesses face the same evidence requirements.</p>
+<h3>What counts as evidence</h3>
+<p>A posted policy tells us what a company promises. A dated test shows what happened in that test. We cite the original document, identify the date and jurisdiction where relevant, and require regulator records to verify licensing. We distinguish published claims from independently checked results.</p>
+<p>We label editorial judgments and attribute consumer reports. An allegation is not a finding. We seek corroboration and offer a right of reply before publishing material criticism. Missing evidence stays visible. We withhold overall scores when required measurements are missing.</p>
+<p><a href="reviews/how-we-rate.html">Pick service criteria</a> · <a href="sportsbooks/how-we-score/">Sportsbook criteria</a> · <a href="how-we-grade.html">Record grading</a></p>
+<details class="faq"><summary>How we evaluate betting communities</summary><p>These are proposed weights. Each category needs dated evidence before any score can be awarded.</p><ul>{COMMUNITY}</ul></details>
+<h2 id="corrections">Corrections and right of reply</h2>
+<p>Readers and businesses can <a href="contact.html">request a correction or submit a reply</a>. Include the page address, exact claim and a link to supporting evidence. Please omit private account and payment details.</p>
+<p>We check the original sources and new evidence, flag material uncertainty during review and publish relevant responses with attribution. For material corrections we date the note on the affected page, explain what changed and why, and update related comparisons. We distinguish corrections from later policy changes.</p>
 <h2>Why this site exists</h2>
 <p>Before you pay a handicapper, you search their name. What comes back is usually their own sales page, a few reviews you cannot trace, and forum threads scattered across ten years. Handicapper Watchdog puts that in one place: what a seller claims, what buyers have said about them, and, where the picks were posted in public, a graded record of how they did.</p>
 <h2>What we do</h2>
@@ -3772,8 +3785,6 @@ def _write_legal(site, meta=None):
 <li>Our money comes from readers, through Watchdog Pro, which adds full pick logs and deeper research.</li>
 <li>Every fact links to its source, so you can check our work.</li>
 </ul>
-<h2>Right of reply and corrections</h2>
-<p>Any handicapper we write about can reply. If a fact is wrong or out of date, send the page and the source that shows otherwise through our <a href="contact.html">contact page</a>. We fix errors, note the change and its date, and publish a fair summary of the reply. A denial alone does not remove what buyers posted, and nothing on the site is removed for money.</p>
 <h2>How to use this site</h2>
 <ol>
 <li>Look the seller up in our <a href="reviews/index.html">reviews</a> and read the sources, not only our summary.</li>
@@ -3853,6 +3864,9 @@ def _write_legal(site, meta=None):
     rdir = os.path.join(site, 'reviews')
     nrev = len([f for f in os.listdir(rdir) if f.endswith('.html') and f != 'index.html']) if os.path.isdir(rdir) else 0
     fills = {'{MONITORED}': '{:,}'.format(meta.get('monitored') or 0), '{GRADED}': '{:,}'.format(meta.get('graded_picks') or 0), '{REVIEWS}': str(nrev)}
+    fills['{COMMUNITY}'] = ''.join(
+        '<li><b>%s (%d%%)</b> — %s</li>' % (_esc(label), weight, _esc(evidence))
+        for label, weight, evidence in research_ui.COMMUNITY_CRITERIA)
     for name, title, desc, body in pages:
         for k, v in fills.items():
             body = body.replace(k, v)

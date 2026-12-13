@@ -718,7 +718,7 @@ body[data-page="home"] .hd2 .btn.ghost.signin{background:rgba(6,26,56,.65);borde
   .hdact{grid-row:1;grid-column:3}
   body[data-page="home"] .hd2 .navlinks{grid-row:2;grid-column:2/4;align-self:stretch;display:flex;justify-content:flex-start;align-items:center;gap:clamp(0px,1.700vw,36px);padding-left:clamp(4px,1vw,14px);border-top:1px solid rgba(120,180,255,.16)}
   body[data-page="home"] .hd2 .navlinks>a,body[data-page="home"] .hd2 .dd>a{padding:9px 12px;font-size:clamp(15px,1.080vw,17.500px);font-weight:700;border-radius:8px}
-  .hd2 .ddm{top:calc(100% + 4px)}
+  .hd2 .ddm{top:100%}
 }
 @media (min-width:1101px) and (max-width:1320px){
   .hd2 .wm{font-size:22px}.hd2 .wm b{font-size:25px}.hd2 .brand img{width:52px;height:60px}
@@ -879,7 +879,7 @@ body[data-page="home"] .hd2 .btn.ghost.signin{background:rgba(6,26,56,.65);borde
   .hxfeats li,.hxfeats li:nth-child(4){grid-column:auto}
   .hxfeats li:last-child{grid-column:1/-1}
   .hxfeats li+li::before{display:none}
-  .hxfeats a{justify-content:flex-start;padding:10px 8px;background:rgba(8,32,66,.55);border:1px solid rgba(120,180,255,.18)}
+  .hxfeats a{height:100%;justify-content:flex-start;padding:10px 8px;background:rgba(8,32,66,.55);border:1px solid rgba(120,180,255,.18)}
   .hxfeats svg{width:30px}
   .tph{grid-template-columns:auto minmax(0,1fr)}
   .tpall{grid-column:2;justify-self:start}
