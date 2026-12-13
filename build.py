@@ -151,7 +151,12 @@ def extract(html, var):
     m = re.search(r'window\.' + re.escape(var) + r'\s*=', html)
     if not m:
         return None
-    return json.JSONDecoder().raw_decode(html[m.end():].lstrip())[0]
+    payload = html[m.end():].lstrip()
+    # The hub assigns a JS variable after fetching atw-board.json.
+    # Use the existing fixed-origin fallback. Do not evaluate JavaScript.
+    if var == '__ATW_DATA' and re.match(r'[A-Za-z_$][\w$]*\s*;', payload):
+        return None
+    return json.JSONDecoder().raw_decode(payload)[0]
 
 
 # PREVIEW_NAMES_BEGIN (preview only: HWD_PREVIEW_NAMES=1 uses live slugs and public names from a file outside the repo; default OFF)
