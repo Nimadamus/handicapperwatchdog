@@ -1106,3 +1106,39 @@ test('optional exit: portal answer suppresses prompt and survives repeated webho
   const r=await t.call('GET','/api/exit-report',undefined,{'x-exit-token':'private'});
   assert.deepEqual(r.body.counts,{unused:1});
 });
+
+test('private grade deadline follows subscriber state', async () => {
+ const t=setup();
+ const me=async()=> (await t.call('GET','/api/me')).body;
+ assert.equal((await me()).grade_until,null);
+ const {sub}=await subscribe(t);
+ const current=await me();
+ assert(current.grade_until>T() && current.grade_until<=current.period_end);
+ t.S.subs[sub.id].status='past_due';
+ await t.hook({id:'evt_grade_fail',type:'invoice.payment_failed',data:{object:{customer:sub.customer,subscription:sub.id}}});
+ const grace=await me();
+ assert(grace.grade_until>T()+2*DAY && grace.grade_until<=T()+3*DAY && grace.grade_until<grace.period_end);
+ t.S.subs[sub.id].status='canceled';
+ await t.hook({id:'evt_grade_stop',type:'customer.subscription.deleted',data:{object:{...t.S.subs[sub.id],status:'canceled'}}});
+ assert.equal((await me()).grade_until,null);
+});
+test('isolated release preserves paid key access, limits retry proof, restores paid access on recovery', async () => {
+  const t=setup();
+  const { sub }=await subscribe(t);
+  const s=t.S.subs[sub.id];
+  const me=async()=> (await t.call('GET','/api/me')).body;
+  const key=async()=> (await t.call('GET','/api/pro/key?id=0123456789')).status;
+  assert.equal(await key(),200);
+  const first=T()-2*DAY;
+  s.status='past_due';
+  s.items.data[0].current_period_end=T()+28*DAY;
+  await t.hook(fail('isolated1',s,first));
+  await t.hook(fail('isolated2',s,T()));
+  assert.equal((await me()).grade_until,first+3*DAY);
+  assert.equal(await key(),200);
+  s.status='active';
+  await t.hook({id:'isolated_recovered',type:'invoice.paid',created:T(),data:{object:{customer:s.customer,subscription:s.id}}});
+  assert.equal(await key(),200);
+  assert((await me()).grade_until>first+3*DAY);
+  assert.equal((await me()).pro,true);
+});

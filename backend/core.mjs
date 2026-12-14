@@ -852,7 +852,14 @@ async function route(req, env, deps) {
       const e = entitlement(acct);
       // 30 days from the last visit: renew at most once a day.
       const renew = acct && session.exp < now() + (SESSION_DAYS - 1) * DAY ? { 'set-cookie': await makeCookie(env, acct) } : undefined;
-      return json({ can_cancel: !!(acct?.customer && acct.subscription && BILLABLE.has(acct.status) && billingReady(env) && !liveBlocked(env)),
+      // Scope the private evidence lease to the real grace boundary and session.
+      // This does not grant access or change the existing billing policy.
+      const until = !e.pro ? 0 : acct.status === 'past_due'
+        ? Number(acct.past_due_since || acct.payment_failed_at) + GRACE_DAYS * DAY
+        : Number(acct.period_end);
+      const grade_until = session && Number.isSafeInteger(until) && until > now()
+        ? Math.min(until, session.exp) : null;
+      return json({ grade_until, can_cancel: !!(acct?.customer && acct.subscription && BILLABLE.has(acct.status) && billingReady(env) && !liveBlocked(env)),
         feedback_recorded: !!acct?.feedback_recorded, signed_in: !!acct, email: acct && acct.email, pro: e.pro, reason: e.reason, plan: acct && acct.plan || null,
         status: acct && acct.status || null, period_end: acct && acct.period_end || null, cancel_at_period_end: !!(acct && acct.cancel_at_period_end), alerts: !!(acct && acct.alerts), digest: !!(acct && acct.digest), digest_reviews: !!(acct && acct.digest_reviews), follows: acct && acct.follows ? acct.follows.length : 0,
         payment_failed: !!(acct && acct.payment_failed), billing: billingReady(env) && !liveBlocked(env) }, 200, renew);
