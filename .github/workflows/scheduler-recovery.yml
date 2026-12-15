@@ -1,0 +1,35 @@
+name: Recover interrupted refresh scheduler
+on:
+  workflow_run:
+    workflows: ["Refresh scheduler"]
+    types: [completed]
+    branches: [main]
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: refresh-recovery
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: github.event.workflow_run.conclusion == 'cancelled' || github.event.workflow_run.conclusion == 'timed_out' || github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Restart only a broken scheduler chain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sleep 60
+          runs=$(gh run list -R "$GITHUB_REPOSITORY" -w scheduler.yml -b main --limit 20 --json status,conclusion,createdAt)
+          if jq -e 'any(.[]; .status != "completed")' <<<"$runs" >/dev/null; then
+            echo "Another scheduler is already active"
+            exit 0
+          fi
+          failures=$(jq '[.[] | select((.createdAt | fromdateiso8601) > (now - 3600) and .conclusion != "success")] | length' <<<"$runs")
+          if (( failures >= 3 )); then
+            echo "Repeated interruptions; leave recovery to the hourly schedule"
+            exit 1
+          fi
+          gh workflow run scheduler.yml -R "$GITHUB_REPOSITORY" --ref main
