@@ -345,7 +345,9 @@ test('contest picks: the shipped pro.js opens new and old files for Pro; a cance
   const py = `import os,sys;os.environ['HWD_PRO_KEY']='pro_key_for_tests_only';sys.path.insert(0,${JSON.stringify(join(here, '..'))});import build;d=${JSON.stringify(dir)};open(os.path.join(d,'new'),'w').write('${day}.'+build.seal('consensus-${day}',{'v':'new'}));open(os.path.join(d,'old'),'w').write(build.seal('consensus',{'v':'old'}))`;
   execFileSync('python', ['-c', py]);
   const src = readFileSync(join(here, '..', 'pro.js'), 'utf8');
-  const cut = src.slice(src.indexOf('function b64bytes'), src.indexOf('// Content pages load this file only'));
+  // Model a browser which still thinks it has access. The server must decide.
+  const cut = 'const state={pro:true,signed_in:true}, document={addEventListener(){}}, window=document, setTimeout=()=>0;' +
+    src.slice(src.indexOf('function b64bytes'), src.indexOf('// Content pages load this file only'));
   const client = () => new Function('fetch', 'API', 'ROOT', cut + 'return openDaily;')(async (url) => {
     if (url.startsWith('/api/')) { const r = await t.call('GET', url); return { ok: r.status === 200, status: r.status, json: async () => r.body }; }
     return { ok: true, status: 200, text: async () => readFileSync(join(dir, url), 'utf8') };
@@ -1030,7 +1032,9 @@ test('premium keys change daily: build.py seals, shipped pro.js opens, cancelled
   const py = `import os,sys;os.environ['HWD_PRO_KEY']='pro_key_for_tests_only';sys.path.insert(0,${JSON.stringify(join(here, '..'))});import build;d=${JSON.stringify(dir)};open(os.path.join(d,'c'),'w').write(build.seal_daily('capper:0123456789',{'v':'c'}));open(os.path.join(d,'p'),'w').write(build.seal_daily('pending',{'v':'p'}))`;
   execFileSync('python', ['-c', py]);
   const src = readFileSync(join(here, '..', 'pro.js'), 'utf8');
-  const cut = src.slice(src.indexOf('function b64bytes'), src.indexOf('// Content pages load this file only'));
+  // Model a browser which still thinks it has access. The server must decide.
+  const cut = 'const state={pro:true,signed_in:true}, document={addEventListener(){}}, window=document, setTimeout=()=>0;' +
+    src.slice(src.indexOf('function b64bytes'), src.indexOf('// Content pages load this file only'));
   const keys = [];
   const open = new Function('fetch', 'API', 'ROOT', cut + 'return openDaily;')(async (url) => {
     if (url.startsWith('/api/')) { const r = await t.call('GET', url); if (r.body.key) keys.push(r.body.key); return { ok: r.status === 200, status: r.status, json: async () => r.body }; }

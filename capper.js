@@ -360,6 +360,10 @@
         host.textContent = g('lr').value ? 'Choose all results to compare performance without selecting outcomes.' : 'No decisions to compare for these filters.';
         return;
       }
+      if (!window.HWDA || typeof HWDA.splitRecord !== 'function') {
+        host.textContent = 'Refresh this page to load record comparisons. Your filtered picks are still available.';
+        return;
+      }
       var r = HWDA.splitRecord(view, size), n = r.total.w + r.total.l;
       function card(title, x) {
         var count = x.w + x.l, rates = count >= HWDA.MIN.pct;
