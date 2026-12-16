@@ -15,7 +15,7 @@
     rows.push('<b>Filters</b> by sport, bet type, price and date, and <b>compare</b> up to four records side by side');
     rows.push('<b>Open contest picks</b> from the top 100 of each Covers leaderboard, and where they agree (separate from this account)');
     return '<div class="unl" data-conv="1"><span class="lock">Watchdog Pro</span><b>Free shows the proof. Pro lets you work with it.</b>' +
-      '<p>Free on this page: ' + fmt(shown) + ' latest picks, every chart and every stat row. Pro adds, for ' + esc(p.summary.name || 'this account') + ':</p><ul>' + rows.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ul>' +
+      '<p>Free on this page: ' + fmt(shown) + ' latest picks, the visible record and filtered comparisons. Pro adds, for ' + esc(p.summary.name || 'this account') + ':</p><ul>' + rows.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ul>' +
       '<p>$49.99 a month or $499 a year. Past results, not predictions.</p><a class="btn pro" style="width:100%" href="' + PRO + '" data-offer="profile">See what Pro opens</a></div>';
   }
   var fmt = function (n) { return n == null ? 'n/a' : Number(n).toLocaleString('en-US'); };
@@ -30,6 +30,15 @@
   var TIER = { established: ['est', 'Established record', '100 or more graded picks.'], developing: ['dev', 'Developing record', '20 to 99 graded picks. Results can still swing a lot.'], small: ['sm', 'Small sample', 'Under 20 graded picks. Too few to judge skill.'] };
 
   if (!/^[0-9a-f]{10}$/.test(id)) { root.innerHTML = missing(); return; }
+  function completeLedger(data, overview) {
+    if (!data || !Array.isArray(data.ledger) || !overview || data.ledger.length !== Number(overview.picks)) return false;
+    var counts = { W: 0, L: 0, P: 0 };
+    for (var row of data.ledger) {
+      if (!row || !Object.prototype.hasOwnProperty.call(counts, row.r)) return false;
+      counts[row.r]++;
+    }
+    return counts.W === overview.w && counts.L === overview.l && counts.P === (overview.p || 0);
+  }
   function loadProfile() {
     var ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 12000);
     fetch('data/p/' + id + '.json?v=' + Math.floor(Date.now() / 6e4), {signal: ctrl.signal, cache:'no-cache'}).then(function (r) {
@@ -40,7 +49,7 @@
     if (!p.gated || !window.HWD) return p;
     return HWD.ready.then(function (st) {
       if (!st.pro) return p;
-      return HWD.capper(id).then(function (d) { Object.assign(p, d.deep || {}); p.unlocked = true; return p; }).catch(function () { return p; });
+      return HWD.capper(id).then(function (d) { if (!completeLedger(d, p.overview)) return p; Object.assign(p, d.deep || {}); p.unlocked = true; return p; }).catch(function () { return p; });
     });
   }).then(render).catch(function (err) {
       var status = err.message === 'profile 404' ? 'Profile not found' : 'Profile temporarily unavailable';
@@ -212,7 +221,7 @@
       '<div class="pmeta"><span class="badge ' + t[0] + '" title="' + t[2] + '">' + t[1] + '</span>' +
       (s.sports || []).slice(0, 4).map(function (x) { return '<a class="badge" href="' + sportHref(x) + '">' + esc(x) + '</a>'; }).join('') + '</div>' +
       '<p class="muted small" style="margin:8px 0 0">' + statusTag(p.status) + ' Tracked since ' + day(s.first_pick) + ' · last graded game ' + day(p.last_game || s.last_pick) + ' · verified through ' + day(p.generated_at) + '</p></div></div></div>' +
-(CONV ? convUnl(p, o, p.ledger || []) :       '<div class="unl"><span class="lock">Watchdog Pro</span><b>See every pick behind these numbers</b><p>Every chart and breakdown on this page is free. Watchdog Pro adds:</p><ul><li>The complete log of all ' + fmt(o.picks) + ' graded picks</li><li>Click any stat row to see the exact picks behind it</li><li>Search and filter the full history</li><li>A daily dashboard for the accounts you follow, plus open picks from the Covers contest leaders</li></ul><p>$49.99 a month or $499 a year.</p><a class="btn pro" style="width:100%" href="' + PRO + '">View Watchdog Pro</a></div>') + '</section>';
+(CONV ? convUnl(p, o, p.ledger || []) :       '<div class="unl"><span class="lock">Watchdog Pro</span><b>See every pick behind these numbers</b><p>Compare the visible picks with the ledger filters. Watchdog Pro adds:</p><ul><li>The complete log of all ' + fmt(o.picks) + ' graded picks</li><li>Click any stat row to see the exact picks behind it</li><li>Search and filter the full history</li><li>A daily dashboard for the accounts you follow, plus open picks from the Covers contest leaders</li></ul><p>$49.99 a month or $499 a year.</p><a class="btn pro" style="width:100%" href="' + PRO + '">View Watchdog Pro</a></div>') + '</section>';
 
     var _sm = ((o.w || 0) + (o.l || 0)) < 10, _hid = '<span class="dim" title="Fewer than 10 decided picks: percentage hidden">n&lt;10</span>';
     h += kpis([[rec(o), 'Record'], [sgn(o.net, 2), 'Units won'], [_sm ? _hid : sgn(o.roi, 1, '%'), 'ROI'], [_sm ? _hid : pct(o.win_pct), 'Win %'], [fmt(o.picks), 'Graded picks'],
@@ -270,10 +279,16 @@
         '<div class="fld"><label for="lmk">Bet type</label><select id="lmk"><option value="">All</option>' + opt(L.map(function (r) { return r.mk; })) + '</select></div>' +
         '<div class="fld"><label for="lr">Result</label><select id="lr"><option value="">All</option><option value="W">Wins</option><option value="L">Losses</option><option value="P">Pushes</option></select></div>' +
         '<div class="fld"><label for="lfrom">From</label><input id="lfrom" type="date"></div><div class="fld"><label for="lto">To</label><input id="lto" type="date"></div></div>' +
+        '<div class="record-tools"><div class="record-actions"><label>Compare decisions <select id="decisionSize"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></label>' +
+        '<button class="btn sm ghost" type="button" id="resetRecord">Reset filters</button><button class="btn sm ghost" type="button" hidden id="saveRecord">Save view</button><button class="btn sm ghost" type="button" hidden id="forgetRecord">Forget view</button></div>' +
+        '<div role="status" class="small muted" id="recordStatus"></div><div id="recordStats" aria-live="polite"></div>' +
+        '<details><summary>How to read this comparison</summary><p>Windows use consecutive wins and losses in ledger order, newest first. Pushes count only in the full selection. ROI divides net units by decisions. Unpriced decisions count with zero units. Drawdown measures the fall from the highest cumulative units within each window, starting at zero.</p>' +
+        '<p>Priced ROI uses one unit risked per priced decision and the actual American odds. The record ROI above includes unpriced decisions in its denominator. Both exclude pushes.</p><p>Approximate 95% ranges group related picks by Pacific game date. They require at least 20 effective dates, complete dates and variation. Uneven daily counts reduce effective dates. Correlation across days, rare longshots and selecting filters after seeing results can make these ranges too narrow. Windows are descriptive and may share dates. A difference does not establish an edge. Rates require 10 decisions and drawdowns require 20.</p></details>' +
+        '<nav aria-label="TrustMyRecord research"><span>TrustMyRecord</span><a id="recordSim" rel="noreferrer" href="https://trustmyrecord.com/sports-simulators/">Simulators</a><a rel="noreferrer" href="https://trustmyrecord.com/model-builder/">Model Builder</a><a rel="noreferrer" href="https://trustmyrecord.com/sportsbook/">Sportsbook</a></nav></div>' +
         '<div class="tw"><table class="mini ledger stk"><thead><tr><th class="l s2">Date</th><th class="l hg">Sport</th><th class="l hg">Game</th><th class="l s1">Pick</th><th class="s2">Odds</th><th class="hm">Risk</th><th class="s5">Result</th><th class="hm s2">Final</th><th class="s6">Units</th><th class="hm s2">Before start</th></tr></thead><tbody id="lrows"></tbody></table></div>' +
         '<div class="tfoot"><span id="lcount" class="muted small"></span><div class="pager"><button class="btn sm ghost" id="lprev" type="button">Previous</button><span id="lpg"></span><button class="btn sm ghost" id="lnext" type="button">Next</button></div></div>'
         : '<div class="empty small">No graded picks to list yet.</div>') +
-      '<div class="lockfoot" id="lockfoot"><span class="lock">Watchdog Pro</span><span>' + (CONV ? fmt(Math.max(0, (+o.picks || 0) - L.length)) + ' more graded picks and the picks behind every stat row open in Watchdog Pro.' : 'The complete log of all ' + fmt(o.picks) + ' graded picks, and the picks behind every stat row, are in Watchdog Pro.') + '</span><a class="btn sm pro" href="' + PRO + '">View Watchdog Pro</a></div></div>' +
+      '<div class="lockfoot" id="lockfoot"><span class="lock">Watchdog Pro</span><span>' + (CONV ? fmt(Math.max(0, (+o.picks || 0) - L.length)) + ' more graded picks and the picks behind every stat row open in Watchdog Pro.' : 'Watchdog Pro includes all ' + fmt(o.picks) + ' graded picks and saved filters on this browser.') + '</span><a class="btn sm pro" href="' + PRO + '">View Watchdog Pro</a></div></div>' +
       '<p class="note">Before start measures the time from the public post to the scheduled game start. Watchdog may have collected the post later. Odds are the posted price when the post had one; picks without a price count in the record but not in units.</p></section>';
 
     root.innerHTML = h;
@@ -332,13 +347,85 @@
     var yr = new Date().getFullYear();
     var sday = function (d) { if (!d) return 'n/a'; var t = new Date(d + 'T12:00:00Z'); return t.toLocaleDateString('en-US', t.getUTCFullYear() === yr ? { month: 'short', day: 'numeric', timeZone: 'UTC' } : { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
     var res = { W: '<span class="st pos">Win</span>', L: '<span class="st neg">Loss</span>', P: '<span class="dim">Push</span>' };
+    var prefKey = 'hwd:record:v1:' + id;
+    var fields = ['lsp', 'lmk', 'decisionSize'];
+    var fullAvailable = false;
+    function compare() {
+      var size = +g('decisionSize').value, sport = g('lsp').value;
+      var simulator = /^(NFL|MLB|NBA|NHL)$/.test(sport);
+      g('recordSim').href = 'https://trustmyrecord.com/' + (simulator ? sport.toLowerCase() + '-simulator' : 'sports-simulators') + '/';
+      g('recordSim').textContent = simulator ? sport + ' simulator' : 'Simulators';
+      var host = g('recordStats');
+      if (!view.length || g('lr').value) {
+        host.textContent = g('lr').value ? 'Choose all results to compare performance without selecting outcomes.' : 'No decisions to compare for these filters.';
+        return;
+      }
+      var r = HWDA.splitRecord(view, size), n = r.total.w + r.total.l;
+      function card(title, x) {
+        var count = x.w + x.l, rates = count >= HWDA.MIN.pct;
+        return '<div><strong>' + title + '</strong><b>' + rec(x) + ' · ' + sgn(x.net, 2, 'u') + '</b>' +
+          (rates ? '<span>Win ' + pct(x.win_pct) + ' · Record ROI ' + sgn(x.roi, 2, '%') + '</span>' +
+            (x.interval ? '<span>Win rate 95% range ' + pct(x.interval[0]) + ' to ' + pct(x.interval[1]) + '</span>' : '<span>Win range unavailable</span>') :
+            '<span>Too few decisions for rates</span>') +
+          (x.evidence.roi.n >= HWDA.MIN.pct ? '<span>Priced ROI ' + sgn(x.evidence.roi.value, 2, '%') + ' (' + x.evidence.roi.n + ' decisions)</span>' +
+            (x.evidence.roi.interval ? '<span>Priced ROI 95% range ' + pct(x.evidence.roi.interval[0]) + ' to ' + pct(x.evidence.roi.interval[1]) + '</span>' : '<span>Priced ROI range unavailable</span>') : '') +
+          '<span>' + (x.evidence.win.days == null ? 'Incomplete dates' : x.evidence.win.days + ' game dates') + '</span>' +
+          (count >= HWDA.MIN.drawdown ? '<span>Worst drawdown ' + sgn(x.drawdown, 2, 'u') + '</span><span>From peak ' + sgn(x.underwater, 2, 'u') + '</span>' : '') +
+          '<span>' + count + ' decisions · ' + x.unpriced + ' unpriced picks</span></div>';
+      }
+      var note = fullAvailable ? 'Full log' : 'Visible log';
+      host.innerHTML = '<p>' + note + ' · ' + esc(sport || 'All sports') + ' · ' + esc(g('lmk').value || 'All bet types') + '</p>' +
+        '<div class="record-grid">' + card('Filtered record', r.total) + (r.recent ? card('Latest ' + size, r.recent) : '') +
+        (r.previous ? card('Previous ' + size, r.previous) : '') + '</div>' +
+        (r.previous ? '' : '<p>' + (2 * size - n) + ' more decisions needed for two complete windows.</p>');
+    }
+    g('decisionSize').onchange = compare;
+    g('resetRecord').onclick = function () {
+      ['lsp','lmk','lr','lfrom','lto','lq'].forEach(function (k) { g(k).value = ''; });
+      g('decisionSize').value = '25';
+      apply();
+    };
+    function savedView() {
+      g('saveRecord').hidden = false;
+      var status = g('recordStatus');
+      function unavailable() { status.textContent = 'Browser storage unavailable. Filters still work.'; }
+      try {
+        var prefs = JSON.parse(localStorage.getItem(prefKey));
+        if (prefs) {
+          g('forgetRecord').hidden = false;
+          var valid = fields.every(function (k) {
+            return Array.from(g(k).options).some(function (x) { return x.value === prefs[k]; });
+          });
+          if (valid && !g('lsp').value && !g('lmk').value && g('decisionSize').value === '25') {
+            fields.forEach(function (k) { g(k).value = prefs[k]; });
+            status.textContent = 'Saved sport, bet type and window restored on this browser.';
+          } else if (!valid) status.textContent = 'Saved filters unavailable for this record.';
+        }
+      } catch (e) { unavailable(); }
+      g('saveRecord').onclick = function () {
+        var value = {};
+        fields.forEach(function (k) { value[k] = g(k).value; });
+        try {
+          localStorage.setItem(prefKey, JSON.stringify(value));
+          g('forgetRecord').hidden = false;
+          status.textContent = 'Sport, bet type and window saved on this browser for this profile.';
+        } catch (e) { unavailable(); }
+      };
+      g('forgetRecord').onclick = function () {
+        try {
+          localStorage.removeItem(prefKey);
+          this.hidden = true;
+          status.textContent = 'Saved view removed.';
+        } catch (e) { unavailable(); }
+      };
+    }
     function apply() {
       var q = g('lq').value.trim().toLowerCase(), sp = g('lsp').value, mk = g('lmk').value, r = g('lr').value, f = g('lfrom').value, t = g('lto').value;
       view = L.filter(function (x) {
         return (!sp || x.sp === sp) && (!mk || x.mk === mk) && (!r || x.r === r) && (!f || (x.d && x.d >= f)) && (!t || (x.d && x.d <= t)) &&
           (!q || (String(x.m || '') + ' ' + String(x.pk || '')).toLowerCase().indexOf(q) >= 0);
       });
-      pg = 1; draw();
+      pg = 1; compare(); draw();
     }
     function draw() {
       var pages = Math.max(1, Math.ceil(view.length / PER)), rows = view.slice((pg - 1) * PER, pg * PER);
@@ -357,9 +444,11 @@
       L = next;
       var fill = function (id, vals) { var el = g(id), cur = el.value, seen = {}; el.innerHTML = '<option value="">All</option>' + vals.filter(function (v) { if (!v || seen[v]) return false; seen[v] = 1; return true; }).sort().map(function (v) { return '<option>' + esc(v) + '</option>'; }).join(''); el.value = cur; };
       fill('lsp', L.map(function (r) { return r.sp; })); fill('lmk', L.map(function (r) { return r.mk; }));
+      fullAvailable = PRO_ON && next === FULL;
+      if (fullAvailable) savedView();
       apply();
     };
-    draw();
+    compare(); draw();
   }
   // Watchdog Pro: the full ledger, decrypted in the browser
   var FULL = null, DRILL = null, PRO_ON = false;
@@ -384,14 +473,15 @@
   }
   function unlock(s, o) {
     HWD.capper(s.id).then(function (d) {
-      FULL = d.ledger || []; DRILL = d.drill || null;
+      if (!completeLedger(d, o)) throw Error('Incomplete ledger');
+      FULL = d.ledger; DRILL = d.drill || null;
       try { document.dispatchEvent(new CustomEvent('hwd:ledger', { detail: { ledger: FULL } })); } catch (e) {}  /* parity: explore.js */
       ledger(d.ledger || []);
       var hd = document.getElementById('lhead'); if (hd) hd.textContent = 'All ' + fmt((d.ledger || []).length) + ' graded picks';
       var lf = document.getElementById('lockfoot'); if (lf) lf.innerHTML = '<span class="lock">Watchdog Pro</span><span>Full graded log unlocked for your account.</span>';
     }).catch(function () {
       var lf = document.getElementById('lockfoot');
-      if (lf) lf.innerHTML = '<span class="lock">Watchdog Pro</span><span>The full log did not load. Refresh the page; if it keeps failing, sign in again from your account page.</span>';
+      if (lf) lf.innerHTML = '<span class="lock">Watchdog Pro</span><span>The full log could not be verified. Showing the public record. Refresh or sign in again from your account page.</span>';
     });
   }
   function renderBasic(p) {

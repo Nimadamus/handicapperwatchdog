@@ -972,3 +972,18 @@ body:has(.wd-dialog[open]){overflow:hidden}
 .fieldcase .faq summary{cursor:pointer;color:var(--ink);font-weight:700}
 .fieldrefs{border-top:1px solid var(--line);padding-top:16px;margin:18px 0 10px}
 .fieldrefs strong{display:block;color:var(--muted);font-size:14px}
+
+/* Filtered record comparison */
+.record-tools{padding:14px 16px;border-block:1px solid var(--line);font-size:14px;line-height:1.55}
+.record-actions,.record-tools nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.record-actions select,.record-actions .btn,.record-tools summary,.record-tools nav a{min-height:44px}
+.record-actions [hidden]{display:none}
+.record-actions select{background:var(--s2);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:6px;font:inherit}
+.record-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.record-grid>div{display:grid;align-content:start;gap:4px;padding:14px;border:1px solid var(--line2);background:var(--s2);border-radius:10px;font-variant-numeric:tabular-nums}
+.record-grid strong,.record-tools nav span{color:var(--ink2)}
+.record-grid b{font-size:19px}
+.record-grid>div>span,.record-tools details,.record-tools p{color:var(--muted)}
+.record-tools summary,.record-tools nav a{cursor:pointer;line-height:44px;color:var(--accent2)}
+.record-tools :focus-visible{outline:2px solid var(--accent2);outline-offset:3px}
+.record-tools p{margin:10px 0;overflow-wrap:anywhere}

@@ -28,11 +28,48 @@
   };
   var ready = accountRequest(API + '/api/me', { credentials: 'include', cache: 'no-store' })
     .then(function (d) { if (d._status !== 200) throw Error('Session unavailable'); return d; })
-    .then(function (d) { state = Object.assign({ api: true }, d); return state; })
+    .then(function (d) { state = Object.assign({ api: true }, d); checkedAt = Date.now(); return state; })
     .catch(function () { return state; });
 
   function b64bytes(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
-  var keys = {};
+  var keys = {}, generation = 0, checkTimer, privateOpen = false, checkedAt = 0;
+  function clearPrivate() {
+    generation++;
+    privateOpen = false;
+    clearTimeout(checkTimer);
+    keys = {};
+    state.pro = false;
+    ['_c','_cons','_pending','_board','_follows'].forEach(function (k) { delete window.HWD[k]; });
+  }
+  function closePrivate() {
+    var wasOpen = privateOpen;
+    clearPrivate();
+    if (wasOpen) {
+      document.documentElement.hidden = true;
+      location.reload();
+    }
+  }
+  function scheduleCheck() {
+    clearTimeout(checkTimer);
+    if (!privateOpen) return;
+    var until = state.grade_until * 1000;
+    var delay = Math.max(0, checkedAt + 300000 - Date.now());
+    if (until) delay = Math.min(delay, Math.max(0, until - Date.now()));
+    checkTimer = setTimeout(function () {
+      if (until && Date.now() >= until) return closePrivate();
+      if (!document.hidden) window.HWD.refreshSession().catch(closePrivate);
+    }, delay);
+  }
+  function onResume() {
+    if (!privateOpen || document.hidden) return;
+    if (state.grade_until && Date.now() >= state.grade_until * 1000) return closePrivate();
+    scheduleCheck();
+  }
+  document.addEventListener('visibilitychange', onResume);
+  window.addEventListener('pageshow', function (ev) { if (ev.persisted && privateOpen) closePrivate(); });
+  window.addEventListener('storage', function (ev) {
+    if (ev.key === 'hwd_signed_out' && state.signed_in) closePrivate();
+  });
   function key(id) {
     if (!keys[id]) keys[id] = fetch(API + '/api/pro/key?id=' + encodeURIComponent(id), { credentials: 'include', cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('key ' + r.status); return r.json(); })
@@ -42,6 +79,10 @@
   }
   // a file sealed with a daily key starts with its day: "20261209.<base64>"
   function openDaily(file, name) {
+    if (!state.pro || !state.signed_in) return Promise.reject(Error('Sign in to Watchdog Pro.'));
+    var token = generation;
+    privateOpen = true;
+    scheduleCheck();
     return fetch(ROOT + file, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('file ' + r.status); return r.text(); }).then(function (text) {
       var part = text.trim().split('.');
       var old = part.length < 2;   // a file built before the daily key
@@ -53,6 +94,9 @@
         if (u[0] !== 31 || u[1] !== 139) return JSON.parse(new TextDecoder().decode(u));
         return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).json();   // large files are gzipped before sealing
       });
+    }).then(function (data) {
+      if (generation !== token || !state.pro) throw Error('Session changed');
+      return data;
     });
   }
 
@@ -153,14 +197,27 @@
     complete: function (sid) { return fetch(API + '/api/checkout/complete?session_id=' + encodeURIComponent(sid), { credentials: 'include' }).then(function (r) { return r.json().then(function (d) { d._status = r.status; return d; }); }); },
     refreshSession: function () {
       return accountRequest(API + '/api/me', {credentials:'include', cache:'no-store'}).then(function (d) {
-        if (d._status !== 200 || !d.signed_in) throw Error('Session not confirmed');
+        if (d._status !== 200 || !d.signed_in || (state.email && state.email !== d.email)) {
+          closePrivate();
+          throw Error('Session not confirmed');
+        }
+        if (state.pro && !d.pro) closePrivate();
+        Object.assign(state, d);
+        checkedAt = Date.now();
+        scheduleCheck();
         return d;
       });
     },
     api: API,
     changeEmail: function (email) { return post('/api/email', { email: email }); },
     confirmEmail: function (token) { return post('/api/email/confirm', { token: token }); },
-    logout: function () { return post('/api/logout').then(function () { location.href = ROOT; }); },
+    logout: function () { return post('/api/logout').then(function (d) {
+      if (d._status !== 200 || !d.ok) throw Error('Sign out failed');
+      clearPrivate();
+      state.signed_in = false;
+      store('hwd_signed_out', String(Date.now()));
+      location.href = ROOT;
+    }); },
     capper: function (id) { var c = this._c || (this._c = {}); return c[id] || (c[id] = openDaily('data/x/' + id + '.bin', id).catch(function (e) { delete c[id]; throw e; })); },
     // Pro preferences (daily summary, saved views, watchlist rules). Returns the stored object plus _status.
     savePrefs: function (p) { return post('/api/prefs', p); },
@@ -216,7 +273,7 @@
     },
     consensus: function () { var self = this; if (!this._cons) this._cons = openDaily('data/x/consensus.bin', 'consensus').then(function (c) { if (!(Date.now() - Date.parse(c.fetched_at) < 216e5)) throw new Error('Open contest picks are more than 6 hours old.'); return c; }).catch(function (e) { self._cons = null; throw e; }); return this._cons; },
     board: function () { var self = this; return this._board || (this._board = openDaily('data/x/board.bin', 'board').catch(function (e) { self._board = null; throw e; })); },
-    pending: function () { if (!this._pending) this._pending = openDaily('data/x/pending.bin', 'pending'); return this._pending; }
+    pending: function () { if (!this._pending) this._pending = openDaily('data/x/pending.bin', 'pending').catch(function (e) { window.HWD._pending = null; throw e; }); return this._pending; }
   };
 
   // every "unlock" call to action says plainly when checkout is not open

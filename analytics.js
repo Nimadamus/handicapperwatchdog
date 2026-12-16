@@ -220,6 +220,65 @@
     return s;
   }
 
+  // Wilson score interval for a binomial win rate. Pushes are not decisions.
+  function winInterval(w, l) {
+    var n = w + l;
+    if (!Number.isInteger(w) || !Number.isInteger(l) || w < 0 || l < 0 || !n) return null;
+    var z = 1.95996398454, z2 = z * z, p = w / n;
+    var center = w + z2 / 2, radius = z * Math.sqrt(n * p * (1 - p) + z2 / 4);
+    return [Math.max(0, 100 * (center - radius) / (n + z2)), Math.min(100, 100 * (center + radius) / (n + z2))];
+  }
+
+  // Cluster scores by Pacific game date. This keeps same-game and same-day
+  // observations together. Never infer a price or fill a missing game date.
+  function evidence(list) {
+    var days = new Map(), priced = new Map(), missing = false;
+    list.forEach(function (x) {
+      if (x.r !== 'W' && x.r !== 'L') return;
+      if (!isDate(x.d)) missing = true;
+      function add(groups, value) {
+        var row = groups.get(x.d) || { n: 0, sum: 0 };
+        row.n++; row.sum += value; groups.set(x.d, row);
+      }
+      add(days, x.r === 'W' ? 1 : 0);
+      var price = Number(x.o);
+      if (Number.isFinite(price) && Math.abs(price) >= 100) {
+        add(priced, x.r === 'L' ? -1 : price > 0 ? price / 100 : -100 / price);
+      }
+    });
+    function estimate(groups, bounded) {
+      var n = 0, sum = 0, sizes = 0, variance = 0, g = groups.size;
+      groups.forEach(function (r) { n += r.n; sum += r.sum; sizes += r.n * r.n; });
+      var mean = n ? sum / n : null;
+      var result = { n: n, days: missing ? null : g, value: n ? 100 * mean : null, interval: null };
+      // Effective group count also guards against a single oversized slate.
+      if (missing || g < 20 || n * n / sizes < 20) return result;
+      groups.forEach(function (r) { variance += Math.pow(r.sum - mean * r.n, 2); });
+      if (variance < 1e-12) return result;
+      // Small-sample correction and conservative t(19) critical value.
+      var half = 2.0931 * Math.sqrt(variance * g / (g - 1)) / n;
+      result.interval = [100 * Math.max(bounded ? 0 : -1, mean - half),
+                         100 * (bounded ? Math.min(1, mean + half) : mean + half)];
+      return result;
+    }
+    return { win: estimate(days, true), roi: estimate(priced, false) };
+  }
+
+  function splitRecord(rows, size) {
+    var a = asc(rows), dec = a.filter(function (x) { return x.r !== 'P'; });
+    function details(list) {
+      var s = summarize(list), eq = equity(list);
+      s.evidence = evidence(list);
+      s.interval = s.evidence.win.interval;
+      s.drawdown = eq.max_drawdown;
+      s.underwater = eq.dd.length ? eq.dd[eq.dd.length - 1] : null;
+      return s;
+    }
+    var n = ROLL_WINDOWS.indexOf(size) === -1 ? 25 : size;
+    return { total: details(a), recent: dec.length >= n ? details(dec.slice(-n)) : null,
+      previous: dec.length >= 2 * n ? details(dec.slice(-2 * n, -n)) : null };
+  }
+
   function tier(n) { return n >= 100 ? 'established' : n >= 20 ? 'developing' : 'small'; }
   // percentages are only shown at MIN.pct picks or more
   function pctOk(n) { return n >= MIN.pct; }
@@ -235,7 +294,7 @@
     };
   }
 
-  return { MIN: MIN, ROLL_WINDOWS: ROLL_WINDOWS, PERIODS: PERIODS, DAYS: DAYS, ODDS_ORDER: ODDS_ORDER, asc: asc, range: range, summarize: summarize, equity: equity,
+  return { evidence: evidence, splitRecord: splitRecord, winInterval: winInterval, MIN: MIN, ROLL_WINDOWS: ROLL_WINDOWS, PERIODS: PERIODS, DAYS: DAYS, ODDS_ORDER: ODDS_ORDER, asc: asc, range: range, summarize: summarize, equity: equity,
     streaks: streaks, rolling: rolling, rollingUnits: rollingUnits, periods: periods, periodKey: periodKey, weekStart: weekStart, oddsBucket: oddsBucket, group: group,
     table: table, after: after, streaksBy: streaksBy, sides: sides, backed: backed, teamList: teamList, teamDrill: teamDrill, tier: tier, pctOk: pctOk, analyze: analyze, KEYS: KEYS };
 });
