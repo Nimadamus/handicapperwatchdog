@@ -186,6 +186,8 @@ async function saveAccount(env, a) {
 // ---------- entitlement ----------
 export function entitlement(a, t = now()) {
   if (!a || !a.status) return { pro: false, reason: 'no subscription' };
+  if (a.cancel_at_period_end && (a.status === 'active' || a.status === 'trialing') &&
+      Number.isSafeInteger(a.period_end) && a.period_end <= t) return { pro: false, reason: 'cancellation effective' };
   if (a.status === 'active' || a.status === 'trialing') return { pro: true, reason: a.cancel_at_period_end ? 'cancels at period end' : a.status };
   // Grace runs from the first failed charge. Stripe moves period_end a full cycle ahead when a renewal fails, so it cannot be used.
   const since = a.past_due_since || a.payment_failed_at;
@@ -206,7 +208,7 @@ async function readSession(env, req) {
   if (!safeEqual(want, m[2])) return null;
   let p;
   try { p = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return null; }
-  if (!p.a || p.e < now()) return null;
+  if (!p.a || !Number.isSafeInteger(p.e) || p.e <= now()) return null;
   const acct = await kvGet(env, 'acct:' + p.a);
   return acct && (acct.sv || 0) === (p.v || 0) ? { acct, exp: p.e } : null;
 }

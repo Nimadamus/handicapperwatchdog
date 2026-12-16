@@ -1146,3 +1146,20 @@ test('isolated release preserves paid key access, limits retry proof, restores p
   assert((await me()).grade_until>first+3*DAY);
   assert.equal((await me()).pro,true);
 });
+
+test('scheduled cancellation stops access at the paid boundary even before the deletion notification', async () => {
+  const t = setup();
+  const {sub} = await subscribe(t);
+  const active = await t.call('GET','/api/me');
+  assert.equal(active.body.pro,true);
+  assert.ok(active.body.grade_until > T());
+  const update = t.S.subs[sub.id];
+  update.cancel_at_period_end = true;
+  update.items.data[0].current_period_end = T();
+  await t.hook({id:'evt_boundary',type:'customer.subscription.updated',data:{object:update}});
+  assert.equal((await t.call('GET','/api/me')).body.pro,false);
+  for (const path of ['/api/pro/key?id=board','/api/pro/key?id=pending','/api/pro/key?id=0123456789','/api/prefs']) {
+    assert.equal((await t.call('GET',path)).status,402);
+  }
+  assert.equal(entitlement({status:'active',period_end:T()-1,cancel_at_period_end:false}).pro,true);
+});
