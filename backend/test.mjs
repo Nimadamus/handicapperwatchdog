@@ -345,7 +345,9 @@ test('contest picks: the shipped pro.js opens new and old files for Pro; a cance
   const py = `import os,sys;os.environ['HWD_PRO_KEY']='pro_key_for_tests_only';sys.path.insert(0,${JSON.stringify(join(here, '..'))});import build;d=${JSON.stringify(dir)};open(os.path.join(d,'new'),'w').write('${day}.'+build.seal('consensus-${day}',{'v':'new'}));open(os.path.join(d,'old'),'w').write(build.seal('consensus',{'v':'old'}))`;
   execFileSync('python', ['-c', py]);
   const src = readFileSync(join(here, '..', 'pro.js'), 'utf8');
-  const cut = src.slice(src.indexOf('function b64bytes'), src.indexOf('// Content pages load this file only'));
+  // Model a browser which still thinks it has access. The server must decide.
+  const cut = 'const state={pro:true,signed_in:true}, document={addEventListener(){}}, window=document, setTimeout=()=>0;' +
+    src.slice(src.indexOf('function b64bytes'), src.indexOf('// Content pages load this file only'));
   const client = () => new Function('fetch', 'API', 'ROOT', cut + 'return openDaily;')(async (url) => {
     if (url.startsWith('/api/')) { const r = await t.call('GET', url); return { ok: r.status === 200, status: r.status, json: async () => r.body }; }
     return { ok: true, status: 200, text: async () => readFileSync(join(dir, url), 'utf8') };
@@ -1030,7 +1032,9 @@ test('premium keys change daily: build.py seals, shipped pro.js opens, cancelled
   const py = `import os,sys;os.environ['HWD_PRO_KEY']='pro_key_for_tests_only';sys.path.insert(0,${JSON.stringify(join(here, '..'))});import build;d=${JSON.stringify(dir)};open(os.path.join(d,'c'),'w').write(build.seal_daily('capper:0123456789',{'v':'c'}));open(os.path.join(d,'p'),'w').write(build.seal_daily('pending',{'v':'p'}))`;
   execFileSync('python', ['-c', py]);
   const src = readFileSync(join(here, '..', 'pro.js'), 'utf8');
-  const cut = src.slice(src.indexOf('function b64bytes'), src.indexOf('// Content pages load this file only'));
+  // Model a browser which still thinks it has access. The server must decide.
+  const cut = 'const state={pro:true,signed_in:true}, document={addEventListener(){}}, window=document, setTimeout=()=>0;' +
+    src.slice(src.indexOf('function b64bytes'), src.indexOf('// Content pages load this file only'));
   const keys = [];
   const open = new Function('fetch', 'API', 'ROOT', cut + 'return openDaily;')(async (url) => {
     if (url.startsWith('/api/')) { const r = await t.call('GET', url); if (r.body.key) keys.push(r.body.key); return { ok: r.status === 200, status: r.status, json: async () => r.body }; }
@@ -1141,4 +1145,21 @@ test('isolated release preserves paid key access, limits retry proof, restores p
   assert.equal(await key(),200);
   assert((await me()).grade_until>first+3*DAY);
   assert.equal((await me()).pro,true);
+});
+
+test('scheduled cancellation stops access at the paid boundary even before the deletion notification', async () => {
+  const t = setup();
+  const {sub} = await subscribe(t);
+  const active = await t.call('GET','/api/me');
+  assert.equal(active.body.pro,true);
+  assert.ok(active.body.grade_until > T());
+  const update = t.S.subs[sub.id];
+  update.cancel_at_period_end = true;
+  update.items.data[0].current_period_end = T();
+  await t.hook({id:'evt_boundary',type:'customer.subscription.updated',data:{object:update}});
+  assert.equal((await t.call('GET','/api/me')).body.pro,false);
+  for (const path of ['/api/pro/key?id=board','/api/pro/key?id=pending','/api/pro/key?id=0123456789','/api/prefs']) {
+    assert.equal((await t.call('GET',path)).status,402);
+  }
+  assert.equal(entitlement({status:'active',period_end:T()-1,cancel_at_period_end:false}).pro,true);
 });
