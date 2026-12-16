@@ -27,6 +27,20 @@ def bad(kind, pid, detail=''):
     fails[kind].append('%s %s' % (pid, detail))
 
 
+def valid_roi(overview, newest_first):
+    # Net and ROI are independently rounded to two decimals from the same returns.
+    n = overview['w'] + overview['l']
+    roi = overview.get('roi')
+    if newest_first is not None:
+        net = sum(float(h.get('pl') or 0) for h in reversed(newest_first))
+        return (round(net, 2) == overview['net']
+                and roi == (round(100 * net / n, 2) if n else None))
+    if not n:
+        return roi is None
+    # Offline public files expose only rounded net. Bound both rounding errors.
+    return roi is not None and abs(100 * overview['net'] - roi * n) <= .5 + .005 * n + 1e-9
+
+
 def check_sample(sample, public, history=None):
     '''A preview may add verified game starts, never additional picks or private fields.'''
     if not public.get('detail') or not public.get('gated'):
@@ -120,9 +134,8 @@ def main():
         if o['picks'] != row.get('picks'):
             bad('graded_count_vs_tracker', pid, '%s vs %s' % (o['picks'], row.get('picks')))
         # ROI and win % arithmetic
-        if o['w'] + o['l']:     # the published rule, build.roi_from: units / (wins + losses)
-            if abs(100 * o['net'] / (o['w'] + o['l']) - (o.get('roi') or 0)) > 0.06:
-                bad('roi_arithmetic', pid)
+        if o.get('roi') != row.get('roi') or o.get('roi') != s.get('roi'):
+            bad('roi_vs_index', pid)
         if o['w'] + o['l'] and abs(100 * o['w'] / (o['w'] + o['l']) - (o.get('win_pct') or 0)) > 0.06:
             bad('win_pct_arithmetic', pid)
         # windows: all time equals overview
@@ -160,6 +173,10 @@ def main():
         hist = None
         if pid in slugs and slugs[pid] in research:
             hist = [h for h in research[slugs[pid]].get('history') or [] if h.get('result') in ('won', 'lost', 'push')]
+        if hist is None and '--live' in sys.argv:
+            bad('missing_history', pid)
+        if not valid_roi(o, hist):
+            bad('roi_arithmetic', pid)
         if hist is not None:
             stats['history_checked'] += 1
             ids = [h.get('id') for h in hist]

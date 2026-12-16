@@ -22,6 +22,15 @@ class PreviewPrivacy(unittest.TestCase):
                                                   build._ts('2026-09-11T00:00:00Z'))
         self.public = dict(profile, ledger=rows[:10], gated=True)
 
+    def test_rounding_and_wrong_roi(self):
+        rows = [{'pl': .8834}, {'pl': .8834}]
+        record = dict(w=2, l=0, net=1.77, roi=88.34)
+        self.assertTrue(audit.valid_roi(record, rows))
+        self.assertTrue(audit.valid_roi(record, None))
+        self.assertFalse(audit.valid_roi(dict(record, roi=88.50), rows))
+        self.assertFalse(audit.valid_roi(dict(record, roi=89), None))
+        self.assertTrue(audit.valid_roi(dict(w=0, l=0, net=0, roi=None), [{'pl': 0}]))
+
     def test_same_public_rows(self):
         self.assertTrue(audit.check_sample(self.sample, self.public, self.history))
 
