@@ -68,6 +68,23 @@
   }
 
   // sample profile: one real account's published file, rendered tab by tab
+  function pt(value) {
+    if (!value || !Number.isFinite(Date.parse(value))) return 'unavailable';
+    return new Date(value).toLocaleString('en-US', {timeZone:'America/Los_Angeles',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) + ' PT';
+  }
+  function trackerSummary(L) {
+    var age = Date.now() - Date.parse(L.generated_at);
+    return (age > 3600000 ? 'Tracker snapshot over an hour old · ' : 'Tracker snapshot ') + pt(L.generated_at) + '. ' + fmt(L.accounts_discovered) + ' discovered, ' +
+      fmt(L.accounts_monitored) + ' monitored, ' +
+      (Number.isInteger(L.accounts_with_verified_pick) ? fmt(L.accounts_with_verified_pick) + ' accounts with a verified pick, ' : '') +
+      (Number.isInteger(L.with_record) ? fmt(L.with_record) + ' with a graded record. ' : '') +
+      'Last capture ' + pt(L.last_capture_at) + '. Last grade ' + pt(L.last_graded_at) + '.';
+  }
+  function boardSummary(M) {
+    return 'Published board built ' + pt(M.built_at) + ' · ' + fmt(M.graded_picks) + ' grades across ' + fmt(M.tracked) +
+      ' records · ' + fmt(M.monitored) + ' listed accounts including those without grades. Snapshot times can differ.';
+  }
+
   function sampleProfile(r) {
     var box = $('sdash');
     if (!box || !r) return;
@@ -75,20 +92,20 @@
       var io = new IntersectionObserver(function (en) { if (en.some(function (e) { return e.isIntersecting; })) { io.disconnect(); sampleProfile.go = 1; sampleProfile(r); } }, { rootMargin: '700px' });
       io.observe(box); if ($('pro')) io.observe($('pro')); return;
     }
-    fetch('data/sample.json').then(function (x) { return x.json(); }).then(function (p) {
-      r = Object.assign({}, r, p.summary || {});
-      // Only the existing public sample can populate this preview.
+    fetch('data/sample.json', {cache:'no-cache'}).then(function (x) { return x.json(); }).then(function (p) {
+      if (!p.summary || !/^[a-f0-9]{10}$/.test(p.summary.id) || !p.examples || p.examples.length !== 4) {
+        box.textContent = 'No verified example is available for this snapshot.';
+        return;
+      }
+      r = Object.assign({},p.summary,{profile:true});
       var preview = $('proSample'), results = { W: 'Win', L: 'Loss', P: 'Push' };
-      var recent = (p.ledger || []).filter(function (g) {
-        return g && g.d && g.pk && Object.prototype.hasOwnProperty.call(results, g.r);
-      }).slice(0, 4);
-      if (preview && recent.length && p.summary && p.summary.id) {
-        $('sampleRows').innerHTML = recent.map(function (g) {
-          return '<tr><td class="l">' + esc(g.d) + '</td><td class="l">' + esc(g.pk) +
-            '</td><td>' + results[g.r] + '</td></tr>';
+      if (preview) {
+        $('sampleRows').innerHTML = p.examples.map(function (g) {
+          return '<tr><td class="l">' + esc(pt(g.game_at)) + '<br>' + esc(g.m) + '</td><td class="l">' +
+            esc(g.pk) + '<br>Posted ' + (g.o > 0 ? '+' : '') + esc(g.o) + '</td><td>' + results[g.r] + '<br>' + esc(g.f) + '</td></tr>';
         }).join('');
-        $('sampleSource').innerHTML = '<a href="handicappers/' + encodeURIComponent(p.summary.id) +
-          '.html">' + esc(who(p.summary)) + ' &middot; View record</a>';
+        $('sampleSource').innerHTML = '<a href="handicappers/' + encodeURIComponent(r.id) +
+          '.html">' + esc(who(r)) + ' · ' + esc(r.src) + ' · View record</a><br>Last four grades from one established account with posted odds and both outcomes. Selected by ID hash, without ranking profit. Sample only. Built ' + esc(pt(p.built_at)) + '.';
         preview.hidden = false;
       }
       var o = p.overview || {}, a = p.advanced || {}, st = p.streaks || {}, z = a.z || {}, be = a.break_even || {}, W = p.windows || {}, c = code(r.id);
@@ -119,7 +136,7 @@
           fact('Longest win streak', fmt(st.longest_win)) + fact('Longest losing streak', fmt(st.longest_loss)) + fact('Picks per week', p.per_week == null ? 'n/a' : (+p.per_week).toFixed(1)) + '</div>' +
           tbl('After a win or a loss', p.after, 6) + tbl('By weekday', p.weekday, 7)],
         ['Pro only', '<div class="slock"><div><span class="lock">Watchdog Pro</span><h4>The picks behind every stat</h4><p>Click any row on a profile, like a sport, a price range or a weekday, to see the exact graded picks behind it.</p></div>' +
-          '<div><span class="lock">Watchdog Pro</span><h4>The complete pick log</h4><p>All ' + fmt(o.picks || r.picks) + ' graded picks with game, pick, odds, result, units and post time. Free profiles show the latest 10.</p><a class="btn pro" href="pricing.html">View Watchdog Pro</a></div></div>']];
+          '<div><span class="lock">Watchdog Pro</span><h4>The complete pick log</h4><p>All ' + fmt(o.picks || r.picks) + ' graded picks with game, pick, odds, result, units and time before game. Free profiles show the latest 10.</p><a class="btn pro" href="pricing.html">View Watchdog Pro</a></div></div>']];
       box.innerHTML = '<div class="shead"><div><span class="eyebrow">Sample profile</span><b class="sid">' + esc(who(r)) + '</b></div>' +
         '<div class="skpi">' + fact('Record', recTxt(o)) + fact('Units', sgn(o.net, 2)) + fact('ROI', sgn(o.roi, 1, '%')) + fact('Win rate', pct(o.win_pct)) + fact('Avg odds', o.avg_odds == null ? 'n/a' : (o.avg_odds > 0 ? '+' : '') + o.avg_odds) + '</div></div>' +
         '<div class="stabs" role="tablist" aria-label="Profile sections">' + tabs.map(function (t, i) { return '<button type="button" role="tab" id="st' + i + '" aria-selected="' + (i ? 'false' : 'true') + '" aria-controls="sp">' + t[0] + '</button>'; }).join('') + '</div>' +
@@ -189,7 +206,7 @@
     M.nets = d.nets;
     var set = function (id, html) { var el = $(id); if (el) el.innerHTML = html; };
     // tracker panel: every figure read from the Watchdog stats endpoint at build time
-    if (L) {
+    if (L && L.generated_at && Number.isFinite(Date.parse(L.generated_at))) {
       var kv = [[fmt(L.graded_picks), 'Picks graded', 'Every one checked against a final score. This is what a record is built from.'],
         [fmt(L.accounts_monitored), 'Accounts monitored', 'Public accounts the tracker is reading for picks.'],
         [fmt(L.posts_captured), 'Public posts scanned', 'Posts read to find picks, wins and losses alike.'],
@@ -197,8 +214,9 @@
         [fmt(L.picks_captured_today), 'Picks captured today', 'Saved with their post time, in the tracker\'s current day.'],
         [fmt(L.pending_picks), 'Picks waiting on a result', 'Never counted in a record until graded.']];
       set('liveGrid', kv.map(function (k) { return '<div class="kv"><b>' + k[0] + '</b><span>' + k[1] + '</span><small>' + k[2] + '</small></div>'; }).join(''));
-      var pt = function (s) { return new Date(s).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' PT'; };
-      $('liveAt').textContent = 'Read from the Watchdog database. Tracking since is the first graded pick on the record. Last pick captured ' + pt(L.last_capture_at) + '.';
+      var stamp = $('liveAt');
+      if (stamp) stamp.textContent = 'External accounts, counted separately from TMR members and member pick makers. ' +
+        trackerSummary(L) + ' ' + boardSummary(M);
       var estAll = all.filter(function (r) { return r.picks >= 100 && r.units != null; });
       var firsts = [M.first_pick].filter(Boolean);
       var sinceTxt = firsts[0] ? new Date(firsts[0] + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
@@ -209,7 +227,7 @@
       set('ticker', tk + tk);
       set('mFind', fmt(L.accounts_discovered) + ' accounts discovered and ' + fmt(L.accounts_monitored) + ' monitored for picks across ' + fmt(L.platforms) + ' platforms. If a public account posts picks there, the system goes after it.');
       set('heroProof', [[sinceTxt ? new Date(firsts[0] + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'n/a', 'Tracking since'], [fmt(L.graded_picks), 'Picks graded'], [fmt(L.accounts_monitored), 'Accounts monitored'], [fmt(L.posts_captured), 'Public posts scanned']].map(function (k) { return '<div><dt>' + k[1] + '</dt><dd>' + k[0] + '</dd></div>'; }).join(''));
-      set('featPending', fmt(L.pending_picks) + ' tracked picks are waiting on a result right now. A pick waiting on a result is never counted in a record.');
+      set('featPending', fmt(L.pending_picks) + ' tracked picks are waiting on a result at the last snapshot. A pick waiting on a result is never counted in a record.');
       set('stepDiscover', fmt(L.accounts_discovered) + ' accounts found so far, ' + fmt(L.accounts_monitored) + ' monitored for picks.');
       var mix = $('liveMix'), sources = (L.sources || []).filter(function (s) { return s && s.label && s.graded_picks > 0; })
         .slice().sort(function (a, b) { return b.graded_picks - a.graded_picks; });
@@ -222,6 +240,7 @@
         }).join('');
       }
     } else {
+      if ($('liveAt')) $('liveAt').textContent = 'Tracker snapshot unavailable. ' + boardSummary(M);
       set('liveGrid', '<div class="kv"><b>' + fmt(M.tracked) + '</b><span>Handicappers with a record</span></div><div class="kv"><b>' + fmt(M.graded_picks) + '</b><span>Picks graded</span></div>');
     }
 
@@ -408,8 +427,8 @@
   function rankings(d) {
     var M = d.meta, all = d.cappers, PER = 400, pageNo = 1, view = [];
     var P = new URLSearchParams(location.search);
-    $('fresh').textContent = fmt(M.tracked) + ' handicappers with graded picks' + (M.monitored > M.tracked ? ', ' + fmt(M.monitored - M.tracked) + ' more monitored with none graded yet' : '') + '. Updated ' + new Date(M.built_at).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' PT.';
-    if (M.live && $('pendNote')) $('pendNote').textContent = fmt(M.live.pending_picks) + ' tracked picks are waiting on a result right now.';
+    $('fresh').textContent = fmt(M.tracked) + ' handicappers with graded picks' + (M.monitored > M.tracked ? ', ' + fmt(M.monitored - M.tracked) + ' more listed with none graded yet' : '') + '. Updated ' + new Date(M.built_at).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' PT.';
+    if (M.live && $('pendNote')) $('pendNote').textContent = fmt(M.live.pending_picks) + ' tracked picks are waiting on a result at the last snapshot.';
     sportsByDepth(all, 5).forEach(function (s) { $('fSport').insertAdjacentHTML('beforeend', '<option>' + esc(s) + '</option>'); });
     var map = { q: 'q', sport: 'fSport', t: 'fTime', sort: 'fSort', min: 'fMin', roi: 'fRoi', win: 'fWin', u: 'fUnits', act: 'fAct' };
     Object.keys(map).forEach(function (k) { if (P.has(k)) $(map[k]).value = P.get(k); });

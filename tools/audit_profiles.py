@@ -27,8 +27,58 @@ def bad(kind, pid, detail=''):
     fails[kind].append('%s %s' % (pid, detail))
 
 
+def check_sample(sample, public, history=None):
+    '''A preview may add verified game starts, never additional picks or private fields.'''
+    if not public.get('detail') or not public.get('gated'):
+        return False
+    rows = public.get('ledger', [])
+    cards = sample.get('examples', [])
+    if len(rows) != build.LEDGER_N or len(cards) != 4 or sample.get('ledger') != rows:
+        return False
+    for key, value in sample.items():
+        if key in ('examples', 'built_at'):
+            continue
+        if key not in public:
+            return False
+        expected = public[key]
+        if key in ('teams_backing', 'teams_fading'):
+            expected = sorted(expected or [], key=lambda x: -x.get('picks', 0))[:6]
+        if value != expected:
+            return False
+    built = build._ts(sample.get('built_at'))
+    if not built or not built.tzinfo or not {'W', 'L'} <= {card['r'] for card in cards}:
+        return False
+    for row, card in zip(rows, cards):
+        game = build._ts(card.get('game_at'))
+        if not game or not game.tzinfo or game > built or card != dict(row, game_at=card['game_at']):
+            return False
+    return history is None or build.settled_sample(public['summary'], history, built) == cards
+
+
+def audit_sample(slugs, research, live):
+    with open(os.path.join(SITE, 'data', 'sample.json'), encoding='utf-8') as f:
+        sample = json.load(f)
+    if sample == {}:
+        return
+    pid = sample['summary']['id']
+    if not build._ID.fullmatch(pid):
+        raise ValueError('Invalid preview identifier')
+    with open(os.path.join(SITE, 'data', 'p', pid + '.json'), encoding='utf-8') as f:
+        public = json.load(f)
+    history = None
+    if live:
+        history = [h for h in research[slugs[pid]]['history']
+                   if h.get('result') in ('won', 'lost', 'push')][::-1]
+    if not check_sample(sample, public, history):
+        bad('privacy_leak', 'sample', 'preview differs from public profile or verified picks')
+    else:
+        stats['preview_rows_checked'] = len(sample['examples'])
+
+
 def main():
     raw = build.extract(build.get(build.BASE), '__ATW_DATA') if '--live' in sys.argv else None
+    if '--live' in sys.argv and raw is None:
+        raw = json.loads(build.get(build.BASE + 'atw-board.json'))
     with open(os.path.join(SITE, 'data', 'index.json'), encoding='utf-8') as f:
         index = json.load(f)
     by_id = {r['id']: r for r in index['cappers']}
@@ -45,6 +95,7 @@ def main():
             tracker[mid] = x
             slugs[mid] = hashlib.sha1(x['slug'].encode()).hexdigest()
 
+    audit_sample(slugs, research, '--live' in sys.argv)
     for path in glob.glob(os.path.join(SITE, 'data', 'p', '*.json')):
         pid = os.path.basename(path)[:-5]
         with open(path, encoding='utf-8') as f:

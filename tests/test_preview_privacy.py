@@ -1,0 +1,48 @@
+"""Offline release checks for the free sample. No service calls or billing."""
+from copy import deepcopy
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools import audit_profiles as audit
+
+
+class PreviewPrivacy(unittest.TestCase):
+    def setUp(self):
+        build = audit.build
+        summary = dict(id='1234567890', name='Example', src='Fixture', picks=100)
+        self.history = [dict(id=str(i), game='2026-09-10T20:00:00Z', posted='2026-09-10T19:23:05Z',
+                             matchup='A vs B', pick=str(i), sport='Example', final='2-1',
+                             result='lost' if i % 2 else 'won', odds=-110, odds_source='posted')
+                        for i in range(100)]
+        rows = [build.ledger_row(h) for h in reversed(self.history)]
+        profile = dict(summary=summary, ledger=rows, detail=True)
+        _, self.sample = build.preview_candidate(summary, self.history, profile, {}, None,
+                                                  build._ts('2026-09-11T00:00:00Z'))
+        self.public = dict(profile, ledger=rows[:10], gated=True)
+
+    def test_same_public_rows(self):
+        self.assertTrue(audit.check_sample(self.sample, self.public, self.history))
+
+    def test_disclosure_or_substitution(self):
+        for change in (lambda p: p.update(drill={}),
+                       lambda p: p['ledger'].append({}),
+                       lambda p: p['examples'].reverse(),
+                       lambda p: p['examples'][0].update(posted='private'),
+                       lambda p: p['examples'][0].update(game_at='2026-09-10T20:01:00Z'),
+                       lambda p: p['summary'].update(name='Other')):
+            sample = deepcopy(self.sample)
+            change(sample)
+            self.assertFalse(audit.check_sample(sample, self.public, self.history))
+
+    def test_source_changed(self):
+        for change in (dict(odds_source='reference'), dict(posted='2026-09-11T01:00:00Z'),
+                       dict(result='won'), dict(final='3-2')):
+            history = deepcopy(self.history)
+            history[-1].update(change)
+            self.assertFalse(audit.check_sample(self.sample, self.public, history))
+
+
+if __name__ == '__main__':
+    unittest.main()

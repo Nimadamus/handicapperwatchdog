@@ -736,12 +736,56 @@ def public_row(row):
     return {k: v for k, v in row.items() if k not in hidden}
 
 
+def settled_sample(summary, history, built):
+    """Use a complete consecutive block. Never substitute reference prices or skip a loss."""
+    if (summary.get('picks', 0) < 100 or not summary.get('src') or not summary.get('name')
+            or not _ID.fullmatch(summary.get('id', '')) or len(history) != summary['picks']):
+        return None
+    cards, seen = [], set()
+    for h in history[-4:][::-1]:
+        game, posted = _ts(h.get('game')), _ts(h.get('posted'))
+        odds = h.get('odds')
+        if (h.get('result') not in ('won', 'lost', 'push') or not h.get('id') or h['id'] in seen
+                or h.get('odds_source') != 'posted' or h.get('odds_note')
+                or type(odds) not in (int, float) or not 100 <= abs(odds) <= 100000 or odds != int(odds)
+                or not all(str(h.get(key) or '').strip() for key in ('matchup','pick','final','sport'))
+                or not game or not posted or not game.tzinfo or not posted.tzinfo
+                or not posted < game <= built):
+            return None
+        seen.add(h['id'])
+        # Public policy permits game time and whole-minute lead, never raw post times or links.
+        cards.append(dict(ledger_row(h), game_at=game.astimezone(timezone.utc).isoformat(timespec='seconds')))
+    if not {'W','L'} <= {x['r'] for x in cards}:
+        return None
+    return cards
+
+
+def preview_candidate(summary, history, profile, deep, best, built):
+    # The public ID stays fixed across runs. No profit, ROI or record sorting.
+    rank = hashlib.sha256(summary['id'].encode()).digest()
+    if best is not None and rank >= best:
+        return None
+    cards = settled_sample(summary, history, built)
+    if not cards:
+        return None
+    ledger = (profile.get('ledger') or [])[:LEDGER_N]
+    if len(ledger) != LEDGER_N or any(row != {k:v for k,v in card.items() if k != 'game_at'}
+                                      for row,card in zip(ledger, cards)):
+        return None
+    return rank, dict({**profile, **deep}, ledger=ledger, examples=cards,
+                      built_at=built.isoformat(timespec='seconds'))
+
+
 def live_stats():
     """Platform wide counters TMR's Pro page reads live (same endpoint, fetched here because it is CORS locked)."""
     try:
         d = json.loads(get('https://api.trustmyrecord.com/api/pro/watchdog/stats'))
-        keep = ('generated_at', 'last_capture_at', 'last_graded_at', 'accounts_discovered', 'accounts_monitored', 'graded_picks',
+        keep = ('generated_at', 'last_capture_at', 'last_graded_at', 'accounts_discovered', 'accounts_monitored', 'accounts_with_verified_pick', 'with_record', 'graded_picks',
                 'pending_picks', 'platforms', 'communities', 'posts_captured', 'new_accounts_today', 'picks_captured_today')
+        generated = _ts(d.get('generated_at'))
+        if (not generated or not generated.tzinfo or generated > datetime.now(timezone.utc) + timedelta(minutes=5)
+                or any(type(d.get(k)) is not int or d[k] < 0 for k in keep[3:])):
+            return None
         out = {k: d.get(k) for k in keep}
         out['sources'] = [{k: x.get(k) for k in ('label', 'accounts_monitored', 'graded_picks', 'pending_picks')} for x in d.get('sources') or []]
         return out
@@ -1271,7 +1315,7 @@ def _pending(meta):
         return 'Tracked picks waiting on a result are never counted in a record.'
     count = f'{int(n):,}'
     noun = 'tracked pick is' if int(n) == 1 else 'tracked picks are'
-    return '%s %s waiting on a result right now. A pick waiting on a result is never counted in a record.' % (count, noun)
+    return '%s %s waiting on a result at the last snapshot. A pick waiting on a result is never counted in a record.' % (count, noun)
 
 
 def _itemlist(cappers, page_url, name):
@@ -1721,6 +1765,10 @@ def _write_guides(site, meta, cappers):
 <p class="muted"><b>$49.99 monthly or $499 yearly.</b> Both plans include complete graded pick logs, comparisons and a daily dashboard with open contest picks and your watchlist.</p>
 <p class="muted">Open picks come from Covers contest leaders. The accounts in our rankings show graded results only.</p>
 <p class="muted small">Renews automatically. Turn off renewal in <a href="account.html">your account</a> or <a href="contact.html">get billing help</a>.</p>
+<section class="panel proof-sample" aria-labelledby="settledHeading"><div class="pb">
+<h2 id="settledHeading">See the picks behind a record</h2>
+<div id="settledPreview"><p class="muted">Loading the latest verified example…</p></div>
+</div></section>
 <p class="pcnote" style="margin:10px 0 0"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span></p></div></div>
 <p class="disclosure" id="notice" hidden></p>
 <div class="fld" id="buyerBox" style="display:none;max-width:360px;margin:0 0 14px"><label for="buyerEmail">Email for your Watchdog Pro account</label><input id="buyerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
@@ -1743,7 +1791,7 @@ def _write_guides(site, meta, cappers):
 <tr><td class="l">Optional daily email with your watchlist results and contest consensus</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Follow accounts, with an optional weekly results email</td><td>Yes</td><td>Yes</td></tr>
 <tr><td class="l">Click any stat row to see the exact graded picks behind it</td><td>No</td><td>Yes</td></tr>
-<tr><td class="l">Complete graded pick log: game, pick, odds, result, units, post time</td><td>No</td><td>Yes</td></tr>
+<tr><td class="l">Complete graded pick log: game, pick, odds, result, units, time before game</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Advanced filters, and compare up to four records</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Handicapper names and links to their public accounts</td><td>Yes</td><td>Yes</td></tr>
 </tbody></table></div></section>
@@ -4561,7 +4609,7 @@ def main():
         return 1 if now - e[1] > PROFILE_TTL * 4 else 2
     rows.sort(key=lambda x: (urgency(x), -int(x['graded'])))
     index, halves, odds_study, odds_accts = [], [], {}, []
-    sample_full = None
+    sample_full = sample_rank = None
     changed_budget = int(os.environ.get('HWD_MAX_FETCH_CHANGED', str(max(MAX_FETCH, 1000))))
     for x in rows:
         s = summary(x)
@@ -4648,9 +4696,9 @@ def main():
                 # 24 Nov 2026 (owner): every analytic is public on every profile, as on TrustMyRecord. Pro keeps the full
                 # graded log and the drilldown (the exact picks behind any stat row).
                 deep = {k: prof[k] for k in DEEP_KEYS if k in prof}
-                if s['picks'] >= 100 and (sample_full is None or (s['units'] or 0) > sample_full['summary']['units']):
-                    sample_full = dict(prof, **deep)
-                    sample_full['ledger'] = (prof.get('ledger') or [])[:LEDGER_N]
+                candidate = preview_candidate(s, hist, prof, deep, sample_rank, BUILD_AT)
+                if candidate:
+                    sample_rank, sample_full = candidate
                 deep['summary'], deep['windows'] = prof['summary'], prof.get('windows')
                 prof['gated'] = True
                 prof['ledger'] = (prof.get('ledger') or [])[:LEDGER_N]
@@ -4797,7 +4845,11 @@ def main():
         shutil.copytree(os.path.join(HERE, 'embed'), os.path.join(SITE, 'embed'), dirs_exist_ok=True)
         import subprocess
         subprocess.run([sys.executable, os.path.join(HERE, 'tools', 'embed_gen.py'), SITE], check=True)
-    if sample_full:  # the one fully opened account shown on the homepage as the Pro sample
+    if not sample_full:
+        # Never retain a prior build's example when the new snapshot lacks evidence.
+        with open(os.path.join(SITE, 'data', 'sample.json'), 'w', encoding='utf-8') as f:
+            json.dump({}, f)
+    if sample_full:
         for k in ('teams_backing', 'teams_fading'):
             sample_full[k] = sorted(sample_full.get(k) or [], key=lambda x: -(x.get('picks') or 0))[:6]
         for k in ('conference_backing', 'division_backing', 'sport_detail', 'roi_curve', 'rolling_win', 'curve_dates', 'recent_vs_lifetime'):

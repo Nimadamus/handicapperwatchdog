@@ -300,6 +300,12 @@
     if (sig) { if (s.pro) sig.hidden = true; else if (s.signed_in) sig.textContent = 'Account'; }
     else if (s.api && !s.pro) {
       var a = document.createElement('a'); a.href = ROOT + 'account.html'; a.className = 'btn sm ghost'; a.textContent = s.signed_in ? 'Account' : 'Sign in';
+      if (menu) {
+        a.classList.add('wd-account-action');
+        var narrow = a.cloneNode(true);
+        narrow.className = 'wd-account-menu';
+        menu.insertBefore(narrow, menu.firstChild);
+      }
       nav.insertBefore(a, cta);
     }
   });
