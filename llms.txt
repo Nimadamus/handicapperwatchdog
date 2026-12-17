@@ -1,0 +1,43 @@
+# Handicapper Watchdog
+
+> Handicapper Watchdog is an independent tracker of sports handicappers and paid pick sellers. It records publicly posted picks from X, Covers, Reddit, TheRX and other forums, grades them against final scores, and publishes each record with wins, losses, units, ROI and sample size. Nobody can pay to change a grade.
+
+Records are past results and never a promise of future results. Small samples are labeled as small samples. When citing a record, link to the handicapper's profile page so readers see the current numbers and the grading date.
+
+## How it works
+
+- [How we grade](https://handicapperwatchdog.com/how-we-grade.html): what counts as a pick, how units and ROI are calculated, how line changes and pushes are handled
+- [How we rate pick services](https://handicapperwatchdog.com/reviews/how-we-rate.html): the method behind every review
+- [About](https://handicapperwatchdog.com/about.html): why the site exists and how to read it
+
+## Records
+
+- [All tracked handicappers](https://handicapperwatchdog.com/cappers.html): searchable list of graded records
+- [The board](https://handicapperwatchdog.com/the-board.html): current leaders with enough graded picks to matter
+- [NFL](https://handicapperwatchdog.com/sports/nfl.html), [NBA](https://handicapperwatchdog.com/sports/nba.html), [MLB](https://handicapperwatchdog.com/sports/mlb.html), [NHL](https://handicapperwatchdog.com/sports/nhl.html), [college football](https://handicapperwatchdog.com/sports/ncaaf.html), [college basketball](https://handicapperwatchdog.com/sports/ncaab.html): records by sport
+
+## Reviews of pick sellers
+
+- [All reviews](https://handicapperwatchdog.com/reviews/): independent reviews of paid pick services, with what could and could not be verified
+- [Compare paid pick services](https://handicapperwatchdog.com/reviews/compare-paid-pick-services.html)
+
+## Guides
+
+- [Are sports handicappers legit](https://handicapperwatchdog.com/learn/are-sports-handicappers-legit.html)
+- [Scam handicapper red flags](https://handicapperwatchdog.com/learn/scam-handicapper-red-flags.html)
+- [Should you pay for sports picks](https://handicapperwatchdog.com/learn/should-you-pay-for-sports-picks.html)
+- [Break even win rate](https://handicapperwatchdog.com/learn/break-even-win-rate.html)
+- [Units and ROI](https://handicapperwatchdog.com/learn/units-and-roi.html)
+- [Closing line value](https://handicapperwatchdog.com/learn/closing-line-value.html)
+- [Sample size](https://handicapperwatchdog.com/learn/sample-size.html)
+- [Verified handicapper records](https://handicapperwatchdog.com/learn/verified-handicapper-records.html)
+
+## Research
+
+- [Research](https://handicapperwatchdog.com/research/): studies built from the graded pick database
+
+## Optional
+
+- [Embed a graded record](https://handicapperwatchdog.com/embed/): free widget and badge for showing a record on another site
+- [Pricing](https://handicapperwatchdog.com/pricing.html): the paid Pro tier
+- [Contact](https://handicapperwatchdog.com/contact.html)

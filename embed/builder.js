@@ -15,9 +15,14 @@
     var code = '<div class="hwd-record" data-id="' + cur.id + '" data-theme="' + th + '" data-max="' + w + '"><a href="' + ORIGIN + '/handicappers/' + cur.id + '.html">' + esc(cur.name) + ' graded record at Handicapper Watchdog</a></div>\n<script async src="' + ORIGIN + '/embed/record.js"><\/script>';
     document.getElementById('code').value = code;
     document.getElementById('pv').innerHTML = '<iframe title="Preview" src="w.html?id=' + cur.id + '&t=' + th + '" style="border:0;width:100%;max-width:' + w + 'px;height:168px" scrolling="no"></iframe>';
+    var bs = document.getElementById('bs').value, purl = ORIGIN + '/handicappers/' + cur.id + '.html';
+    var img = '<img src="' + ORIGIN + '/embed/' + bs + '" alt="' + esc(cur.name) + ' record graded by Handicapper Watchdog" width="240" height="60" style="border:0;max-width:100%;height:auto">';
+    document.getElementById('bcode').value = '<a href="' + purl + '" title="' + esc(cur.name) + ' graded record at Handicapper Watchdog">' + img + '</a>';
+    document.getElementById('bpv').innerHTML = '<a href="' + purl + '" target="_blank" rel="noopener"><img src="' + bs + '" alt="Graded by Handicapper Watchdog" width="240" height="60"></a>';
   }
   q.addEventListener('input', function () { show(q.value); });
   res.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) pick(b.getAttribute('data-id')); });
-  document.getElementById('th').addEventListener('change', render); document.getElementById('wd').addEventListener('change', render);
+  document.getElementById('th').addEventListener('change', render); document.getElementById('bs').addEventListener('change', render); document.getElementById('wd').addEventListener('change', render);
+  document.getElementById('bcp').addEventListener('click', function () { var c = document.getElementById('bcode'); c.select(); try { navigator.clipboard.writeText(c.value); } catch (e) { document.execCommand('copy'); } this.textContent = 'Copied'; });
   document.getElementById('cp').addEventListener('click', function () { var c = document.getElementById('code'); c.select(); try { navigator.clipboard.writeText(c.value); } catch (e) { document.execCommand('copy'); } this.textContent = 'Copied'; });
 })();
