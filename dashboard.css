@@ -294,3 +294,23 @@ a.kp:hover{border-color:var(--edge2);background:var(--card2)}
 }
 @media (max-width:900px){.disc .tray{bottom:calc(62px + env(safe-area-inset-bottom))}}
 @media (max-width:560px){.tbl.runs th,.tbl.runs td{padding-left:5px;padding-right:5px;letter-spacing:0}}
+
+.journey{position:relative;border:1px solid #347aae;border-radius:16px;padding:clamp(16px,2vw,26px);margin-bottom:18px;background:linear-gradient(115deg,#112941,#101f33);color:#eff7ff;overflow-wrap:anywhere}
+.journey h2{font-size:clamp(21px,3vw,28px);line-height:1.2;margin:6px 18px 8px 0}
+.journey p,.journeyRecord span{font-size:14px;color:#b9ccdd;line-height:1.5;margin:0;max-width:70ch}
+.journeyRecord,.journeyActions,.journeyLinks{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.journeyRecord{justify-content:space-between;margin:16px 0 12px;padding:15px;background:#09192b;border-radius:12px}
+.journeyRecord b,.journeyRecord span{display:block}
+.journeyLinks{gap:18px}
+.journeyLinks a,.journeyLinks button,.journeyClose{color:#78d6ff;font:inherit;font-size:14px;background:none;border:0;cursor:pointer;padding:5px 0}
+.journeyClose{position:absolute;top:8px;right:8px;width:36px;font-size:22px}
+@media(max-width:540px){.journeyActions,.journeyActions .btn{width:100%}.journeyActions .btn{min-height:42px}}
+
+.journeyNotice{padding:16px;margin:12px 0 16px;border:1px solid #466581;background:#11253c;color:#e7f4ff;line-height:1.55;border-radius:12px}
+.journeyNotice .btn{display:block;width:fit-content;margin-top:10px}
+
+.journeyStats{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:min(100%,226px);flex:1;max-width:320px}
+.journeyStats>div{border-left:2px solid #468ebd;padding-left:10px;font-size:13px;color:#abc9dd}
+.journeyStats b{font-size:19px;line-height:1.4;color:#f0f9ff;font-variant-numeric:tabular-nums}
+.journeyStats small{font-size:12px}
+@media(max-width:540px){.journeyStats{min-width:100%}}

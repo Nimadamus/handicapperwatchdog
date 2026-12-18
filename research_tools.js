@@ -4,7 +4,7 @@ const M=ResearchMath, root=document.querySelector('#lab');
 const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const money=x=>usd.format(Number(x.toPrecision(14))||0);
 const pct=x=>(x*100).toFixed(2)+'%';
-const number=x=>x==null?'—':Number(x).toFixed(2);
+const number=x=>x==null?'n/a':Number(x).toFixed(2);
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const link=(url,label)=>'<a href="'+url+'">'+label+' →</a>';
 const cash=['Amount risked ($)',50,.01], bank=['Starting funds ($)',500,.01,10000000];
@@ -31,15 +31,15 @@ const tools={
  'Exclude pushes. Assume independent decisions at one price with constant win probability. The one-sided exact binomial p-value is the probability of at least this many wins at break-even. It does not measure skill. The two-sided 95% Wilson interval estimates the win rate. Correlation, varying prices and selecting winners after the fact undermine this test. '+link('../learn/sample-size.html#practice','Selection bias')+' · '+link('https://itl.nist.gov/div898/handbook/eda/section3/eda366i.htm','NIST binomial')+' · '+link('https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm','Wilson interval'),
  ([w,l,o])=>{
    const p=1/M.decimal(o), r=M.stats(w,l,p);
-   return [['One-sided p-value',r.tail<.0001?'&lt; 0.0001':r.tail.toFixed(4)],['Win rate',pct(r.rate)],['Break-even rate',pct(p)],['95% Wilson interval',pct(r.low)+' – '+pct(r.high)],
-   '<div class="axis" role="img" aria-label="Win rate interval and break-even marker"><i style="left:'+100*r.low+'%;width:'+100*(r.high-r.low)+'%"></i><b style="left:'+p*100+'%"></b></div><small>0–100% win rate · Green interval · Gold break-even mark</small>'];
+   return [['One-sided p-value',r.tail<.0001?'&lt; 0.0001':r.tail.toFixed(4)],['Win rate',pct(r.rate)],['Break-even rate',pct(p)],['95% Wilson interval',pct(r.low)+' to '+pct(r.high)],
+   '<div class="axis" role="img" aria-label="Win rate interval and break-even marker"><i style="left:'+100*r.low+'%;width:'+100*(r.high-r.low)+'%"></i><b style="left:'+p*100+'%"></b></div><small>0 to 100% win rate · Green interval · Gold break-even mark</small>'];
  }],
  drawdown:['Streaks and drawdown','How deep was the biggest decline?',
  [bank,['Net results in order ($)','20, -15, -30, 10, 0, -25, 60']],
  'Enter up to 500 signed profits or losses separated by commas or spaces. Exclude deposits, withdrawals and returned stakes. Zero counts as a push and leaves a streak unchanged. Each drop is measured from the previous high, including starting funds. Maximum dollar and percentage drops can occur at different times. '+link('../learn/variance-and-risk.html','Drawdown example'),
  ([b,raw])=>{
    const terms=raw.trim().split(/\s*,\s*|\s+/);
-   if (terms.length>500 || terms.some(x=>!/^[-+]?\d+(\.\d{1,2})?$/.test(x)||Math.abs(Number(x))>1000000)) throw Error('Use 1–500 results up to $1 million each with at most two decimal places. Omit thousands separators.');
+   if (terms.length>500 || terms.some(x=>!/^[-+]?\d+(\.\d{1,2})?$/.test(x)||Math.abs(Number(x))>1000000)) throw Error('Use 1 to 500 results up to $1 million each with at most two decimal places. Omit thousands separators.');
    const r=M.path(b,terms.map(Number)),a=r.points,lo=Math.min(...a),hi=Math.max(...a);
    const line=a.map((v,i)=>400*i/(a.length-1)+','+(hi===lo?60:110-100*(v-lo)/(hi-lo))).join(' ');
    return [['Maximum drawdown',money(r.worst)],['Largest decline',pct(r.dip)],['Longest losing run',r.longest+' bets'],['Ending balance',money(r.balance)],
@@ -90,12 +90,12 @@ async function historyView(form,out) {
       const chart=[];
       out.innerHTML=selected.map((row,i)=>{
         const letter=i?'B':'A';
-        return '<h3>'+letter+' · '+esc(row.name)+'</h3><small>'+esc(row.first_pick)+' – '+esc(row.last_pick)+'</small><table><thead><tr><th>Period</th><th>W–L–P</th><th>Units</th><th>ROI</th></tr></thead><tbody>'+
+        return '<h3>'+letter+' · '+esc(row.name)+'</h3><small>'+esc(row.first_pick)+' to '+esc(row.last_pick)+'</small><table><thead><tr><th>Period</th><th>W-L-P</th><th>Units</th><th>ROI</th></tr></thead><tbody>'+
           [['7 days',row.r7],['30 days',row.r30],['All',row]].map(([period,r])=>{
-            if (!r?.picks) return '<tr><th>'+period+'</th><td colspan="3">—</td></tr>';
+            if (!r?.picks) return '<tr><th>'+period+'</th><td colspan="3">n/a</td></tr>';
             const net=r.net??r.units;
             if (net!=null) chart.push([letter+' · '+period,net]);
-            return '<tr><th>'+period+'</th><td>'+[r.w,r.l,r.p].join('–')+'</td><td>'+number(net)+'</td><td>'+(r.roi==null?'—':number(r.roi)+'%')+'</td></tr>';
+            return '<tr><th>'+period+'</th><td>'+[r.w,r.l,r.p].join('-')+'</td><td>'+number(net)+'</td><td>'+(r.roi==null?'n/a':number(r.roi)+'%')+'</td></tr>';
           }).join('')+'</tbody></table>';
       }).join('')+bars('Net units by window',chart,x=>number(x));
     }
@@ -136,7 +136,7 @@ function show(){
     try{
       const values=inputs.map((el,i)=>{
         if(el.tagName==='TEXTAREA') return el.value;
-        if(!el.validity.valid) throw Error(fields[i][0]+' — '+el.validationMessage);
+        if(!el.validity.valid) throw Error(fields[i][0]+': '+el.validationMessage);
         return el.valueAsNumber;
       });
       const results=calc(values),chart=results.pop();

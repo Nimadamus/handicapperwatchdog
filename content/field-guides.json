@@ -23,10 +23,10 @@
     "slug": "verified-handicapper-records",
     "label": "Spot a misleading record",
     "title": "Rebuild a record that drops losing bets",
-    "opening": "An illustrative results card says 8–2. The public archive contains those ten settled selections, two other losses, a push and one pick still awaiting a result. All fourteen entries belong to the advertised package and period.",
+    "opening": "An illustrative results card says 8-2. The public archive contains those ten settled selections, two other losses, a push and one pick still awaiting a result. All fourteen entries belong to the advertised package and period.",
     "example": "Keep one row per original pick. Record the event, market, line, odds, stake, time zone, first visible timestamp, changes and settlement. Link revisions to the original row. Check whether two posts describe a single wager before counting both.",
     "action": "With the two omitted losses the settled win rate is 8 ÷ 12, or 66.7%, instead of 80%. Show the push separately and leave the open wager pending. If the two extra losses came from another package, keep them outside this calculation and explain the boundary.",
-    "question": "Can an 8–4 record still lose money?",
+    "question": "Can an 8-4 record still lose money?",
     "answer": "Yes. Suppose each win earned one unit and each loss cost three. The ledger is down four units. Look at stake sizes and odds before deciding what the record means. A missing post warrants a question, not a finding of deceit.",
     "links": [
       [
@@ -145,7 +145,7 @@
     "chapters": [
       [
         "Why five losses can arrive together",
-        "With independent 50–50 outcomes, the chance of losing the next five is 1 in 32. The chance of seeing such a run somewhere in a longer record is greater. Overlapping five-bet windows share results, so multiplying the window count by 1/32 gives no reliable probability of at least one streak.",
+        "With independent 50-50 outcomes, the chance of losing the next five is 1 in 32. The chance of seeing such a run somewhere in a longer record is greater. Overlapping five-bet windows share results, so multiplying the window count by 1/32 gives no reliable probability of at least one streak.",
         "Five wagers on one game may hinge on the same injury or weather. Group related bets by event and total the potential loss if all fail. A list of five $10 risks can represent $50 exposed to one result."
       ],
       [

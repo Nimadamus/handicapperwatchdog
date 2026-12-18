@@ -131,12 +131,12 @@
 
   function signedIn(s, msg) {
     nav(s);
-    var status = s.pro ? (s.cancel_at_period_end ? 'Active, ends ' + day(s.period_end) : s.payment_failed ? 'Payment failed, Stripe is retrying' : 'Active, renews ' + day(s.period_end)) :
+    var status = s.lifetime ? 'Active, paid once, no renewal' : s.pro ? (s.cancel_at_period_end ? 'Active, ends ' + day(s.period_end) : s.payment_failed ? 'Payment failed, Stripe is retrying' : 'Active, renews ' + day(s.period_end)) :
       (s.status && s.status !== 'none' ? (STATUS_WORDS[s.status] || 'Not active') : 'No subscription');
     box.innerHTML = '<div class="ph"><h1>Your account</h1><span class="lock">' + (s.pro ? 'Watchdog Pro' : 'Free') + '</span></div><div class="pb">' +
       (msg ? '<div class="notice ok">' + esc(msg) + '</div>' : '') +
       (s.pro ? '<div class="row" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px"><a class="btn pro" href="dashboard.html">Open your dashboard</a><a class="btn ghost" href="top-picks.html">Open contest picks</a></div>' : '') +
-      '<ul class="facts"><li><span>Email</span><b>' + esc(s.email) + '</b></li><li><span>Plan</span><b>' + (s.plan === 'annual' ? '$499 a year' : s.plan === 'monthly' ? '$49.99 a month' : 'None') + '</b></li>' +
+      '<ul class="facts"><li><span>Email</span><b>' + esc(s.email) + '</b></li><li><span>Plan</span><b>' + (s.plan === 'lifetime' ? 'Lifetime, $499 once' : s.plan === 'annual' ? '$499 a year' : s.plan === 'monthly' ? '$49.99 a month' : 'None') + '</b></li>' +
       '<li><span>Status</span><b>' + status + '</b></li><li><span>Following</span><b>' + (s.follows || 0) + ' accounts</b></li></ul>' +
       '<div class="notice" style="margin-top:14px"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="dg"' + (s.digest ? ' checked' : '') + '><span><b>Free weekly email</b><br><span class="muted small">Every Monday: graded results of the accounts you follow, plus the best and worst records of the week. Never picks before a game.</span></span></label>' +
       '<label style="display:flex;gap:10px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="dgr"' + (s.digest_reviews ? ' checked' : '') + '><span>Include new review pages on pick sellers</span></label><p class="muted small" id="dgmsg" style="margin:6px 0 0"></p></div>' +
@@ -178,7 +178,7 @@
   function alertBox(m) { var n = document.createElement('div'); n.className = 'notice'; n.setAttribute('role','alert'); n.textContent = m || 'Billing is not available right now.'; box.querySelector('.pb').prepend(n); }
 
   HWD.ready.then(function (s) {
-    if (!s.api) { box.innerHTML = '<div class="ph"><h1>Watchdog Pro accounts</h1></div><div class="pb"><p class="muted" style="margin:0">Accounts are not available right now. Please try again shortly.</p></div>'; return; }
+    if (!s.api && !P.get('session_id')) { box.innerHTML = '<div class="ph"><h1>Watchdog Pro accounts</h1></div><div class="pb"><p class="muted" style="margin:0">Accounts are not available right now. Please try again shortly.</p></div>'; return; }
     var sid = P.get('session_id'), tok = P.get('login'), conf = P.get('confirm'), change = P.get('newemail'), next = P.get('next');
     var backBar = function () {
       var to = HWD.returnTo(); if (!to) return;
@@ -188,17 +188,24 @@
       box.appendChild(el);
     };
     if (sid) {
-      box.innerHTML = '<div class="ph"><h1>Confirming your subscription</h1></div><div class="pb"><p class="muted" style="margin:0">One moment.</p></div>';
+      function recover() {
+        clean();
+        HWD.stage && HWD.stage('activation_help');
+        box.innerHTML = '<div class="ph"><h1>Check your Pro access</h1></div><div class="pb" role="status"><p>We could not confirm access in this browser. Please do not pay again.</p><p>Try opening your dashboard. If you are signed out, request a sign-in link using your checkout email.</p><p><a class="btn pro" href="dashboard.html?welcome=1">Check dashboard</a> <a class="btn ghost" href="account.html">Sign in by email</a></p><a href="contact.html">Get billing help</a></div>';
+      }
+      box.innerHTML = '<div class="ph"><h1>Confirming your purchase</h1></div><div class="pb"><p class="muted" style="margin:0">One moment.</p></div>';
       return HWD.complete(sid).then(function (d) {
         clean();
-        if (d._status !== 200) return s.signed_in ? signedIn(s, d.error) : signedOut(d.error);
-        if (window.gtag && !d.duplicate) { var annual = /annual/.test(d.plan || ''); gtag('event', 'purchase', { transaction_id: sid, currency: 'USD', value: annual ? 499 : 49.99, items: [{ item_id: 'watchdog_pro_' + (annual ? 'annual' : 'monthly'), item_name: 'Watchdog Pro', quantity: 1 }] }); }
+        if (d._status !== 200 || !d.pro) return recover();
+        if (!d.duplicate) HWD.stage && HWD.stage('activation_ok');
+        try { if (window.gtag && !d.duplicate) { var life = d.plan === 'lifetime', annual = /annual/.test(d.plan || ''); gtag('event', 'purchase', { transaction_id: sid, currency: 'USD', value: annual || life ? 499 : 49.99, items: [{ item_id: 'watchdog_pro_' + (life ? 'lifetime' : annual ? 'annual' : 'monthly'), item_name: 'Watchdog Pro', quantity: 1 }] }); }
+        } catch (_) {}
         if (!d.duplicate) {   // straight to the product; the short wait lets the purchase event leave the page
           box.innerHTML = '<div class="ph"><h1>You have Watchdog Pro</h1></div><div class="pb"><p class="muted">Opening your dashboard.</p><p style="margin:0"><a class="btn pro" href="dashboard.html?welcome=1">Open your dashboard</a></p></div>';
           return setTimeout(function () { location.replace('dashboard.html?welcome=1'); }, 900);
         }
         return fetch(HWD.api + '/api/me', { credentials: 'include' }).then(function (r) { return r.json(); }).then(function (me) { setTimeout(backBar, 0); signedIn(me, 'You already had Watchdog Pro. The extra checkout was canceled.'); });
-      });
+      }).catch(recover);
     }
     if (conf) {
       return HWD.confirm(conf).then(function (d) {

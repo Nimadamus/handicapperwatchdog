@@ -55,6 +55,10 @@
     root.innerHTML = '<div class="card gate"><div class="eyebrow">Watchdog Pro</div><h1>' + title + '</h1><p class="muted">' + msg + '</p><p>' + btns + '</p></div>';
   }
   HWD.ready.then(function (s) {
+    if (welcome && (!s.api || !s.signed_in || !s.pro)) {
+      HWD.stage && HWD.stage('activation_help');
+      return gate('Let’s check your access', 'Your session may still be updating. Please do not pay again. Refresh access or sign in with your checkout email.', '<a class="btn pro" href="dashboard.html?welcome=1">Refresh access</a> <a class="btn ghost" href="account.html">Sign in</a> <a href="contact.html">Get help</a>');
+    }
     if (!s.api) return gate('Your dashboard', 'Accounts are not available right now. Please try again shortly.', '<a class="btn" href="cappers.html">Open rankings</a>');
     if (!s.signed_in) return gate('Your dashboard', 'Sign in to open your dashboard.', '<a class="btn pro" href="account.html">Sign in</a> <a class="btn ghost" href="pricing.html">See Watchdog Pro</a>');
     if (!s.pro) return gate('Your dashboard', 'The dashboard is part of Watchdog Pro: rankings you can filter by sport and bet type, analytics for every handicapper, your watchlist and a daily summary.', '<a class="btn pro" href="pricing.html">See Watchdog Pro</a> <a class="btn ghost" href="account.html">Your account</a>');
@@ -207,7 +211,7 @@
   // ---------- start ----------
   // the profile or board a new buyer was reading when they went to pay (read once, on the welcome visit only)
   var came = (function () {
-    var to = welcome && HWD.returnTo(); if (!to || /dashboard|top-picks/.test(to)) return null;
+    var to = welcome && HWD.returnTo(); if (!to || /dashboard/.test(to)) return null;
     HWD.clearReturn(); var m = /\/handicappers\/([0-9a-f]{10})\.html/.exec(to);
     return { to: to, id: m ? m[1] : null };
   })();
@@ -224,13 +228,17 @@
       '<div class="dmain"><div class="dhead"><div><h1 id="dtitle">Overview</h1><p id="dsum">Loading your dashboard.</p></div><span class="fresh" id="fresh" hidden><i aria-hidden="true"></i><span></span></span></div>' +
       (me.payment_failed ? '<div class="dalert" role="alert"><span>Your last payment did not go through.</span><a href="account.html">Update your card to keep Pro</a></div>' : '') +
       typoNote(me.email) + '<div id="donb"></div><div id="dview"><div class="grid g4">' + '<div class="card kp"><div class="skel"></div></div>'.repeat(4) + '</div></div></div></div><p class="dmsg" id="dmsg" role="status" aria-live="polite"></p>';
+    if (welcome) $('donb').innerHTML = '<div class="journeyNotice" role="status">Pro is active. Loading your records…</div>';
     load0();
   }
   function load0() {
     // a failed preferences call must never be followed by a save that would overwrite what is stored
     var prefs = HWD.savePrefs({ visit: 1 }).then(function (p) { if (p._status !== 200) throw 0; return p; }).catch(function () { return null; });
     var index = fetch('data/index.json?v=' + Math.floor(Date.now() / 6e4)).then(function (r) { if (!r.ok) throw 0; return r.json(); });
-    Promise.all([prefs, index, HWD.followsNow(), HWD.board()]).then(function (x) {
+    var wait;
+    var deadline = new Promise(function (_, reject) { wait = setTimeout(function () { reject(Error('Dashboard timeout')); }, 18000); });
+    Promise.race([Promise.all([prefs, index, HWD.followsNow(), HWD.board()]), deadline]).then(function (x) {
+      clearTimeout(wait);
       S.prefs = x[0]; S.index = x[1]; S.follows = x[2].slice(); S.data = x[3];
       S.data.cube = S.data.cube || {};
       // a build with contest open picks switched off hides every mention of them
@@ -241,24 +249,43 @@
       var f = $('fresh'), built = S.index.meta && S.index.meta.built_at;
       f.hidden = !built;
       if (built) { f.classList.toggle('old', Date.now() - Date.parse(built) > 36 * 36e5); f.lastChild.textContent = 'Records updated ' + ago(built) + (S.data.through ? ', graded through ' + nice(S.data.through) : ''); }
-      if (S.contest) HWD.consensus().then(function (c) { S.cons = c; }).catch(function () { S.cons = false; }).then(function () { if (S.view === 'overview') render(); });
+      // the contest source can be down: keep checking so the card fills in without a reload
+      var loadCons = function () {
+        HWD.consensus().then(function (c) { S.cons = c; }).catch(function () { S.cons = false; }).then(function () {
+          var down = !S.cons || !Object.keys(S.cons.sports || {}).length;
+          if (down) { HWD._cons = null; setTimeout(loadCons, 300000); }
+          if (S.view === 'overview' && !(down && loadCons.shown)) render();
+          loadCons.shown = down;
+        });
+      };
+      if (S.contest) loadCons();
       var first = load(LOAD);
       route(true);
+      HWD.stage && HWD.stage('dashboard_ready');
       return first;
     }).catch(function () {
+      clearTimeout(wait);
+      HWD.stage && HWD.stage('dashboard_error');
+      $('donb').innerHTML = '<div class="journeyNotice"><b>Your Pro access is active.</b> You can still open a record while we reconnect. <a class="btn sm pro" href="' + (came && came.id ? 'handicappers/' + came.id + '.html#picks' : 'cappers.html') + '">' + (came && came.id ? 'Open your record' : 'Browse records') + '</a></div>';
       $('dsum').textContent = 'Your records could not be loaded.';
       $('dview').innerHTML = '<div class="card empty2">The data did not arrive. Check your connection and try again.<br><button type="button" class="btn sm" data-reload>Try again</button></div>';
     });
   }
 
   // ---------- pick logs of followed accounts, most recently active first, a few at a time
+  function verifiedLog(d, overview) {
+    var counts = {W:0,L:0,P:0};
+    return d && overview && Array.isArray(d.ledger) && d.ledger.length === Number(overview.picks) &&
+      d.ledger.every(function (r) { if (!r || !Object.prototype.hasOwnProperty.call(counts, r.r)) return false; counts[r.r]++; return true; }) &&
+      counts.W === overview.w && counts.L === overview.l && counts.P === (overview.p || 0);
+  }
   function load(max) {
     var ids = S.follows.filter(function (id) { return S.by[id] && !S.opened[id] && S.by[id].picks; })
       .sort(function (a, b) { return String(S.by[b].last_pick || '').localeCompare(String(S.by[a].last_pick || '')); }).slice(0, max);
     S.loading = ids.length;
     var next = function () {
       var id = ids.shift(); if (!id) return Promise.resolve();
-      return HWD.capper(id).then(function (d) { S.opened[id] = d.ledger || []; }).catch(function () { S.opened[id] = false; }).then(next);
+      return HWD.capper(id).then(function (d) { if (!verifiedLog(d,S.by[id])) { if (HWD._c) delete HWD._c[id]; throw Error('Incomplete record'); } S.opened[id] = d.ledger; }).catch(function () { S.opened[id] = false; }).then(next);
     };
     return Promise.all([next(), next(), next(), next(), next()]).then(function () { S.loading = 0; rebuild(); if (S.view !== 'rankings' && S.view !== 'analytics') render(); });
   }
@@ -288,6 +315,9 @@
     var a = document.activeElement, fid = a && root.contains(a) && a.id, pos = fid && a.selectionStart;
     ({ overview: vOverview, watchlist: vWatch, rankings: vRank, analytics: vAnalytics, results: vResults, alerts: vAlerts })[S.view]();
     onboarding();
+    if (S.failed && (S.view === 'watchlist' || S.view === 'overview')) {
+      $('dview').insertAdjacentHTML('afterbegin','<div class="journeyNotice" role="status">Some followed records could not be verified. Totals may be incomplete. <button class="btn sm ghost" type="button" data-retrylogs>Retry records</button></div>');
+    }
     if (fid && $(fid)) { $(fid).focus(); if (pos != null && $(fid).setSelectionRange) $(fid).setSelectionRange(pos, pos); }
     draw();
   }
@@ -298,17 +328,33 @@
   function dismissed() { try { return localStorage.getItem(ONB) === '1'; } catch (e) { return false; } }
   function onboarding() {
     var el = $('donb'), p = S.prefs;
-    var done = { follow: S.follows.length >= 3, daily: !!(p && p.daily) };
-    if (S.view !== 'overview' || (!welcome && (dismissed() || (done.follow && done.daily)))) { el.innerHTML = ''; return; }
-    if (S.onbOff) { el.innerHTML = ''; return; }
-    var li = function (ok, html) { return '<li class="' + (ok ? 'done' : '') + '">' + html + '</li>'; };
-    var h = '';
-    var c = came && came.id && S.by[came.id];
-    if (came) h += li(false, '<a href="' + esc(came.to) + (came.id ? '#picks' : '') + '">' + (c ? 'Open the full log for ' + esc(name(c)) : 'Back to the page you were reading') + '</a>');
-    h += li(done.follow, '<a href="#rankings">Follow 3 accounts (' + Math.min(S.follows.length, 3) + ' of 3)</a>');
-    if (p) h += li(done.daily, done.daily ? '<span>Daily summary on</span>' : '<button type="button" data-daily>Turn on the daily summary</button>');
-    h += li(false, '<a href="#analytics">Explore a handicapper</a>');
-    el.innerHTML = '<div class="onb" role="region" aria-label="Getting started"><b class="t">' + (welcome ? 'Welcome to Watchdog Pro' : 'Get more from Pro') + '</b><ol>' + h + '</ol><button type="button" class="x" data-onbx aria-label="Dismiss getting started">&times;</button></div>';
+    if (S.view !== 'overview' || S.onbOff || (!welcome && (dismissed() || S.follows.length))) { el.innerHTML = ''; return; }
+    var preferred = came && came.id && S.by[came.id];
+    var c = preferred || S.by[defaultId()];
+    if (!c || c.profile === false || !c.picks) c = S.index.cappers.find(function (x) { return x.profile !== false && x.picks; });
+    var contestEntry = S.contest && came && /top-picks/.test(came.to);
+    var id = c && esc(c.id), saved = c && S.follows.indexOf(c.id) !== -1;
+    var canOpen = c && c.profile !== false && c.picks;
+    var content = '';
+    if (canOpen) {
+      var trend = c.r30 && c.r30.picks && c.r30.roi != null && c.roi != null ?
+        '<div class="journeyStats"><div>30-day ROI<b>' + sg(c.r30.roi,2,'%') + '</b><small>' + num(c.r30.picks) + ' picks</small></div>' +
+        '<div>All-time ROI<b>' + sg(c.roi,2,'%') + '</b><small>' + num(c.picks) + ' picks</small></div></div>' : '';
+      content = '<div class="journeyRecord"><div><b>' + esc(name(c)) + '</b><span>' + Number(c.picks).toLocaleString('en-US') + ' graded picks · ' + rec(c.w,c.l,c.p) + ' record</span></div>' + trend +
+        '<div class="journeyActions"><button class="btn pro" type="button" data-analyze="' + id + '">Explore history</button>' +
+        (saved ? '<a class="btn ghost" href="#watchlist">View watchlist</a>' : '<button type="button" class="btn ghost" data-follow="' + id + '">Follow account</button>') + '</div></div>';
+    }
+    var intro = saved ? 'You’re following ' + name(c) + '. New graded results will appear in your watchlist.' :
+      preferred && c === preferred ? 'Compare recent form with the full record. Explore the picks behind the numbers or follow this account.' :
+      'Start with an example or choose an account you know. Compare recent form with the full record before drawing conclusions.';
+    if (contestEntry && !saved) intro = 'Open the contest board to check for new entries. You can also track graded accounts separately below.';
+    el.innerHTML = '<section class="journey" aria-label="Getting started"><button type="button" class="journeyClose" data-onbx aria-label="Dismiss getting started">&times;</button>' +
+      '<div class="eyebrow">Pro active</div><h2>' + (saved ? 'Your watchlist is ready' : welcome ? 'Welcome to Watchdog Pro' : 'Build your watchlist') + '</h2><p>' + esc(intro) + '</p>' + content +
+      '<div class="journeyLinks"><a href="#rankings">Browse rankings</a>' +
+      (saved && p ? (p.daily ? '<span>Daily summary on</span>' : '<button type="button" data-daily>Turn on daily email</button>') : '') +
+      (S.contest && (welcome || contestEntry) ? '<a href="top-picks.html">Contest picks' + (S.cons === false ? ' · check availability' : '') + '</a>' : '') +
+      (came && !came.id && !contestEntry ? '<a href="' + esc(came.to) + '">Return to previous page</a>' : '') + '</div></section>';
+    if (welcome) HWD.stage && HWD.stage('welcome_seen');
   }
 
   // ---------- overview ----------
@@ -357,7 +403,7 @@
     var week = 0; Object.keys(S.data.cube).forEach(function (id) { var x = slice(id, '', '', 7); week += x.n; });
     var has = S.follows.some(function (id) { return S.by[id]; });
     var held = heldFollows().length, allHeld = held > 0 && held === S.follows.filter(function (id) { return S.by[id]; }).length;
-    summary(!has ? 'You are not following anyone yet. Start with the handicappers winning right now.' :
+    summary(!has ? 'Compare graded records and save accounts to monitor new results.' :
       allHeld ? 'Your followed accounts have updated grades. Their breakdowns are being rebuilt and their headline records are current.' :
       S.loading ? 'Loading your ' + S.follows.length + ' accounts.' : st.n ? 'Your ' + S.follows.length + ' followed ' + (S.follows.length === 1 ? 'account is' : 'accounts are') + ' <b>' + rec(st.w, st.l, st.p) + '</b>, ' + units(st.net) + ' on games since ' + nice(from) + '.' + (held ? heldNote(held) : '') : 'No new graded results from your watchlist since ' + nice(from) + '.' + (held ? heldNote(held) : ''));
     var best = active[0], wait = S.loading ? '&hellip;' : null;
@@ -424,7 +470,7 @@
     var src = '<p class="dfoot">Source: the top 100 on each sport&rsquo;s public Covers King of Covers season leaderboard. These contest players are separate from the accounts Handicapper Watchdog tracks and grades. Shown by rank and record, without usernames. Each line or price is the most common one among the contestants on that side (NHL and MLB teams show the moneyline). A game stays listed until the contest grades it, so it may have started.</p>';
     if (S.cons == null) return '<div class="grid">' + card(title, '', '<div class="skel"></div>', more) + '</div>';
     var have = S.cons ? Object.keys(S.cons.sports) : [];
-    if (!have.length) return '<div class="grid">' + card(title, '', '<div class="empty2">Open contest picks are not available right now. They are checked again about every 30 minutes.</div>' + src, more) + '</div>';
+    if (!have.length) return '<div class="grid">' + card(title, '', '<div class="empty2">' + (S.index.meta && S.index.meta.pro && S.index.meta.pro.contest_source === 'maintenance' ? 'The Covers contest site is under scheduled maintenance, so there are no open contest picks to show. This card checks again on its own every 5 minutes and fills in when the contest site is back. Everything else in your Pro account works as usual.' : 'Open contest picks are temporarily unavailable. This card checks again on its own every 5 minutes. Everything else in your Pro account works as usual.') + '</div>' + src, more) + '</div>';
     var min = S.prefs ? S.prefs.min_agree : 5, mine = S.prefs ? S.prefs.sports : [];
     have.sort(function (a, b) { return (mine.indexOf(b) >= 0) - (mine.indexOf(a) >= 0); });
     if (!S.sport || have.indexOf(S.sport) < 0) S.sport = have[0];
@@ -585,16 +631,19 @@
     return top ? top.id : (S.index.cappers[0] || {}).id;
   }
   function openAnalytics(id) {
+    HWD.stage && HWD.stage('history_open');
     if (!id || !S.by[id]) id = defaultId();
     var a = S.an;
-    if (a.id === id && a.p) return render();
+    if (a.id === id && a.p && a.p.full) return render();
     a.id = id; a.p = null; a.err = false; a.sp = ''; a.q = ''; a.picks = 15; a.range = 0; a.mk = ''; a.pq = ''; a.team = ''; render();
     var base = fetch('data/p/' + id + '.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
     Promise.all([base, HWD.capper(id).catch(function () { return null; })]).then(function (x) {
       var p = x[0], d = x[1];
-      if (d) { Object.assign(p, d.deep || {}); if (d.ledger) { p.ledger = d.ledger; p.full = true; } }
-      if (a.id === id) { a.p = p; if (S.view === 'analytics') render(); }
-    }).catch(function () { if (a.id === id) { a.err = true; if (S.view === 'analytics') render(); } });
+      if (verifiedLog(d, p.overview)) {
+        Object.assign(p, d.deep || {}); p.ledger = d.ledger; p.full = true;
+      } else if (HWD._c) delete HWD._c[id];
+      if (a.id === id) { a.p = p; if (S.view === 'analytics') { render(); if (p.full) HWD.stage && HWD.stage('history_ready'); } }
+    }).catch(function () { if (a.id === id) { HWD.stage && HWD.stage('history_error'); a.err = true; if (S.view === 'analytics') render(); } });
   }
   /* PERIOD_FILTER_20261210: one period selector drives the whole page. A chosen period is recomputed from the full graded
      pick log with the same formulas as the profile, in the shape the all time sport detail already uses. */
@@ -704,6 +753,10 @@
     if (!p) return done('<div class="grid g4">' + '<div class="card kp"><div class="skel"></div></div>'.repeat(4) + '</div>');
     if (p.detail === false && c.picks) return done('<div class="card empty2"><b>' + rec(c.w, c.l, c.p) + ', ' + sg(c.units, 2, 'u') + '</b> from ' + num(c.picks) + ' graded picks.<br>The charts and splits for this account are updating and return once they match this record.</div>');
     var sports = Object.keys(p.sport_detail || {}), sd = a.sp && p.sport_detail[a.sp];
+    if (!p.full && c.picks > (p.ledger || []).length) {
+      picker += '<div class="journeyNotice" role="status">Only the public sample loaded. Your Pro access is active. <button class="btn sm ghost" type="button" data-analyze="' + esc(c.id) + '">Retry full history</button></div>';
+      HWD.stage && HWD.stage('history_error');
+    }
     var cut = p.full && a.range ? back(a.range) : null, endDay = asOfDay();
     var inScope = function (r) { return (r.r === 'W' || r.r === 'L' || r.r === 'P') && (!a.sp || r.sp === a.sp) && (!a.mk || r.mk === a.mk) && (!cut || (r.d && r.d >= cut && r.d <= endDay)); };
     var scoped = !!(cut || a.mk);
@@ -826,7 +879,7 @@
     return HWD.follow(id, on).then(function (d) {
       if (!d.ids) throw new Error(d.error || '');
       S.follows = d.ids.slice(); msg((on ? 'Following ' : 'Stopped following ') + name(S.by[id] || { id: id }) + '.');
-      if (on) { var q = load(LOAD); render(); return q; }
+      if (on) { HWD.stage && HWD.stage('watch_saved'); var q = load(LOAD); render(); return q; }
       rebuild(); render();
     }).catch(function (e) { if (btn) btn.disabled = false; msg(e.message || 'Could not save. Try again.'); });
   }
@@ -843,6 +896,7 @@
   root.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     var has = function (k) { return b.hasAttribute(k); }, a = function (k) { return b.getAttribute(k); };
+    if (has('data-retrylogs')) { b.disabled = true; return load(LOAD); }
     if (has('data-reload')) return location.reload();
     if (has('data-analyze')) { var id = a('data-analyze'); if (S.view === 'analytics') { history.replaceState(null, '', '#analytics/' + id); return openAnalytics(id); } location.hash = 'analytics/' + id; return; }
     if (has('data-follow')) return setFollow(a('data-follow'), true, b);

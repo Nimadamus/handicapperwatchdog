@@ -15,7 +15,8 @@ def test_pt_day_passthrough_and_empty():
     assert build.pt_day('2026-11-30') == '2026-11-30'
     assert build.pt_day('') is None and build.pt_day(None) is None
     assert build.pt_day('2026-11-30T20:00:00') == '2026-11-30'        # naive = UTC, 12 PM PST
-    assert build.pt_day('garbage-value-xx') == 'garbage-va'           # unparsable: old slicing behaviour
+    assert build.pt_day('garbage-value-xx') is None  # Invalid timestamps cannot identify a pick day.
+    assert build.pt_day('2026-02-30') is None
 
 
 def test_unlink_missing_profiles(tmp_path):

@@ -52,3 +52,25 @@ test('summary without classes=1 is the legacy shape', async () => {
   const j = await (await handle(new Request(SITE + '/api/ev/summary?days=1', { headers: { 'x-alerts-token': 'tok' } }), e)).json();
   assert.deepEqual(Object.keys(j), ['days']);
 });
+
+test('parallel journey writes, attribution, pagination, exclusions and aggregate reporting', async () => {
+  const e = env(), saved = new Map();
+  e.KV.put = async (name, value, options) => { saved.set(name, {name,metadata:options.metadata}); };
+  e.KV.list = async ({prefix, cursor}) => {
+    const rows = [...saved.values()].filter(x=>x.name.startsWith(prefix));
+    return cursor ? {keys:rows.slice(1),list_complete:true} : {keys:rows.slice(0,1),cursor:'next',list_complete:false};
+  };
+  const send = (event,ua=CH,ip='',x=0) => post(e,{e:event,s:'google.com',slot:'/cappers|rankings_preview',x,email:'never@example.com'},ua,ip);
+  await Promise.all(['checkout_created','activation_ok','dashboard_ready','watch_saved','history_ready'].map(k=>send(k)));
+  await send('activation_ok','HeadlessChrome'); await send('activation_ok',CH,'9.9.9.9');
+  await send('activation_ok',CH,'',1); await send('purchase');
+  assert.equal(saved.size,5);
+  const path = SITE + '/api/ev/summary?journey=1';
+  assert.equal((await handle(new Request(path),e)).status,401);
+  const res = await handle(new Request(path,{headers:{'x-alerts-token':'tok'}}),e);
+  const d = await res.json();
+  assert.equal(d.slots['slot:/cappers|rankings_preview'].activation_ok,1);
+  assert.equal(d.sources['src:google.com'].watch_saved,1);
+  assert.equal(Object.values(d.days)[0].history_ready,1);
+  assert.ok(!JSON.stringify([...saved.values()]).includes('@'));
+});

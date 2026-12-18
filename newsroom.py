@@ -14,6 +14,15 @@ BASE = 'https://handicapperwatchdog.com/news/'
 SOURCES = {'www.justice.gov', 'www.michigan.gov', 'massgaming.com'}
 
 
+def _d(iso):
+    """2026-12-13 -> December 13, 2026 (display only; the machine date stays in datetime=)."""
+    try:
+        d = date.fromisoformat(str(iso)[:10])
+        return '%s %d, %d' % (d.strftime('%B'), d.day, d.year)
+    except ValueError:
+        return str(iso)
+
+
 def read_news(root):
     if not (root / 'news-release.json').is_file():
         raise ValueError('Editorial release pending. See docs/news.md')
@@ -71,10 +80,10 @@ def write(site, document, root=ROOT):
         cards.append(f"""<article id="{r['id']}" data-topic="{r['topic']}">
         <div class="wiremeta"><strong>{r['topic']}</strong> {r['area']}</div>
         <h2><a href="#{r['id']}">{r['title']}</a></h2>
-        <small>Watchdog · Published <time>{r['published']}</time> · Source checked {r['checked']}</small>
+        <small>Watchdog · Published <time datetime="{r['published']}">{_d(r['published'])}</time> · Source checked <time datetime="{r['checked']}">{_d(r['checked'])}</time></small>
         <p>{r['record']}</p>
         <div class="wiretake"><b>Watchdog analysis</b> {r['analysis']}</div>
-        <footer>Source · <time>{r['date']}</time> <a href="{r['url']}">{r['source']} ↗</a> {extra}</footer>
+        <footer>Source · <time datetime="{r['date']}">{_d(r['date'])}</time> <a href="{r['url']}">{r['source']} ↗</a> {extra}</footer>
         </article>""")
     options = ''.join(f'<option>{t}</option>' for t in topics)
     body = f"""<div class="wire"><div class="eyebrow">Handicapper Watchdog / News desk</div>

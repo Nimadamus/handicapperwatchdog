@@ -40,7 +40,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.cache', 'profiles')
 SITE = os.path.join(HERE, '_site')
 STATIC = ('research_math.js', 'research_tools.js', 'research_tools.css', 'community-review.js', 'sportsbook-comparison.js', 'site-search.js', 'index.html', 'home.css', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
-          'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'review2.js', 'review-stadium.webp', 'CNAME', 'robots.txt', 'llms.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
+          'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'favicon.ico', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'review2.js', 'review-stadium.webp', 'CNAME', 'robots.txt', 'llms.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
 PROFILE_TTL = int(os.environ.get('HWD_PROFILE_TTL', str(6 * 3600)))
 MAX_FETCH = int(os.environ.get('HWD_MAX_FETCH', '400'))
 try:  # Pacific time with daylight saving; the fixed offset is a fallback only
@@ -572,7 +572,7 @@ def _series(values, points):
 
 def no_contest_copy(html):
     """Pricing copy for a build with contest open picks switched off (HWD_OPEN_PICKS=0): nothing is sold that is not there."""
-    html = html.replace('<p class="muted">Open picks come from Covers contest leaders. The accounts in our rankings show graded results only.</p>', '')
+    html = html.replace('<p class="muted">Ranked accounts show settled picks only. Open contest picks depend on Covers availability.</p>', '')
     cuts = (r'<tr><td class="l">Open picks and consensus from[^\n]*\n', r'<li style="margin:4px 0"><b>See where the contest leaders agree\.</b>[^\n]*\n')
     for pat in cuts:
         html, n = re.subn(pat, '', html)
@@ -855,7 +855,7 @@ _SITEMAP = (
     ('contact.html', 'https://handicapperwatchdog.com/contact.html', 'yearly', '0.3'),
 )
 _MARKERS = {
-    'index.html': ('board', 'pending', 'jsonld', 'top', 'books', 'recent', 'stats', 'bookdate', 'top3', 'books3', 'bookchk', 'sportbar'),
+    'index.html': ('board', 'pending', 'jsonld', 'recent', 'stats', 'books3', 'bookchk', 'sportbar'),
     'cappers.html': ('fresh', 'rows', 'pending', 'jsonld', 'sportnav'),
 }
 # Sport pages need a real sample. A 21 pick hot streak never leads a sport page.
@@ -948,13 +948,17 @@ def _established(cappers):
     return rows
 
 
-DOWN_ROW = '<tr class="downrow"><td colspan="10">Below this line: down money</td></tr>'
+RANK_FIRST = 30
+DOWN_ROW = '<tr class="downrow"><td colspan="4">Below this line: down money</td><td class="hm" colspan="6"></td></tr>'
 
 
 def _ranked(cappers, limit):
     rows = _established(cappers)
-    body = ''.join((DOWN_ROW if i > 1 and float(r['units']) < 0 <= float(rows[i - 2]['units']) else '') + _row(r, i) for i, r in enumerate(rows[:limit], 1))
-    return body or '<tr><td colspan="10" class="empty">No established records with 100 or more graded picks yet.</td></tr>'
+    # Rows after the first screen ship hidden so the browser does not lay out the whole table before the script
+    # paints it in small steps. Every row and link stays in the HTML; a noscript rule in the shells shows them all.
+    body = ''.join((DOWN_ROW if i > 1 and float(r['units']) < 0 <= float(rows[i - 2]['units']) else '') + _row(r, i) for i, r in enumerate(rows[:RANK_FIRST], 1))
+    body += ''.join(((DOWN_ROW if i > 1 and float(r['units']) < 0 <= float(rows[i - 2]['units']) else '') + _row(r, i)).replace('<tr', '<tr hidden') for i, r in enumerate(rows[RANK_FIRST:limit], RANK_FIRST + 1))
+    return body or '<tr><td colspan="4" class="empty">No established records with 100 or more graded picks yet.</td><td class="hm" colspan="6"></td></tr>'
 
 
 def _home_top(cappers, limit=6):
@@ -1166,8 +1170,8 @@ def _home_reviews(limit=3):
         if x.get('claim'):
             facts += '<div class="no"><dt>Not verified</dt><dd>%s <em>%s</em></dd></div>' % (_esc(x['claim']['claim']), _esc(x['claim']['status']))
         rows.append('<li><article><p class="kick"><span>Service review</span><span class="tag%s">%s</span></p>'
-                    '<h4><a href="%s">%s</a></h4><p class="dek">%s</p>%s'
-                    '<p class="rfoot"><span>Checked %s</span><a href="%s" aria-label="Read the %s review">Read the review <span aria-hidden="true">&rarr;</span></a></p></article></li>' % (
+                    '<h3><a href="%s">%s</a></h3><p class="dek">%s</p>%s'
+                    '<p class="rfoot"><span>Checked %s</span><a href="%s" aria-label="Read the review of %s">Read the review <span aria-hidden="true">&rarr;</span></a></p></article></li>' % (
                         kind, _esc(x['label']), href, _esc(x['name']), _esc(x['dek']), '<dl class="rfacts">%s</dl>' % facts if facts else '',
                         _esc(_short_date(x['date']) or 'this edition'), href, _esc(x['name'])))
     return ''.join(rows)
@@ -1371,7 +1375,20 @@ SPOTLIGHT_REVIEWS = (('stu-feiner', 'Stu Feiner'), ('juice-reel', 'Juice Reel'),
                      ('covers-expert-picks', 'Covers experts'), ('sharp-football-analysis', 'Sharp Football Analysis'),
                      ('the-jewish-sharp', 'The Jewish Sharp'), ('vegas-dave', 'Vegas Dave'), ('pickswise', 'Pickswise'),
                      ('marc-lawrence-playbook', 'Marc Lawrence Playbook'), ('brandon-lang', 'Brandon Lang'))
-BRAND_NOTE = 'Handicapper Watchdog is independent and is not affiliated with Cappers Watchdog or with any pick seller we review.'
+# The operator line is prepared but OFF until the owner approves it (HWD_DISCLOSE_OPERATOR=1). Until then the
+# billing note on the pricing page stays the one approved mention, which backend/e2e.mjs enforces.
+SHARE_CARDS = os.environ.get('HWD_SHARE_CARDS') == '1'
+if SHARE_CARDS:
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tools'))
+        import share_cards
+        import PIL  # noqa: F401
+    except Exception as _e:  # no Pillow on this machine: keep the site-wide card
+        print('HWD_SHARE_CARDS off:', _e)
+        SHARE_CARDS = False
+BRAND_NOTE = ('Handicapper Watchdog is operated by TrustMyRecord. It is independent of every pick seller we review and is not affiliated with Cappers Watchdog.'
+              if os.environ.get('HWD_DISCLOSE_OPERATOR') == '1' else
+              'Handicapper Watchdog is independent and is not affiliated with Cappers Watchdog or with any pick seller we review.')
 
 
 def _seo_pass(site):
@@ -1387,6 +1404,15 @@ def _seo_pass(site):
                 html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex,follow">', 1)
                 with open(path, 'w', encoding='utf-8', newline='') as f:
                     f.write(html)
+    # Old weekly reports can name a profile that has since left the board: keep the name, drop the dead link.
+    for path in glob.glob(os.path.join(site, 'research', 'weekly-*.html')):
+        with open(path, encoding='utf-8', newline='') as f:
+            html = f.read()
+        fixed = re.sub(r'<a [^>]*href="\.\./handicappers/([0-9a-f]+)\.html"[^>]*>(.*?)</a>',
+                       lambda m: m.group(0) if os.path.isfile(os.path.join(site, 'handicappers', m.group(1) + '.html')) else m.group(2), html, flags=re.S)
+        if fixed != html:
+            with open(path, 'w', encoding='utf-8', newline='') as f:
+                f.write(fixed)
     have = {s for s, _ in SPOTLIGHT_REVIEWS if os.path.isfile(os.path.join(site, 'reviews', s + '.html'))}
     block = ('<p>Popular reviews: %s</p><p>%s</p>' % (
         ' · '.join('<a href="/reviews/%s.html">%s</a>' % (s, _esc(n)) for s, n in SPOTLIGHT_REVIEWS if s in have), _esc(BRAND_NOTE)))
@@ -1542,43 +1568,127 @@ def _rel(depth, href):
     return ('../' * depth) + href
 
 
+_CARET = ('<svg class="car" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" '
+          'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+# One navigation for every page. (href, label, submenu); a submenu href starting with '#' is an anchor on the homepage.
+NAV_ITEMS = (
+    ('cappers.html', 'Rankings', (('handicappers/', 'Handicapper directory'), ('compare.html', 'Compare records'),
+                                  ('the-board.html', 'The board'), ('how-we-grade.html', 'How we grade'))),
+    ('reviews/index.html', 'Reviews', (('reviews/index.html#communities', 'Betting communities'),
+                                       ('reviews/compare-paid-pick-services.html', 'Compare pick services'),
+                                       ('reviews/how-we-rate.html', 'How we rate'),
+                                       ('learn/what-bettors-say-about-handicappers.html', 'What bettors say'))),
+    ('sportsbooks/', 'Sportsbooks', (('sportsbooks/comparison/', 'Compare sportsbooks'), ('sportsbooks/how-we-score/', 'How we score'))),
+    ('learn/', 'Guides', (('research/tools.html', 'Research tools'), ('#calculator', 'Subscription calculator'),
+                          ('learn/break-even-win-rate.html', 'Break even win rate'), ('learn/sample-size.html', 'Sample size'),
+                          ('learn/scam-handicapper-red-flags.html', 'Scam red flags'))),
+    ('research/', 'Research', ()),
+    ('about.html#standards', 'Standards', ()),
+    ('pricing.html', 'Pricing', ()),
+)
+
+
 def _nav(depth, current):
-    items = (
-        ('cappers.html', 'Rankings'),
-        ('reviews/index.html', 'Pick services'),
-        ('sportsbooks/', 'Sportsbooks'),
-        ('learn/', 'Guides'),
-        ('research/', 'Research'),
-        ('pricing.html', 'Pricing'),
-    )
-    return '<nav class="navlinks" id="sitenav">%s</nav>' % ''.join(
-        '<a href="%s"%s>%s</a>' % (_rel(depth, href), ' class="on"' if href == current else '', label)
-        for href, label in items)
+    home = '../' * depth if depth else './'
+    out = []
+    for href, label, sub in NAV_ITEMS:
+        on = ' class="on" aria-current="page"' if href == current else ''
+        if not sub:
+            out.append('<a href="%s"%s>%s</a>' % (_rel(depth, href), on, label))
+            continue
+        out.append('<div class="dd"><a href="%s"%s>%s%s</a><div class="ddm">%s</div></div>' % (
+            _rel(depth, href), on, label, _CARET,
+            ''.join('<a href="%s">%s</a>' % ((home + h) if h.startswith('#') else _rel(depth, h), t) for h, t in sub)))
+    out.append('<a class="mobonly" href="%saccount.html">Sign in</a>' % ('../' * depth))
+    return '<nav class="navlinks" id="sitenav" aria-label="Main">%s</nav>' % ''.join(out)
+
+
+_RESEARCH_DESC = {
+    'Favorites and underdogs': 'Pooled graded picks from tracked handicapper accounts, split by price band: how favorites and underdogs performed, with the method, the data file and the limits.',
+    'October leaders in November': 'Did the best handicapper records of October 2026 keep winning in November? A dated test on graded public picks, with the data file and the limits of the sample.',
+    'Sample size and profitable records': 'How the share of profitable handicapper accounts changes as the number of graded picks grows, from short runs to long records. Method and data included.',
+    'State of handicapper records': 'A December 2026 snapshot of every handicapper record Watchdog grades: how many accounts are ahead, how results spread and what the numbers cannot show.',
+}
+
+
+_OLD_FONT_LINK = re.compile(r'<link href="https://fonts\.googleapis\.com/css2\?family=[^"]*" rel="stylesheet"(?: media="print" onload="this\.media=.all.")?>')
+_NEW_FONT_LINK = ('<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,700;0,800;1,800&family=Manrope:wght@400;500;600;700;800'
+                  '&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'">')
+_ANALYTICS_TAGS = ('<script async src="https://www.googletagmanager.com/gtag/js?id=G-SC607ZYK1F"></script>\n'
+                   "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-SC607ZYK1F');</script>\n"
+                   '<script src="%strack.js" defer></script>\n')
+
+
+def _chrome_refresh(html, depth=1, current='research/'):
+    """Research pages shipped as files or carried from earlier builds keep their own title, canonical, robots and body.
+    Only the shared header, footer, font link and analytics tags are brought up to the current site chrome."""
+    prefix = '../' * depth
+    head = _header(depth, current)
+    html = re.sub(r'(?:<script defer src="[^"]*site-search\.js"></script>)?\s*<header class="top">.*?</header>',
+                  lambda m: head, html, count=1, flags=re.S)
+    foot = _footer(depth)
+    if '<footer class="foot">' in html:
+        html = re.sub(r'<footer class="foot">.*?</footer>', lambda m: foot, html, count=1, flags=re.S)
+    elif '</body>' in html:
+        html = html.replace('</body>', foot + '\n</body>', 1)
+    html = _OLD_FONT_LINK.sub(lambda m: _NEW_FONT_LINK, html, count=1)
+    if 'googletagmanager.com/gtag/js' not in html and '</head>' in html:
+        html = html.replace('</head>', (_ANALYTICS_TAGS % prefix) + '</head>', 1)
+    elif 'track.js' not in html and '</head>' in html:
+        html = html.replace('</head>', '<script src="%strack.js" defer></script>\n</head>' % prefix, 1)
+    return html
 
 
 def _research_navigation(html):
     if '<body><main' not in html:
         return html
-    return html.replace('<style>.wrap{', '<style>main.wrap table{display:block;overflow-x:auto}main.wrap{overflow-wrap:anywhere;', 1).replace(
+    if '<meta name="description"' not in html:
+        m = re.search(r'<title>(.*?) \| Handicapper Watchdog</title>', html)
+        c = re.search(r'<link rel="canonical" href="([^"]*)"', html)
+        desc = _RESEARCH_DESC.get(unescape(m.group(1))) if m else None
+        if desc and c:
+            title = _esc(unescape(m.group(1)))
+            html = html.replace('<link rel="canonical"', (
+                '<meta name="description" content="%s"><meta property="og:type" content="article">'
+                '<meta property="og:site_name" content="Handicapper Watchdog"><meta property="og:title" content="%s">'
+                '<meta property="og:description" content="%s"><meta property="og:url" content="%s">'
+                '<meta property="og:image" content="https://handicapperwatchdog.com/og-card.png">'
+                '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+                '<meta name="twitter:card" content="summary_large_image"><link rel="icon" href="../favicon.svg" type="image/svg+xml">'
+                '<link rel="canonical"') % (_esc(desc), title, _esc(desc), c.group(1)), 1)
+    if 'fonts.googleapis.com' not in html:
+        html = html.replace('<link rel="stylesheet" href="../style.css">', '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,700;0,800;1,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'"><link rel="stylesheet" href="../style.css">', 1)
+    return html.replace('<style>.wrap{', '<style>main.wrap table{display:block;overflow-x:auto}main.wrap td:first-child,main.wrap td:last-child,main.wrap th:last-child{white-space:normal;overflow-wrap:normal}main.wrap td:last-child,main.wrap th:last-child{text-align:left;font-family:inherit;padding-left:16px}main.wrap td:first-child{min-width:150px}main.wrap{overflow-wrap:anywhere;', 1).replace(
         '<body><main', '<body>' + _header(1, 'research/') + '<main', 1)
 
 
-def _header(depth, current):
+_SEARCH_ICON = ('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" '
+                'stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>')
+
+
+def _header_bar(depth, current, homepage=False):
+    """The one site header. The homepage opens its own hero search, every other page gets the search form."""
     home = '../' * depth if depth else './'
     prefix = '../' * depth
+    if homepage:
+        search = '<a class="wd-open" id="closeVerify" href="#vq" aria-label="Search Watchdog">%s<span>Search</span></a>' % _SEARCH_ICON
+    else:
+        search = ('<form class="navsearch" action="%scappers.html" role="search">%s'
+                  '<input name="q" placeholder="Search name or sport" aria-label="Search handicappers"></form>') % (prefix, _SEARCH_ICON)
     return (
-        '<script defer src="%ssite-search.js"></script>'
         '<header class="top"><div class="wrap">'
-        '<a class="brand" href="%s"><img src="%sfavicon.svg" alt="" width="24" height="24"><span>Handicapper <b>Watchdog</b></span></a>'
-        '<input id="navtoggle" class="navtoggle" type="checkbox">'
+        '<a class="brand" href="%s"><img src="%sshield.webp" alt="" width="38" height="44">'
+        '<span class="wm"><span>Handicapper</span><b>Watchdog</b></span></a>'
+        '<input id="navtoggle" class="navtoggle" type="checkbox" aria-label="Main menu">'
         '<label class="navbtn" for="navtoggle">Menu</label>'
-        '%s'
-        '<form class="navsearch" action="%scappers.html" role="search">'
-        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
-        '<input name="q" placeholder="Search name or sport" aria-label="Search cappers"></form>'
+        '%s%s'
+        '<a class="btn sm ghost signin" href="%saccount.html">Sign in</a>'
         '<a class="btn sm pro" href="%spricing.html">Watchdog Pro</a>'
-        '</div></header>'
-    ) % (prefix, home, prefix, _nav(depth, current), prefix, prefix)
+        '</div></header>') % (home, prefix, _nav(depth, current), search, prefix, prefix)
+
+
+def _header(depth, current):
+    return '<script defer src="%ssite-search.js"></script>%s' % ('../' * depth, _header_bar(depth, current))
 
 
 FOOTER_SPORTS = []  # (slug, label) of sports/<slug>.html written this build; each had 1 internal link (GSC 2026-11-09)
@@ -1642,7 +1752,7 @@ def _document(depth, current, title, description, canonical, body, robots=''):
 <meta name="theme-color" content="#070d17">
 <link rel="icon" href="%sfavicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,680&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,700;0,800;1,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="%sstyle.css">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-SC607ZYK1F"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-SC607ZYK1F');</script>
@@ -1762,23 +1872,23 @@ def _write_guides(site, meta, cappers):
                       'https://handicapperwatchdog.com/pricing.html',
                       '''<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Pricing</span></nav>
 <div class="pagehead"><div><div class="eyebrow">Watchdog Pro</div><h1>What Watchdog Pro includes</h1>
-<p class="muted"><b>$49.99 monthly or $499 yearly.</b> Both plans include complete graded pick logs, comparisons and a daily dashboard with open contest picks and your watchlist.</p>
-<p class="muted">Open picks come from Covers contest leaders. The accounts in our rankings show graded results only.</p>
+<p class="muted"><b>$49.99 monthly or $499 yearly.</b> Both plans include every graded pick behind each record. Filter by sport, odds or date and track accounts on your daily dashboard.</p>
+<p class="muted">Ranked accounts show settled picks only. Open contest picks depend on Covers availability.</p>
 <p class="muted small">Renews automatically. Turn off renewal in <a href="account.html">your account</a> or <a href="contact.html">get billing help</a>.</p>
 <p class="pcnote" style="margin:10px 0 0"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span></p></div></div>
-<p class="disclosure" id="notice" hidden></p>
-<div class="fld" id="buyerBox" style="display:none;max-width:360px;margin:16px 0 14px"><label for="buyerEmail">Email for your Watchdog Pro account</label><input id="buyerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+<p class="disclosure" id="notice" role="status" tabindex="-1" hidden></p>
+<div class="fld" id="buyerBox" style="display:none;max-width:360px;margin:0 0 14px"><label for="buyerEmail">Email for your Watchdog Pro account</label><input id="buyerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
 <section class="plans">
-<div class="plan best"><div class="eyebrow">Annual</div><div class="amt"><b>$499</b><span>a year</span></div>
+<div class="plan best"><div class="eyebrow">Monthly</div><div class="amt"><b>$49.99</b><span>a month</span></div>
+<p>Full access. Cancel renewal in your account.</p>
+<button class="btn pro full" type="button" data-plan="monthly" disabled>Subscribe monthly, $49.99</button></div>
+<div class="plan"><div class="eyebrow">Annual</div><div class="amt"><b>$499</b><span>a year</span></div>
 <p>Twelve months at $49.99 is $599.88. Annual is $499, so the year costs $100.88 less. That is $41.58 a month, billed once.</p>
-<button class="btn pro full" type="button" data-plan="annual" disabled>Subscribe yearly, $499</button></div>
-<div class="plan"><div class="eyebrow">Monthly</div><div class="amt"><b>$49.99</b><span>a month</span></div>
-<p>Same Pro access, billed every month.</p>
-<button class="btn ghost full" type="button" data-plan="monthly" disabled>Subscribe monthly, $49.99</button></div>
+<button class="btn ghost full" type="button" data-plan="annual" disabled>Subscribe yearly, $499</button></div>
 </section>
 <section class="panel proof-sample" aria-labelledby="settledHeading"><div class="pb">
 <h2 id="settledHeading">See the picks behind a record</h2>
-<div id="settledPreview"><p class="muted">Loading the latest verified example…</p></div>
+<div id="settledPreview"><p class="muted">Loading the latest graded example…</p></div>
 </div></section>
 <section class="panel" style="margin:0 0 18px"><div class="ph"><h2 style="font-size:15px">Free and Pro</h2></div>
 <div class="tw"><table class="mini plancmp"><thead><tr><th class="l">Feature</th><th>Free</th><th>Pro</th></tr></thead><tbody>
@@ -1807,7 +1917,7 @@ def _write_guides(site, meta, cappers):
 <div class="pb" id="pvBody"><p class="muted">Pro opens the dashboard, open contest picks, the complete graded pick log, the exact picks behind every stat row, advanced filters and side by side compare. A live example from a tracked account loads here.</p></div></section>
 <section class="panel" style="margin-bottom:28px"><div class="pb">
 <h2>Names are public</h2>
-<p>Public names and source links appear where available. Other accounts use a Watchdog ID. Names and every profile breakdown are free for everyone. Pro adds the complete pick logs behind them. Open contest picks are listed by contest rank and record, without usernames.</p>
+<p>Public names and source links appear where available. Other accounts use a Watchdog ID. You can check the public record and recent results for free. Pro adds the complete pick logs behind them. Open contest picks are listed by contest rank and record, without usernames.</p>
 <p>%s</p>
 <p>Watchdog Pro is not a verified badge. A handicapper cannot pay to be ranked higher, to be featured, or to receive a label that the record is legitimate.</p>
 <p class="billnote"><b>Who bills you:</b> Handicapper Watchdog is operated by TrustMyRecord. Your card statement shows HANDICAPPER WATCHDOG. Stripe receipts and the billing portal show the TrustMyRecord business name.</p>
@@ -1990,14 +2100,14 @@ def _write_sport_pages(site, cappers):
 <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="../cappers.html">Rankings</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>
 <div class="pagehead"><div><div class="eyebrow">%s records</div><h1>%s handicapper records</h1>
 <p class="muted">%d handicappers with %d or more graded %s picks, ranked by units won in %s. <a href="../how-we-grade.html">How records are graded</a>.</p>%s</div></div>
-<aside class="sportoffer" aria-label="Watchdog Pro"><p><b>Check a name before you follow it.</b> Watchdog Pro opens the full graded history, bet types, prices and charts on every tracked profile.</p>
-<a class="btn sm pro" href="../pricing.html">See Watchdog Pro</a></aside>
+<aside class="sportoffer" aria-label="Watchdog Pro"><p><b>What drove the record?</b> With Pro, filter by bet type, check the odds behind the results and follow accounts on your dashboard.</p>
+<a class="btn sm pro" data-pro-entry data-offer="sport_intro" href="../pricing.html">Pro from $49.99/month</a></aside>
 <section class="panel"><div class="tw"><table><thead><tr><th class="l">#</th><th class="l">Handicapper</th><th>Picks</th><th>Record</th><th>Win %%</th><th>Units</th><th>ROI</th></tr></thead>
 <tbody>%s</tbody></table></div></section>
 %s
 %s
 <section class="proband" style="grid-template-columns:1fr auto"><div><span class="lock">Watchdog Pro</span><h2>Found an %s record worth following?</h2></div>
-<a class="btn pro" href="../pricing.html">See pricing</a></section>''' % (
+<a class="btn pro" data-pro-entry data-offer="sport_table" href="../pricing.html">See watchlist plans</a></section>''' % (
             _sport_slug(sport), _esc(sport), _esc(sport), _esc(sport), len(leaders), _SPORT_MIN, _esc(sport), _esc(sport),
             _sport_answer(cappers, sport), _sport_table(cappers, sport), _sport_analysis(cappers, sport), _sport_deep(cappers, sport, study), _esc(sport))
         html = _document(1, '', title, desc, 'https://handicapperwatchdog.com/sports/%s.html' % slug, body)
@@ -2495,6 +2605,10 @@ def _write_weekly(site, meta, cappers, snaps, man, now):
     for d in list(man.get('weekly') or []):
         data = _carry('research/weekly-%s.html' % d)
         if data:
+            try:
+                data = _chrome_refresh(data.decode('utf-8')).encode('utf-8')
+            except UnicodeDecodeError:
+                pass
             with open(os.path.join(folder, 'weekly-%s.html' % d), 'wb') as f:
                 f.write(data)
         else:
@@ -2911,7 +3025,7 @@ def _write_research(site, meta, cappers):
             dst = os.path.join(site, 'research', _n)
             if _n.endswith('.html'):
                 with open(src, encoding='utf-8') as report:
-                    html = _research_navigation(report.read())
+                    html = _chrome_refresh(_research_navigation(report.read()))
                 with open(dst, 'w', encoding='utf-8', newline='\n') as out:
                     out.write(html)
             else:
@@ -2932,17 +3046,18 @@ def _write_research(site, meta, cappers):
         '<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span aria-current="page">Research</span></nav>\n'
         '<div class="pagehead"><div><div class="eyebrow">Research</div><h1>Watchdog research</h1>\n'
         '<p class="muted">Original findings from independently graded public picks. Each page is rebuilt from the live board, with the method and limits stated.</p><a class="btn" href="tools.html">Open research tools →</a></div></div>\n'
-        '<section class="featgrid" style="margin-bottom:18px"><a class="featcard" href="today.html" style="text-decoration:none;color:inherit"><span>&#9679;</span><p><b>Today on the board</b><br>Ranking moves, newly graded picks, streaks with the odds of luck, and league notes. Updated through the day.</p></a>\n'
-        + ''.join('<a class="featcard" href="weekly-%s.html" style="text-decoration:none;color:inherit"><span>W</span><p><b>Weekly report: week ending %s</b><br>League results, best and worst weeks, and ranking moves.</p></a>\n' % (w, datetime.fromisoformat(w).strftime('%B %d, %Y').replace(' 0', ' ')) for w in weeks[:4]) +
-        ('<a class="featcard" href="odds-and-profit.html" style="text-decoration:none;color:inherit"><span>New</span><p><b>Why a 70% win rate can lose money</b><br>How the price a handicapper takes decides profit, across every graded public pick.</p></a>\n' if odds_ok else '') +
-        ('<a class="featcard" href="sports.html" style="text-decoration:none;color:inherit"><span>New</span><p><b>Which sports do handicappers win and lose money on?</b><br>Every graded public pick totaled by sport, with the share of accounts up in each.</p></a>\n' if sports_ok else '') +
-        '<a class="featcard" href="roi-and-sample-size.html" style="text-decoration:none;color:inherit"><span>01</span><p><b>How much does a handicapper&rsquo;s ROI mean after 30 picks?</b><br>ROI spread by sample size, win rate versus profit, and sport by sport results.</p></a>\n'
-        + '<a class="featcard" href="sample-size.html" style="text-decoration:none;color:inherit"><span>New</span><p><b>How many accounts look profitable at each sample size?</b><br>Share of accounts in profit by number of graded picks, against what luck alone produces, with 95% intervals.</p></a>\n'
-        + '<a class="featcard" href="hot-hand.html" style="text-decoration:none;color:inherit"><span>New</span><p><b>Did October&rsquo;s best records carry into November?</b><br>October leaders against what they did next, with the selection effect and the uncertainty stated.</p></a>\n'
-        + '<a class="featcard" href="favorites-vs-underdogs.html" style="text-decoration:none;color:inherit"><span>New</span><p><b>Favorites and underdogs: what the pooled records show</b><br>Results by odds band and how much a few big wins carry.</p></a>\n'
-        + '<a class="featcard" href="state-of-records.html" style="text-decoration:none;color:inherit"><span>New</span><p><b>State of handicapper records: December 2026</b><br>Where public records stand, and what the data cannot show.</p></a>\n'
-        + (('<a class="featcard" href="do-hot-handicappers-stay-hot.html" style="text-decoration:none;color:inherit"><span>02</span><p><b>Do hot handicappers stay hot?</b><br>First half of each record against the second half, for every account with 100 or more graded picks.</p></a>\n') if persisted else '') +
-        '<a class="featcard" href="../the-board.html" style="text-decoration:none;color:inherit"><span>' + ('03' if persisted else '02') + '</span><p><b>How many handicappers are up?</b><br>The share of established accounts with a winning record.</p></a></section>'
+        '<h2 class="hubh">Original analysis</h2>\n<section class="featgrid" style="margin-bottom:18px">' +
+        ('<a class="featcard" href="odds-and-profit.html" style="text-decoration:none;color:inherit"><span class="arr" aria-hidden="true">&rarr;</span><p><b>Why a 70% win rate can lose money</b><br>How the price a handicapper takes decides profit, across every graded public pick.</p></a>\n' if odds_ok else '') +
+        ('<a class="featcard" href="sports.html" style="text-decoration:none;color:inherit"><span class="arr" aria-hidden="true">&rarr;</span><p><b>Which sports do handicappers win and lose money on?</b><br>Every graded public pick totaled by sport, with the share of accounts up in each.</p></a>\n' if sports_ok else '') +
+        '<a class="featcard" href="roi-and-sample-size.html" style="text-decoration:none;color:inherit"><span class="arr" aria-hidden="true">&rarr;</span><p><b>How much does a handicapper&rsquo;s ROI mean after 30 picks?</b><br>ROI spread by sample size, win rate versus profit, and sport by sport results.</p></a>\n'
+        + '<a class="featcard" href="sample-size.html" style="text-decoration:none;color:inherit"><span class="arr" aria-hidden="true">&rarr;</span><p><b>How many accounts look profitable at each sample size?</b><br>Share of accounts in profit by number of graded picks, against what luck alone produces, with 95% intervals.</p></a>\n'
+        + '<a class="featcard" href="hot-hand.html" style="text-decoration:none;color:inherit"><span class="arr" aria-hidden="true">&rarr;</span><p><b>Did October&rsquo;s best records carry into November?</b><br>October leaders against what they did next, with the selection effect and the uncertainty stated.</p></a>\n'
+        + '<a class="featcard" href="favorites-vs-underdogs.html" style="text-decoration:none;color:inherit"><span class="arr" aria-hidden="true">&rarr;</span><p><b>Favorites and underdogs: what the pooled records show</b><br>Results by odds band and how much a few big wins carry.</p></a>\n'
+        + '<a class="featcard" href="state-of-records.html" style="text-decoration:none;color:inherit"><span class="arr" aria-hidden="true">&rarr;</span><p><b>State of handicapper records: December 2026</b><br>Where public records stand, and what the data cannot show.</p></a>\n'
+        + (('<a class="featcard" href="do-hot-handicappers-stay-hot.html" style="text-decoration:none;color:inherit"><span class="arr" aria-hidden="true">&rarr;</span><p><b>Do hot handicappers stay hot?</b><br>First half of each record against the second half, for every account with 100 or more graded picks.</p></a>\n') if persisted else '') +
+        '<a class="featcard" href="../the-board.html" style="text-decoration:none;color:inherit"><span class="arr" aria-hidden="true">&rarr;</span><p><b>How many handicappers are up?</b><br>The share of established accounts with a winning record.</p></a></section>\n'
+        '<h2 class="hubh">Daily and weekly reports</h2>\n<section class="featgrid" style="margin-bottom:18px"><a class="featcard" href="today.html" style="text-decoration:none;color:inherit"><span>&#9679;</span><p><b>Today on the board</b><br>Ranking moves, newly graded picks, streaks with the odds of luck, and league notes. Updated through the day.</p></a>\n'
+        + ''.join('<a class="featcard" href="weekly-%s.html" style="text-decoration:none;color:inherit"><span class="arr" aria-hidden="true">&rarr;</span><p><b>Weekly report: week ending %s</b><br>League results, best and worst weeks, and ranking moves.</p></a>\n' % (w, datetime.fromisoformat(w).strftime('%B %d, %Y').replace(' 0', ' ')) for w in weeks[:4]) + '</section>'
         + _research_findings(cappers))
     with open(os.path.join(folder, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(_document(1, 'research/', 'Handicapper Research | Handicapper Watchdog',
@@ -3628,7 +3743,9 @@ def _write_sportsbook_pages(site, written):
     for book in books:
         if book['kind'] == 'review' and sum(w['weight'] for w in doc['weights']) != 100:
             raise SystemExit('sportsbook weights must add to 100')
-        links, sections = research_ui.findings(book)
+        links, sections = sportsbook_evidence.findings_grid(book)
+        if book['kind'] == 'review':
+            sections += sportsbook_evidence.score_needs(doc)
         jump = research_ui.research_nav(book, '../../', links)
         split = ''
         if book.get('pros') or book.get('cons'):
@@ -3718,15 +3835,25 @@ def _write_sportsbook_pages(site, written):
 
     cards = []
     for book in books:
+        def _chips(b):
+            out = []
+            n = len(b.get('states') or [])
+            if b['kind'] == 'review' and n:
+                out.append('%d %s named%s' % (n, 'jurisdiction' if n == 1 else 'jurisdictions', '' if b.get('states_complete') else ', partial list'))
+            m = len(b.get('sources') or [])
+            out.append('%d %s' % (m, 'source' if m == 1 else 'sources'))
+            out.append('Checked %s' % (b.get('checked') or checked))
+            return ''.join('<span>%s</span>' % _esc(x) for x in out)
         states = '|'.join(book.get('states') or [])
         promo = '1' if 'promo' in (book.get('filters') or []) else '0'
         partial = '0' if book.get('states_complete') else '1'
         kind = book['kind']
         cards.append(
             '<a class="sbcard panel" href="%s/" data-kind="%s" data-partial="%s" data-promo="%s" data-states="%s" data-name="%s">'
-            '%s<div><b>%s</b><span class="muted small">%s</span><p>%s</p></div></a>' % (
+            '%s<div><b>%s</b><span class="muted small">%s</span><p>%s</p>'
+            '<span class="sbchips">%s</span><span class="sbgo">Read the research &rarr;</span></div></a>' % (
                 book['slug'], kind, partial, promo, _esc(states), _esc(book['name'].lower()),
-                _mark(book['mark']), _esc(book['name']), _esc(book['status']), _esc(book['dek'])))
+                _mark(book['mark']), _esc(book['name']), _esc(book['status']), _esc(book['dek']), _chips(book)))
     state_names = []
     seen = set()
     for book in books:
@@ -3746,6 +3873,11 @@ def _write_sportsbook_pages(site, written):
         '<details><summary>Evidence and scoring limits</summary><p>%s</p>'
         '<a href="how-we-score/">Why we withhold scores</a> · <a href="../about.html#standards">Editorial standards</a> · '
         '<a href="../about.html#corrections">Corrections</a></details></header>'
+        '<section class="sb-key" aria-label="How to read these pages">'
+        '<div><span class="sb-basis reg">Regulator record</span><p>A state regulator names the book. It proves that one state and nothing more.</p></div>'
+        '<div><span class="sb-basis pub">Published evidence</span><p>The operator says it in its own terms or help pages. It is a policy, not something we tested.</p></div>'
+        '<div><span class="sb-basis ed">Watchdog advice</span><p>What we would check on your own account before you deposit. It is our opinion and is labeled that way.</p></div>'
+        '</section>'
         '<div class="book-search"><label for="bookquery">Find a sportsbook</label><input type="search" id="bookquery" placeholder="Search by name" aria-controls="sbgrid"></div>'
         '<div class="sbfilters" role="group" aria-label="Filter sportsbooks">'
         '<button type="button" class="on" aria-pressed="true" data-filter="all">All</button>'
@@ -3817,6 +3949,15 @@ def _write_legal(site, meta=None):
 <h3>What counts as evidence</h3>
 <p>A posted policy tells us what a company promises. A dated test shows what happened in that test. We cite the original document, identify the date and jurisdiction where relevant, and require regulator records to verify licensing. We distinguish published claims from independently checked results.</p>
 <p>We label editorial judgments and attribute consumer reports. An allegation is not a finding. We seek corroboration and offer a right of reply before publishing material criticism. Missing evidence stays visible. We withhold overall scores when required measurements are missing.</p>
+<h3 id="labels">What our labels mean</h3>
+<ul><li><b>Independently tracked record.</b> Picks posted in public before the game, captured by TrustMyRecord and graded against the final score. The seller has no control over it.</li>
+<li><b>Verified.</b> A specific claim we checked against an original source, with the source linked and dated. It covers that claim only, not the business as a whole.</li>
+<li><b>Seller claim.</b> Something a seller says about itself that we have not been able to check. We repeat it with attribution and never count it as a record.</li>
+<li><b>Customer report.</b> An account from a buyer, attributed and linked. One report is not a pattern.</li>
+<li><b>Allegation.</b> A serious claim made by a third party that has not been proven.</li>
+<li><b>Not verified.</b> We looked for evidence and could not find enough to confirm or reject the claim.</li></ul>
+<h3 id="business">Business and press contact</h3>
+<p>For corrections, replies, partnerships, licensing and press, write to <a href="mailto:contact@handicapperwatchdog.com">contact@handicapperwatchdog.com</a> or use the <a href="contact.html">contact form</a>. Subscribers can reach billing support at the same address.</p>
 <p><a href="reviews/how-we-rate.html">Pick service criteria</a> · <a href="sportsbooks/how-we-score/">Sportsbook criteria</a> · <a href="how-we-grade.html">Record grading</a></p>
 <details class="faq"><summary>How we evaluate betting communities</summary><p>These are proposed weights. Each category needs dated evidence before any score can be awarded.</p><ul>{COMMUNITY}</ul></details>
 <h2 id="corrections">Corrections and right of reply</h2>
@@ -3963,7 +4104,7 @@ def _write_legal(site, meta=None):
     nrev = len([f for f in os.listdir(rdir) if f.endswith('.html') and f != 'index.html']) if os.path.isdir(rdir) else 0
     fills = {'{MONITORED}': '{:,}'.format(meta.get('monitored') or 0), '{GRADED}': '{:,}'.format(meta.get('graded_picks') or 0), '{REVIEWS}': str(nrev)}
     fills['{COMMUNITY}'] = ''.join(
-        '<li><b>%s (%d%%)</b> — %s</li>' % (_esc(label), weight, _esc(evidence))
+        '<li><b>%s (%d%%)</b>: %s</li>' % (_esc(label), weight, _esc(evidence))
         for label, weight, evidence in research_ui.COMMUNITY_CRITERIA)
     for name, title, desc, body in pages:
         for k, v in fills.items():
@@ -4175,8 +4316,8 @@ def _profile_read(r, c, rec_s, units_s, roi_s, board=None):
         pass
     if weeks:
         pace = n / weeks
-        out.append('%s has %s graded picks over about %d week%s, roughly %s a week%s.' % (
-            c, f'{n:,}', round(weeks), '' if round(weeks) == 1 else 's', ('%.0f' % pace) if pace >= 2 else ('%.1f' % pace),
+        out.append('%s has %s graded pick%s over about %d week%s, roughly %s a week%s.' % (
+            c, f'{n:,}', '' if n == 1 else 's', round(weeks), '' if round(weeks) == 1 else 's', ('%.0f' % pace) if pace >= 2 else ('%.1f' % pace),
             ', a heavy volume that leaves little room for being selective' if pace >= 40 else
             ', a light card where every pick moves the record' if pace < 5 else ''))
     if wp is not None and roi is not None:
@@ -4239,7 +4380,7 @@ def _profile_read(r, c, rec_s, units_s, roi_s, board=None):
         else:
             out.append('The last 30 days (%d-%d, %+.1f%% ROI) look much like the full record.' % (r30.get('w', 0), r30.get('l', 0), r30['roi']))
     if n < 300:
-        link = '<a href="learn/sample-size.html">why %s picks is still a small sample</a>' % f'{n:,}'
+        link = '<a href="learn/sample-size.html">why %s pick%s is still a small sample</a>' % (f'{n:,}', '' if n == 1 else 's')
     elif wp is not None and roi is not None and (wp >= 52.4) != (roi >= 0):
         link = '<a href="learn/units-and-roi.html">why win rate and ROI can disagree</a>'
     else:
@@ -4309,6 +4450,8 @@ def _write_profile_pages(site, index):
     root = 'https://handicapperwatchdog.com/'
     folder = os.path.join(site, 'handicappers')
     os.makedirs(folder, exist_ok=True)
+    if SHARE_CARDS:
+        os.makedirs(os.path.join(site, 'og'), exist_ok=True)
     with open(os.path.join(HERE, 'capper.html'), encoding='utf-8') as f:
         shell = f.read().replace('\r\n', '\n')
     ranked = sorted((r for r in index if r['picks'] >= DIRECTORY_MIN), key=lambda r: -r['picks'])
@@ -4412,6 +4555,13 @@ def _write_profile_pages(site, index):
         page = re.sub(r'(<meta property="og:description" content=")[^"]*', lambda m: m.group(1) + _esc(desc), page, count=1)
         page = page.replace('<meta property="og:type" content="website">', '<meta property="og:type" content="profile">\n<meta property="og:url" content="%s">\n<link rel="canonical" href="%s">' % (url, url), 1)
         page = page.replace('</head>', ld + '\n</head>', 1)
+        if SHARE_CARDS and graded and not robots:  # HWD_SHARE_CARDS: an indexed profile shares its own record card
+            try:
+                share_cards.card(r, w, os.path.join(site, 'og', cid + '.png'))
+                page = page.replace('https://handicapperwatchdog.com/og-card.png', root + 'og/%s.png' % cid)
+                page = re.sub(r'(<meta property="og:image:alt" content=")[^"]*', lambda m: m.group(1) + _esc('%s graded record on Handicapper Watchdog: %s, %s units, %s ROI.' % (wl, record(r), units(r), roi(r))), page, count=1)
+            except Exception as e:
+                print('share card skipped for %s: %s' % (cid, e))
         page = page.replace('<body data-page="capper">', '<body data-page="capper" data-cid="%s">' % cid, 1)
         page = page.replace('<main class="wrap" id="prof"><div class="skel" style="max-width:420px;margin:60px auto"></div></main>',
                             '<main class="wrap" id="prof">%s</main>\n%s' % (body, more), 1)
@@ -4548,6 +4698,81 @@ def _unlink_missing_profiles(site):
     for page, ids in sorted(fixed.items()):
         print('unlinked %d removed profile link(s) on %s: %s' % (len(ids), page, ', '.join(sorted(set(ids)))))
     return fixed
+
+
+# HWD_CSP=1: GitHub Pages cannot send response headers, so the two protections a page can declare for itself go in the
+# head: a content security policy (which scripts, styles, fonts and connections the page may use) and a referrer policy.
+# Clickjacking protection and HSTS need real headers and are not possible from here.
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com; "
+       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+       "img-src 'self' data: https:; connect-src 'self' https://api.handicapperwatchdog.com https://trustmyrecord.com "
+       "https://*.trustmyrecord.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com; "
+       "frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://api.handicapperwatchdog.com; "
+       "upgrade-insecure-requests")
+
+
+# One time lifetime membership copy. OFF unless HWD_LIFETIME=1, which needs the owner's approval together with the
+# live Stripe price: until then every page keeps the monthly and yearly wording exactly as it is.
+_LIFETIME_COPY = (
+    ('$49.99 a month, or $499 a year.', '$49.99 a month, or $499 once for lifetime access.'),
+    ('Watchdog Pro is $49.99 a month or $499 a year:', 'Watchdog Pro is $49.99 a month or $499 once for lifetime access:'),
+    ('<b>$49.99 monthly or $499 yearly.</b> Both plans include', '<b>$49.99 monthly or $499 once for lifetime access.</b> Both include'),
+    ('<p class="muted small">Renews automatically. Turn off renewal in',
+     '<p class="muted small">Monthly renews automatically. Lifetime is one payment with no renewal. Turn off monthly renewal in'),
+    ('<div class="plan"><div class="eyebrow">Annual</div><div class="amt"><b>$499</b><span>a year</span></div>',
+     '<div class="plan"><div class="eyebrow">Lifetime</div><div class="amt"><b>$499</b><span>once</span></div>'),
+    ('<p>Twelve months at $49.99 is $599.88. Annual is $499, so the year costs $100.88 less. That is $41.58 a month, billed once.</p>',
+     '<p>One payment of $499. No renewal and nothing to cancel. Ten months at $49.99 is $499.90, so lifetime costs less than ten months of monthly.</p>'),
+    ('<button class="btn ghost full" type="button" data-plan="annual" disabled>Subscribe yearly, $499</button>',
+     '<button class="btn ghost full" type="button" data-plan="lifetime" disabled>Get lifetime access, $499</button>'),
+    ("'<p>$49.99 a month or $499 a year. Past results, not predictions.</p>", "'<p>$49.99 a month or $499 once for lifetime access. Past results, not predictions.</p>"),
+    ('$49.99 a month or $499 a year', '$49.99 a month or $499 once for lifetime access'),
+    ('$49.99 a month, or $499 a year', '$49.99 a month, or $499 once for lifetime access'),
+    ('<span>a month, or $499 a year</span>', '<span>a month, or $499 once for lifetime</span>'),
+)
+
+
+def _lifetime_copy(site):
+    if os.environ.get('HWD_LIFETIME') != '1':
+        return 0
+    changed = 0
+    for name in ('pricing.html', 'index.html', 'board.html', 'the-board.html', 'capper.js'):
+        path = os.path.join(site, name)
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding='utf-8') as fh:
+            doc = fh.read()
+        new = doc
+        for old, rep in _LIFETIME_COPY:
+            new = new.replace(old, rep)
+        if new != doc:
+            with open(path, 'w', encoding='utf-8', newline='') as fh:
+                fh.write(new)
+            changed += 1
+    return changed
+
+
+def _security_meta(site):
+    if os.environ.get('HWD_CSP') != '1':
+        return
+    tag = ('<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="%s">\n'
+           '<meta name="referrer" content="strict-origin-when-cross-origin">' % CSP)
+    n = 0
+    for root, _, files in os.walk(site):
+        for fn in files:
+            if not fn.endswith('.html'):
+                continue
+            path = os.path.join(root, fn)
+            with open(path, encoding='utf-8') as f:
+                html = f.read()
+            if 'Content-Security-Policy' in html:
+                continue
+            new = re.sub(r'<meta charset="utf-8"\s*/?>', lambda m: tag, html, count=1, flags=re.I)
+            if new != html:
+                with open(path, 'w', encoding='utf-8') as f:
+                    f.write(new)
+                n += 1
+    print('security meta on %d pages' % n)
 
 
 def main():
@@ -4836,6 +5061,15 @@ def main():
             if top:
                 with open(os.path.join(SITE, 'data', 'x', 'consensus.bin'), 'w') as f:
                     f.write(seal_daily('consensus', top))
+            elif contest_top.MAINTENANCE:
+                # The source is down, not us: say so wherever the feature is offered instead of showing an empty box.
+                meta['pro']['contest_source'] = 'maintenance'
+                pp = os.path.join(SITE, 'pricing.html')
+                if os.path.exists(pp):
+                    ph = open(pp, encoding='utf-8').read()
+                    ph = ph.replace('<div class="feat"><b>Open contest picks</b>', '<div class="feat"><b>Open contest picks</b> <span class="badge">Source site in maintenance today</span>', 1)
+                    with open(pp, 'w', encoding='utf-8') as f:
+                        f.write(ph)
         except Exception as e:
             print('contest_top skipped:', type(e).__name__)
     with open(os.path.join(SITE, 'data', 'index.json'), 'w', encoding='utf-8') as f:
@@ -4862,6 +5096,8 @@ def main():
         print("STALE CHECK DATE: %s checked %s, %d days ago; schedule a re-check (dates move only after a real re-check)" % (what, iso, a))
     stamp_public_pages(SITE)
     _seo_finish(SITE)
+    _lifetime_copy(SITE)
+    _security_meta(SITE)
     _publish_light_data(SITE)
     no_page = [s['id'] for s in index if not os.path.exists(os.path.join(SITE, 'data', 'p', s['id'] + '.json'))]
     if no_page:

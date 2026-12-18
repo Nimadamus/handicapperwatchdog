@@ -68,7 +68,24 @@
   } catch (e) { /* storage blocked */ }
   window.HWDT = { ev: function (e) { var v = get('sessionStorage', 'hwd_v') || visit; send(e, { s: v.s, l: v.l }); }, attr: attr };
 
+  // One observation per tab visit per milestone. No account, email or checkout identifiers.
+  window.HWDT.stage = function (event) {
+    var key = 'hwd_step_' + event;
+    if (get('sessionStorage', key)) return;
+    put('sessionStorage', key, 1);
+    var v = get('sessionStorage', 'hwd_v') || visit;
+    send(event, { s: v.s, l: v.l, slot: get('sessionStorage', 'hwd_slot') || 'none' });
+  };
+  document.addEventListener('toggle', function (e) {
+    if (e.target.open && e.target.dataset.sample) {
+      var key = 'hwd_preview_' + e.target.dataset.sample;
+      if (get('sessionStorage', key)) return;
+      put('sessionStorage', key, 1);
+      send('preview_open', { s: visit.s, l: visit.l, slot: page + '|' + e.target.dataset.sample });
+    }
+  }, true);
   function slot(el) {
+    if (el.dataset.offer) return page + '|' + el.dataset.offer;
     var s = el.closest('section,[id],.unl,.lockfoot,.ctaband');
     var name = s ? (s.id || String(s.className || '').split(' ')[0] || s.tagName.toLowerCase()) : 'page';
     return page + '|' + name;
@@ -79,9 +96,12 @@
     if (!isOffer(a)) return;
     var k = slot(a);
     put('sessionStorage', 'hwd_slot', k);
+    HWDT.stage('offer_visit');
     send('offer_click', { s: visit.s, l: visit.l, slot: k });
     if (window.gtag) gtag('event', 'select_promotion', { promotion_id: 'watchdog_pro', promotion_name: 'Watchdog Pro', creative_slot: k });
   }, true);
+  HWDT.stage('journey_visit');
+  if (/^\/pricing(?:\.html)?\/?$/.test(location.pathname)) HWDT.stage('pricing_visit');
   // Free Monday email box: one quiet block above the footer on content pages, for visitors who are not signed in. No popup.
   // Pages with their own follow or account controls (profiles, pricing, account, dashboard, legal) do not get it.
   if (/^\/(index|cappers)$|^\/(reviews|learn|research|sports)\//.test(page)) (function () {

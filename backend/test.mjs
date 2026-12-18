@@ -40,13 +40,14 @@ function fakeStripe(env) {
     let m;
     if (u.pathname === '/v1/checkout/sessions' && method === 'POST') {
       const id = 'cs_test_' + Math.random().toString(36).slice(2, 12);
-      S.sessions[id] = { id, mode: p.get('mode'), metadata: { app: p.get('metadata[app]'), src: p.get('metadata[src]'), landing: p.get('metadata[landing]'), slot: p.get('metadata[slot]'), sub_src: p.get('subscription_data[metadata][src]') }, status: 'open', price: p.get('line_items[0][price]'),
+      S.sessions[id] = { id, mode: p.get('mode'), promo: p.get('allow_promotion_codes'), quantity: Number(p.get('line_items[0][quantity]')), metadata: { app: p.get('metadata[app]'), plan: p.get('metadata[plan]') || undefined, src: p.get('metadata[src]'), landing: p.get('metadata[landing]'), slot: p.get('metadata[slot]'), sub_src: p.get('subscription_data[metadata][src]') }, status: 'open', price: p.get('line_items[0][price]'),
         customer: p.get('customer'), customer_email: p.get('customer_email'), success_url: p.get('success_url'), url: 'https://checkout.stripe.com/c/pay/' + id };
       return ok(S.sessions[id]);
     }
     if ((m = u.pathname.match(/^\/v1\/checkout\/sessions\/(cs_test_\w+)$/))) {
       const s = S.sessions[m[1]]; if (!s) return new Response('{"error":{"message":"No such session"}}', { status: 404 });
-      return ok({ ...s, subscription: s.subscription ? S.subs[s.subscription] : null });
+      return ok({ ...s, subscription: s.subscription ? S.subs[s.subscription] : null,
+        line_items: p.get('expand[0]') === 'line_items' ? { data: s.lines || [{ price: { id: s.price }, quantity: s.quantity }] } : undefined });
     }
     if (u.pathname === '/v1/customers' && method === 'GET') {
       const email = (p.get('email') || '').toLowerCase();
@@ -100,6 +101,14 @@ function fakeStripe(env) {
     S.invoices['in_' + sub.id] = { sub: sub.id, pi: 'pi_' + sub.id };
     Object.assign(s, { status: 'complete', customer, subscription: sub.id, customer_details: { email }, payment_status: 'paid' });
     return { s, sub };
+  };
+  // a one time payment on the hosted page (lifetime membership)
+  S.payOnce = (sessionId, email, over = {}) => {
+    const s = S.sessions[sessionId];
+    const customer = s.customer || 'cus_' + Math.random().toString(36).slice(2, 10);
+    S.customers[customer] = { id: customer, email };
+    Object.assign(s, { status: 'complete', customer, customer_details: { email }, payment_status: 'paid', payment_intent: 'pi_once_' + sessionId.slice(-6), ...over });
+    return s;
   };
   return S;
 }
@@ -1162,4 +1171,133 @@ test('scheduled cancellation stops access at the paid boundary even before the d
     assert.equal((await t.call('GET',path)).status,402);
   }
   assert.equal(entitlement({status:'active',period_end:T()-1,cancel_at_period_end:false}).pro,true);
+});
+
+
+// ---------- lifetime membership: one payment, no renewal ----------
+const LT = { STRIPE_PRICE_LIFETIME: 'price_life', PURCHASE_NOTIFY_EMAIL: 'owner@example.com' };
+async function buyLifetime(t, email = 'life@example.com', over = {}) {
+  const c = await t.call('POST', '/api/checkout', { plan: 'lifetime' });
+  assert.equal(c.status, 200);
+  const sid = c.body.url.split('/').pop();
+  const s = t.S.payOnce(sid, email, over);
+  return { sid, s };
+}
+const sessEvt = (id, s, type = 'checkout.session.completed') => ({ id, type, created: T(), data: { object: { id: s.id, mode: s.mode, metadata: s.metadata, customer: s.customer, customer_details: s.customer_details } } });
+
+test('lifetime: without its price configured the plan does not exist and nothing is offered', async () => {
+  const t = setup();
+  assert.equal((await t.call('POST', '/api/checkout', { plan: 'lifetime' })).status, 400);
+  assert.equal((await t.call('GET', '/api/me')).body.lifetime_offer, false);
+  assert.equal(t.S.calls.filter((c) => c === 'POST /v1/checkout/sessions').length, 0);
+});
+
+test('lifetime: checkout is a one time payment for the lifetime price, never a subscription', async () => {
+  const t = setup(LT);
+  assert.equal((await t.call('GET', '/api/me')).body.lifetime_offer, true);
+  const { sid } = await buyLifetime(t);
+  const s = t.S.sessions[sid];
+  assert.equal(s.mode, 'payment'); assert.equal(s.price, 'price_life'); assert.equal(s.quantity, 1);
+  assert.equal(s.metadata.app, 'hwd'); assert.equal(s.metadata.plan, 'lifetime'); assert.equal(s.promo, null);
+  assert.equal(Object.keys(t.S.subs).length, 0);
+});
+
+test('lifetime: a paid session signs the buyer in as Pro, once, with no renewal date and one mail each', async () => {
+  const t = setup(LT);
+  const { sid, s } = await buyLifetime(t);
+  const done = await t.call('GET', '/api/checkout/complete?session_id=' + sid);
+  assert.equal(done.status, 200); assert.equal(done.body.pro, true); assert.equal(done.body.plan, 'lifetime');
+  const me = (await t.call('GET', '/api/me')).body;
+  assert.equal(me.pro, true); assert.equal(me.reason, 'lifetime'); assert.equal(me.plan, 'lifetime'); assert.equal(me.lifetime, true);
+  assert.equal((await t.call('GET', '/api/pro/key?id=0123456789')).status, 200);
+  assert.equal((await t.call('GET', '/api/checkout/complete?session_id=' + sid)).status, 409);
+  await t.hook(sessEvt('evt_lt_1', s));
+  const mails = (await t.call('GET', '/api/dev/mails')).body.mails;
+  assert.equal(mails.filter((m) => m.to === 'life@example.com' && m.subject === 'Your Watchdog Pro lifetime membership is ready').length, 1);
+  assert.equal(mails.filter((m) => m.to === 'owner@example.com' && m.subject === 'New Watchdog Pro lifetime membership').length, 1);
+  assert.match(mails.find((m) => m.to === 'life@example.com').text, /paid once/i);
+  assert.match(mails.find((m) => m.to === 'life@example.com').text, /no renewal/i);
+  assert.equal(Object.keys(t.S.subs).length, 0);
+});
+
+test('lifetime: the webhook alone provisions the account (tab closed), including a delayed payment method', async () => {
+  for (const type of ['checkout.session.completed', 'checkout.session.async_payment_succeeded']) {
+    const t = setup(LT);
+    const { s } = await buyLifetime(t, 'closed@example.com');
+    assert.equal((await t.hook(sessEvt('evt_lt_' + type, s, type))).status, 200);
+    const id = await t.env.KV.get('cust:' + s.customer);
+    const a = JSON.parse(await t.env.KV.get('acct:' + id));
+    assert.equal(a.email, 'closed@example.com'); assert.equal(entitlement(a).pro, true); assert.equal(entitlement(a).reason, 'lifetime');
+  }
+});
+
+test('lifetime: unpaid, wrong price, wrong quantity, extra line or foreign session never grants access', async () => {
+  const bad = [{ payment_status: 'unpaid' }, { status: 'open' }, { price: 'price_m' }, { quantity: 2 }, { payment_intent: null },
+    { lines: [{ price: { id: 'price_life' }, quantity: 1 }, { price: { id: 'price_x' }, quantity: 1 }] }, { metadata: { app: 'tmr', plan: 'lifetime' } }, { metadata: { app: 'hwd' } }];
+  for (const over of bad) {
+    const t = setup(LT);
+    const { sid, s } = await buyLifetime(t, 'bad@example.com', over);
+    assert.equal((await t.call('GET', '/api/checkout/complete?session_id=' + sid)).status, 400, JSON.stringify(over));
+    await t.hook(sessEvt('evt_bad', { ...s, metadata: { app: 'hwd', plan: 'lifetime' } }));
+    assert.equal((await t.call('GET', '/api/me')).body.pro, false, JSON.stringify(over));
+    assert.equal([...t.env.KV.m.keys()].filter((k) => k.startsWith('ltpi:')).length, 0);
+  }
+});
+
+test('lifetime: a full refund or a dispute removes access for good; a partial refund does not', async () => {
+  for (const type of ['charge.refunded', 'charge.dispute.created']) {
+    const t = setup(LT);
+    const { sid, s } = await buyLifetime(t);
+    await t.call('GET', '/api/checkout/complete?session_id=' + sid);
+    await t.hook({ id: 'lt_part', type: 'charge.refunded', created: T(), data: { object: { payment_intent: s.payment_intent, refunded: false } } });
+    assert.equal((await t.call('GET', '/api/me')).body.pro, true);
+    await t.hook({ id: 'lt_other', type: 'charge.refunded', created: T(), data: { object: { payment_intent: 'pi_someone_else', refunded: true } } });
+    assert.equal((await t.call('GET', '/api/me')).body.pro, true);
+    await t.hook({ id: 'lt_back', type, created: T(), data: { object: { payment_intent: s.payment_intent, refunded: true } } });
+    const me = (await t.call('GET', '/api/me')).body;
+    assert.equal(me.pro, false, type); assert.equal(me.lifetime, false);
+    assert.equal((await t.call('GET', '/api/pro/key?id=0123456789')).status, 402);
+    // a late or replayed session event cannot bring the refunded membership back
+    await t.hook(sessEvt('lt_late', s));
+    assert.equal((await t.call('GET', '/api/me')).body.pro, false);
+    assert.equal((await t.call('GET', '/api/dev/mails')).body.mails.filter((m) => m.subject === 'Watchdog Pro lifetime membership removed').length, 1);
+  }
+});
+
+test('lifetime: a refund that lands before the session event still blocks the grant', async () => {
+  const t = setup(LT);
+  const { s } = await buyLifetime(t);
+  await t.env.KV.put('ltrev:' + s.payment_intent, '1');
+  await t.hook(sessEvt('lt_after_refund', s));
+  const id = await t.env.KV.get('cust:' + s.customer);
+  const a = id && JSON.parse(await t.env.KV.get('acct:' + id));
+  assert.equal(entitlement(a).pro, false);
+});
+
+test('lifetime: subscription events never remove it, and a lifetime member cannot be sold anything else', async () => {
+  const t = setup(LT);
+  const { sid, s } = await buyLifetime(t);
+  await t.call('GET', '/api/checkout/complete?session_id=' + sid);
+  const old = t.S.makeSub(s.customer, 'price_m', 'canceled');
+  await t.hook({ id: 'lt_subdel', type: 'customer.subscription.deleted', created: T(), data: { object: old } });
+  await t.hook({ id: 'lt_fail', type: 'invoice.payment_failed', created: T(), data: { object: { customer: s.customer, subscription: old.id } } });
+  assert.equal((await t.call('GET', '/api/me')).body.pro, true);
+  for (const plan of ['monthly', 'annual', 'lifetime']) assert.equal((await t.call('POST', '/api/checkout', { plan })).status, 409);
+});
+
+test('lifetime: existing subscribers are untouched and are not sold a second product', async () => {
+  const t = setup(LT);
+  const { sub } = await subscribe(t, 'annual');
+  const before = JSON.stringify(t.S.subs[sub.id]);
+  const me = (await t.call('GET', '/api/me')).body;
+  assert.equal(me.pro, true); assert.equal(me.plan, 'annual'); assert.equal(me.lifetime, false);
+  assert.equal((await t.call('POST', '/api/checkout', { plan: 'lifetime' })).status, 409);
+  assert.equal(JSON.stringify(t.S.subs[sub.id]), before);
+  assert.equal(t.S.calls.filter((c) => /^(POST|DELETE) \/v1\/subscriptions\//.test(c)).length, 0);
+});
+
+test('lifetime: the live billing guard applies to it too', async () => {
+  const t = setup({ ...LT, STRIPE_SECRET_KEY: 'sk_live_x' });
+  assert.equal((await t.call('POST', '/api/checkout', { plan: 'lifetime' })).status, 503);
+  assert.equal((await t.call('GET', '/api/me')).body.lifetime_offer, false);
 });

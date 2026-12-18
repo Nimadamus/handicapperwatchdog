@@ -116,7 +116,7 @@
 
   // keyboard users can jump past the header on every page
   if (!LITE) (function () {
-    var m = document.querySelector('main'); if (!m) return;
+    var m = document.querySelector('main'); if (!m || document.querySelector('a.skip')) return;
     if (!m.id) m.id = 'main';
     m.setAttribute('tabindex', '-1');
     var a = document.createElement('a'); a.href = location.pathname + location.search + '#' + m.id; a.className = 'skip'; a.textContent = 'Skip to content';
@@ -198,14 +198,19 @@
       return null;
     },
     clearReturn: function () { store('hwd_return', null); },
+    stage: function (event) {
+      function emit() { try { if (window.HWDT && HWDT.stage) HWDT.stage(event); } catch (_) {} }
+      if (document.readyState === 'loading' && !window.HWDT) document.addEventListener('DOMContentLoaded', emit, {once:true});
+      else emit();
+    },
     state: function () { return state; },
     checkout: function (plan, email, attr) {
-      return post('/api/checkout', { plan: plan, email: email || undefined, attr: attr }).then(function (d) { if (d.url) location.href = d.url; return d; });
+      return post('/api/checkout', { plan: plan, email: email || undefined, attr: attr }).then(function (d) { if (d.url) { HWD.stage('checkout_created'); location.href = d.url; } return d; });
     },
     portal: function () { return post('/api/portal').then(function (d) { if (d._status === 200 && d.url) location.href = d.url; else delete d.url; return d; }); },
     login: function (email) { return post('/api/login', { email: email }); },
     verify: function (token) { return post('/api/login/verify', { token: token }); },
-    complete: function (sid) { return fetch(API + '/api/checkout/complete?session_id=' + encodeURIComponent(sid), { credentials: 'include' }).then(function (r) { return r.json().then(function (d) { d._status = r.status; return d; }); }); },
+    complete: function (sid) { return accountRequest(API + '/api/checkout/complete?session_id=' + encodeURIComponent(sid), { credentials: 'include', cache: 'no-store' }); },
     refreshSession: function () {
       return accountRequest(API + '/api/me', {credentials:'include', cache:'no-store'}).then(function (d) {
         if (d._status !== 200 || !d.signed_in || (state.email && state.email !== d.email)) {
@@ -241,7 +246,7 @@
     },
     follow: function (id, on) {
       var self = this;
-      return post('/api/follows', { id: id, on: on }).then(function (d) { if (d.ids) self._follows = Promise.resolve(d.ids); if (window.gtag) gtag('event', on ? 'follow' : 'unfollow'); return d; });
+      return post('/api/follows', { id: id, on: on }).then(function (d) { if (d.ids) self._follows = Promise.resolve(d.ids); try { if (window.gtag) gtag('event', on ? 'follow' : 'unfollow'); } catch (_) {} return d; });
     },
     // Free weekly email sign up (double opt in). Never pending picks, only graded results and new reviews.
     signup: function (email, follow, reviews, website) { return post('/api/signup', { email: email, follow: follow || undefined, reviews: !!reviews, website: website || '' }); },
@@ -250,8 +255,6 @@
     // Follow toggle for a profile header. Everyone can follow; signed out visitors get the free email sign up.
     followButton: function (id, pro) {
       var host = document.querySelector('.pid > div:last-child'); if (!host || document.getElementById('fbtn')) return;
-      var u = document.querySelector('.phero .unl');
-      if (pro && u) u.classList.add('owned'), u.innerHTML = '<span class="lock">Watchdog Pro</span><b>You have Watchdog Pro</b><p>The complete pick log and every breakdown are open on this profile.</p>';
       var self = this, b = document.createElement('button');
       if (!state.signed_in) {
         b.id = 'fbtn'; b.type = 'button'; b.className = 'btn sm ghost'; b.style.marginTop = '10px'; b.textContent = '☆ Follow (free weekly email)';

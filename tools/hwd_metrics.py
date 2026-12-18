@@ -48,9 +48,12 @@ def hwd_line(l):
     return l.get('pricing', {}).get('price_details', {}).get('price') in PRICES or (l.get('price') or {}).get('id') in PRICES
 
 
-paid = [i for i in get('invoices', {'status': 'paid', 'created[gte]': d30}) if any(hwd_line(l) for l in i.get('lines', {}).get('data', []))
+paid90 = [i for i in get('invoices', {'status': 'paid', 'created[gte]': now - 90*86400}) if any(hwd_line(l) for l in i.get('lines', {}).get('data', []))
         and not is_qa(i.get('customer_email'))]
+from hwd_retention import paid_cohorts
+paid = [i for i in paid90 if i['created'] >= d30]
 rep = {
+    'monthly_retention': paid_cohorts(subs, paid90, S['STRIPE_PRICE_MONTHLY'], now),
     'as_of_pt': time.strftime('%Y-%m-%d %I:%M %p', time.localtime(now)),
     'active_paying': sum(1 for s in paying if s['status'] == 'active'),
     'past_due': sum(1 for s in paying if s['status'] == 'past_due'),
@@ -59,6 +62,7 @@ rep = {
     'annual_plans': sum(1 for s in paying if PRICES[s['items']['data'][0]['price']['id']][0] == 'annual'),
     'mrr_usd': round(mrr, 2), 'arr_usd': round(mrr * 12, 2),
     'new_7d': sum(1 for s in subs if s['created'] >= d7), 'new_30d': sum(1 for s in subs if s['created'] >= d30),
+    'renewal_off_first_day_30d': sum(1 for s in subs if s['created'] >= d30 and s.get('cancel_at_period_end') and s.get('canceled_at') and 0 <= s['canceled_at'] - s['created'] < 86400),
     'ended_30d': sum(1 for s in subs if s['status'] == 'canceled' and (s.get('ended_at') or 0) >= d30),
     'checkout_starts_30d': len(sessions), 'checkouts_completed_30d': sum(1 for c in sessions if c['status'] == 'complete'),
     'checkouts_abandoned_30d': sum(1 for c in sessions if c['status'] == 'expired'), 'checkouts_open_now': sum(1 for c in sessions if c['status'] == 'open'),
@@ -70,7 +74,8 @@ rep = {
 }
 rep['checkout_conversion_30d'] = round(rep['checkouts_completed_30d'] / rep['checkout_starts_30d'], 3) if rep['checkout_starts_30d'] else None
 start = rep['active_paying'] + rep['ended_30d']
-rep['churn_30d'] = round(rep['ended_30d'] / start, 3) if start else None
+# Period-end cancellations can be free checkouts. Only label a paid renewal via the invoice cohort.
+rep['ended_share_including_free_30d'] = round(rep['ended_30d'] / start, 3) if start else None
 
 # first party funnel (aggregate counts by Pacific day), joined with Stripe attribution
 try:
@@ -99,6 +104,21 @@ if days is not None:
                          'checkout_starts': tot.get('checkout', 0), 'checkout_cancels': tot.get('cancel', 0),
                          'purchases_stripe': rep['first_payments_30d']}
     rep['visits_by_source'] = top(by_src); rep['visits_by_landing'] = top(by_land); rep['offer_clicks_by_slot'] = top(by_slot)
+# Separate append-only counters for the customer journey. No historic backfill.
+try:
+    r = urllib.request.Request('https://api.handicapperwatchdog.com/api/ev/summary?days=30&journey=1', headers={'x-alerts-token': S['ALERTS_TOKEN'], 'user-agent': 'hwd-metrics'})
+    journey = json.load(urllib.request.urlopen(r, timeout=60))
+    if 'slots' in journey:
+        from collections import Counter
+        counts = Counter()
+        for row in journey['days'].values(): counts.update(row)
+        rep['journey_visits_30d'] = dict(counts)
+        rep['journey_days'] = len(journey['days'])
+        rep['journey_by_placement'] = dict(sorted(journey['slots'].items(), key=lambda item: -item[1].get('offer_visit', 0))[:15])
+        rep['journey_by_source'] = dict(sorted(journey['sources'].items(), key=lambda item: -item[1].get('journey_visit', 0))[:12])
+    else: rep['journey_status'] = 'awaiting backend release'
+except Exception:
+    rep['journey_status'] = 'unavailable'
 # visit classes (human / unengaged / bot / ai-fetcher / internal; chatgpt.com = ai-referral). Exists from the day the class beacon deploys;
 # before that 'classes' is empty and the funnel above is NOT split by user agent.
 try:
@@ -117,9 +137,15 @@ if cls:
     rep['visit_classes_30d'] = vc; rep['ai_referral_by_class_30d'] = ai
 else:
     rep['visit_classes_30d'] = 'not collected yet (class beacon not deployed); funnel_30d visits are NOT split human/bot'
-won = [c for c in sessions if c['status'] == 'complete']
+# A fully discounted checkout completes without generating a sale.
+won = [c for c in sessions if c['status'] == 'complete' and c.get('payment_status') == 'paid' and (c.get('amount_total') or 0) > 0]
+rep['paid_checkouts_30d'] = len(won)
+rep['paid_checkout_rate_30d'] = round(len(won) / len(sessions), 3) if sessions else None
 rep['purchases_by_source_30d'] = {}
+rep['paid_by_placement_30d'] = {}
 for c in won:
+    slot = (c.get('metadata') or {}).get('slot') or 'unknown'
+    rep['paid_by_placement_30d'][slot] = rep['paid_by_placement_30d'].get(slot, 0) + 1
     k = (c.get('metadata') or {}).get('src') or 'before attribution'
     rep['purchases_by_source_30d'][k] = rep['purchases_by_source_30d'].get(k, 0) + 1
 # do paying members use Watchdog Pro? Aggregate per-day open counts (/api/ev/summary?use=1). Absent until that API is deployed.

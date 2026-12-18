@@ -9,6 +9,7 @@ SPORTS = [('NFL', '40c2ea89-6c99-49af-bc57-b4a9002c159f'), ('NBA', '7a0ed7ca-559
           ('NCAAB', '0ef08844-2274-43cc-9793-b4dd00fa4bb2'), ('NCAAF', '00e524de-cec6-4d58-8292-b4a9002ac076'),
           ('NHL', '6f6317dc-76a1-4ef5-b007-b4d300bd58ba'), ('MLB', 'e5713952-9e16-4e14-8534-b3f100a8d9ae')]
 UA = 'Mozilla/5.0 (compatible; HWDResearch/0.1)'
+MAINTENANCE = False  # set when the contest site answers with its maintenance page (seen 17 Dec 2026)
 
 
 def _get(path):
@@ -17,7 +18,14 @@ def _get(path):
         time.sleep(0.6)
         try:
             req = urllib.request.Request(BASE + path, headers={'User-Agent': UA})
-            return urllib.request.urlopen(req, timeout=40).read().decode('utf-8', 'replace')
+            page = urllib.request.urlopen(req, timeout=40).read().decode('utf-8', 'replace')
+            if 'Scheduled Maintenance' in page[:600]:
+                global MAINTENANCE
+                MAINTENANCE = True
+                raise RuntimeError('contest site in maintenance')  # retrying 300 pages would not help
+            return page
+        except RuntimeError:
+            raise
         except Exception:
             if wait is None:
                 raise

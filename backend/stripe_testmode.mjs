@@ -2,12 +2,12 @@
 // renewals and failures. backend/core.mjs runs here in process with an in-memory KV; real event objects are signed
 // with a local secret and delivered to /api/webhook. No mail provider is configured, so nothing is ever sent.
 //   STRIPE_TEST_KEY=sk_test_... node backend/stripe_testmode.mjs
-// It creates its own product, prices, customers and test clocks, and removes them at the end. Live keys are refused.
+// Uses existing active test prices only. No catalog writes. Test customers and clocks are isolated.
 import { handle, entitlement } from './core.mjs';
 
 const KEY = process.env.STRIPE_TEST_KEY || '';
 if (!/^(sk|rk)_test_/.test(KEY)) { console.error('STRIPE_TEST_KEY must be a test mode key'); process.exit(2); }
-const DAY = 86400, T = () => Math.floor(Date.now() / 1000), SITE = 'https://handicapperwatchdog.com', RUN = Date.now().toString(36);
+const DAY = 86400, T = () => Math.floor(Date.now() / 1000), SITE = 'http://localhost:8150', RUN = Date.now().toString(36);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const enc = (o, p, out = []) => { for (const [k, v] of Object.entries(o)) { if (v === undefined) continue; const n = p ? `${p}[${k}]` : k; if (v && typeof v === 'object') enc(v, n, out); else out.push([n, v]); } return out; };
@@ -16,7 +16,7 @@ async function api(method, path, params) {
   const r = await fetch('https://api.stripe.com/v1/' + path + (method === 'GET' && q ? '?' + q : ''), { method,
     headers: { authorization: 'Bearer ' + KEY, 'content-type': 'application/x-www-form-urlencoded' }, body: method === 'POST' ? q : undefined });
   const d = await r.json();
-  if (!r.ok) throw new Error(path + ': ' + (d.error && d.error.message));
+  if (!r.ok || d.livemode === true) throw new Error('Sandbox operation refused: HTTP ' + r.status);
   return d;
 }
 
@@ -66,10 +66,21 @@ async function step(name, fn) { try { const note = await fn(); results.push(['PA
 function ok(cond, msg) { if (!cond) throw new Error(msg); }
 
 const cleanup = { clocks: [], customers: [] };
-const product = await api('POST', 'products', { name: 'HWD lifecycle test ' + RUN });
-const price = await api('POST', 'prices', { product: product.id, unit_amount: 4999, currency: 'usd', recurring: { interval: 'month' } });
-const annual = await api('POST', 'prices', { product: product.id, unit_amount: 49900, currency: 'usd', recurring: { interval: 'year' } });
-env.STRIPE_PRICE_MONTHLY = price.id; env.STRIPE_PRICE_ANNUAL = annual.id;
+// Fail closed before creating any test object. Never create, edit or archive prices.
+ok((await api('GET', 'account')).id === 'acct_1TyinlB0GPe9kkfx', 'Wrong sandbox');
+const balance = await api('GET', 'balance');
+ok(balance.livemode === false, 'Expected a Stripe sandbox');
+const catalog = await api('GET', 'prices', { active:true, limit:100, expand:['data.product'] });
+function matchPrice(amount, interval) {
+  const hits = catalog.data.filter(p => p.livemode === false && p.active && p.currency === 'usd' &&
+    p.unit_amount === amount && (interval ? p.recurring?.interval === interval && p.recurring.interval_count === 1 : p.type === "one_time" && !p.recurring) &&
+    p.product?.active && /watchdog/i.test(p.product.name));
+  ok(hits.length === 1, 'Expected one matching Watchdog sandbox price for ' + interval);
+  return hits[0];
+}
+const price = matchPrice(4999, 'month'), lifetime = matchPrice(49900, null);
+ok(price.product.id === lifetime.product.id, 'Plans must use the same test product');
+env.STRIPE_PRICE_MONTHLY = price.id; env.STRIPE_PRICE_LIFETIME = lifetime.id;
 
 async function card(customer, pm) {
   const m = await api('POST', `payment_methods/${pm}/attach`, { customer });
@@ -103,8 +114,8 @@ const invoicePI = async (s) => {
 };
 
 try {
-  await step('checkout session accepted by Stripe (monthly and annual)', async () => {
-    for (const plan of ['monthly', 'annual']) {
+  await step('checkout session accepted by Stripe (monthly and lifetime)', async () => {
+    for (const plan of ['monthly', 'lifetime']) {
       const r = await device()('POST', '/api/checkout', { plan, email: `hwd-buyer-${plan}-${RUN}@example.com` });
       ok(r.status === 200 && /^https:\/\/checkout\.stripe\.com\//.test(r.body.url), 'status ' + r.status + ' ' + r.body.error);
     }
@@ -233,8 +244,6 @@ try {
 } finally {
   for (const id of cleanup.clocks) await api('DELETE', 'test_helpers/test_clocks/' + id).catch((e) => console.log('cleanup', e.message));
   for (const id of cleanup.customers) await api('DELETE', 'customers/' + id).catch((e) => console.log('cleanup', e.message));
-  for (const id of [price.id, annual.id]) await api('POST', 'prices/' + id, { active: false }).catch(() => {});
-  await api('POST', 'products/' + product.id, { active: false }).catch(() => {});
 }
 const failed = results.filter((r) => r[0] === 'FAIL').length;
 console.log(`${results.length - failed} passed, ${failed} failed (Stripe test mode)`);

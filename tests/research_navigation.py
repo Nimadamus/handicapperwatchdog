@@ -46,10 +46,10 @@ def exercise(browser, base, site, width, member):
     assert page.locator('.coverage strong').last.inner_text() == format(index['meta']['established'], ',')
     assert '/data/ids.json' not in requests and '/data/services.json' not in requests
     page.locator('#vq').click()
-    page.wait_for_function("document.querySelector('#vlist').innerText.includes('Compare sportsbooks')")
+    page.wait_for_function("() => document.querySelector('#vlist').innerText.includes('Compare sportsbooks')")
     page.fill('#vq', 'FanDuel')
     page.wait_for_selector('#vlist a[href$="/sportsbooks/fanduel-review/"]')
-    page.wait_for_function("!document.querySelector('#vlist').innerText.includes('Searching')")
+    page.wait_for_function("() => !document.querySelector('#vlist').innerText.includes('Searching')")
     assert requests.count('/data/ids.json') == requests.count('/data/services.json') == 1
     sample = json.loads((site / 'data/ids.json').read_bytes())['ids'][0]
     cases = [('FanDuel', 'sportsbooks/fanduel-review/'), ('draftkngs', 'sportsbooks/draftkings-review/'),
@@ -88,7 +88,7 @@ def exercise(browser, base, site, width, member):
     page.click('.wd-open')
     page.fill('.wd-form input','NBA')
     page.click('#vlist a[href$="sport=NBA"]')
-    page.wait_for_function("document.querySelector('#fSport')?.value === 'NBA'")
+    page.wait_for_function("() => document.querySelector('#fSport')?.value === 'NBA'")
     assert not errors, errors
     print('PASS', width, 'member' if member else 'visitor', len(cases), 'search cases and direct navigation')
     page.close()

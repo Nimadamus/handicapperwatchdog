@@ -21,7 +21,7 @@ body::after{left:auto;right:0;transform:scaleX(-1)}
 .rlogo.f img{object-fit:cover;padding:0}
 .rlogo.k img{padding:0}
 .rlogo.ini{background:linear-gradient(160deg,#1a2c47,#0d1829);border-color:rgba(228,195,122,.38)}
-.rlogo.ini b{font:600 40px/1 var(--display);color:#f0dfb8;letter-spacing:-.01em}
+.rlogo.ini b{font:700 40px/1 var(--display);color:#f0dfb8;letter-spacing:-.01em}
 .rlogo.ini.n3 b{font-size:32px}
 .rht{min-width:0}
 .rht .eyebrow{margin:0 0 5px;font-size:14px;line-height:1.4;letter-spacing:0;text-transform:none;color:var(--gold);font-weight:650}
@@ -102,7 +102,7 @@ body::after{left:auto;right:0;transform:scaleX(-1)}
 @media (max-height:760px){.sidepro{display:none}}
 .rmain>.panel,.rmain>.split,.rmain>.edsec{margin:0 0 18px}
 .rmain>.panel.edcard{padding:26px 28px;border:1px solid var(--edge);border-radius:16px;background:var(--panel)}
-.rmain h2{margin:0 0 14px;font:600 26px/1.2 var(--display);letter-spacing:-.01em;color:#fff;text-transform:none}
+.rmain h2{margin:0 0 14px;font:700 26px/1.2 var(--display);letter-spacing:-.01em;color:#fff;text-transform:none}
 .rmain .prose p{max-width:78ch;margin:0 0 14px;color:#cfdae6;font-size:16.5px;line-height:1.7}
 .rmain .prose p:last-child{margin-bottom:0}
 .rmain .lede.tight{max-width:80ch;font-size:15.5px;line-height:1.65}

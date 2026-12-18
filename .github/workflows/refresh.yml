@@ -27,7 +27,7 @@ jobs:
           key: profiles-${{ github.run_id }}
           restore-keys: profiles-
       - name: Install build dependencies
-        run: pip install --quiet cryptography
+        run: pip install --quiet cryptography pillow
       - name: Build
         run: python build.py
         env:
@@ -37,6 +37,10 @@ jobs:
           HWD_PREVIEW_SEO: "1"
           HWD_PREVIEW_EMBED: "1"
           HWD_CONV: "1"
+          HWD_LIFETIME: "1"
+          HWD_SHARE_CARDS: "1"
+          HWD_DISCLOSE_OPERATOR: "1"
+          HWD_CSP: "1"
       - name: Integrity and privacy audit (a privacy leak blocks the deploy)
         run: python tools/audit_profiles.py --live
         env:

@@ -1,7 +1,29 @@
 (function () {
   'use strict';
   var page = document.body.getAttribute('data-page');
-  var DOWN = '<tr class="downrow"><td colspan="10">Below this line: down money</td></tr>';
+  var DOWN = '<tr class="downrow"><td colspan="4">Below this line: down money</td><td class="hm" colspan="6"></td></tr>';
+  // Paint a long table without freezing the page: the first screen now, the rest in one pass (a table re-measures
+  // every row on each insert, so one insert is the cheapest) when the reader scrolls near the end of what is drawn,
+  // or a few seconds later while the browser is idle. Every row still ends up in the page.
+  function paint(tb, rows, empty) {
+    var id = tb._p = (tb._p || 0) + 1, FIRST = 30;
+    if (tb._io) { tb._io.disconnect(); tb._io = null; }
+    tb.innerHTML = rows.length ? rows.slice(0, FIRST).join('') : empty;
+    if (rows.length <= FIRST) return;
+    // Rows past the cap are hidden by CSS on this page (home board): do not build rows nobody can see.
+    if (tb.getClientRects().length && !tb.lastElementChild.getClientRects().length) return;
+    function rest() {
+      if (tb._io) { tb._io.disconnect(); tb._io = null; }
+      if (tb._p !== id) return;
+      tb._p++;
+      tb.insertAdjacentHTML('beforeend', rows.slice(FIRST).join(''));
+    }
+    if ('IntersectionObserver' in window) {
+      tb._io = new IntersectionObserver(function (en) { if (en.some(function (e) { return e.isIntersecting; })) rest(); }, { rootMargin: '500px' });
+      tb._io.observe(tb.lastElementChild);
+    }
+    setTimeout(function () { if (tb._p === id) (window.requestIdleCallback || setTimeout)(rest, { timeout: 2000 }); }, 6000);
+  }
   var PRO = './#pro';
   var $ = function (id) { return document.getElementById(id); };
   var fmt = function (n) { return n == null ? 'n/a' : Number(n).toLocaleString('en-US'); };
@@ -155,7 +177,12 @@
     var t = TIER[r.tier] || TIER.small;
     return '<div class="cap"><span class="av">' + esc(ini(r)) + '</span><span class="nm"><b class="idc">' +
         (link(r) ? '<a href="' + esc(link(r)) + '">' + esc(who(r)) + '</a>' : esc(who(r))) + '</b>' +
-      '<small><span class="badge ' + t[0] + '">' + t[1] + '</span></small></span></div>';
+      '<small><span class="badge ' + t[0] + '">' + t[1] + '</span>' + idle(r) + '</small></span></div>';
+  }
+  // No graded game in 60 days: say so beside the name, so an old record is not read as a current one.
+  function idle(r) {
+    var d = r.last_pick ? (Date.now() - new Date(String(r.last_pick).slice(0, 10) + 'T12:00:00Z').getTime()) / 864e5 : 0;
+    return d > 60 ? ' <span class="badge sm" title="No graded game in the last 60 days">Inactive</span>' : '';
   }
 
   // metrics for a capper in a view: lifetime, a timeframe (r7/r30) or one sport
@@ -185,7 +212,7 @@
   fetch('data/' + (page === 'home' ? 'home' : 'index') + '.json?v=' + Math.floor(Date.now() / 6e4)).then(function (r) { return r.json(); }).then(function (d) {
     if (page === 'home') home(d); else if (page === 'rank') rankings(d);
   }).catch(function () {
-    var t = $('boardRows') || $('rows'); if (t) t.innerHTML = '<tr><td colspan="11" class="empty">Records are refreshing. Try again in a minute.</td></tr>';
+    var t = $('boardRows') || $('rows'); if (t) t.innerHTML = '<tr><td colspan="4" class="empty">Records are refreshing. Try again in a minute.</td><td class="hm" colspan="6"></td></tr>';
   });
 
   function sportsByDepth(all, min) {
@@ -222,7 +249,7 @@
       var sinceTxt = firsts[0] ? new Date(firsts[0] + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
       if (sinceTxt) document.querySelectorAll('.tsince').forEach(function (el) { el.textContent = sinceTxt; });
       var tk = all.filter(function (r) { return r.picks >= 100 && r.units != null; }).sort(function (a, b) { return b.picks - a.picks; }).slice(0, 26).map(function (r) {
-        return '<span><b>#' + esc(code(r.id)) + '</b> ' + recTxt(r) + ' <i class="' + (r.units >= 0 ? 'lu' : 'ld') + '">' + (r.units > 0 ? '+' : '') + r.units.toFixed(2) + 'u</i></span>';
+        return '<span><b>' + esc(who(r)) + '</b> ' + recTxt(r) + ' <i class="' + (r.units >= 0 ? 'lu' : 'ld') + '">' + (r.units > 0 ? '+' : '') + r.units.toFixed(2) + 'u</i></span>';
       }).join('');
       set('ticker', tk + tk);
       set('mFind', fmt(L.accounts_discovered) + ' accounts discovered and ' + fmt(L.accounts_monitored) + ' monitored for picks across ' + fmt(L.platforms) + ' platforms. If a public account posts picks there, the system goes after it.');
@@ -388,11 +415,11 @@
       }
       if (state.sport || state.tab) rows = rows.slice(0, 25);
       var unitSort = !state.sport && t[4] === 'units' || !!state.sport;
-      $('boardRows').innerHTML = rows.length ? rows.map(function (o, i) {
+      paint($('boardRows'), rows.map(function (o, i) {
         var r = o.r, x = o.x, h = link(r);
-        return (unitSort && i && x.units < 0 && rows[i - 1].x.units >= 0 ? DOWN : '') + '<tr class="fade' + (h ? ' go" data-href="' + h : '') + '"><td class="l rk">' + (i + 1) + '</td><td class="l">' + capCell(r) + '</td><td class="hm l">' + (!state.sport && t[2] === 'all' ? spark(r.spark) : '<span class="dim small">all sports only</span>') + '</td><td class="hm">' + fmt(x.picks) +
+        return (unitSort && i && x.units < 0 && rows[i - 1].x.units >= 0 ? DOWN : '') + '<tr class="' + (i < 30 ? 'fade' : '') + (h ? ' go" data-href="' + h : '') + '"><td class="l rk">' + (i + 1) + '</td><td class="l">' + capCell(r) + '</td><td class="hm l">' + (!state.sport && t[2] === 'all' ? spark(r.spark) : '<span class="dim small">all sports only</span>') + '</td><td class="hm">' + fmt(x.picks) +
           '</td><td>' + recTxt(x) + '</td><td class="hm">' + pct(x.win_pct) + '</td><td>' + sgn(x.units, 2) + '</td><td class="hm">' + sgn(x.roi, 1, '%') + '</td><td class="hm">' + strk(r.streak) + '</td><td class="hm muted">' + ago(r.last_pick) + '</td></tr>';
-      }).join('') : '<tr><td colspan="10" class="empty">No handicappers qualify for this view yet.</td></tr>';
+      }), '<tr><td colspan="4" class="empty">No handicappers qualify for this view yet.</td><td class="hm" colspan="6"></td></tr>');
     }
     draw();
 
@@ -497,11 +524,11 @@
 
     function draw() {
       var start = (pageNo - 1) * PER, rows = view.slice(start, start + PER), lifetime = !$('fSport').value && $('fTime').value === 'all', byU = $('fSort').value === 'units';
-      $('rows').innerHTML = rows.length ? rows.map(function (o, i) {
+      paint($('rows'), rows.map(function (o, i) {
         var r = o.r, x = o.x, h = link(r), prev = i ? rows[i - 1] : start ? view[start - 1] : null;
         return (byU && prev && x.units < 0 && prev.x.units >= 0 ? DOWN : '') + '<tr' + (h ? ' class="go" data-href="' + h + '"' : '') + '><td class="l rk">' + (start + i + 1) + '</td><td class="l">' + capCell(r) + '</td><td class="hm l">' + (lifetime ? spark(r.spark) : '<span class="dim small">all sports only</span>') + '</td><td>' + fmt(x.picks) +
           '</td><td>' + recTxt(x) + '</td><td class="hm">' + pct(x.win_pct) + '</td><td>' + sgn(x.units, 2) + '</td><td>' + sgn(x.roi, 1, '%') + '</td><td class="hm">' + strk(r.streak) + '</td><td class="hm muted">' + ago(r.last_pick) + '</td></tr>';
-      }).join('') : '<tr><td colspan="10" class="empty">No handicappers match these filters. Try a smaller minimum or another timeframe.</td></tr>';
+      }), '<tr><td colspan="4" class="empty">No handicappers match these filters. Try a smaller minimum or another timeframe.</td><td class="hm" colspan="6"></td></tr>');
       var pages = Math.max(1, Math.ceil(view.length / PER));
       $('count').textContent = fmt(view.length) + (view.length === 1 ? ' handicapper' : ' handicappers') + ($('fSport').value ? ' · ' + $('fSport').value + ' records only' : $('fTime').value !== 'all' ? ' · ' + $('fTime').selectedOptions[0].text : '');
       $('pg').textContent = pageNo + ' / ' + pages;
@@ -516,4 +543,47 @@
     $('next').onclick = function () { if (pageNo * PER < view.length) { pageNo++; draw(); scrollTo({ top: 0, behavior: 'smooth' }); } };
     apply();
   }
+})();
+// Rankings on a phone: the second row of filters folds behind one button so the table starts a screen sooner.
+(function () {
+  var b = document.getElementById('morefil'), box = document.getElementById('fbar2'); if (!b || !box) return;
+  b.addEventListener('click', function () {
+    var open = !box.classList.contains('open'); box.classList.toggle('open', open);
+    b.setAttribute('aria-expanded', open ? 'true' : 'false'); b.textContent = open ? 'Fewer filters' : 'More filters';
+  });
+})();
+
+(function () {
+  var box = document.querySelector('[data-sample="rankings"]');
+  if (!box) return;
+  HWD.ready.then(function (s) { if (s.pro) {
+    box.hidden = true;
+    var link = document.querySelector('[data-offer="rankings_main"]');
+    if (link) { link.href = 'dashboard.html#watchlist'; link.textContent = 'My watchlist'; }
+  }});
+  var rows, loading, out = box.querySelector('.sampleRows');
+  function draw() {
+    var key = box.querySelector('[aria-pressed="true"]').dataset.window;
+    out.textContent = '';
+    rows.forEach(function (c) {
+      var row = document.createElement('div'), label = document.createElement('span'), stats = document.createElement('strong'), d = c[key];
+      label.textContent = c.name;
+      stats.textContent = d.w + '–' + d.l + ' · ' + Number(d.net).toFixed(2) + 'u';
+      row.append(label, stats); out.append(row);
+    });
+  }
+  box.addEventListener('toggle', function () {
+    if (!box.open || rows || loading) return;
+    loading = true; out.textContent = 'Loading sample…';
+    fetch('data/index.json').then(function (r) { return r.json(); }).then(function (d) {
+      var hits = d.cappers.filter(function (c) { return c.name && c.r7 && c.r30 && c.r7.picks && c.r30.picks && c.r7.net != null && c.r30.net != null; }).slice(0,3);
+      if (!hits.length) throw Error();
+      rows = hits; draw();
+    }).catch(function () { loading = false; out.textContent = 'Sample unavailable. Reopen to retry.'; });
+  });
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-window]'); if (!b) return;
+    box.querySelectorAll('[data-window]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    if (rows) draw();
+  });
 })();

@@ -89,6 +89,7 @@ async function feedbackReport(env, days, includeNotes) {
 // ---------- first party funnel counters (no personal data: event, traffic source host, landing path, offer slot) ----------
 // Aggregate daily counts only, keyed by Pacific date, kept 120 days. Read back with GET /api/ev/summary (alerts token).
 const EVENTS = new Set(['land', 'pricing', 'offer_click', 'checkout', 'cancel', 'engaged']);
+const JOURNEY = new Set(['journey_visit', 'history_error', 'offer_visit', 'pricing_visit', 'preview_open', 'email_invalid', 'plan_monthly', 'plan_annual', 'plan_lifetime', 'checkout_created', 'checkout_error', 'activation_ok', 'activation_help', 'dashboard_ready', 'dashboard_error', 'welcome_seen', 'watch_saved', 'history_open', 'history_ready']);
 const BOTS = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|embedly|monitor/i;
 const tag = (v, n) => String(v || '').toLowerCase().replace(/[^a-z0-9./|_-]/g, '').slice(0, n);
 const ptDate = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
@@ -131,6 +132,18 @@ async function countClass(env, body, ua, ip) {
   await kvPut(env, key, day, 120 * 86400);
 }
 async function countEvent(env, body, ua, ip) {
+  if (body && JOURNEY.has(body.e)) {
+    // Individual writes avoid dropping simultaneous activation and welcome events.
+    // Only aggregate dimensions are stored. The random key identifies a single write, never a visitor.
+    const internal = String(env.HWD_INTERNAL_IPS || '').split(',').map(x => x.trim());
+    if (uaClass(ua) !== 'browser' || body.x === 1 || body.x === '1' || (ip && internal.includes(ip)) || phantomPath(body.l)) return false;
+    const a = attribution(body);
+    if (a.src.includes('hwdqa') || a.src.includes('journey-audit')) return false;
+    await env.KV.put('journey:' + ptDate() + ':' + crypto.randomUUID(), '1', {
+      expirationTtl: 35 * 86400, metadata: { event: body.e, source: a.src, slot: a.slot }
+    });
+    return true;
+  }
   if (!body || !EVENTS.has(body.e)) return false;
   try { await countClass(env, body, ua, ip); } catch { /* class counters never block the legacy counter */ }
   if (body.e === 'engaged' || uaClass(ua) !== 'browser' || phantomPath(body.l) || body.x === 1 || body.x === '1') return false;   // funnel record: real browsers on real pages only
@@ -185,6 +198,8 @@ async function saveAccount(env, a) {
 
 // ---------- entitlement ----------
 export function entitlement(a, t = now()) {
+  // One time lifetime membership: paid once, stays on unless that payment is fully refunded or charged back.
+  if (a && a.lifetime && a.lifetime.pi && !a.lifetime.revoked) return { pro: true, reason: 'lifetime' };
   if (!a || !a.status) return { pro: false, reason: 'no subscription' };
   if (a.cancel_at_period_end && (a.status === 'active' || a.status === 'trialing') &&
       Number.isSafeInteger(a.period_end) && a.period_end <= t) return { pro: false, reason: 'cancellation effective' };
@@ -233,7 +248,9 @@ async function stripe(env, deps, method, path, params) {
   if (!r.ok) throw new Error('stripe ' + path + ': ' + ((d.error && d.error.message) || r.status));
   return d;
 }
-const billingReady = (env) => !!(env.STRIPE_SECRET_KEY && env.STRIPE_PRICE_MONTHLY && env.STRIPE_PRICE_ANNUAL);
+// The lifetime offer exists only when its own one time price is configured. Without it nothing here changes.
+const lifetimeReady = (env) => !!(env.STRIPE_SECRET_KEY && env.STRIPE_PRICE_LIFETIME);
+const billingReady = (env) => !!(env.STRIPE_SECRET_KEY && env.STRIPE_PRICE_MONTHLY && (env.STRIPE_PRICE_ANNUAL || lifetimeReady(env)));
 const liveBlocked = (env) => /^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY || '') && env.BILLING_LIVE !== 'yes';
 const planOf = (env, priceId) => priceId === env.STRIPE_PRICE_ANNUAL ? 'annual' : priceId === env.STRIPE_PRICE_MONTHLY ? 'monthly' : 'other';
 const BILLABLE = new Set(['active', 'trialing', 'past_due']);
@@ -260,7 +277,7 @@ function invoiceSubscriptionId(o) {
   }
   return '';
 }
-const planLabel = (plan) => plan === 'annual' ? 'annual ($499 a year)' : plan === 'monthly' ? 'monthly ($49.99 a month)' : (plan || 'Watchdog Pro');
+const planLabel = (plan) => plan === 'lifetime' ? 'lifetime ($499 once)' : plan === 'annual' ? 'annual ($499 a year)' : plan === 'monthly' ? 'monthly ($49.99 a month)' : (plan || 'Watchdog Pro');
 const pacificNow = () => new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 async function customersByEmail(env, deps, email) {
@@ -383,10 +400,53 @@ async function syncSubscription(env, deps, sub, { at, cancel = true, provision =
   if (a.cancel_at_period_end && a.feedback_recorded) background(deps, recordExit(env, sub, null));
   return { account: a, applied: true, changed, isNew: created || had !== sub.id };
 }
+// ---------- lifetime membership (one time payment) ----------
+// A paid Checkout session in payment mode whose only line is the lifetime price. Read from Stripe, never trusted from the event.
+async function lifetimeSession(env, deps, sid) {
+  if (!lifetimeReady(env)) return null;
+  const s = await stripe(env, deps, 'GET', 'checkout/sessions/' + sid, { 'expand[0]': 'line_items' });
+  if (s.mode !== 'payment' || (s.metadata && s.metadata.app) !== 'hwd' || (s.metadata && s.metadata.plan) !== 'lifetime') return null;
+  if (s.status !== 'complete' || s.payment_status !== 'paid') return null;
+  const lines = (s.line_items && s.line_items.data) || [];
+  if (lines.length !== 1 || !lines[0].price || lines[0].price.id !== env.STRIPE_PRICE_LIFETIME || lines[0].quantity !== 1) return null;
+  const pi = typeof s.payment_intent === 'string' ? s.payment_intent : (s.payment_intent && s.payment_intent.id);
+  return pi ? { s, pi } : null;
+}
+async function grantLifetime(env, deps, a, s, pi) {
+  const fresh = (a.id && await kvGet(env, 'acct:' + a.id)) || a;
+  if (await env.KV.get('ltrev:' + pi)) return fresh; // this payment was already refunded or charged back
+  if (!(fresh.lifetime && fresh.lifetime.pi === pi)) {
+    // A second lifetime payment on the same account never replaces the first: the owner is told so it can be refunded.
+    const second = fresh.lifetime && fresh.lifetime.pi && !fresh.lifetime.revoked;
+    if (!second) fresh.lifetime = { pi, session: s.id, at: now() };
+    if (s.customer) fresh.customer = fresh.customer || s.customer;
+    await saveAccount(env, fresh);
+    await env.KV.put('ltpi:' + pi, fresh.id);
+    const owner = (env.PURCHASE_NOTIFY_EMAIL || '').trim().toLowerCase();
+    if (second && owner) await sendOnce(env, deps, 'mail:ltdup:' + pi, owner, 'Second lifetime payment on one account',
+      `An account that already has a lifetime membership paid for another one. Nothing was refunded automatically.\n\nAccount: ${fresh.email}\nPayment: ${pi}\nTime: ${pacificNow()} PT`);
+  }
+  if (entitlement(fresh).pro) await sendLifetimeNotices(env, deps, fresh);
+  return fresh;
+}
+async function revokeLifetime(env, deps, pi, why) {
+  const id = await env.KV.get('ltpi:' + pi);
+  await env.KV.put('ltrev:' + pi, '1');
+  const a = id && await kvGet(env, 'acct:' + id);
+  if (!a || !a.lifetime || a.lifetime.pi !== pi || a.lifetime.revoked) return !!id;
+  a.lifetime.revoked = now(); a.lifetime.why = why;
+  await saveAccount(env, a);
+  const owner = (env.PURCHASE_NOTIFY_EMAIL || '').trim().toLowerCase();
+  if (owner) await sendOnce(env, deps, 'mail:ltrev:' + pi, owner, 'Watchdog Pro lifetime membership removed',
+    `A lifetime payment was ${why}, so lifetime access was removed.\n\nAccount: ${a.email}\nPayment: ${pi}\nTime: ${pacificNow()} PT`);
+  return true;
+}
+
 // A full refund of the current invoice, or a chargeback, ends the subscription so it neither gives access nor bills again.
 async function onMoneyBack(env, deps, evtType, o) {
   const pi = typeof o.payment_intent === 'string' ? o.payment_intent : (o.payment_intent && o.payment_intent.id);
   if (!pi || (evtType === 'charge.refunded' && !o.refunded)) return; // a partial refund changes nothing
+  if (await env.KV.get('ltpi:' + pi)) { await revokeLifetime(env, deps, pi, evtType === 'charge.refunded' ? 'fully refunded' : 'disputed'); return; }
   const rows = await stripe(env, deps, 'GET', 'invoice_payments', { payment: { type: 'payment_intent', payment_intent: pi }, limit: 1 });
   const invId = rows.data && rows.data[0] && rows.data[0].invoice;
   if (!invId) return;
@@ -410,7 +470,7 @@ async function onMoneyBack(env, deps, evtType, o) {
 async function reconcile(env, deps) {
   const best = new Map(), out = { checked: 0, changed: 0, duplicates: 0, errors: 0 };
   const rank = (s) => (BILLABLE.has(s.status) ? 1e12 : 0) + (s.created || 0);
-  for (const price of [env.STRIPE_PRICE_MONTHLY, env.STRIPE_PRICE_ANNUAL]) {
+  for (const price of [env.STRIPE_PRICE_MONTHLY, env.STRIPE_PRICE_ANNUAL].filter(Boolean)) {
     let after;
     do {
       const list = await stripe(env, deps, 'GET', 'subscriptions', { price, status: 'all', limit: 100, starting_after: after });
@@ -458,7 +518,17 @@ async function onWebhook(req, env, deps) {
     return email ? accountByEmail(env, email, true) : null;
   };
   switch (evt.type) {
+    case 'checkout.session.async_payment_succeeded':
     case 'checkout.session.completed': {
+      if (o.mode === 'payment' && (o.metadata && o.metadata.app) === 'hwd' && (o.metadata && o.metadata.plan) === 'lifetime') {
+        const lt = await lifetimeSession(env, deps, o.id);
+        if (!lt) break;
+        const a = await byCustomer(lt.s.customer, lt.s.customer_details && lt.s.customer_details.email);
+        if (!a) break;
+        await grantLifetime(env, deps, a, lt.s, lt.pi);
+        if (a.email) await env.KV.delete('openchk:' + a.email);
+        break;
+      }
       if (o.mode !== 'subscription' || (o.metadata && o.metadata.app) !== 'hwd') break;
       const a = await byCustomer(o.customer, o.customer_details && o.customer_details.email);
       if (!a) break;
@@ -565,6 +635,24 @@ async function sendPurchaseNotices(env, deps, a) {
   if (owner && owner !== a.email.toLowerCase()) {
     await sendOnce(env, deps, 'mail:owner:' + a.subscription, owner, 'New Watchdog Pro subscription',
       `New Watchdog Pro subscription.\n\nEmail: ${a.email}\nPlan: ${plan}\nStatus: ${a.status}\nSubscription: ${a.subscription}\nTime: ${pacificNow()} PT`);
+  }
+}
+async function sendLifetimeNotices(env, deps, a) {
+  if (!a || !a.email || !a.lifetime || !a.lifetime.pi) return;
+  const site = env.SITE_URL || 'https://handicapperwatchdog.com';
+  const sentKey = 'mail:purchase:' + a.lifetime.pi;
+  let signIn = '';
+  if (!(await env.KV.get(sentKey))) {
+    const tok = randomId(24);
+    await kvPut(env, 'login:' + tok, { a: a.id, v: a.sv || 0 }, WELCOME_TTL);
+    signIn = `${site}/account.html?login=${tok}&next=dashboard`;
+  }
+  await sendOnce(env, deps, sentKey, a.email, 'Your Watchdog Pro lifetime membership is ready',
+    `Your Watchdog Pro lifetime membership is ready. Open the dashboard and sign in with one tap:\n${signIn}\n\nThat link works once, for 7 days. After that, or on any other device, go to ${site}/account.html, enter this email address and we send you a new sign in link. No password needed.\n\nDashboard: ${site}/dashboard.html\n\nYou paid once. There is no renewal and nothing to cancel.\n\nRecords are past results, not predictions or guarantees.`);
+  const owner = (env.PURCHASE_NOTIFY_EMAIL || '').trim().toLowerCase();
+  if (owner && owner !== a.email.toLowerCase()) {
+    await sendOnce(env, deps, 'mail:owner:' + a.lifetime.pi, owner, 'New Watchdog Pro lifetime membership',
+      `New Watchdog Pro lifetime membership.\n\nEmail: ${a.email}\nPlan: ${planLabel('lifetime')}\nPayment: ${a.lifetime.pi}\nTime: ${pacificNow()} PT`);
   }
 }
 async function sendLogin(env, deps, email, link) {
@@ -756,6 +844,24 @@ async function route(req, env, deps) {
       const t = req.headers.get('x-alerts-token') || '';
       if (!env.ALERTS_TOKEN || !safeEqual(t, env.ALERTS_TOKEN)) return err(401, 'no');
       const n = Math.min(120, Math.max(1, parseInt(url.searchParams.get('days') || '30', 10) || 30)), out = {};
+      if (url.searchParams.get('journey') === '1') {
+        const days = {}, slots = {}, sources = {};
+        let cursor;
+        const since = ptDate(Date.now() - (Math.min(n, 35) - 1) * 86400000);
+        do {
+          const page = await env.KV.list({prefix: 'journey:', cursor});
+          for (const {name, metadata: m} of page.keys) {
+            const date = name.split(':')[1];
+            if (!m || date < since || !JOURNEY.has(m.event)) continue;
+            for (const [map, key] of [[days, date], [slots, 'slot:' + m.slot], [sources, 'src:' + m.source]]) {
+              const bucket = map[key] ||= {};
+              bucket[m.event] = (bucket[m.event] || 0) + 1;
+            }
+          }
+          cursor = page.list_complete ? null : page.cursor;
+        } while (cursor);
+        return json({days, slots, sources});
+      }
       for (let i = 0; i < n; i++) { const d = ptDate(Date.now() - i * 86400000); const v = await kvGet(env, 'ev:' + d); if (v) out[d] = v; }
       const cls = {};
       if (url.searchParams.get('classes') === '1') for (let i = 0; i < n; i++) { const d = ptDate(Date.now() - i * 86400000); const v = await kvGet(env, 'evc:' + d); if (v) cls[d] = v; }
@@ -856,13 +962,14 @@ async function route(req, env, deps) {
       const renew = acct && session.exp < now() + (SESSION_DAYS - 1) * DAY ? { 'set-cookie': await makeCookie(env, acct) } : undefined;
       // Scope the private evidence lease to the real grace boundary and session.
       // This does not grant access or change the existing billing policy.
-      const until = !e.pro ? 0 : acct.status === 'past_due'
+      const life = e.pro && e.reason === 'lifetime';
+      const until = !e.pro ? 0 : life ? session.exp : acct.status === 'past_due'
         ? Number(acct.past_due_since || acct.payment_failed_at) + GRACE_DAYS * DAY
         : Number(acct.period_end);
       const grade_until = session && Number.isSafeInteger(until) && until > now()
         ? Math.min(until, session.exp) : null;
       return json({ grade_until, can_cancel: !!(acct?.customer && acct.subscription && BILLABLE.has(acct.status) && billingReady(env) && !liveBlocked(env)),
-        feedback_recorded: !!acct?.feedback_recorded, signed_in: !!acct, email: acct && acct.email, pro: e.pro, reason: e.reason, plan: acct && acct.plan || null,
+        feedback_recorded: !!acct?.feedback_recorded, signed_in: !!acct, email: acct && acct.email, pro: e.pro, reason: e.reason, plan: life ? 'lifetime' : (acct && acct.plan || null), lifetime: !!life, lifetime_offer: lifetimeReady(env) && billingReady(env) && !liveBlocked(env),
         status: acct && acct.status || null, period_end: acct && acct.period_end || null, cancel_at_period_end: !!(acct && acct.cancel_at_period_end), alerts: !!(acct && acct.alerts), digest: !!(acct && acct.digest), digest_reviews: !!(acct && acct.digest_reviews), follows: acct && acct.follows ? acct.follows.length : 0,
         payment_failed: !!(acct && acct.payment_failed), billing: billingReady(env) && !liveBlocked(env) }, 200, renew);
     }
@@ -872,7 +979,8 @@ async function route(req, env, deps) {
       if (liveBlocked(env)) return err(503, 'Live billing has not been approved.');
       const body = await req.json().catch(() => ({}));
       const plan = body.plan;
-      const price = plan === 'annual' ? env.STRIPE_PRICE_ANNUAL : plan === 'monthly' ? env.STRIPE_PRICE_MONTHLY : null;
+      const lifetime = plan === 'lifetime';
+      const price = lifetime ? (env.STRIPE_PRICE_LIFETIME || null) : plan === 'annual' ? env.STRIPE_PRICE_ANNUAL : plan === 'monthly' ? env.STRIPE_PRICE_MONTHLY : null;
       if (!price) return err(400, 'Unknown plan.');
       if (acct && entitlement(acct).pro) return err(409, 'You already have Watchdog Pro. Manage it from your account.');
       const email = acct && acct.email ? acct.email : (validEmail(body.email) ? body.email.trim().toLowerCase() : '');
@@ -895,6 +1003,18 @@ async function route(req, env, deps) {
         }
       }
       const at = attribution(body.attr);
+      if (lifetime) {
+        const s = await stripe(env, deps, 'POST', 'checkout/sessions', {
+          'metadata[src]': at.src, 'metadata[landing]': at.landing, 'metadata[slot]': at.slot, 'metadata[app]': 'hwd', 'metadata[plan]': 'lifetime',
+          'payment_intent_data[metadata][app]': 'hwd', 'payment_intent_data[metadata][plan]': 'lifetime',
+          mode: 'payment', 'payment_method_types[0]': 'card', 'line_items[0][price]': price, 'line_items[0][quantity]': 1,
+          success_url: site + '/account.html?session_id={CHECKOUT_SESSION_ID}', cancel_url: site + '/pricing.html?canceled=1',
+          'branding_settings[display_name]': 'Handicapper Watchdog', 'branding_settings[background_color]': '#0b1220', 'branding_settings[button_color]': '#e7c675',
+          customer: customerId || undefined, customer_email: !customerId && email ? email : undefined, customer_creation: customerId ? undefined : 'always',
+          client_reference_id: acct ? 'hwd_' + acct.id : undefined });
+        if (email) await kvPut(env, 'openchk:' + email, { id: s.id, url: s.url, plan }, 30 * 60);
+        return json({ url: s.url });
+      }
       const s = await stripe(env, deps, 'POST', 'checkout/sessions', {
         'metadata[src]': at.src, 'metadata[landing]': at.landing, 'metadata[slot]': at.slot,
         'subscription_data[metadata][src]': at.src, 'subscription_data[metadata][landing]': at.landing, 'subscription_data[metadata][slot]': at.slot,
@@ -913,6 +1033,17 @@ async function route(req, env, deps) {
       const sid = url.searchParams.get('session_id') || '';
       if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(sid)) return err(400, 'Bad session.');
       const s = await stripe(env, deps, 'GET', 'checkout/sessions/' + sid, { 'expand[0]': 'subscription' });
+      if (s.mode === 'payment') {
+        const lt = await lifetimeSession(env, deps, sid);
+        if (!lt) return err(400, 'That checkout is not complete.');
+        if (await env.KV.get('cs:' + sid)) return err(409, 'This checkout was already used to sign in. Use the email sign in link instead.');
+        let a = lt.s.customer && await env.KV.get('cust:' + lt.s.customer).then((id) => id && kvGet(env, 'acct:' + id));
+        if (!a) a = await accountByEmail(env, (lt.s.customer_details && lt.s.customer_details.email) || lt.s.customer_email, true);
+        a = await grantLifetime(env, deps, a, lt.s, lt.pi);
+        if (a.email) await env.KV.delete('openchk:' + a.email);
+        await env.KV.put('cs:' + sid, a.id, { expirationTtl: 90 * DAY });
+        return json({ ok: true, pro: entitlement(a).pro, email: a.email, plan: 'lifetime', duplicate: false }, 200, { 'set-cookie': await makeCookie(env, a) });
+      }
       if (s.mode !== 'subscription' || (s.metadata && s.metadata.app) !== 'hwd' || s.status !== 'complete') return err(400, 'That checkout is not complete.');
       if (s.payment_status && s.payment_status !== 'paid' && s.payment_status !== 'no_payment_required') return err(400, 'Payment is not confirmed.');
       // one browser signs in from a given checkout, once: the session id is in the URL and could be shared

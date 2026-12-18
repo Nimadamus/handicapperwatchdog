@@ -1,6 +1,6 @@
 // One time Stripe setup for Handicapper Watchdog, run after the owner creates the Stripe account.
 //
-//   STRIPE_SECRET_KEY=sk_test_... node backend/stripe_setup.mjs [--webhook https://handicapperwatchdog.com/api/webhook]
+//   STRIPE_SECRET_KEY=sk_test_... node backend/stripe_setup.mjs [--lifetime] [--webhook https://handicapperwatchdog.com/api/webhook]
 //
 // Creates (or finds, by lookup key) the "Watchdog Pro" product with a $49.99 monthly and a $499 yearly price,
 // a customer portal configuration (cancel at period end, update card, invoice history), and optionally the
@@ -50,6 +50,13 @@ const annual = byKey.hwd_pro_annual_49900 || await api('POST', 'prices', { produ
 
 if (monthly.unit_amount !== 4999 || monthly.recurring.interval !== 'month') throw new Error('monthly price is not $49.99 a month');
 if (annual.unit_amount !== 49900 || annual.recurring.interval !== 'year') throw new Error('annual price is not $499 a year');
+// --lifetime adds the one time $499 lifetime price to the same product. It never touches the monthly or yearly
+// prices or any existing subscription. Store its id as STRIPE_PRICE_LIFETIME to open the offer.
+let lifetime = null;
+if (args.includes('--lifetime')) {
+  lifetime = byKey.hwd_pro_lifetime_49900 || await api('POST', 'prices', { product: product.id, currency: 'usd', unit_amount: 49900, lookup_key: 'hwd_pro_lifetime_49900', nickname: 'Watchdog Pro lifetime', metadata: { app: 'hwd', plan: 'lifetime' } });
+  if (lifetime.unit_amount !== 49900 || lifetime.recurring || lifetime.type !== 'one_time') throw new Error('lifetime price is not $499 one time');
+}
 // Older test prices ($19.99 / $149, canceled 2026-10-24) must never be sold: archive any that exist.
 for (const old of found.data.filter((p) => ['hwd_pro_monthly', 'hwd_pro_annual'].includes(p.lookup_key))) await api('POST', 'prices/' + old.id, { active: 'false' });
 const portals = await api('GET', 'billing_portal/configurations', { limit: 10, active: 'true' });
@@ -68,7 +75,7 @@ let secret = null;
 if (webhookUrl) {
   const hooks = await api('GET', 'webhook_endpoints', { limit: 50 });
   if (!hooks.data.find((h) => h.url === webhookUrl)) {
-    const h = await api('POST', 'webhook_endpoints', { url: webhookUrl, enabled_events: ['checkout.session.completed', 'customer.subscription.created',
+    const h = await api('POST', 'webhook_endpoints', { url: webhookUrl, enabled_events: ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'customer.subscription.created',
       'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.paid', 'invoice.payment_failed',
       'charge.refunded', 'charge.dispute.created'], metadata: { app: 'hwd' } });
     secret = h.secret;
@@ -77,6 +84,7 @@ if (webhookUrl) {
 console.log('\nStore these as Worker secrets (wrangler secret put NAME):');
 console.log('STRIPE_PRICE_MONTHLY =', monthly.id, '($49.99 / month)');
 console.log('STRIPE_PRICE_ANNUAL  =', annual.id, '($499 / year)');
+if (lifetime) console.log('STRIPE_PRICE_LIFETIME =', lifetime.id, '($499 one time)');
 if (secret) {
   const fs = await import('node:fs');
   const os = await import('node:os');

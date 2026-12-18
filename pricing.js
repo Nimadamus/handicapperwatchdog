@@ -3,39 +3,58 @@
   var note = document.getElementById('notice'), btns = document.querySelectorAll('[data-plan]');
   function show(msg) { note.hidden = false; note.textContent = msg; }
   var T = function (e) { if (window.HWDT) HWDT.ev(e); else document.addEventListener('DOMContentLoaded', function () { if (window.HWDT) HWDT.ev(e); }); };
-  T(/canceled=1/.test(location.search) ? 'cancel' : 'pricing');
-  if (/canceled=1/.test(location.search)) { show('Checkout was canceled. You have not been charged.'); if (window.gtag) gtag('event', 'checkout_canceled', { items: [{ item_id: 'watchdog_pro' }] }); }
-  if (window.gtag) gtag('event', 'view_item', { currency: 'USD', value: 49.99, items: [{ item_id: 'watchdog_pro', item_name: 'Watchdog Pro' }] });
+  try {
+    T(/canceled=1/.test(location.search) ? 'cancel' : 'pricing');
+    if (/canceled=1/.test(location.search)) { show('Checkout was canceled. You have not been charged.'); if (window.gtag) gtag('event', 'checkout_canceled', { items: [{ item_id: 'watchdog_pro' }] }); }
+    if (window.gtag) gtag('event', 'view_item', { currency: 'USD', value: 49.99, items: [{ item_id: 'watchdog_pro', item_name: 'Watchdog Pro' }] });
+  } catch (_) { /* tracking is optional */ }
   HWD.ready.then(function (s) {
     if (s.pro) {
       btns.forEach(function (b) { b.textContent = 'You have Watchdog Pro'; b.disabled = true; });
-      show('Your account already has Watchdog Pro. Open your dashboard from the menu. Billing is on your account page.');
+      show('Your Watchdog Pro membership is active. ');
+      var link = document.createElement('a');
+      link.className = 'btn pro sm'; link.href = 'dashboard.html'; link.textContent = 'Open dashboard';
+      note.appendChild(link);
       return;
     }
-    // billing switched off = say so. A failed session check (s.api false) is not proof checkout is down: keep the buttons live and let checkout answer.
     if (s.api && !s.billing) {
       btns.forEach(function (b) { b.textContent = 'Unavailable right now'; b.disabled = true; });
       document.getElementById('planNote').textContent = 'Checkout is unavailable right now. Please try again in a few minutes.';
       return;
     }
-    var label = { annual: 'Subscribe yearly, $499', monthly: 'Subscribe monthly, $49.99' };
-    btns.forEach(function (b) { b.disabled = false; b.textContent = label[b.getAttribute('data-plan')] || 'Subscribe'; });
+    var label = { annual: 'Subscribe yearly, $499', monthly: 'Subscribe monthly, $49.99', lifetime: 'Get lifetime access, $499' };
+    // The lifetime button works only while the server offers it; otherwise it says so and the monthly plan stays open.
+    btns.forEach(function (b) { if (b.getAttribute('data-plan') === 'lifetime' && !s.lifetime_offer) { b.setAttribute('data-off', '1'); } });
+    btns.forEach(function (b) { var off = b.getAttribute('data-off') === '1'; b.disabled = off; b.textContent = off ? 'Unavailable right now' : (label[b.getAttribute('data-plan')] || 'Subscribe'); });
     document.getElementById('planNote').textContent = 'Secure checkout by Stripe.';
     var box = document.getElementById('buyerBox'), email = document.getElementById('buyerEmail');
     if (box && !s.signed_in) box.style.display = 'block';
     btns.forEach(function (b) {
       b.addEventListener('click', function () {
         var addr = email && box && box.style.display !== 'none' ? email.value.trim() : '';
-        if (box && box.style.display !== 'none' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr)) { show('Enter your email to open secure checkout.'); email && email.focus(); return; }
+        if (box && box.style.display !== 'none' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr)) { HWD.stage && HWD.stage('email_invalid'); show('Enter your email to open secure checkout.'); email && email.focus(); return; }
         if (box && box.style.display !== 'none' && HWD.checkEmail && !HWD.checkEmail(email, note)) { note.hidden = false; return; }
         btns.forEach(function (x) { x.disabled = true; });
         b.textContent = 'Opening secure checkout';
-        var plan = b.getAttribute('data-plan'), val = plan === 'annual' ? 499 : 49.99;
-        if (window.gtag) gtag('event', 'begin_checkout', { currency: 'USD', value: val, items: [{ item_id: 'watchdog_pro_' + plan, item_name: 'Watchdog Pro ' + plan, price: val, quantity: 1 }] });
-        T('checkout');
-        HWD.checkout(b.getAttribute('data-plan'), addr, window.HWDT ? HWDT.attr() : undefined).then(function (d) {
-          if (!d.url) { show(d.error || 'Checkout is not available right now.'); btns.forEach(function (x) { x.disabled = false; }); b.textContent = 'Try again'; }
-        }).catch(function () { show('Checkout did not open. Check your connection and try again.'); btns.forEach(function (x) { x.disabled = false; }); b.textContent = 'Try again'; });
+        var plan = b.getAttribute('data-plan'), val = plan === 'annual' || plan === 'lifetime' ? 499 : 49.99;
+        function retry(message) {
+          HWD.stage && HWD.stage('checkout_error');
+          show(message);
+          note.focus();
+          btns.forEach(function (x) { x.disabled = x.getAttribute('data-off') === '1'; });
+          b.textContent = label[plan];
+        }
+        HWD.stage && HWD.stage('plan_' + plan);
+        // A blocked analytics script must never prevent checkout.
+        var attr;
+        try { if (window.HWDT) attr = HWDT.attr(); } catch (_) {}
+        HWD.checkout(plan, addr, attr).then(function (d) {
+          if (!d.url) retry(d.error || 'Checkout is not available right now. Please try again.');
+        }).catch(function () { retry('Checkout did not open. Check your connection and try again.'); });
+        try {
+          T('checkout');
+          if (window.gtag) gtag('event', 'begin_checkout', { currency: 'USD', value: val, items: [{ item_id: 'watchdog_pro_' + plan, item_name: 'Watchdog Pro ' + plan, price: val, quantity: 1 }] });
+        } catch (_) {}
       });
     });
   });
@@ -58,7 +77,7 @@
   };
   var preview = document.getElementById('settledPreview');
   function unavailable() {
-    if (preview) preview.textContent = 'No verified sample is available for this snapshot. Free profile records are still available.';
+    if (preview) preview.textContent = 'No graded sample is available for this snapshot. Free profile records are still available.';
   }
   function stamp(iso) {
     return new Date(iso).toLocaleString('en-US', {timeZone:'America/Los_Angeles',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) + ' PT';

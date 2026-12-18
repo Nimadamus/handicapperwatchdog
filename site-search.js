@@ -22,23 +22,24 @@
   }
 
   const catalog = [
+    ['Handicapper rankings', 'cappers.html', 'Records', 'leaderboard filters'],
+    ['Compare handicapper records', 'compare.html', 'Tool', 'compare records cappers'],
+    ['Compare sportsbooks', 'sportsbooks/comparison/', 'Tool', 'sportsbook comparison withdrawal policies'],
+    ['Subscription calculator', '#calculator', 'Tool', 'cost fees picks profit'],
     ['Expected value calculator', 'research/tools.html#value', 'Tool', 'EV probability research tools'],
+    ['Watchdog Pro', 'pricing.html', 'Membership', 'price pricing subscription'],
     ['Bankroll risk', 'research/tools.html#exposure', 'Tool', 'exposure stakes loss'],
     ['Statistical significance', 'research/tools.html#evidence', 'Tool', 'binomial confidence interval p value'],
     ['Losing streaks and drawdown', 'research/tools.html#drawdown', 'Tool', 'balance losses'],
     ['Subscription profit after fees', 'research/tools.html#fees', 'Tool', 'net units'],
     ['Sportsbook odds comparison', 'research/tools.html#prices', 'Tool', 'prices implied payout'],
     ['Historical record comparison', 'research/tools.html#history', 'Tool', 'performance public records'],
-    ['Compare handicapper records', 'compare.html', 'Tool', 'compare records cappers'],
-    ['Compare sportsbooks', 'sportsbooks/comparison/', 'Tool', 'sportsbook comparison withdrawal policies'],
     ['Compare betting communities', 'reviews/index.html#communities', 'Tool', 'forum forums community reviews moderation complaints'],
     ['Covers Forum', 'reviews/index.html#covers-forum', 'Community', 'covers forum'],
     ['Reddit · r/sportsbook', 'reviews/index.html#reddit-sportsbook', 'Community', 'reddit sportsbook potd'],
     ['Sportsbook Review Forum', 'reviews/index.html#sbr-forum', 'Community', 'sbr forum'],
     ['TrustMyRecord', 'reviews/index.html#trustmyrecord', 'Community', 'trust my record tmr'],
     ['Compare pick services', 'reviews/compare-paid-pick-services.html', 'Tool', 'compare paid picks pricing'],
-    ['Subscription calculator', '#calculator', 'Tool', 'cost fees picks profit'],
-    ['Handicapper rankings', 'cappers.html', 'Records', 'leaderboard filters'],
     ['How we grade picks', 'how-we-grade.html', 'Method', 'verify results'],
     ['Scam warning signs', 'learn/scam-handicapper-red-flags.html', 'Guide', 'red flags fraud'],
     ['Handicapper directory', 'handicappers/', 'Records'],
@@ -75,7 +76,6 @@
     ['Profitability by sample size', 'research/sample-size.html', 'Research'],
     ['Did October’s best records carry into November?', 'research/hot-hand.html', 'Research', 'hot hand'],
     ['Today’s results', 'research/today.html', 'Research', 'daily'],
-    ['Watchdog Pro', 'pricing.html', 'Membership', 'price pricing subscription'],
     ['My account', 'account.html', 'Membership', 'login sign in billing']
   ];
   const clean = s => String(s || '').toLowerCase().trim().replace(/^@|^u\//, '')
@@ -329,4 +329,16 @@
     if (match) follow(match.path);
     else { input.focus(); show(); }
   });
+})();
+
+// keyboard users can jump past the header on every page
+(function () {
+  function add() {
+    var m = document.querySelector('main'); if (!m || document.querySelector('a.skip')) return;
+    if (!m.id) m.id = 'main';
+    m.setAttribute('tabindex', '-1');
+    var a = document.createElement('a'); a.href = location.pathname + location.search + '#' + m.id; a.className = 'skip'; a.textContent = 'Skip to content';
+    document.body.insertBefore(a, document.body.firstChild);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
 })();

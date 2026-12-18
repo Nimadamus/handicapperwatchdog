@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { handle } from './core.mjs';
 
 const PORT = +(process.argv[2] || 8150);
-const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '_site');
+const ROOT = process.env.HWD_DEV_ROOT || join(fileURLToPath(new URL('.', import.meta.url)), '..', '_site');
 const BIND = process.env.HWD_DEV_BIND || '127.0.0.1';
 const SITE = 'http://' + (BIND === '127.0.0.1' ? 'localhost' : BIND) + ':' + PORT;
 const kv = new Map();
@@ -26,6 +26,7 @@ const env = {
   STRIPE_SECRET_KEY: 'sk_test_dev', STRIPE_WEBHOOK_SECRET: 'whsec_dev', STRIPE_PRICE_MONTHLY: 'price_month_4999', STRIPE_PRICE_ANNUAL: 'price_year_49900',
   DEV_MAIL_ECHO: '1', ALERTS_TOKEN: 'dev_alerts_token', PURCHASE_NOTIFY_EMAIL: 'owner@example.com',
 };
+if (process.env.HWD_DEV_LIFETIME === '1') env.STRIPE_PRICE_LIFETIME = 'price_life_49900'; // local only: opens the one time lifetime offer
 const DAY = 86400, T = () => Math.floor(Date.now() / 1000);
 const S = { sessions: {}, subs: {}, customers: {} };
 const ok = (d) => new Response(JSON.stringify(d), { status: 200, headers: { 'content-type': 'application/json' } });
@@ -35,12 +36,12 @@ async function fakeStripeFetch(url, init) {
   let x;
   if (u.pathname === '/v1/checkout/sessions' && m === 'POST') {
     const id = 'cs_test_' + Math.random().toString(36).slice(2, 14);
-    S.sessions[id] = { id, object: 'checkout.session', mode: 'subscription', status: 'open', metadata: { app: p.get('metadata[app]') }, price: p.get('line_items[0][price]'),
+    S.sessions[id] = { id, object: 'checkout.session', mode: p.get('mode') || 'subscription', status: 'open', metadata: { app: p.get('metadata[app]'), plan: p.get('metadata[plan]') || undefined }, price: p.get('line_items[0][price]'),
       customer: p.get('customer') || null, customer_email: p.get('customer_email'), success_url: p.get('success_url').replace('{CHECKOUT_SESSION_ID}', id), cancel_url: p.get('cancel_url'),
       url: SITE + '/__stripe/checkout?s=' + id };
     return ok(S.sessions[id]);
   }
-  if ((x = u.pathname.match(/^\/v1\/checkout\/sessions\/(\w+)$/))) { const s = S.sessions[x[1]]; return s ? ok({ ...s, subscription: s.subscription ? S.subs[s.subscription] : null }) : new Response('{"error":{"message":"no such session"}}', { status: 404 }); }
+  if ((x = u.pathname.match(/^\/v1\/checkout\/sessions\/(\w+)$/))) { const s = S.sessions[x[1]]; return s ? ok({ ...s, subscription: s.subscription ? S.subs[s.subscription] : null, line_items: { data: [{ price: { id: s.price }, quantity: 1 }] } }) : new Response('{"error":{"message":"no such session"}}', { status: 404 }); }
   if (u.pathname === '/v1/customers' && m === 'GET') {
     const email = (p.get('email') || '').toLowerCase();
     return ok({ data: Object.values(S.customers).filter((c) => (c.email || '').toLowerCase() === email) });
@@ -50,6 +51,13 @@ async function fakeStripeFetch(url, init) {
     return ok({ data: Object.values(S.subs).filter((s) => !customer || s.customer === customer) });
   }
   if ((x = u.pathname.match(/^\/v1\/subscriptions\/(\w+)$/)) && m === 'GET') return ok(S.subs[x[1]]);
+  if ((x = u.pathname.match(/^\/v1\/subscriptions\/(\w+)$/)) && m === 'POST' && p.has('cancel_at_period_end')) {
+    const sub = S.subs[x[1]];
+    if (!sub) return new Response('{}', {status:404});
+    sub.cancel_at_period_end = p.get('cancel_at_period_end') === 'true';
+    await webhook('customer.subscription.updated', sub);
+    return ok(sub);
+  }
   if ((x = u.pathname.match(/^\/v1\/subscriptions\/(\w+)$/)) && m === 'DELETE') {
     if (S.subs[x[1]]) S.subs[x[1]].status = 'canceled';
     return ok(S.subs[x[1]] || { id: x[1], status: 'canceled' });
@@ -92,6 +100,12 @@ http.createServer(async (req, res) => {
       if (u.searchParams.get('pay')) {
         const customer = s.customer || 'cus_' + Math.random().toString(36).slice(2, 10);
         const email = u.searchParams.get('email') || s.customer_email || 'tester@example.com';
+        if (s.mode === 'payment') {
+          S.customers[customer] = { id: customer, email };
+          Object.assign(s, { status: 'complete', customer, customer_details: { email }, payment_status: 'paid', payment_intent: 'pi_dev_once_' + customer });
+          await webhook('checkout.session.completed', { ...s });
+          res.writeHead(303, { location: s.success_url }); res.end(); return;
+        }
         const sub = { id: 'sub_' + Math.random().toString(36).slice(2, 10), object: 'subscription', customer, status: 'active', cancel_at_period_end: false,
           items: { data: [{ price: { id: s.price }, current_period_end: T() + (s.price === env.STRIPE_PRICE_ANNUAL ? 365 : 30) * DAY }] },
           latest_invoice: { id: 'in_dev', payment_intent: 'pi_dev_' + customer } };
@@ -101,7 +115,7 @@ http.createServer(async (req, res) => {
         await webhook('checkout.session.completed', { ...s });
         res.writeHead(303, { location: s.success_url }); res.end(); return;
       }
-      const amt = s.price === env.STRIPE_PRICE_ANNUAL ? '$499.00 per year' : '$49.99 per month';
+      const amt = s.mode === 'payment' ? '$499.00 one time' : s.price === env.STRIPE_PRICE_ANNUAL ? '$499.00 per year' : '$49.99 per month';
       res.writeHead(200, { 'content-type': 'text/html' });
       res.end(PAGE('Checkout', `<h2>Subscribe to Watchdog Pro</h2><p style="font-size:22px;margin:4px 0 18px"><b>${amt}</b></p>
         <form><input type="hidden" name="s" value="${s.id}"><input type="hidden" name="pay" value="1"><label>Email<br><input name="email" value="${s.customer_email || 'tester@example.com'}" style="width:100%;padding:9px;margin:4px 0 12px;border:1px solid #ccd"></label>

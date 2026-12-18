@@ -60,6 +60,35 @@ def assessment(book, checked):
     <a href="#evidence">All sources</a></div></section>"""
 
 
+def findings_grid(book):
+    """Each finding as a card: what kind of evidence it is, the finding, and the named source it came from."""
+    links, cards = [], []
+    for i, section in enumerate(book['sections'], 1):
+        title = e(section['title'])
+        links.append(f'<a href="#finding-{i}">{title}</a>')
+        basis = section.get('basis') or ''
+        tone = {'Regulator record': 'reg', 'Editorial assessment': 'ed'}.get(basis, 'pub')
+        text = ''.join(f'<p>{e(p)}</p>' for p in section['body'])
+        refs = ''.join(
+            f'<li><a href="{e(book["sources"][n - 1]["url"])}" rel="noopener noreferrer">{e(book["sources"][n - 1]["title"])}</a>'
+            f'<a class="sb-n" href="#citation-{n}">Source {n}</a></li>'
+            for n in section.get('references', []))
+        cards.append(
+            f'<section class="sb-find" id="finding-{i}"><span class="sb-basis {tone}">{e(basis)}</span><h2>{title}</h2>'
+            f'{text}<ul class="sb-src">{refs}</ul></section>')
+    return ''.join(links), '<div class="sb-findings">' + ''.join(cards) + '</div>'
+
+
+def score_needs(doc):
+    """What is still missing before any number is published, straight from the scoring weights."""
+    rows = ''.join(
+        f'<li><b>{e(w["label"])}</b><span>{w["weight"]}% of a score</span><p>{e(w["needs"])}</p></li>' for w in doc['weights'])
+    return ('<section class="panel sb-needs"><div class="eyebrow">Not measured yet</div><h2>What a score would still need</h2>'
+            '<p class="muted">The findings above are dated statements from regulators and operators. None of them is a test. '
+            'A number is published only once each category below has this evidence.</p>'
+            f'<ul>{rows}</ul><p><a href="../how-we-score/">How a score would be built</a> · <a href="../comparison/">Compare sportsbooks</a></p></section>')
+
+
 def matrix(doc, reviews):
     keys = doc['compare_keys']
     if len(set(keys)) != len(keys) or len(reviews) != len({b['slug'] for b in reviews}):

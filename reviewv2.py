@@ -518,8 +518,8 @@ def render(rev, st, names, document, ctx=None):
     check = ('<section class="panel edcard" id="before"><h2>Before you pay any handicapper</h2><ol class="chk">%s</ol>'
              '<p class="small more"><a href="../learn/scam-handicapper-red-flags.html">Scam red flags</a> · <a href="../learn/break-even-win-rate.html">Break even win rates</a></p></section>'
              '<section class="panel edcard probox"><div class="proh"><div><p class="plate-k">Independent records</p><h2>Compare %s with a tracked record</h2></div>'
-             '<a class="btn" href="../cappers.html">Browse graded records free</a></div>%s<div class="procta"><p>Rankings and profiles are free. <b>Watchdog Pro</b> opens the full graded pick log with odds and post times, '
-             'and compares up to four records side by side.</p><a class="btn pro" href="../pricing.html">See Watchdog Pro</a></div></section>') % (
+             '<a class="btn" href="../cappers.html">Browse graded records free</a></div>%s<div class="procta"><p>Check the public record free. <b>Watchdog Pro</b> shows the odds and posting time behind each graded pick on tracked accounts '
+             'and lets you compare up to four records.</p><a class="btn pro" data-pro-entry data-offer="review_compare" href="../pricing.html">See plans from $49.99/month</a></div></section>') % (
         ''.join('<li>%s</li>' % E(x) for x in rev['checklist']), E(rev['name']), cards)
     faq = '<section class="panel edcard" id="faq"><h2>Common questions</h2><div class="faqs">%s</div></section>' % ''.join(
         '<details class="faq" open><summary>%s</summary><p>%s</p></details>' % (E(q), E(a)) for q, a in rev['faq'])
@@ -533,8 +533,8 @@ def render(rev, st, names, document, ctx=None):
                  '<a href="../contact.html">contact page</a>; changes are dated here. <a href="how-we-rate.html">How we rate a service</a> · <a href="../about.html">Our standards</a>.</p>'
                  '</div></section>') % (E(rev['name']), len(src), E(rev['checked']), E(rev['name']))
     side = ('<aside class="rside"><nav class="rtoc" aria-label="On this page"><p class="plate-k">On this page</p>%s</nav>'
-            '<div class="sidepro"><p class="plate-k">Watchdog Pro</p><p>Graded records captured before the game starts. Check a handicapper before you pay one.</p>'
-            '<a class="btn pro" href="../pricing.html">See Watchdog Pro</a></div></aside>') % ''.join('<a href="#%s">%s</a>' % (a, E(b)) for a, b in toc)
+            '<div class="sidepro"><p class="plate-k">Watchdog Pro</p><p>Is a hot streak typical? Compare recent form against the full history of a tracked account.</p>'
+            '<a class="btn pro" data-pro-entry data-offer="review_side" href="../pricing.html">Pro from $49.99/month</a></div></aside>') % ''.join('<a href="#%s">%s</a>' % (a, E(b)) for a, b in toc)
     body = hero + '<div class="rlayout">' + side + '<article class="rmain">' + answer + verdict + perf_section(rev, pf) + record + prices + guar + claims + customers + conf + check + ALERTS + faq + rel + sources + standards + '</article></div>'
     org = {'@type': 'Organization', 'name': 'Handicapper Watchdog', 'url': 'https://handicapperwatchdog.com/'}
     ld = {'@context': 'https://schema.org', '@graph': [
