@@ -39,7 +39,7 @@ KEY = (os.environ.get('HWD_MASK_KEY') or secrets.token_hex(16)).encode()
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.cache', 'profiles')
 SITE = os.path.join(HERE, '_site')
-STATIC = ('research_math.js', 'research_tools.js', 'research_tools.css', 'community-review.js', 'sportsbook-comparison.js', 'site-search.js', 'index.html', 'home.css', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
+STATIC = ('research_math.js', 'research_tools.js', 'research_tools.css', 'community-review.js', 'sportsbook-comparison.js', 'site-search.js', 'index.html', 'home.css', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'ranked-pending.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
           'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'favicon.ico', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'review2.js', 'review-stadium.webp', 'CNAME', 'robots.txt', 'llms.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
 PROFILE_TTL = int(os.environ.get('HWD_PROFILE_TTL', str(6 * 3600)))
 MAX_FETCH = int(os.environ.get('HWD_MAX_FETCH', '400'))
@@ -115,26 +115,8 @@ def fetch_research(slug):
 
 
 def fetch_pending():
-    """Eligible pending picks keyed by masked id, or None when the export is not configured or not reachable."""
-    if not EXPORT_TOKEN:
-        return None
-    try:
-        if EXPORT_URL.startswith('file:'):  # local tests only: a saved export
-            with open(EXPORT_URL[5:], encoding='utf-8') as f:
-                d = json.load(f)
-        else:
-            req = urllib.request.Request(EXPORT_URL, headers={'x-watchdog-token': EXPORT_TOKEN, 'User-Agent': 'HandicapperWatchdog/1.0'})
-            with urllib.request.urlopen(req, timeout=180) as r:
-                d = json.loads(r.read().decode('utf-8'))
-    except Exception as e:
-        print('pending export unavailable', type(e).__name__, file=sys.stderr)
-        return None
-    keep = ('league', 'matchup', 'bet_type', 'selection', 'odds', 'line', 'units', 'start', 'lead_min')
-    by_id = defaultdict(list)
-    for p in d.get('picks') or []:
-        if re.fullmatch(r'th-\d{4}', str(p.get('slug') or '')):
-            by_id[mask(p['slug'])].append({k: p.get(k) for k in keep})
-    return {'board_baked_at': d.get('board_baked_at'), 'by_id': by_id}
+    from tools.ranked_pending import load
+    return load(EXPORT_URL, EXPORT_TOKEN, mask, seal, unseal, os.path.join(os.path.dirname(CACHE),'ranked-v1.bin'))
 
 
 def get(url):
@@ -603,7 +585,6 @@ def no_contest_js(site):
     edit('account.js', [(r' has the open contest picks, your watchlist and its results\.', ' has your watchlist and its results.'),
                         (r'<a class="btn ghost" href="top-picks\.html">Open contest picks</a>', '')])
     edit('track.js', [(r'complete pick logs, open contest picks and a daily dashboard', 'complete pick logs and a daily dashboard')])
-    edit('capper.js', [(r"[ \t]*rows\.push\('<b>Open contest picks</b>[^\r\n]*\r?\n", '')])
     edit('pricing.js', [(r'4\. Open contest picks and your dashboard', '4. Your dashboard'),
                         (r'<li>Open picks from the top 100 of each sport[^\r\n]*?</li>', ''),
                         (r'Contestants are separate from the accounts we grade\. ', '')])
@@ -4791,10 +4772,6 @@ def main():
     os.makedirs(os.path.join(SITE, 'data', 'p'))
     if PRO_KEY:
         os.makedirs(os.path.join(SITE, 'data', 'x'))
-    # PENDING_OFF_20261114: pending picks are shown only on the TrustMyRecord Pro board (owner decision, 14 Nov 2026). This site
-    # publishes no pending feed, so no visitor or subscriber can open one here and pick alerts have nothing to send.
-    # HWD_PENDING_FEED=1 turns the feed back on.
-    pend = fetch_pending() if PRO_KEY and os.environ.get('HWD_PENDING_FEED') == '1' else None
     sealed = 0
     for f in STATIC:
         if os.path.exists(os.path.join(HERE, f)):
@@ -4996,6 +4973,7 @@ def main():
                 bucket[1] += 1
     by_platform = [{'name': k, 'n': v[0], 'up': v[1]} for k, v in sorted(roll.items(), key=lambda kv: -kv[1][0])]
     index = [public_row(s) for s in index]
+    pend = fetch_pending() if PRO_KEY and os.environ.get('HWD_PENDING_FEED') == '1' else None
     meta = {'built_at': BUILD_AT.isoformat(timespec='seconds'),
             'newest_pick': max((s['last_pick'] or '' for s in index), default=None),
             'tracked': sum(1 for s in index if s['picks'] > 0), 'monitored': len(index),
@@ -5012,6 +4990,7 @@ def main():
                     'pending_count': sum(len(v) for v in pend['by_id'].values()) if pend else None,
                     'pending_baked_at': pend['board_baked_at'] if pend else None}}
     if PRO_KEY and pend is not None:
+        meta['pro']['pending_source'] = pend['source']
         ctx = {s['id']: s for s in index}
         board = []
         for cid, picks in pend['by_id'].items():
@@ -5024,7 +5003,7 @@ def main():
         board.sort(key=lambda r: (r.get('start') or '', -(r.get('cu') or -1e9)))
         meta['pro']['pending_count'] = len(board)  # only picks tied to a ranked ID are published
         with open(os.path.join(SITE, 'data', 'x', 'pending.bin'), 'w') as f:
-            f.write(seal_daily('pending', {'baked_at': pend['board_baked_at'], 'built_at': meta['built_at'], 'picks': board}))
+            f.write(seal_daily('pending', {'source':pend['source'], 'baked_at': pend['board_baked_at'], 'built_at': meta['built_at'], 'picks': board}))
     meta['pro']['contest'] = os.environ.get('HWD_OPEN_PICKS') != '0'
     if PRO_KEY:   # one sealed file, so the Pro dashboard and board load with one key request instead of one per account
         with open(os.path.join(SITE, 'data', 'x', 'board.bin'), 'w') as f:
@@ -5056,7 +5035,9 @@ def main():
             elif os.path.exists(cp):
                 top = unseal('contest-cache', open(cp).read())
                 top = top if 'sports' in top else None
-                if top and time.time() - os.path.getmtime(cp) > 6 * 3600:
+                if contest_top.MAINTENANCE:
+                    top = None
+                if top and not 0 <= time.time() - datetime.fromisoformat(top['fetched_at'].replace('Z','+00:00')).timestamp() < 6 * 3600:
                     top = None  # stale picks are never shown
             if top:
                 with open(os.path.join(SITE, 'data', 'x', 'consensus.bin'), 'w') as f:
@@ -5097,6 +5078,17 @@ def main():
     stamp_public_pages(SITE)
     _seo_finish(SITE)
     _lifetime_copy(SITE)
+    if os.environ.get('HWD_PENDING_FEED') == '1':
+        for filename in ['pricing.html']:
+            page = os.path.join(SITE, filename)
+            if os.path.exists(page):
+                with open(page, encoding='utf8') as f:
+                    html = f.read()
+                status = 'Scheduled picks from tracked accounts are available in Pro when eligible picks are published.' if pend and meta['pro']['pending_count'] else 'No upcoming ranked picks are confirmed in this update.'
+                html = html.replace('Ranked accounts show settled picks only. Open contest picks depend on Covers availability.', status + ' Contest picks depend on Covers availability.')
+                html = html.replace('tracked accounts show graded results only, and open picks come only from the Covers contest leaderboards.', 'scheduled picks from tracked accounts and entries from Covers contests appear separately when available.')
+                with open(page,'w',encoding='utf8') as f:
+                    f.write(html)
     _security_meta(SITE)
     _publish_light_data(SITE)
     no_page = [s['id'] for s in index if not os.path.exists(os.path.join(SITE, 'data', 'p', s['id'] + '.json'))]

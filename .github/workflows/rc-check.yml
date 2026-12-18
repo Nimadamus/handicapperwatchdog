@@ -25,6 +25,7 @@ jobs:
         run: |
           for t in picks_page contest email_typo; do node tests/$t.test.js; done
           python tests/test_contest_top.py
+          python tests/test_ranked_pending.py
           python tests/test_send_daily.py
           node backend/test.mjs
       - name: Build
@@ -32,6 +33,8 @@ jobs:
         env:
           HWD_MASK_KEY: ${{ secrets.HWD_MASK_KEY }}
           HWD_PRO_KEY: ${{ secrets.HWD_PRO_KEY }}
+          HWD_PENDING_FEED: '1'
+          HWD_LIFETIME: '1'
           HWD_EXPORT_TOKEN: ${{ secrets.HWD_EXPORT_TOKEN }}
           HWD_MAX_FETCH: '0'
           HWD_MAX_FETCH_CHANGED: '0'
@@ -40,6 +43,12 @@ jobs:
           node tests/pro_lib.test.js _site/data
           node tests/account_follows.test.js _site
           python tests/test_avg_odds.py _site/data
+      - name: Check encrypted ranked snapshot
+        run: python tools/check_pending_build.py --require-fresh
+        env:
+          HWD_PRO_KEY: ${{ secrets.HWD_PRO_KEY }}
+          HWD_MASK_KEY: ${{ secrets.HWD_MASK_KEY }}
+          HWD_EXPORT_TOKEN: ${{ secrets.HWD_EXPORT_TOKEN }}
       - name: Integrity and privacy audit
         run: python tools/audit_profiles.py --live
         env:

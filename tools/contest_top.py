@@ -1,7 +1,7 @@
 """Top contest handicappers by record: their pending picks and the consensus, for the Pro feed.
 Read only, public pages, polite pacing. fetch_top() returns a dict or None; build.py keeps the last good copy in .cache.
 Contestants are published as rank + record only (no usernames)."""
-import html, json, re, time, urllib.request
+import html, json, re, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = 'https://contests.covers.com'
@@ -12,18 +12,31 @@ UA = 'Mozilla/5.0 (compatible; HWDResearch/0.1)'
 MAINTENANCE = False  # set when the contest site answers with its maintenance page (seen 17 Dec 2026)
 
 
+def paused(page):
+    return any(t in page.lower() for t in ('scheduled maintenance','site contests paused','contests on the site are paused'))
+
+
 def _get(path):
+    global MAINTENANCE
+    if MAINTENANCE:
+        raise RuntimeError('contest site in maintenance')
     # one slow answer used to drop a whole sport for that build (seen 7 Dec 2026, NHL), so each page gets three tries
     for wait in (3, 10, None):
         time.sleep(0.6)
         try:
             req = urllib.request.Request(BASE + path, headers={'User-Agent': UA})
             page = urllib.request.urlopen(req, timeout=40).read().decode('utf-8', 'replace')
-            if 'Scheduled Maintenance' in page[:600]:
-                global MAINTENANCE
+            if paused(page):
                 MAINTENANCE = True
                 raise RuntimeError('contest site in maintenance')  # retrying 300 pages would not help
             return page
+        except urllib.error.HTTPError as exc:
+            if exc.code == 503 and paused(exc.read(200000).decode('utf8','replace')):
+                MAINTENANCE = True
+                raise RuntimeError('contest site in maintenance') from exc
+            if wait is None or exc.code in (401,403,404,429):
+                raise
+            time.sleep(wait)
         except RuntimeError:
             raise
         except Exception:
@@ -103,8 +116,12 @@ def fetch_sport(contest, n=100, names=False):
 
 
 def fetch_top(n=100, names=False):
+    global MAINTENANCE
+    MAINTENANCE = False
     out = {}
     for sp, cid in SPORTS:
+        if MAINTENANCE:
+            break
         try:
             d = fetch_sport(cid, n, names)
         except Exception as e:

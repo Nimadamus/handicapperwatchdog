@@ -13,6 +13,21 @@
       if (u && k) { u.classList.add('unl-below'); k.parentNode.insertBefore(u, k.nextSibling); }
     } catch (e) {}
   }
+  function compareWindows(s) {
+    var r = s.r30;
+    if (!r || !Number.isFinite(s.roi) || !Number.isFinite(r.roi) ||
+        !Number.isInteger(r.picks) || r.picks < 20 || !(s.picks > r.picks)) return '';
+    var delta = r.roi - s.roi;
+    var contrast = r.roi * s.roi < 0 ? 'The two periods have opposite signs. ' : '';
+    var text = Math.abs(delta) < .005 ? 'The displayed ROI is the same.' :
+      'Recent ROI is ' + Math.abs(delta).toFixed(2) + ' percentage points ' + (delta > 0 ? 'higher.' : 'lower.');
+    return '<details class="proSample recordWindow" data-sample="period"><summary>Compare the last 30 days with all ' + fmt(s.picks) + ' grades</summary>' +
+      '<div class="windowGrid"><div>Full record<b>' + sgn(s.roi,2,'%') + '</b>' + fmt(s.picks) + ' grades</div>' +
+      '<div>Last 30 days<b>' + sgn(r.roi,2,'%') + '</b>' + fmt(r.picks) + ' grades</div></div>' +
+      '<p>' + contrast + text + ' The full record includes these recent grades.</p>' +
+      '<p>Which sports and prices moved the result? Open the full log and filter it by date, sport or odds.</p>' +
+      '<a class="btn ghost full" data-offer="period" href="' + PRO + '">Explore Pro for ' + esc(s.name || 'this record') + '</a></details>';
+  }
   function convUnl(p, o, L) {
     var total = +o.picks || 0, more = Math.max(0, total - L.length);
     var label = esc(p.summary.name || 'this account');
@@ -20,6 +35,7 @@
     return '<div class="unl"><span class="lock">Watchdog Pro</span><b>' +
       (more ? 'What do the other ' + fmt(more) + ' picks show?' : 'Track this record over time') + '</b><p>' +
       (more ? 'See how ' + label + ' performed across ' + fmt(total) + ' graded picks. Search by team, filter by sport and compare time periods.' : 'The full log is free here. Follow ' + label + ' in Pro to see new results on your dashboard.') + '</p>' +
+      compareWindows(p.summary) +
       (rows.length ? '<details class="proSample" data-sample="profile"><summary>Try filtering ' + rows.length + ' public results</summary><div class="sampleTabs"><button type="button" data-outcome="all" aria-pressed="true">All</button><button type="button" data-outcome="W" aria-pressed="false">Wins</button><button type="button" data-outcome="L" aria-pressed="false">Losses</button></div><div class="sampleRows">' +
         rows.map(function (r) { return '<div data-result="' + esc(r.r) + '"><span>' + esc(r.sp || '') + ' · ' + esc(r.pk || r.m || '') + '</span><strong>' + esc(r.r) + '</strong></div>'; }).join('') +
         '</div><p role="status">' + rows.length + ' public results</p></details>' : '') +

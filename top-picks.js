@@ -5,7 +5,7 @@
   if (!root || !window.HWD) return;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var head = '<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Top handicapper picks</span></nav>' +
-    '<div class="pagehead"><div><div class="eyebrow">Watchdog Pro</div><h1>Top handicapper picks</h1>' +
+    '<div class="pagehead"><div><div class="eyebrow">Watchdog Pro</div><h1>Covers contest picks</h1>' +
     '<p class="muted">Open picks from the top 100 of each sport&rsquo;s public Covers King of Covers contest leaderboard, and where they agree. Refreshed about every 30 minutes. These contestants are separate from the accounts Handicapper Watchdog grades. Past results, not predictions or guarantees.</p></div></div>';
   var set = function (h) { root.innerHTML = head + h; };
   var gate = function (msg) { set('<section class="panel"><div class="pb"><p>' + msg + '</p><details class="proSample" data-sample="contest"><summary>How the consensus view works</summary><p class="muted">Illustration only. No current games or picks.</p><div class="sampleRows"><div><span>Example matchup · Side A</span><strong>6 entries</strong></div><div><span>Opposing side</span><strong>4 entries</strong></div></div><p>Pro groups open contest entries by game so you can inspect agreement and opposing views. Counts describe entries, not the chance of winning. Availability depends on Covers.</p></details><p><a class="btn pro" data-offer="contest_preview" href="pricing.html">See plans from $49.99/month</a> <a class="btn ghost" href="account.html">Sign in</a></p></div></section>'); };
@@ -39,6 +39,7 @@
         sports.map(function (sp) { return '<button type="button" class="btn ghost" data-sp="' + esc(sp) + '">' + esc(sp) + '</button> '; }).join('') + '</p><div id="tpBody"></div>');
       document.querySelectorAll('[data-sp]').forEach(function (b) { b.onclick = function () { view(b.getAttribute('data-sp')); }; });
       view(sports[0]);
+      setTimeout(function () { HWD._cons = null; load(false); }, 300000);
     }).catch(function () { setTimeout(function () { load(true); }, 300000); if (quiet) return; set('<section class="panel" role="status"><div class="pb"><p><b>Open contest picks are temporarily unavailable.</b> This page checks again on its own every 5 minutes, so there is nothing you need to do. It depends on the public Covers contest site; when that site is under maintenance or between slates there are no open picks to show, and the list fills in on its own once it returns.</p><p>Everything else in your Pro account works as usual.</p><p><a class="btn ghost" href="dashboard.html">Back to your dashboard</a></p></div></section>'); });
     };
     load();

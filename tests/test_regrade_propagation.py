@@ -112,3 +112,26 @@ check_published(VOIDED, VOIDED)
 check_held(SWAPPED, VOIDED)        # same totals, different grades: still held until read again
 check_published(SWAPPED, SWAPPED)
 print('regrade propagation: ok')
+
+# Same builder and masked public IDs, independent of the contest source.
+from pathlib import Path
+from tools.check_pending_build import check as verify_ranked
+slug = 'th-1003'
+B.extract = lambda html, var: {'handicappers': [row(slug, OLD)] + [row('f%d' % i, FILLER) for i in range(120)]}
+B.fetch_research = lambda key: research(OLD if key == slug else FILLER)
+export = Path(tmp) / 'export.json'
+now = B.datetime.now(B.timezone.utc)
+item = dict(slug=slug, league='NFL', matchup='Fixture only', selection='SealedMarker', start=(now+B.timedelta(hours=2)).isoformat())
+export.write_text(json.dumps(dict(board_baked_at=now.isoformat(), picks=[item, dict(item,slug='th-9999')])))
+B.EXPORT_URL, B.EXPORT_TOKEN = 'file:'+str(export), 'fixture'
+os.environ['HWD_PENDING_FEED']='1'
+for expected in ('fresh','cached'):
+    B.main()
+    site=Path(B.SITE)
+    verify_ranked(site, expected=='fresh')
+    batch=sealed('pending.bin','pending')
+    assert batch['source']==expected and len(batch['picks'])==1
+    assert batch['picks'][0]['id']==B.mask(slug) and 'slug' not in batch['picks'][0]
+    assert all(b'SealedMarker' not in f.read_bytes() for f in site.rglob('*') if f.is_file())
+    export.write_text('unavailable')
+print('ranked build isolation: ok')

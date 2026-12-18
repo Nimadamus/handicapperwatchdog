@@ -33,6 +33,7 @@ jobs:
         env:
           HWD_MASK_KEY: ${{ secrets.HWD_MASK_KEY }}
           HWD_PRO_KEY: ${{ secrets.HWD_PRO_KEY }}
+          HWD_PENDING_FEED: '1'
           HWD_EXPORT_TOKEN: ${{ secrets.HWD_EXPORT_TOKEN }}
           HWD_PREVIEW_SEO: "1"
           HWD_PREVIEW_EMBED: "1"
@@ -41,6 +42,10 @@ jobs:
           HWD_SHARE_CARDS: "1"
           HWD_DISCLOSE_OPERATOR: "1"
           HWD_CSP: "1"
+      - name: Check encrypted ranked snapshot
+        run: python tools/check_pending_build.py
+        env:
+          HWD_PRO_KEY: ${{ secrets.HWD_PRO_KEY }}
       - name: Integrity and privacy audit (a privacy leak blocks the deploy)
         run: python tools/audit_profiles.py --live
         env:
@@ -67,6 +72,7 @@ jobs:
           # Pages sat in syncing_files past the 10 minute default on 7 Nov 2026 (5 timed out deploys); allow 30 minutes.
           timeout: 1800000
   alerts:
+    if: vars.HWD_PICK_ALERTS_ENABLED == '1'
     # Opt-in pick alerts for Pro members, sent after the new pending feed is live. Never blocks the site.
     needs: deploy
     runs-on: ubuntu-latest

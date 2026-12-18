@@ -285,6 +285,10 @@ select:disabled{opacity:.45}
 .plan>.btn{margin-top:auto}
 .plan.returnPlan{outline:2px solid #e7c675;outline-offset:2px}
 #notice .btn{margin:6px 0;white-space:normal}
+#rankedPending{margin:18px auto;max-width:min(1080px,94vw);overflow-wrap:anywhere}
+#rankedPending article{display:grid;grid-template-columns:1fr 1.5fr 1fr 1fr;gap:12px;border-top:1px solid var(--line);padding:12px 0}
+#rankedPending select{padding:10px;border-radius:8px;max-width:100%;margin:10px 0}
+@media(max-width:720px){#rankedPending article{grid-template-columns:1fr;gap:4px}}
 .plans>*{min-width:0}.plan .btn{white-space:normal}
 @media (max-width:900px){.plans{grid-template-columns:1fr}}
 .plan.best{border-color:rgba(92,200,255,.5);background:linear-gradient(180deg,rgba(92,200,255,.08),var(--s1) 46%)}
@@ -1114,3 +1118,13 @@ table.ranktbl .cap .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowr
  .sportoffer~.proband{grid-template-columns:minmax(0,1fr)!important;gap:14px}
  .sportoffer~.proband .btn,.sportoffer .btn,.proSample .btn{white-space:normal;height:auto;min-height:42px;text-align:center}
 }
+
+
+.windowGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.windowGrid>div{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px}
+.windowGrid b{display:block;font-size:19px;margin:5px 0}
+.recordWindow .btn,#researchCost .btn{white-space:normal;overflow-wrap:anywhere;text-align:center}
+#researchCost label{display:grid;grid-template-rows:1fr auto;gap:6px;min-width:0;font-size:14px}
+#researchCost input{width:100%;min-width:0;padding:12px;color:inherit;background:var(--s1);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px}
+#researchCost output{display:block;font-size:20px;font-weight:750;margin:10px 0}
+@media(max-width:360px){.windowGrid{grid-template-columns:1fr}}
