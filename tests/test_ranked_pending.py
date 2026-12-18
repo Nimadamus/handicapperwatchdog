@@ -60,13 +60,17 @@ class Pending(unittest.TestCase):
   ts=now.isoformat()
   (target.parent/'index.json').write_text(json.dumps({'meta':{'pro':{'pending_feed':True,'pending_baked_at':ts,'pending_count':1}}}))
   for source in ['fresh','cached']:
-   item=dict(self.p,start=(now+datetime.timedelta(hours=1)).isoformat())
+   item=dict(self.p,id='abcdef1234',start=(now+datetime.timedelta(hours=1)).isoformat())
    del item['slug'],item['account_id']
    payload={'source':source,'baked_at':ts,'picks':[item]}
    (target/'pending.bin').write_text(build.seal_daily('pending',payload))
    check(self.path)
    if source=='cached':self.assertRaises(ValueError,check,self.path,True)
-   else:check(self.path,True)
+   else:
+    with patch.object(build,'fetch_pending',return_value=dict(source='fresh',board_baked_at=ts,by_id={item['id']:[item]})):
+     check(self.path,True)
+    with patch.object(build,'fetch_pending',return_value=dict(source='fresh',board_baked_at=ts,by_id={item['id']:[dict(item,odds=99999)]})):
+     self.assertRaises(ValueError,check,self.path,True)
  def test_maintenance(self):
   with patch('urllib.request.urlopen',side_effect=HTTPError('url',503,'',{},BytesIO(b'Site contests paused')) ) as op,patch('time.sleep'):
    self.assertIsNone(ct.fetch_top())
