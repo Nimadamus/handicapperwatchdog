@@ -23,11 +23,22 @@
       return accountRequest(API + path, {method:'POST', credentials:'include',
         headers:{'content-type':'application/json'}, body: JSON.stringify(body || {})});
     }
-    return fetch(API + path, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) })
-      .then(function (r) { return r.json().then(function (d) { d._status = r.status; return d; }); });
+    // checkout gets a time limit so a hanging API ends in a message, never a button stuck on "Opening secure checkout"
+    var ctrl = path === '/api/checkout' ? new AbortController() : null, timer = ctrl && setTimeout(function () { ctrl.abort(); }, 20000);
+    return fetch(API + path, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}), signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { return r.json().then(function (d) { d._status = r.status; return d; }); })
+      .finally(function () { clearTimeout(timer); });
   };
-  var ready = accountRequest(API + '/api/me', { credentials: 'include', cache: 'no-store' })
-    .then(function (d) { if (d._status !== 200) throw Error('Session unavailable'); return d; })
+  // one failed session check must not close checkout for the whole visit: try twice more before giving up
+  function session(left) {
+    return accountRequest(API + '/api/me', { credentials: 'include', cache: 'no-store' })
+      .then(function (d) { if (d._status !== 200) throw Error('Session unavailable'); return d; })
+      .catch(function (e) {
+        if (!left || (e && e.name === 'AbortError')) throw e;   // a hang already cost 15 s: never wait through it again
+        return new Promise(function (res) { setTimeout(res, left === 2 ? 600 : 1800); }).then(function () { return session(left - 1); });
+      });
+  }
+  var ready = session(2)
     .then(function (d) { state = Object.assign({ api: true }, d); checkedAt = Date.now(); return state; })
     .catch(function () { return state; });
 

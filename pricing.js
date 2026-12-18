@@ -12,7 +12,8 @@
       show('Your account already has Watchdog Pro. Open your dashboard from the menu. Billing is on your account page.');
       return;
     }
-    if (!s.api || !s.billing) {
+    // billing switched off = say so. A failed session check (s.api false) is not proof checkout is down: keep the buttons live and let checkout answer.
+    if (s.api && !s.billing) {
       btns.forEach(function (b) { b.textContent = 'Unavailable right now'; b.disabled = true; });
       document.getElementById('planNote').textContent = 'Checkout is unavailable right now. Please try again in a few minutes.';
       return;
@@ -34,7 +35,7 @@
         T('checkout');
         HWD.checkout(b.getAttribute('data-plan'), addr, window.HWDT ? HWDT.attr() : undefined).then(function (d) {
           if (!d.url) { show(d.error || 'Checkout is not available right now.'); btns.forEach(function (x) { x.disabled = false; }); b.textContent = 'Try again'; }
-        });
+        }).catch(function () { show('Checkout did not open. Check your connection and try again.'); btns.forEach(function (x) { x.disabled = false; }); b.textContent = 'Try again'; });
       });
     });
   });

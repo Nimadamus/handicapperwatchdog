@@ -1765,13 +1765,9 @@ def _write_guides(site, meta, cappers):
 <p class="muted"><b>$49.99 monthly or $499 yearly.</b> Both plans include complete graded pick logs, comparisons and a daily dashboard with open contest picks and your watchlist.</p>
 <p class="muted">Open picks come from Covers contest leaders. The accounts in our rankings show graded results only.</p>
 <p class="muted small">Renews automatically. Turn off renewal in <a href="account.html">your account</a> or <a href="contact.html">get billing help</a>.</p>
-<section class="panel proof-sample" aria-labelledby="settledHeading"><div class="pb">
-<h2 id="settledHeading">See the picks behind a record</h2>
-<div id="settledPreview"><p class="muted">Loading the latest verified example…</p></div>
-</div></section>
 <p class="pcnote" style="margin:10px 0 0"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span></p></div></div>
 <p class="disclosure" id="notice" hidden></p>
-<div class="fld" id="buyerBox" style="display:none;max-width:360px;margin:0 0 14px"><label for="buyerEmail">Email for your Watchdog Pro account</label><input id="buyerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+<div class="fld" id="buyerBox" style="display:none;max-width:360px;margin:16px 0 14px"><label for="buyerEmail">Email for your Watchdog Pro account</label><input id="buyerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
 <section class="plans">
 <div class="plan best"><div class="eyebrow">Annual</div><div class="amt"><b>$499</b><span>a year</span></div>
 <p>Twelve months at $49.99 is $599.88. Annual is $499, so the year costs $100.88 less. That is $41.58 a month, billed once.</p>
@@ -1780,6 +1776,10 @@ def _write_guides(site, meta, cappers):
 <p>Same Pro access, billed every month.</p>
 <button class="btn ghost full" type="button" data-plan="monthly" disabled>Subscribe monthly, $49.99</button></div>
 </section>
+<section class="panel proof-sample" aria-labelledby="settledHeading"><div class="pb">
+<h2 id="settledHeading">See the picks behind a record</h2>
+<div id="settledPreview"><p class="muted">Loading the latest verified example…</p></div>
+</div></section>
 <section class="panel" style="margin:0 0 18px"><div class="ph"><h2 style="font-size:15px">Free and Pro</h2></div>
 <div class="tw"><table class="mini plancmp"><thead><tr><th class="l">Feature</th><th>Free</th><th>Pro</th></tr></thead><tbody>
 <tr><td class="l">Rank, record, units, ROI, win rate, streak</td><td>Yes</td><td>Yes</td></tr>
