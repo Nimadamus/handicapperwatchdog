@@ -1114,3 +1114,13 @@ table.ranktbl .cap .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowr
  .sportoffer~.proband{grid-template-columns:minmax(0,1fr)!important;gap:14px}
  .sportoffer~.proband .btn,.sportoffer .btn,.proSample .btn{white-space:normal;height:auto;min-height:42px;text-align:center}
 }
+
+
+.windowGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.windowGrid>div{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px}
+.windowGrid b{display:block;font-size:19px;margin:5px 0}
+.recordWindow .btn,#researchCost .btn{white-space:normal;overflow-wrap:anywhere;text-align:center}
+#researchCost label{display:grid;grid-template-rows:1fr auto;gap:6px;min-width:0;font-size:14px}
+#researchCost input{width:100%;min-width:0;padding:12px;color:inherit;background:var(--s1);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px}
+#researchCost output{display:block;font-size:20px;font-weight:750;margin:10px 0}
+@media(max-width:360px){.windowGrid{grid-template-columns:1fr}}

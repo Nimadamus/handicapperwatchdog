@@ -43,9 +43,20 @@
     try { fetch(API + '/api/ev', { method: 'POST', body: b, keepalive: true, credentials: 'omit' }); } catch (x) { /* never block the page */ }
   }
   // what checkout records with the order: the first visit's source and landing page, and the offer that was clicked last
+  var referral = new URLSearchParams(location.search).get('utm_source');
+  if (/^tmr_(rank|web|split|nba|nfl|mlb)_b$/.test(referral)) {
+    put('sessionStorage','hwd_referral',{tag:referral,at:Date.now()});
+    put('sessionStorage','hwd_slot',null);
+    put('sessionStorage','hwd_review',null);
+  }
   function attr() {
     var ft = get('localStorage', 'hwd_ft') || visit, slot = get('sessionStorage', 'hwd_slot');
-    return { s: ft.s, l: ft.l, slot: slot || 'none' };
+    var ref = get('sessionStorage','hwd_referral'), review = get('sessionStorage','hwd_review');
+    var parts = [];
+    if (ref && Date.now()-ref.at < 86400000) parts.push(ref.tag);
+    if (review && Date.now()-review.at < 86400000) parts.push('r_'+review.slug);
+    parts.push(slot || 'none');
+    return { s: ft.s, l: ft.l, slot: parts.join('|').slice(0,60) };
   }
   // Human signal: one 'engaged' beacon per visit on the first real interaction, or after 2 s of the tab actually visible.
   // Bots that never run JS send nothing; headless runs that load but never interact stay 'unengaged' on the server.
@@ -93,8 +104,12 @@
   function isOffer(a) { return a && /pricing\.html/.test(a.getAttribute('href') || '') && !a.closest('header,footer,.navlinks,nav'); }
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a');
+    if (a && a.closest('#researchCost') && /^\/reviews\/[a-z0-9-]+$/.test(page))
+      put('sessionStorage','hwd_review',{slug:page.split('/')[2],at:Date.now()});
     if (!isOffer(a)) return;
     var k = slot(a);
+    if (a.dataset.offer === 'period') k = 'period|' + page.split('/').pop();
+    if (a.dataset.offer === 'review_fee') k = 'review_fee';
     put('sessionStorage', 'hwd_slot', k);
     HWDT.stage('offer_visit');
     send('offer_click', { s: visit.s, l: visit.l, slot: k });
@@ -106,6 +121,7 @@
   // Pages with their own follow or account controls (profiles, pricing, account, dashboard, legal) do not get it.
   if (/^\/(index|cappers)$|^\/(reviews|learn|research|sports)\//.test(page)) (function () {
     function build() {
+      window.dispatchEvent(new Event('hwd-account-ready'));
       window.HWD.ready.then(function (s) {
         var foot = document.querySelector('footer.foot');   // looked up late: a page may run this file in its head
         if (!foot || !s.api || s.signed_in || document.getElementById('fmail') || document.querySelector('.hwdsu')) return;   // review pages carry their own
