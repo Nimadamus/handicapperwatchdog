@@ -13,7 +13,8 @@ MAINTENANCE = False  # set when the contest site answers with its maintenance pa
 
 
 def paused(page):
-    return any(t in page.lower() for t in ('scheduled maintenance','site contests paused','contests on the site are paused'))
+    low = page.lower()  # the general phrase counts only at the top of the page, so a footer notice cannot drop the board
+    return 'scheduled maintenance' in low[:600] or any(t in low for t in ('site contests paused','contests on the site are paused'))
 
 
 def _get(path):

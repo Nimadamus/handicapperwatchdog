@@ -42,7 +42,7 @@
         if(selected&&p.league!==selected)return;
         var item=node('article',''),a=node('a',p.name||'View graded record');
         if(/^[a-f0-9]{10}$/.test(p.id))a.href='handicappers/'+p.id+'.html';
-        item.append(node('small',p.league+' · '+new Date(p.start).toLocaleString()),node('b',p.matchup),node('span',p.selection+(p.odds!=null?' · '+p.odds:'')),a);
+        item.append(node('small',p.league+' · '+new Date(p.start).toLocaleString()),node('b',p.matchup),node('span',p.selection+(p.odds!=null?' · '+(p.odds>0?'+':'')+p.odds:'')),a);
         host.append(item);
       });
       expires=setTimeout(render,Math.max(1,Math.min(expiry,rows.length?Date.parse(rows[0].start):expiry)-now+5));
