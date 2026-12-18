@@ -5097,6 +5097,8 @@ def main():
     stamp_public_pages(SITE)
     _seo_finish(SITE)
     _lifetime_copy(SITE)
+    from tools.offer_availability import apply_availability
+    apply_availability(SITE, False)
     _security_meta(SITE)
     _publish_light_data(SITE)
     no_page = [s['id'] for s in index if not os.path.exists(os.path.join(SITE, 'data', 'p', s['id'] + '.json'))]
