@@ -5,7 +5,7 @@
   "kind": "Handicapper marketplace and betting media site",
   "checked": "20 Nov 2026",
   "checked_iso": "2026-11-20",
-  "updated_iso": "2026-11-22",
+  "updated_iso": "2026-12-18",
   "title": "WagerTalk Review 2026: Pricing, Record, Is It Worth It?",
   "description": "WagerTalk review, checked 20 Nov 2026: prices from $15 picks to $1,999 a year, the store credit guarantee, sales claims checked against its own Last 20 lists.",
   "h1": "WagerTalk review",
@@ -153,13 +153,13 @@
     "text": "In this edition no WagerTalk handicapper is matched to a Watchdog graded record, so we make no claim about how these handicappers perform.",
     "context": "For scale: WagerTalk sales copy features short runs at 70% and higher, while the four Last 20 lists we added up came to 39-40-1 combined."
   },
-  "customers_intro": "Independent customer evidence on WagerTalk is thin and one sided. CapperTek lists 14 reviews from March 2021 to July 2026, and none we read was positive; one has no text. Reddit, TheRX and Sportsbook Review add a handful of buyer posts from 2024 to 2026, all describing losses. Trustpilot had no reviews when we checked. Unhappy buyers are the likeliest to write, so this tells you what goes wrong for some buyers, not how many. CapperTek says its reviews are user generated and it does not guarantee their accuracy.",
+  "customers_intro": "Independent customer evidence on WagerTalk is thin and one sided. CapperTek lists 14 reviews from March 2021 to July 2026, and none we read was positive; one has no text. Reddit, TheRX and Sportsbook Review add about a dozen buyer posts from 2024 to 2026, nearly all describing losses, with two short Reddit replies from buyers who said they were ahead. Trustpilot had no reviews when we checked. Unhappy buyers are the likeliest to write, so this tells you what goes wrong for some buyers, not how many. CapperTek says its reviews are user generated and it does not guarantee their accuracy.",
   "customers": [
     {
       "type": "Our summary",
       "tone": "Negative",
-      "date": "Read 20 Nov 2026",
-      "text": "We read about 20 independent buyer posts from 2021 to 2026 across CapperTek, Reddit, TheRX and Sportsbook Review, and every one that judged the paid picks was negative. The same story repeats: a buyer paid for a handicapper with strong advertised numbers, often on a long pass, and finished down. Year pass buyers on Reddit in 2024 and 2025 said they lost following one handicapper's unit sizes for a year; a TheRX member in 2026 said two years with another had not been profitable; a 2026 CapperTek reviewer named six handicappers who all lost over four months. Several reviewers allege that the site shows only good stats or changes results, which we could not verify. The free odds board and content get praise, though one longtime odds board user was blocked for heavy use. TheRX's daily pick threads ban posting any WagerTalk handicapper. We found no positive independent review of the paid picks.",
+      "date": "Read 18 Dec 2026",
+      "text": "We read about 30 independent buyer posts from 2021 to 2026 across CapperTek, Reddit, TheRX and Sportsbook Review, and nearly all that judged the paid picks were negative. The same story repeats: a buyer paid for a handicapper with strong advertised numbers, often on a long pass, and finished down. Year pass buyers on Reddit in 2024 and 2025 said they lost following one handicapper's unit sizes for a year, and one said a $1,500 yearly package did worse than their own picks; a Reddit poster in November 2024 said none of several handicappers beat 50% for them over about a year and a half; a TheRX member in 2026 said two years with another had not been profitable; a 2026 CapperTek reviewer named six handicappers who all lost over four months. Several reviewers allege that the site shows only good stats or changes results, which we could not verify. The free odds board and content get praise, though one longtime odds board user was blocked for heavy use. TheRX's daily pick threads ban posting any WagerTalk handicapper. The only positive reports we found on the paid picks are two short Reddit replies, from February 2025 and May 2026, by buyers who said they were winning at the time; neither showed a record.",
       "source": null
     },
     {
@@ -212,6 +212,27 @@
       "source": 17
     },
     {
+      "type": "Customer report",
+      "tone": "Mixed",
+      "date": "Oct 2024 to May 2026",
+      "text": "A long running r/sportsbetting thread about splitting a WagerTalk year pass drew replies from several people who said they had paid. One said they love the free daily shows but once spent $1,500 on a handicapper's yearly package, saw it do worse than their own picks, and stopped following it within weeks. Two said they bought the Steve Merril yearly pass in 2024, one at $1,200; a month in, one reported a strong start followed by about 40% over two and a half weeks, and the other called the NBA picks poor and few. On the other side, a February 2025 reply said a package bought in late December had been hot since, while noting the site only showed about a month of history, and a May 2026 reply said that buying whoever is on a run and moving on had them at 20-4 and up about $7,000 that month on $600 of picks. None of them posted a log, so we could not verify any of it.",
+      "source": 25
+    },
+    {
+      "type": "Forum allegation",
+      "tone": "Negative",
+      "date": "12 Dec 2025",
+      "text": "In the same thread, a commenter who said they had watched the site closely for several days alleged that the page listing the previous day's plays leaves out some of the free picks given the day before, which would change the win rate shown. They gave no examples, and we could not verify the claim.",
+      "source": 25
+    },
+    {
+      "type": "Customer report",
+      "tone": "Negative",
+      "date": "20 Nov 2024",
+      "text": "An r/sportsbetting post titled as a WagerTalk review said the poster had bought from several of the handicappers over about a year and a half, contacted customer support, and that none had finished above 50% for them. A reply agreed that several of the handicappers are not very good but said buyers need realistic expectations: 54% is a long term winner, and any seller will have losing streaks. The poster shared no records.",
+      "source": 26
+    },
+    {
       "type": "Forum post",
       "tone": "Negative",
       "date": "29 Sep 2026",
@@ -243,7 +264,7 @@
       "type": "Not found",
       "tone": "Neutral",
       "date": "Checked 20 Nov 2026",
-      "text": "A Better Business Bureau search for WagerTalk returned no results. Trustpilot showed an unclaimed WagerTalk profile with 0 reviews on 7 Nov 2026 and refused our request today. We found no WagerTalk app in the US App Store search and no positive independent review of the paid picks.",
+      "text": "A Better Business Bureau search for WagerTalk returned no results. Trustpilot showed an unclaimed WagerTalk profile with 0 reviews on 7 Nov 2026 and refused our request on 20 Nov 2026. We found no WagerTalk app in the US App Store search and no detailed positive independent review of the paid picks.",
       "source": 21
     }
   ],
@@ -437,6 +458,16 @@
       "title": "WagerTalk: Steve Merril profile (Last 20)",
       "url": "https://www.wagertalk.com/profile/steve-merril",
       "accessed": "20 Nov 2026"
+    },
+    {
+      "title": "Reddit r/sportsbetting: Anyone who listens to WagerTalk (buyer replies, Oct 2024 to May 2026)",
+      "url": "https://www.reddit.com/r/sportsbetting/comments/1g3q1bt/anyone_who_listens_to_wagertalk/",
+      "accessed": "18 Dec 2026"
+    },
+    {
+      "title": "Reddit r/sportsbetting: Wagertalk Review (20 Nov 2024)",
+      "url": "https://www.reddit.com/r/sportsbetting/comments/1gvhfcp/wagertalk_review/",
+      "accessed": "18 Dec 2026"
     }
   ],
   "pricing_source": 3

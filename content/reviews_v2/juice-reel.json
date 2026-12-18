@@ -5,7 +5,7 @@
   "kind": "Bet tracking app with a marketplace of paid pick sellers",
   "checked": "20 Nov 2026",
   "checked_iso": "2026-11-20",
-  "updated_iso": "2026-12-07",
+  "updated_iso": "2026-12-18",
   "title": "Juice Reel Review 2026: Pricing, Record, Is It Worth It?",
   "description": "Juice Reel review, checked 20 Nov 2026: seller prices, how synced records and auto tail work, no refund terms, and what app users and Reddit report.",
   "h1": "Juice Reel review",
@@ -170,8 +170,8 @@
     {
       "type": "Our summary",
       "tone": "Mixed",
-      "date": "Read 20 Nov 2026",
-      "text": "We read about 15 independent sources from 2021 to November 2026: Apple and Google Play reviews, about a dozen Reddit threads and one Covers post. The pattern is clear on two points. First, users broadly trust the tracker and the records: several say the app imports their full sportsbook history, that bets cannot be hidden or edited, and that it is better than rival trackers for this; members even use Juice Reel records to call out touts on other forums. Second, following sellers is harder than the leaderboard makes it look. One buyer in 2025 said they lost about $2,000 over three months because top sellers bet at the opening number and the line moved first, and replies to 2026 auto tail threads ask whether profits survive subscription costs and point out survivorship and price movement. Complaints that repeat are sportsbook sync failures (2022, 2025, 2026), and one Google Play reviewer in November 2026 said a seller blocked them after they asked how to cancel and they kept being billed. We found no BBB complaint, lawsuit or regulator action. Several Reddit posts read like promotion by sellers or the company, and some were removed by moderators, so we gave them less weight.",
+      "date": "Read 18 Dec 2026",
+      "text": "We read about 15 independent sources from 2021 to November 2026: Apple and Google Play reviews, about a dozen Reddit threads and one Covers post. The pattern is clear on two points. First, users broadly trust the tracker and the records: several say the app imports their full sportsbook history, that bets cannot be hidden or edited, and that it is better than rival trackers for this; members even use Juice Reel records to call out touts on other forums. Second, following sellers is harder than the leaderboard makes it look. One buyer in 2025 said they lost about $2,000 over three months because top sellers bet at the opening number and the line moved first, and replies to 2026 auto tail threads ask whether profits survive subscription costs and point out survivorship and price movement. A May 2025 Reddit user praised it as one of the few trackers that syncs with BetOnline, while another in the same thread found the data noisy. Complaints that repeat are sportsbook sync failures (2022, 2025, 2026), and one Google Play reviewer in November 2026 said a seller blocked them after they asked how to cancel and they kept being billed. We found no BBB complaint, lawsuit or regulator action. Several Reddit posts read like promotion by sellers or the company, and some were removed by moderators, so we gave them less weight.",
       "source": null
     },
     {
@@ -299,6 +299,13 @@
       "date": "Checked 20 Nov 2026",
       "text": "We found no BBB profile, lawsuit or regulator action naming Juice Integration, and no TheRX or Sportsbook Review thread about Juice Reel. Trustpilot was not checked, per our sourcing rules. Many Reddit threads about Juice Reel from 2024 were removed by moderators, so we could not read them.",
       "source": null
+    },
+    {
+      "type": "Customer report",
+      "tone": "Mixed",
+      "date": "13 and 14 May 2025",
+      "text": "Under a Reddit announcement of a question session with the Juice Reel founder, one user said they had used the app for a while, that it is one of the few trackers that works with BetOnline, and that they had always been happy with it. Another user who had synced their books said they found the app a lot of noise and no easier for spotting trends than anywhere else. The thread was hosted by a promoter and the company took part, so read the friendly replies with that in mind.",
+      "source": 23
     }
   ],
   "conflicts": [
@@ -490,6 +497,11 @@
       "title": "Juice Reel privacy policy, last updated 10 Aug 2026 (connected account data, sale of data, opt out)",
       "url": "https://juicereel.com/privacy-policy",
       "accessed": "7 Dec 2026"
+    },
+    {
+      "title": "Reddit r/sportsbetting: AMA announcement with the Juice Reel founder (user replies, May 2025)",
+      "url": "https://www.reddit.com/r/sportsbetting/comments/1klvo5l/ill_be_hosting_ricky_gold_the_founder_and_ceo_of/",
+      "accessed": "18 Dec 2026"
     }
   ],
   "pricing_source": 0,
