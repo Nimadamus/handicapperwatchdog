@@ -455,7 +455,7 @@
       '<div class="grid g21">' + perfBlock('net', S.net, S.netDays, 'data-netdays', 'Established accounts performance', 'Running net units') + sportCard + '</div>' +
       (has ? '' : '<div class="grid">' + card('Recent results', 'Latest graded picks from established accounts', pickTable(ProLib.sortRows(S.net, 'date', -1).slice(0, 8), true), '<a class="link" href="#results">All results</a>') + '</div>');
 
-    $('dview').innerHTML = mineHtml + (S.index.meta && S.index.meta.pro && S.index.meta.pro.pending_feed ?
+    $('dview').innerHTML = mineHtml + (S.index.meta && S.index.meta.pro && S.index.meta.pro.pending_feed && S.index.meta.pro.pending_count > 0 ?
       '<div class="panel pb"><a class="btn pro" href="top-picks.html#rankedPending">Check upcoming picks</a> <span class="muted">Scheduled picks from tracked accounts, shown separately from contests.</span></div>' : '') + all + contestCard() +
       '<p class="dfoot">Records are past results, not predictions or a guarantee. Watchdog Pro does not tell you what to bet.</p>';
   }

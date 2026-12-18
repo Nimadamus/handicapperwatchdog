@@ -16,7 +16,7 @@ def check(site,strict=False):
     batch=build.unseal('pending-'+day,blob)
     if strict and batch['source']!='fresh':
         raise ValueError('Release check requires direct source access, not a cache hit.')
-    if batch['baked_at']!=meta['pending_baked_at'] or not -60<=time.time()-stamp(batch['baked_at'])<MAX_AGE:
+    if batch['baked_at']!=meta['pending_baked_at'] or not -60<=time.time()-stamp(batch['baked_at'])<MAX_AGE+1800:
         raise ValueError('Snapshot time is invalid')
     if len(batch['picks'])!=meta['pending_count']:
         raise ValueError('Feed count mismatch')

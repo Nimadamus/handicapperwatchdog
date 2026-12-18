@@ -1,5 +1,5 @@
-"""Pending export, isolated from public payloads. Cache only validated sealed snapshots."""
-import math, os, re, time, json, tempfile
+"""Pending export, isolated from public payloads. Only a snapshot fetched in this build is ever published."""
+import math, re, time, json
 from pathlib import Path
 from datetime import datetime
 import urllib.request
@@ -31,7 +31,7 @@ def normalize(data, now):
             market,side,line,odds=p.get('market'),p.get('side'),p.get('line'),p.get('odds')
             if not limit or market not in ('moneyline','spread','total'):continue
             if side not in (('over','under') if market=='total' else ('home','away')):continue
-            if type(odds) not in (int,float) or not 100<=abs(odds)<2000:continue
+            if odds is not None and (type(odds) not in (int,float) or not 100<=abs(odds)<2000):continue
             if market=='moneyline' and line is not None:continue
             if market!='moneyline' and (type(line) not in (int,float) or not math.isfinite(line) or
                 (not 0<line<=400 if market=='total' else abs(line)>limit)):continue
@@ -47,6 +47,8 @@ def normalize(data, now):
         if sig not in seen:
             rows.append(row)
             seen.add(sig)
+    if len(rows)!=len(data['picks']):
+        print('Ranked export rows not published (invalid, duplicate or out of window):',len(data['picks'])-len(rows))
     return {'schema':2,'board_baked_at':data['board_baked_at'],'picks':rows}
 
 def load(url, token, mask, seal, unseal, cache, clock=time.time, sleep=time.sleep):
@@ -76,26 +78,17 @@ def load(url, token, mask, seal, unseal, cache, clock=time.time, sleep=time.slee
             break
         except Exception as exc:
             if getattr(exc,'code',0) in (401,403,503) or (isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError)):
-                print('::warning::Ranked export unavailable or unverified. Cache disabled.')
+                print('::warning::Ranked export unavailable or unverified. No ranked feed published.')
                 return None
-    source='fresh'
     if data is None:
-        try:
-            data=validate(unseal(key,path.read_text(encoding='ascii')))
-            source='cached'
-            print('::warning::Using a recent sealed ranked snapshot after an export outage.')
-        except Exception:
-            print('::warning::No usable ranked snapshot. Graded records remain available.')
-            return None
-    else:
-        try:
-            path.parent.mkdir(parents=True,exist_ok=True)
-            blob=seal(key,data)
-            with tempfile.NamedTemporaryFile('w',dir=path.parent,delete=False,encoding='ascii') as tmp:
-                tmp.write(blob)
-            os.replace(tmp.name,path)
-        except OSError:
-            print('::warning::Could not cache ranked snapshot.')
+        # Never publish an older snapshot: a pick removed or edited at the source must not stay visible through an outage.
+        print('::warning::Ranked export unavailable. No ranked feed published. Graded records remain available.')
+        return None
+    source='fresh'
+    try:
+        if path.exists():path.unlink()
+    except OSError:
+        pass
     by_id={}
     for p in data['picks']:
         by_id.setdefault(mask(p['slug']),[]).append({k:p[k] for k in FIELDS})

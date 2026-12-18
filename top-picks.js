@@ -14,12 +14,19 @@
     if (!s.api) return gate('Watchdog Pro accounts are unavailable right now. Please try again in a few minutes.');
     if (!s.signed_in) return gate('Sign in to a Watchdog Pro account to see the top handicapper picks.');
     if (!s.pro) return gate('Top handicapper picks are part of Watchdog Pro.');
+    var cur = null, seen = null;
     var load = function (quiet) {
     HWD.consensus().then(function (all) {
       if (!all || !all.sports || !Object.keys(all.sports).length) { HWD._cons = null; throw new Error('empty'); }
+      var again = function () { setTimeout(function () { HWD._cons = null; load(false); }, 300000); };
+      if (seen === all.fetched_at) return again();
+      seen = all.fetched_at;
+      var open = {};
+      document.querySelectorAll('#tpBody details[open][data-r]').forEach(function (n) { open[n.getAttribute('data-r')] = 1; });
       var age = Math.round((Date.now() - Date.parse(all.fetched_at)) / 60000);
       var sports = Object.keys(all.sports), today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
       var view = function (sp) {
+        cur = sp;
         var d = all.sports[sp];
         var cons = d.consensus.filter(function (e) { return e.n >= 3 && ProLib.contestOpen(e.d, today); }).slice(0, 40);
         var rows = cons.map(function (e) {
@@ -28,7 +35,7 @@
         }).join('');
         var cards = d.contestants.filter(function (c) { return c.picks.length; }).map(function (c) {
           var li = c.picks.map(function (p) { return '<li>' + esc(p.d) + ' &middot; ' + esc(p.m) + ' &middot; <b>' + esc(p.pick) + '</b></li>'; }).join('');
-          return '<details class="panel" style="margin:6px 0"><summary style="padding:10px 14px;cursor:pointer"><b>#' + c.rank + '</b> &nbsp;' + c.w + '-' + c.l + (c.t ? '-' + c.t : '') + ' &middot; ' + esc(c.pct) + ' &middot; ' + esc(c.units) + ' contest units &middot; ' + c.picks.length + ' open</summary><ul style="margin:0;padding:6px 14px 12px 32px">' + li + '</ul></details>';
+          return '<details class="panel" data-r="' + esc(sp + ':' + c.rank) + '" style="margin:6px 0"><summary style="padding:10px 14px;cursor:pointer"><b>#' + c.rank + '</b> &nbsp;' + c.w + '-' + c.l + (c.t ? '-' + c.t : '') + ' &middot; ' + esc(c.pct) + ' &middot; ' + esc(c.units) + ' contest units &middot; ' + c.picks.length + ' open</summary><ul style="margin:0;padding:6px 14px 12px 32px">' + li + '</ul></details>';
         }).join('');
         document.getElementById('tpBody').innerHTML = '<h2>' + esc(sp) + ' consensus: where the top ' + d.size + ' contestants agree</h2>' +
           '<div class="tw"><table class="mini stk tpc"><thead><tr><th class="l s2">Date</th><th class="l s2">Game</th><th class="l s1">Side</th><th class="s6">On this side</th><th class="s2">Other side</th></tr></thead><tbody>' + (rows || '<tr><td colspan="5" class="l empty">No pick has 3 or more contestants on it yet.</td></tr>') + '</tbody></table></div>' +
@@ -38,9 +45,10 @@
       set('<p class="muted">Updated ' + (age < 2 ? 'just now' : age < 90 ? age + ' minutes ago' : Math.round(age / 60) + ' hours ago') + '. Rank is by record in each sport&rsquo;s contest; contestants are listed by rank and record only. Each line or price is the most common one among the contestants on that side (NHL and MLB teams show the moneyline). A game stays listed until the contest grades it, so it may have started. Contest units are Covers contest points, not betting units: a standard win pays 500. <a href="dashboard.html" style="text-decoration:underline">Back to your dashboard</a></p><p>' +
         sports.map(function (sp) { return '<button type="button" class="btn ghost" data-sp="' + esc(sp) + '">' + esc(sp) + '</button> '; }).join('') + '</p><div id="tpBody"></div>');
       document.querySelectorAll('[data-sp]').forEach(function (b) { b.onclick = function () { view(b.getAttribute('data-sp')); }; });
-      view(sports[0]);
-      setTimeout(function () { HWD._cons = null; load(false); }, 300000);
-    }).catch(function () { setTimeout(function () { load(true); }, 300000); if (quiet) return; set('<section class="panel" role="status"><div class="pb"><p><b>Open contest picks are temporarily unavailable.</b> This page checks again on its own every 5 minutes, so there is nothing you need to do. It depends on the public Covers contest site; when that site is under maintenance or between slates there are no open picks to show, and the list fills in on its own once it returns.</p><p>Everything else in your Pro account works as usual.</p><p><a class="btn ghost" href="dashboard.html">Back to your dashboard</a></p></div></section>'); });
+      view(sports.indexOf(cur) >= 0 ? cur : sports[0]);
+      document.querySelectorAll('#tpBody details[data-r]').forEach(function (n) { if (open[n.getAttribute('data-r')]) n.open = true; });
+      again();
+    }).catch(function () { seen = null; setTimeout(function () { load(true); }, 300000); if (quiet) return; set('<section class="panel" role="status"><div class="pb"><p><b>Open contest picks are temporarily unavailable.</b> This page checks again on its own every 5 minutes, so there is nothing you need to do. It depends on the public Covers contest site; when that site is under maintenance or between slates there are no open picks to show, and the list fills in on its own once it returns.</p><p>Everything else in your Pro account works as usual.</p><p><a class="btn ghost" href="dashboard.html">Back to your dashboard</a></p></div></section>'); });
     };
     load();
   });

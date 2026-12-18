@@ -31,17 +31,17 @@ class Pending(unittest.TestCase):
   data=self.read()
   self.assertEqual(len(data['by_id']['0123456789']),1)
   self.assertNotIn('forbidden',str(data))
-  self.assertNotIn('private marker',self.cache.read_text())
+  self.assertFalse(self.cache.exists())
   self.assertNotIn('th-1003',str(data))
  def test_outage_expiry_recovery(self):
-  self.save([self.p]);self.read()
+  self.cache.write_text(build.seal('ranked-pending-cache-v2',{'schema':2,'board_baked_at':self.iso(0),'picks':[self.p]}))
+  self.save([self.p]);self.assertEqual(self.read()['source'],'fresh')
+  self.assertFalse(self.cache.exists())
   self.src.write_text('bad')
-  self.assertEqual(self.read(20)['source'],'cached')
-  self.assertFalse(self.read(901)['by_id'])
-  self.assertIsNone(self.read(5400))
+  self.assertIsNone(self.read(20))
+  self.cache.write_text(build.seal('ranked-pending-cache-v2',{'schema':2,'board_baked_at':self.iso(0),'picks':[self.p]}))
+  self.assertIsNone(self.read(20))
   self.save([]);self.assertEqual(self.read()['source'],'fresh')
-  self.src.write_text('bad')
-  self.assertFalse(self.read()['by_id'])
  def test_bad_clock_or_corrupt_cache(self):
   self.save([self.p],-5500);self.assertIsNone(self.read())
   self.save([self.p],90);self.assertIsNone(self.read())
@@ -65,6 +65,8 @@ class Pending(unittest.TestCase):
    payload={'source':source,'baked_at':ts,'picks':[item]}
    (target/'pending.bin').write_text(build.seal_daily('pending',payload))
    check(self.path)
+   with patch('time.time',return_value=time.time()+feed.MAX_AGE+600):check(self.path)
+   with patch('time.time',return_value=time.time()+feed.MAX_AGE+1900):self.assertRaises(ValueError,check,self.path)
    if source=='cached':self.assertRaises(ValueError,check,self.path,True)
    else:
     with patch.object(build,'fetch_pending',return_value=dict(source='fresh',board_baked_at=ts,by_id={item['id']:[item]})):
@@ -77,6 +79,8 @@ class Pending(unittest.TestCase):
    self.assertFalse(self.read()['by_id'])
   self.save([self.p,dict(self.p,market='moneyline',line=None)])
   self.assertEqual(len(self.read()['by_id']['0123456789']),1)
+  self.save([dict(self.p,odds=None),dict(self.p,market='moneyline',line=None,side='away',odds=None)])
+  self.assertEqual([r['odds'] for r in self.read()['by_id']['0123456789']],[None,None])
   with self.assertRaises(ValueError):feed.normalize({'picks':[],'board_baked_at':self.iso(0)},self.now)
  def test_maintenance(self):
   with patch('urllib.request.urlopen',side_effect=HTTPError('url',503,'',{},BytesIO(b'Site contests paused')) ) as op,patch('time.sleep'):
