@@ -152,6 +152,7 @@ test('anonymous visitor is free and gets no Pro key', async () => {
   const me = await t.call('GET', '/api/me');
   assert.equal(me.body.pro, false); assert.equal(me.body.signed_in, false);
   assert.equal((await t.call('GET', '/api/pro/key?id=0123456789')).status, 401);
+  assert.equal((await t.call('GET', '/api/pro/key?id=pending')).status, 401);
   assert.equal((await t.call('GET', '/api/pro/key?id=board')).status, 401, 'board key is not public');
 });
 
@@ -269,6 +270,7 @@ test('cancel at period end keeps access until Stripe ends the subscription', asy
   await t.hook({ id: 'evt_c2', type: 'customer.subscription.deleted', data: { object: { ...t.S.subs[sub.id], status: 'canceled' } } });
   me = await t.call('GET', '/api/me');
   assert.equal(me.body.pro, false);
+  assert.equal((await t.call('GET', '/api/pro/key?id=pending')).status, 402);
   assert.equal((await t.call('GET', '/api/pro/key?id=0123456789')).status, 402);
 });
 
@@ -1278,6 +1280,7 @@ test('lifetime: subscription events never remove it, and a lifetime member canno
   const t = setup(LT);
   const { sid, s } = await buyLifetime(t);
   await t.call('GET', '/api/checkout/complete?session_id=' + sid);
+  assert.equal((await t.call('GET', '/api/pro/key?id=pending')).status, 200);
   const old = t.S.makeSub(s.customer, 'price_m', 'canceled');
   await t.hook({ id: 'lt_subdel', type: 'customer.subscription.deleted', created: T(), data: { object: old } });
   await t.hook({ id: 'lt_fail', type: 'invoice.payment_failed', created: T(), data: { object: { customer: s.customer, subscription: old.id } } });

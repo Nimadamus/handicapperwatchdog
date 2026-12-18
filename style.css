@@ -1124,3 +1124,8 @@ table.ranktbl .cap .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowr
 #researchCost input{width:100%;min-width:0;padding:12px;color:inherit;background:var(--s1);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px}
 #researchCost output{display:block;font-size:20px;font-weight:750;margin:10px 0}
 @media(max-width:360px){.windowGrid{grid-template-columns:1fr}}
+
+#rankedPending{margin:18px auto;max-width:min(1080px,94vw);overflow-wrap:anywhere}
+#rankedPending article{display:grid;grid-template-columns:1fr 1.5fr 1fr 1fr;gap:12px;border-top:1px solid var(--line);padding:12px 0}
+#rankedPending select{padding:10px;border-radius:8px;max-width:100%;margin:10px 0}
+@media(max-width:720px){#rankedPending article{grid-template-columns:1fr;gap:4px}}
