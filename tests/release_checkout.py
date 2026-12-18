@@ -6,6 +6,7 @@ api='https://api.handicapperwatchdog.com'
 headers={'Access-Control-Allow-Origin':base,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Headers':'content-type','Access-Control-Allow-Methods':'POST, GET, OPTIONS'}
 local=True
 assert len(sys.argv)==2 and Path(sys.argv[1]).resolve().is_relative_to(Path('_preview').resolve())
+second='lifetime' if 'data-plan="lifetime"' in (Path(sys.argv[1])/'pricing.html').read_text(encoding='utf8') else 'annual'
 def route(r):
  q=r.request
  if q.method=='OPTIONS':return r.fulfill(status=204,headers=headers)
@@ -18,7 +19,7 @@ def route(r):
  if q.url==base+'/mock-done':return r.fulfill(body='OK')
  if q.url==api+'/api/me':
   if mode=='offline':return r.abort()
-  if local:return r.fulfill(json={'billing':mode!='off','pro':mode=='member','signed_in':mode=='member'},headers=headers)
+  if local:return r.fulfill(json={'lifetime_offer':True,'billing':mode!='off','pro':mode=='member','signed_in':mode=='member'},headers=headers)
   return r.continue_()
  if q.url.startswith(base+'/'):
   if not local:return r.continue_()
@@ -32,7 +33,7 @@ with sync_playwright() as p:
  exe=next(Path(os.environ['LOCALAPPDATA']).glob('ms-playwright/chromium_headless_shell-*/**/chrome-headless-shell.exe'))
  b=p.chromium.launch(headless=True,executable_path=str(exe))
  for w in [390,1440]:
-  for mode in (['monthly','annual','fail','offline','off','member','tracking','busy','back'] if local else ['monthly','annual']):
+  for mode in (['monthly',second,'fail','offline','off','member','tracking','busy','back'] if local else ['monthly',second]):
    calls=[]
    t=b.new_page(viewport={'width':w,'height':844},service_workers='block')
    t.set_default_timeout(5000)
@@ -41,7 +42,7 @@ with sync_playwright() as p:
    t.on('pageerror',lambda e:errors.append(str(e)))
    t.goto(base+'/pricing.html'+('?canceled=1' if mode=='back' else ''),wait_until='domcontentloaded')
    t.evaluate('()=>HWD.ready.then(s=>[s.api,s.billing])')
-   plan='annual' if mode=='annual' else 'monthly'
+   plan=second if mode==second else 'monthly'
    btn=t.locator('[data-plan='+plan+']')
    print(w,mode,t.url,btn.inner_text(),round(btn.bounding_box()['y']),flush=True)
    if mode in ('off','member'):

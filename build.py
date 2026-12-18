@@ -1871,8 +1871,8 @@ def _write_guides(site, meta, cappers):
                       'Watchdog Pro is $49.99 a month or $499 a year: open contest picks and consensus, a daily dashboard and watchlist, and complete graded pick logs.',
                       'https://handicapperwatchdog.com/pricing.html',
                       '''<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Pricing</span></nav>
-<div class="pagehead"><div><div class="eyebrow">Watchdog Pro</div><h1>What Watchdog Pro includes</h1>
-<p class="muted"><b>$49.99 monthly or $499 yearly.</b> Both plans include every graded pick behind each record. Filter by sport, odds or date and track accounts on your daily dashboard.</p>
+<div class="pagehead"><div><div class="eyebrow">Watchdog Pro</div><h1 id="proTitle">See what’s behind the record</h1>
+<p class="muted"><b>$49.99 monthly or $499 yearly.</b> Both plans include full pick histories, filters by sport and odds, and a personal dashboard.</p>
 <p class="muted">Ranked accounts show settled picks only. Open contest picks depend on Covers availability.</p>
 <p class="muted small">Renews automatically. Turn off renewal in <a href="account.html">your account</a> or <a href="contact.html">get billing help</a>.</p>
 <p class="pcnote" style="margin:10px 0 0"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span></p></div></div>
@@ -1880,7 +1880,7 @@ def _write_guides(site, meta, cappers):
 <div class="fld" id="buyerBox" style="display:none;max-width:360px;margin:0 0 14px"><label for="buyerEmail">Email for your Watchdog Pro account</label><input id="buyerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
 <section class="plans">
 <div class="plan best"><div class="eyebrow">Monthly</div><div class="amt"><b>$49.99</b><span>a month</span></div>
-<p>Full access. Cancel renewal in your account.</p>
+<p>Full access from day one. Cancel renewal anytime.</p>
 <button class="btn pro full" type="button" data-plan="monthly" disabled>Subscribe monthly, $49.99</button></div>
 <div class="plan"><div class="eyebrow">Annual</div><div class="amt"><b>$499</b><span>a year</span></div>
 <p>Twelve months at $49.99 is $599.88. Annual is $499, so the year costs $100.88 less. That is $41.58 a month, billed once.</p>
@@ -1906,8 +1906,8 @@ def _write_guides(site, meta, cappers):
 <tr><td class="l">Handicapper names and links to their public accounts</td><td>Yes</td><td>Yes</td></tr>
 </tbody></table></div></section>
 <section class="panel" style="margin:0 0 18px"><div class="ph"><h2 style="font-size:15px">Your first ten minutes of Pro</h2></div><div class="pb"><ol style="margin:0 0 0 18px;padding:0">
-<li style="margin:4px 0"><b>Open your dashboard.</b> You land on it right after checkout. It shows today&rsquo;s open contest picks first, then the accounts you follow.</li>
-<li style="margin:4px 0"><b>See where the contest leaders agree.</b> Open picks from the top 100 of each sport&rsquo;s public Covers King of Covers contest leaderboard, refreshed about every 30 minutes. They are listed by rank and record, and are separate from the accounts we grade.</li>
+<li style="margin:4px 0"><b>Open your dashboard.</b> After checkout, compare recent results with the full record and save an account to follow.</li>
+<li style="margin:4px 0"><b>When the contest feed is available, see where leaders agree.</b> Open picks from the top 100 of each sport&rsquo;s public Covers King of Covers contest leaderboard, refreshed about every 30 minutes. They are listed by rank and record, and are separate from the accounts we grade.</li>
 <li style="margin:4px 0"><b>Follow a few accounts.</b> Their new graded results collect on your dashboard, and you can turn on a daily email.</li>
 <li style="margin:4px 0"><b>Open a complete pick log.</b> Every established record (100 or more graded picks) opens to its full graded history: game, pick, odds, result, units and post time.</li>
 <li style="margin:4px 0"><b>Click any stat row.</b> A row such as NBA spreads opens the exact picks behind it, so you can see whether it was a few long shots or a steady run.</li>
@@ -4722,7 +4722,7 @@ _LIFETIME_COPY = (
     ('<div class="plan"><div class="eyebrow">Annual</div><div class="amt"><b>$499</b><span>a year</span></div>',
      '<div class="plan"><div class="eyebrow">Lifetime</div><div class="amt"><b>$499</b><span>once</span></div>'),
     ('<p>Twelve months at $49.99 is $599.88. Annual is $499, so the year costs $100.88 less. That is $41.58 a month, billed once.</p>',
-     '<p>One payment of $499. No renewal and nothing to cancel. Ten months at $49.99 is $499.90, so lifetime costs less than ten months of monthly.</p>'),
+     '<p>Full access with one payment. No renewal. Save $100.88 compared with 12 monthly payments of $49.99.</p>'),
     ('<button class="btn ghost full" type="button" data-plan="annual" disabled>Subscribe yearly, $499</button>',
      '<button class="btn ghost full" type="button" data-plan="lifetime" disabled>Get lifetime access, $499</button>'),
     ("'<p>$49.99 a month or $499 a year. Past results, not predictions.</p>", "'<p>$49.99 a month or $499 once for lifetime access. Past results, not predictions.</p>"),

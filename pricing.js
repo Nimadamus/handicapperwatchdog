@@ -22,6 +22,25 @@
       document.getElementById('planNote').textContent = 'Checkout is unavailable right now. Please try again in a few minutes.';
       return;
     }
+    // Carry only the public profile ID and selected plan across a Stripe return.
+    // This is display context only. The API controls membership and prices.
+    var params = new URLSearchParams(location.search);
+    var canceled = params.get('canceled') === '1';
+    var profile = params.get('profile'), previous = '';
+    if (canceled) {
+      try {
+        var last = JSON.parse(sessionStorage.getItem('hwd_checkout_choice') || '{}');
+        if (Date.now() - last.at < 1800000) { profile = last.profile; previous = last.plan; }
+      } catch (_) {}
+    }
+    if (/^[a-f0-9]{10}$/.test(profile || '')) {
+      fetch('data/p/' + profile + '.json').then(function (r) { return r.json(); }).then(function (p) {
+        var count = Number(p.overview && p.overview.picks), name = p.summary && p.summary.name;
+        var title = document.getElementById('proTitle');
+        if (!title || !name || !Number.isSafeInteger(count) || count <= (p.ledger || []).length) return;
+        title.textContent = 'Explore all ' + count.toLocaleString('en-US') + ' graded picks from ' + name;
+      }).catch(function () {});
+    } else profile = '';
     var label = { annual: 'Subscribe yearly, $499', monthly: 'Subscribe monthly, $49.99', lifetime: 'Get lifetime access, $499' };
     // The lifetime button works only while the server offers it; otherwise it says so and the monthly plan stays open.
     btns.forEach(function (b) { if (b.getAttribute('data-plan') === 'lifetime' && !s.lifetime_offer) { b.setAttribute('data-off', '1'); } });
@@ -29,6 +48,22 @@
     document.getElementById('planNote').textContent = 'Secure checkout by Stripe.';
     var box = document.getElementById('buyerBox'), email = document.getElementById('buyerEmail');
     if (box && !s.signed_in) box.style.display = 'block';
+    if (canceled && (previous === 'monthly' || previous === 'lifetime')) {
+      var chosen = document.querySelector('[data-plan="' + previous + '"]');
+      if (chosen && !chosen.disabled) {
+        var resume = document.createElement('button');
+        resume.type = 'button'; resume.className = 'btn pro sm';
+        resume.textContent = previous === 'monthly' ? 'Resume monthly checkout' : 'Resume lifetime checkout';
+        resume.addEventListener('click', function () {
+          if (chosen.disabled) return;
+          if (box && box.style.display !== 'none' && email && !email.value.trim()) {
+            email.focus(); show('Enter your email, then select the highlighted plan to continue.');
+          } else chosen.click();
+        });
+        note.appendChild(document.createTextNode(' ')); note.appendChild(resume);
+        chosen.closest('.plan').classList.add('returnPlan');
+      }
+    }
     btns.forEach(function (b) {
       b.addEventListener('click', function () {
         var addr = email && box && box.style.display !== 'none' ? email.value.trim() : '';
@@ -44,6 +79,7 @@
           btns.forEach(function (x) { x.disabled = x.getAttribute('data-off') === '1'; });
           b.textContent = label[plan];
         }
+        try { sessionStorage.setItem('hwd_checkout_choice', JSON.stringify({ plan: plan, profile: profile, at: Date.now() })); } catch (_) {}
         HWD.stage && HWD.stage('plan_' + plan);
         // A blocked analytics script must never prevent checkout.
         var attr;

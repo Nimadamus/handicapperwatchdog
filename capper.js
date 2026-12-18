@@ -2,7 +2,7 @@
   'use strict';
   var root = document.getElementById('prof');
   var id = new URLSearchParams(location.search).get('id') || document.body.getAttribute('data-cid') || '';
-  var PRO = 'pricing.html';
+  var PRO = 'pricing.html' + (/^[a-f0-9]{10}$/.test(id) ? '?profile=' + id : '');
   // Conversion preview (off unless ?conv=1 was opened once on this device, ?conv=0 clears): the Pro prompt built from this profile's own real counts.
   var CONV = (function () { try { var q = /[?&]conv=(\d)/.exec(location.search); if (q) { q[1] === '1' ? localStorage.setItem('hwd_conv', '1') : localStorage.removeItem('hwd_conv'); } return localStorage.getItem('hwd_conv') === '1'; } catch (e) { return /[?&]conv=1/.test(location.search); } })();
   // Small screens: the record tiles come before the Pro box.
@@ -23,7 +23,7 @@
       (rows.length ? '<details class="proSample" data-sample="profile"><summary>Try filtering ' + rows.length + ' public results</summary><div class="sampleTabs"><button type="button" data-outcome="all" aria-pressed="true">All</button><button type="button" data-outcome="W" aria-pressed="false">Wins</button><button type="button" data-outcome="L" aria-pressed="false">Losses</button></div><div class="sampleRows">' +
         rows.map(function (r) { return '<div data-result="' + esc(r.r) + '"><span>' + esc(r.sp || '') + ' · ' + esc(r.pk || r.m || '') + '</span><strong>' + esc(r.r) + '</strong></div>'; }).join('') +
         '</div><p role="status">' + rows.length + ' public results</p></details>' : '') +
-      '<a class="btn pro full" data-offer="profile_history" href="' + PRO + '">' + (more ? 'See full history plans' : 'See watchlist plans') + '</a><p class="small">From $49.99 a month. Cancel renewal anytime.</p></div>';
+      '<a class="btn pro full" data-offer="profile_history" href="' + PRO + '">' + (more ? 'Unlock all ' + fmt(total) + ' graded picks' : 'Explore the Pro watchlist') + '</a><p class="small">From $49.99 a month. Cancel renewal anytime.</p></div>';
   }
   document.addEventListener('click', function (e) {
     var button = e.target.closest('[data-outcome]'); if (!button) return;
@@ -215,7 +215,7 @@
     var box = document.createElement('section');
     box.className = 'sec prolock'; box.id = 'pro-file';
     box.innerHTML = '<div><span class="lock">Watchdog Pro</span><h2>The rest of this file is in Watchdog Pro</h2><p class="muted">Free profiles show the record, ROI, recent form and the latest graded picks. Pro opens everything below on every tracked profile.</p></div>' +
-      '<ul>' + items.map(function (i) { return '<li><b>' + i[0] + '</b><span>' + i[1] + '</span></li>'; }).join('') + '</ul><a class="btn pro" href="pricing.html">View Watchdog Pro</a>';
+      '<ul>' + items.map(function (i) { return '<li><b>' + i[0] + '</b><span>' + i[1] + '</span></li>'; }).join('') + '</ul><a class="btn pro" href="' + PRO + '">View Watchdog Pro</a>';
     if (ov) ov.after(box);
   }
   function render(p) {

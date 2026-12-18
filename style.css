@@ -280,6 +280,11 @@ select:disabled{opacity:.45}
 .mini th,.mini td{padding:8px 9px}
 .plans{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 18px}
 .plan{padding:22px;border-radius:16px;background:var(--s1);border:1px solid var(--line)}
+#proTitle{overflow-wrap:anywhere;text-wrap:balance}
+.plan{display:flex;flex-direction:column}
+.plan>.btn{margin-top:auto}
+.plan.returnPlan{outline:2px solid #e7c675;outline-offset:2px}
+#notice .btn{margin:6px 0;white-space:normal}
 .plans>*{min-width:0}.plan .btn{white-space:normal}
 @media (max-width:900px){.plans{grid-template-columns:1fr}}
 .plan.best{border-color:rgba(92,200,255,.5);background:linear-gradient(180deg,rgba(92,200,255,.08),var(--s1) 46%)}
