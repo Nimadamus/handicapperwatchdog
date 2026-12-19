@@ -21,49 +21,86 @@
 <!--seo:jsonld--><!--/seo:jsonld-->
 <meta name="theme-color" content="#070d17">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" as="image" href="hero-stadium.svg" fetchpriority="high"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="image" href="stadium-atlas.png" fetchpriority="high"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,700;0,800;1,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="home.css?v=20261217a">
-<link rel="preload" as="image" href="husky.webp" type="image/webp" media="(min-width:701px)" fetchpriority="high"><link rel="preload" as="image" href="husky-sm.webp" type="image/webp" media="(max-width:700px)" fetchpriority="high">
+<link rel="stylesheet" href="arena.css"><script defer src="arena.js"></script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-SC607ZYK1F"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-SC607ZYK1F');</script>
 <script defer src="site-search.js"></script>
 </head>
 <body data-page="home" class="lay-a">
 <a class="skip" href="#main">Skip to content</a>
-<header class="top"><div class="wrap"><a class="brand" href="./"><img src="shield.webp" alt="" width="38" height="44"><span class="wm"><span>Handicapper</span><b>Watchdog</b></span></a><input id="navtoggle" class="navtoggle" type="checkbox" aria-label="Main menu"><label class="navbtn" for="navtoggle">Menu</label><nav class="navlinks" id="sitenav" aria-label="Main"><div class="dd"><a href="cappers.html">Rankings<svg class="car" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div class="ddm"><a href="handicappers/">Handicapper directory</a><a href="compare.html">Compare records</a><a href="the-board.html">The board</a><a href="how-we-grade.html">How we grade</a></div></div><div class="dd"><a href="reviews/index.html">Reviews<svg class="car" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div class="ddm"><a href="reviews/index.html#communities">Betting communities</a><a href="reviews/compare-paid-pick-services.html">Compare pick services</a><a href="reviews/how-we-rate.html">How we rate</a><a href="learn/what-bettors-say-about-handicappers.html">What bettors say</a></div></div><div class="dd"><a href="sportsbooks/">Sportsbooks<svg class="car" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div class="ddm"><a href="sportsbooks/comparison/">Compare sportsbooks</a><a href="sportsbooks/how-we-score/">How we score</a></div></div><div class="dd"><a href="learn/">Guides<svg class="car" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div class="ddm"><a href="research/tools.html">Research tools</a><a href="./#calculator">Subscription calculator</a><a href="learn/break-even-win-rate.html">Break even win rate</a><a href="learn/sample-size.html">Sample size</a><a href="learn/scam-handicapper-red-flags.html">Scam red flags</a></div></div><a href="research/">Research</a><a href="about.html#standards">Standards</a><a href="pricing.html">Pricing</a><a class="mobonly" href="account.html">Sign in</a></nav><a class="wd-open" id="closeVerify" href="#vq" aria-label="Search Watchdog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></a><a class="btn sm ghost signin" href="account.html">Sign in</a><a class="btn sm pro" href="pricing.html">Watchdog Pro</a></div></header>
+<header class="top arenaNav"><div class="wrap"><a class="brand" href="./"><img src="shield.webp" alt="" width="38" height="44"><span class="wm"><span>Handicapper</span><b>Watchdog</b></span></a><input id="navtoggle" class="navtoggle" type="checkbox" aria-label="Main menu"><label class="navbtn" for="navtoggle">Menu</label><nav class="navlinks" id="sitenav" aria-label="Main"><div class="dd"><a href="cappers.html">Rankings<svg class="car" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div class="ddm"><a href="handicappers/">Handicapper directory</a><a href="compare.html">Compare records</a><a href="the-board.html">The board</a><a href="how-we-grade.html">How we grade</a></div></div><a href="pricing.html" data-pending>Pending Picks</a><div class="dd"><a href="reviews/index.html">Reviews<svg class="car" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div class="ddm"><a href="reviews/index.html#communities">Betting communities</a><a href="reviews/compare-paid-pick-services.html">Compare pick services</a><a href="reviews/how-we-rate.html">How we rate</a><a href="learn/what-bettors-say-about-handicappers.html">What bettors say</a></div></div><a href="compare.html">Compare</a><a href="research/">Research</a></nav><a class="btn sm ghost signin" href="account.html">Sign In</a><a class="btn sm pro" href="pricing.html">Watchdog Pro</a></div></header>
 <main id="main" tabindex="-1">
 
-  <section class="hx" aria-labelledby="heroH">
-    <picture class="hxdog"><source media="(max-width:700px)" srcset="husky-sm.webp" width="604" height="368"><img src="husky.webp" width="1208" height="736" alt="A blue eyed Siberian husky, the Handicapper Watchdog" fetchpriority="high" decoding="async"></picture>
-    <div class="hxin">
-      <h1 id="heroH"><span>Independent Research for</span> <em>Sports Bettors</em></h1>
-      <p class="hxsub">Check a handicapper’s record free. With Pro, inspect every graded pick, compare up to four records and track new results. <a href="pricing.html" data-pro-entry data-offer="home_intro" style="color:#8fdcff;text-decoration:underline;font-weight:700">See Pro from $49.99/month</a></p>
+  <dialog id="pendingAccess" aria-labelledby="accessTitle">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2 id="accessTitle">Pending picks</h2>
+      <p id="pendingSummary">Pro members can check upcoming picks when available.</p>
+      <a href="account.html" class="btn ghost">Sign in</a>
+      <a href="pricing.html" class="btn pro">View Watchdog Pro</a>
+    </dialog>
+  <div class="arena">
+    <section class="stadium" aria-labelledby="heroH">
+      <h1 id="heroH">The record <em>speaks.</em></h1>
+      <p>Independent handicapper analytics. Real results, verified picks.</p>
+      <div class="actions"><a class="ice" href="cappers.html">Explore rankings <span>→</span></a>
+      <a class="gold" data-pro-entry href="pricing.html"><i class="crown"></i>View Watchdog Pro</a></div>
       <form class="vsearch" id="vsearch" action="cappers.html" role="search" autocomplete="off">
         <label for="vq">Search records, reviews, guides and tools</label>
         <div class="vrow">
           <div class="vfield"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/></svg>
-            <input id="vq" name="q" type="search" placeholder="Records, reviews, guides or tools" role="combobox" aria-expanded="false" aria-controls="vlist" aria-autocomplete="list"></div>
-          <button class="vgo" type="submit">Search</button>
+            <input id="vq" name="q" type="search" placeholder="Search a handicapper" role="combobox" aria-expanded="false" aria-controls="vlist" aria-autocomplete="list"></div>
+          <button class="vgo" type="submit" aria-label="Search"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/></svg></button>
         </div>
         <ul class="vlist" id="vlist" role="listbox" hidden></ul>
       </form>
-      <!--seo:coverage--><!--/seo:coverage-->
+    </section>
+    <div class="strip">
+      <a href="#records"><i></i><b id="graded">…</b> Graded picks</a>
+      <a href="#rankings"><i></i><b id="est">…</b> Established records</a>
+      <a href="cappers.html"><i></i>All major sports</a>
+      <a href="how-we-grade.html"><i></i>Independent grading</a>
     </div>
-    <ul class="hxfeats" aria-label="Research shortcuts">
-      <li><a href="compare.html"><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 4 7 10v12c0 11 7.200 18.600 17 22 9.800-3.400 17-11 17-22V10z"/><path d="m16 23 6 6 11-12"/></svg><span><b>Compare records</b><small>Up to four handicappers</small></span></a></li>
-      <li><a href="reviews/index.html"><svg width="44" height="44" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><rect x="4" y="30" width="8" height="14" rx="1.500"/><rect x="15" y="22" width="8" height="22" rx="1.500"/><rect x="26" y="13" width="8" height="31" rx="1.500"/><rect x="37" y="4" width="8" height="40" rx="1.500"/></svg><span><b>Pick service reviews</b><small>Prices and claims</small></span></a></li>
-      <li class="warn"><a href="learn/scam-handicapper-red-flags.html"><svg width="46" height="44" viewBox="0 0 50 46" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M25 4 3 42h44z"/><path d="M25 17v12M25 35.500v.5"/></svg><span><b>Scam red flags</b><small>Before you pay</small></span></a></li>
-      <li><a href="sportsbooks/comparison/"><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m24 5 19 9-19 9-19-9z"/><path d="m5 24 19 9 19-9"/><path d="m5 34 19 9 19-9"/></svg><span><b>Compare sportsbooks</b><small>Policies and limits</small></span></a></li>
-      <li><a href="#calculator"><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><rect x="7" y="3" width="34" height="42" rx="5"/><rect x="13" y="10" width="22" height="8" rx="1"/><path stroke-linecap="round" d="M15 25h1m7 0h1m7 0h1M15 32h1m7 0h1m7 0h1M15 39h1m7 0h1m7 0h1"/></svg><span><b>Subscription calculator</b><small>Profit after fees</small></span></a></li>
-    </ul>
-  </section>
-
+    <div class="pitch">
+      <section id="rankings" aria-labelledby="ranksH">
+        <div class="scoreTitle"><h2 id="ranksH">Handicapper leaderboard</h2><a href="#board">Full standings ↗</a></div>
+        <div class="controls">
+          <div id="windows"><button value="all" aria-pressed="true">Overall</button><button value="r30">Last 30 days</button><button value="r7">Last 7 days</button></div>
+          <select id="league" aria-label="Sport breakdown"><option value="">All sports</option></select>
+          <select id="period" aria-label="Ranking period"><option value="all">All periods</option><option value="r30">Last 30 days</option><option value="r7">Last 7 days</option></select>
+          <select id="order" aria-label="Rank highest first"><option value="units">Units ↓</option><option value="roi">ROI ↓</option><option value="win_pct">Win % ↓</option><option value="w">Wins ↓</option><option value="picks">Picks ↓</option></select>
+        </div>
+        <div class="leaders">
+          <div class="line headings"><span>#</span><span>Handicapper</span><span>Record</span><span>Win %</span><span>Units</span><span>ROI</span><span>Trend</span></div>
+          <div id="standings" aria-live="polite"><a href="#board">See full standings</a></div>
+        </div>
+      </section>
+      <aside class="suite">
+        <a href="pricing.html" data-pro-entry class="suiteTitle"><i class="crown"></i>Watchdog Pro <b>PRO</b></a>
+        <p>Explore pending picks and deeper analytics.</p>
+        <section><h3><i class="pad"></i>Pending picks <small id="lockState">(Pro)</small></h3>
+          <div id="leagues"></div>
+          <a class="ice" href="pricing.html" data-pending>View pending picks <span>→</span></a>
+        </section>
+        <section><h3><i class="bars"></i>Recent graded results <a href="#sample">Sample</a></h3>
+          <div id="gradedRows"><a href="picks.html">Browse results →</a></div>
+        </section>
+      </aside>
+    </div>
+    <div class="shortcuts">
+      <a href="compare.html"><i></i><div><strong>Compare records</strong>Side-by-side performance, records, and trends.</div><span>→</span></a>
+      <a href="research/"><i></i><div><strong>Research &amp; reviews</strong>In-depth write-ups, analysis, and handicapper reviews.</div><span>→</span></a>
+    </div>
+  </div>
+  <nav class="moreTools" aria-label="More tools"><a href="reviews/index.html">Handicapper reviews</a><a href="sportsbooks/comparison/">Compare sportsbooks</a><a href="learn/">Guides</a><a href="research/tools.html">Research tools</a><a href="#calculator">Subscription calculator</a><a href="about.html#standards">Standards</a></nav>
+  <!--seo:coverage--><!--/seo:coverage-->
   <div class="wirelead"><a href="news/">Industry news and consumer alerts</a></div>
-  <section class="band ranks" id="rankings" aria-labelledby="ranksH">
+  <section class="band ranks" id="allRanks" aria-labelledby="allH">
     <div class="in">
-      <div class="sechead row"><h2 id="ranksH">Handicapper leaderboard</h2><a class="herolink" href="cappers.html">Filter and search <span aria-hidden="true">&rarr;</span></a></div>
+      <div class="sechead row"><h2 id="allH">Full standings</h2><a class="herolink" href="cappers.html">Filter and search <span aria-hidden="true">&rarr;</span></a></div>
       <section class="panel" id="board">
       <div class="ph"><div class="tabs" id="boardTabs"></div>
         <select id="boardSport" hidden aria-label="Sport" style="width:auto;min-width:130px"><option value="">All sports</option></select></div>
