@@ -76,7 +76,9 @@
     ['Profitability by sample size', 'research/sample-size.html', 'Research'],
     ['Did October’s best records carry into November?', 'research/hot-hand.html', 'Research', 'hot hand'],
     ['Today’s results', 'research/today.html', 'Research', 'daily'],
-    ['My account', 'account.html', 'Membership', 'login sign in billing']
+    ['My account', 'account.html', 'Membership', 'login sign in billing'],
+    ['My dashboard', 'dashboard.html', 'Membership', 'watchlist following'],
+    ['Latest graded picks', 'picks.html', 'Records', 'settled results']
   ];
   const clean = s => String(s || '').toLowerCase().trim().replace(/^@|^u\//, '')
     .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -85,19 +87,36 @@
     return {name, path, type, detail, title, terms: title + ' ' + clean(alias)};
   }
   const shortcuts = catalog.map(args => entry(...args));
+  // Exact navigation requests take precedence over partial name matches.
+  const intents = new Map();
+  function destination(path, phrases) {
+    phrases.forEach(phrase => intents.set(phrase, path));
+  }
+  destination('account.html', ['account','my account','sign in','signin','log in','login','billing','manage subscription']);
+  destination('dashboard.html', ['dashboard','my dashboard','watchlist','my watchlist','following']);
+  destination('pricing.html', ['watchdog pro','pro','membership','pricing','price','subscribe','subscription','upgrade','plans']);
+  destination('picks.html', ['graded picks','latest picks','latest graded picks','settled picks']);
+  destination('cappers.html', ['rankings','leaderboard','handicapper rankings']);
+  const pendingTerms = ['pending','pending picks','open picks','upcoming picks','handicapper picks'];
+  let memberAccess = false;
   if (window.HWD) HWD.ready.then(session => {
     if (session.signed_in || session.pro) {
       const accountLink = document.querySelector('#sitenav .mobonly[href="account.html"]');
       if (accountLink) accountLink.textContent = 'Account';
     }
     if (session.pro) {
+      memberAccess = true;
       document.querySelectorAll('[data-pro-entry]').forEach(a => {
+        // The homepage product panel owns its illustration, icon and CTA labels.
+        if (a.closest('.arena')) return;
         a.href = new URL('dashboard.html', root);
         a.textContent = 'Open my dashboard →';
       });
       document.querySelectorAll('.p3price, #pro .price').forEach(el => { el.hidden = true; });
-      const member = shortcuts.findIndex(x => x.path === 'pricing.html');
+      const member = shortcuts.findIndex(x => x.path === 'dashboard.html');
       shortcuts[member] = entry('Watchdog Pro dashboard', 'dashboard.html', 'Membership', 'watchlist dashboard');
+      destination('dashboard.html', ['watchdog pro','pro','upgrade','subscribe']);
+      if (!dismissed && document.activeElement === input) show();
     }
   });
   const feeds = [
@@ -137,6 +156,16 @@
     if (!q) return [];
     const services = feeds[0].data || [], data = feeds[1].data || {};
     const hits = [];
+    if (!/^(@|u\/|#)/i.test(raw.trim())) {
+      const path = intents.get(q);
+      if (pendingTerms.includes(q)) {
+        const target = memberAccess ? 'top-picks.html#rankedPending' : 'pricing.html';
+        add(entry('Pending picks', target, 'Watchdog Pro', '', memberAccess ? 'Open tracked picks' : 'View plans and availability'), -1);
+      } else if (path) {
+        const target = shortcuts.find(item => item.path === path);
+        if (target) add(target, -1);
+      }
+    }
     function add(row, rank) { hits.push({row, rank}); }
     for (const item of [...services, ...shortcuts, ...(data.sports || [])]) {
       if (item.title === q) add(item, 0);
@@ -157,7 +186,12 @@
         .filter(x => x.distance <= (q.length < 6 ? 1 : 2)).sort((a, b) => a.distance - b.distance)
         .slice(0, 3).map(x => ({...x.row, detail: 'Similar name'}));
     }
-    return hits.slice(0, 8).map(x => x.row);
+    const seen = new Set();
+    return hits.filter(({row}) => {
+      if (seen.has(row.path)) return false;
+      seen.add(row.path);
+      return true;
+    }).slice(0, 8).map(x => x.row);
   }
 
   const form = home || header, input = form.querySelector('input[name=q]');
@@ -302,6 +336,7 @@
   }
   function follow(path) {
     const destination = new URL(path, root);
+    hide();
     if (panel?.open && destination.hash &&
         destination.origin === location.origin && destination.pathname === location.pathname) {
       panel.close('destination');
@@ -310,7 +345,7 @@
   }
   box.addEventListener('click', event => {
     const anchor = event.target.closest('a');
-    if (anchor && panel?.open && anchor.hash && anchor.pathname === location.pathname &&
+    if (anchor && anchor.hash && anchor.pathname === location.pathname &&
         !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();
       follow(anchor.href);

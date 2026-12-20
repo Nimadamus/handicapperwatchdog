@@ -48,6 +48,20 @@
     document.getElementById('planNote').textContent = 'Secure checkout by Stripe.';
     var box = document.getElementById('buyerBox'), email = document.getElementById('buyerEmail');
     if (box && !s.signed_in) box.style.display = 'block';
+    function focusEmailError(suggestion) {
+      note.hidden = false;
+      if (!email) return;
+      if (!suggestion) email.setAttribute('aria-invalid', 'true');
+      email.setAttribute('aria-describedby', 'notice');
+      email.focus({preventScroll:true});
+      note.scrollIntoView({block:'center', behavior:'instant'});
+    }
+    if (email) email.addEventListener('input', function () {
+      if (email.getAttribute('aria-describedby') !== 'notice') return;
+      email.removeAttribute('aria-invalid');
+      email.removeAttribute('aria-describedby');
+      note.hidden = true;
+    });
     if (canceled && (previous === 'monthly' || previous === 'lifetime')) {
       var chosen = document.querySelector('[data-plan="' + previous + '"]');
       if (chosen && !chosen.disabled) {
@@ -57,7 +71,7 @@
         resume.addEventListener('click', function () {
           if (chosen.disabled) return;
           if (box && box.style.display !== 'none' && email && !email.value.trim()) {
-            email.focus(); show('Enter your email, then select the highlighted plan to continue.');
+            show('Enter your email, then select the highlighted plan to continue.'); focusEmailError();
           } else chosen.click();
         });
         note.appendChild(document.createTextNode(' ')); note.appendChild(resume);
@@ -67,8 +81,8 @@
     btns.forEach(function (b) {
       b.addEventListener('click', function () {
         var addr = email && box && box.style.display !== 'none' ? email.value.trim() : '';
-        if (box && box.style.display !== 'none' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr)) { HWD.stage && HWD.stage('email_invalid'); show('Enter your email to open secure checkout.'); email && email.focus(); return; }
-        if (box && box.style.display !== 'none' && HWD.checkEmail && !HWD.checkEmail(email, note)) { note.hidden = false; return; }
+        if (box && box.style.display !== 'none' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr)) { HWD.stage && HWD.stage('email_invalid'); show('Enter your email to open secure checkout.'); focusEmailError(); return; }
+        if (box && box.style.display !== 'none' && HWD.checkEmail && !HWD.checkEmail(email, note)) { focusEmailError(true); return; }
         btns.forEach(function (x) { x.disabled = true; });
         b.textContent = 'Opening secure checkout';
         var plan = b.getAttribute('data-plan'), val = plan === 'annual' || plan === 'lifetime' ? 499 : 49.99;

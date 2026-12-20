@@ -290,6 +290,7 @@ select:disabled{opacity:.45}
 .plan.best{border-color:rgba(92,200,255,.5);background:linear-gradient(180deg,rgba(92,200,255,.08),var(--s1) 46%)}
 .plan .amt b{font-family:var(--display);font-size:48px;font-weight:700;letter-spacing:-.04em}
 .plan .amt span,.plan p{color:var(--muted)}
+.plan .amt span{margin-inline-start:.45em}
 .revgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 a.rev{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:20px;border-radius:16px;background:linear-gradient(180deg,#17263a,#101a2a);border:1px solid var(--line);color:inherit;min-height:176px;box-shadow:var(--shadow)}
 a.rev:hover{border-color:rgba(92,200,255,.55)}
