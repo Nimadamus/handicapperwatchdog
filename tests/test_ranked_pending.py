@@ -82,6 +82,27 @@ class Pending(unittest.TestCase):
   self.save([dict(self.p,odds=None),dict(self.p,market='moneyline',line=None,side='away',odds=None)])
   self.assertEqual([r['odds'] for r in self.read()['by_id']['0123456789']],[None,None])
   with self.assertRaises(ValueError):feed.normalize({'picks':[],'board_baked_at':self.iso(0)},self.now)
+ def test_maintenance_after_one_sport(self):
+  def sport(cid,n,names):
+   if cid==ct.SPORTS[0][1]:
+    return {'contestants':[{'picks':[{}]}]}
+   ct.MAINTENANCE=True
+   raise RuntimeError('contest site in maintenance')
+  with patch.object(ct,'fetch_sport',side_effect=sport):
+   self.assertIsNone(ct.fetch_top())
+   self.assertTrue(ct.MAINTENANCE)
+  ct.MAINTENANCE=False
+ def test_shifted_pages_and_repeat_selections(self):
+  def player(i):
+   return dict(cid=str(i),rank=i,w=2,l=1,t=0,pct='67',units='1')
+  pick=dict(d='example',m='A vs B',pick='A +2.5')
+  with patch.object(ct,'_get',return_value=''),patch.object(ct,'parse_leaderboard',side_effect=[
+      [player(1),player(2)],[player(2),player(3)]]),patch.object(ct,'parse_pending',return_value=[pick,pick]):
+   board=ct.fetch_sport('fixture',3)
+   self.assertEqual(len(board['contestants']),3)
+   self.assertEqual(board['consensus'][0]['ranks'],[1,2,3])
+   self.assertEqual(board['consensus'][0]['n'],3)
+   self.assertNotIn('_voters',json.dumps(board))
  def test_maintenance(self):
   with patch('urllib.request.urlopen',side_effect=HTTPError('url',503,'',{},BytesIO(b'Site contests paused')) ) as op,patch('time.sleep'):
    self.assertIsNone(ct.fetch_top())

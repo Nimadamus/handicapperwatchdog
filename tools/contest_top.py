@@ -82,11 +82,15 @@ def parse_pending(page):
 
 
 def fetch_sport(contest, n=100, names=False):
-    rows = []
+    rows, seen = [], set()
     for pg in (1, 2, 3):
         if len(rows) >= n:
             break
-        rows += parse_leaderboard(_get('/kingofcovers/overallleaderboard/fullleaderboard/%s?seasonPhase=FullSeason&pageSize=50&pageNum=%d' % (contest, pg)))
+        for player in parse_leaderboard(_get('/kingofcovers/overallleaderboard/fullleaderboard/%s?seasonPhase=FullSeason&pageSize=50&pageNum=%d' % (contest, pg))):
+            # Rankings can shift between page loads. A contestant gets one place.
+            if player['cid'] not in seen:
+                seen.add(player['cid'])
+                rows.append(player)
     rows = rows[:n]
     if len(rows) < min(n, 20):
         return None
@@ -103,12 +107,16 @@ def fetch_sport(contest, n=100, names=False):
             side, line = m.group(1).strip(), m.group(2)
             k = (p['d'], p['m'], side)
             e = cmap.setdefault(k, {'d': p['d'], 'm': p['m'], 'side': side, 'n': 0, 'ranks': [], 'lines': []})
+            if c['cid'] in e.setdefault('_voters', set()):
+                continue
+            e['_voters'].add(c['cid'])
             e['n'] += 1
             e['ranks'].append(c['rank'])
             if line is not None:
                 e['lines'].append(float(line))
     consensus = []
     for e in cmap.values():
+        e.pop('_voters')
         ln = e.pop('lines')
         e['line'] = max(set(ln), key=ln.count) if ln else None
         consensus.append(e)
@@ -130,6 +138,9 @@ def fetch_top(n=100, names=False):
             d = None
         if d and any(c['picks'] for c in d['contestants']):
             out[sp] = d
+    if MAINTENANCE:
+        print('contest_top: source paused, withholding partial results')
+        return None
     if not out:
         return None
     return {'fetched_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'sports': out}

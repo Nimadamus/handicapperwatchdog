@@ -4,7 +4,7 @@ Run after build.py, from the repo root:  python tools/audit_profiles.py
 Every published profile is checked against the cached pick history it was built from,
 and against the tracker's own headline record. Exits 1 on any failure.
 """
-from datetime import timedelta
+from datetime import timedelta, timezone
 from pathlib import Path
 import glob
 import hashlib
@@ -133,6 +133,55 @@ def check_form(pid, row, windows, hist, day):
         stats['form_windows_checked'] += 1
 
 
+def compare_tracker_window(hist, target, key, generated, day):
+    """Count plausible date conventions. Matches overlap and do not identify the source algorithm."""
+    days = int(key[1:])
+    goal = tuple(target.get(k) for k in ('picks', 'w', 'l'))
+    hits = []
+
+    def compare(label, records):
+        counts = Counter(h['result'] for h in records)
+        if (sum(counts.values()), counts['won'], counts['lost']) == goal:
+            hits.append(label)
+            stats[key + '_match_' + label] += 1
+
+    dates = [(h, build.pt_day(h.get('game')) or '') for h in hist]
+    lo = (day - timedelta(days=days)).isoformat()
+    compare('extra_day', (h for h, d in dates if lo <= d <= day.isoformat()))
+    compare('previous_day', (h for h, d in dates if lo <= d < day.isoformat()))
+    asof = build._ts(generated)
+    if asof and asof.tzinfo:
+        asof = asof.astimezone(timezone.utc)
+        local = asof.astimezone(build.PT).date()
+        start = local - timedelta(days=days - 1)
+        compare('snapshot_pt', (h for h, d in dates if start.isoformat() <= d <= local.isoformat()))
+        for field in ('game', 'posted'):
+            timed = [(h, build._ts(h.get(field))) for h in hist]
+            timed = [(h, t) for h, t in timed if t and t.tzinfo]
+            compare(field + '_elapsed', (h for h, t in timed if asof - timedelta(days=days) <= t <= asof))
+            compare(field + '_utc', (h for h, t in timed
+                    if asof.date() - timedelta(days=days-1) <= t.astimezone(asof.tzinfo).date() <= asof.date()))
+    stats[key + ('_unexplained' if not hits else '_one_match' if len(hits) == 1 else '_multiple_matches')] += 1
+
+
+def compare_similar_picks(hist):
+    """Only log aggregate comparisons, never the source fields or selections."""
+    groups = defaultdict(list)
+    for h in hist:
+        groups[tuple(h.get(k) for k in ('game','matchup','pick','market'))].append(h)
+    extra = 0
+    for group in groups.values():
+        for row in group[1:]:
+            extra += 1
+            diff = {k for k in ('period','segment','line','odds','risk','result','pl','posted')
+                    if row.get(k) != group[0].get(k)}
+            for key in diff:
+                stats['similar_different_' + key] += 1
+            if not diff:
+                stats['similar_same_observed_fields'] += 1
+    return extra
+
+
 def main():
     raw = build.extract(build.get(build.BASE), '__ATW_DATA') if '--live' in sys.argv else None
     if '--live' in sys.argv and raw is None:
@@ -229,8 +278,7 @@ def main():
             ids = [h.get('id') for h in hist]
             if len(ids) != len(set(ids)):
                 bad('duplicate_pick_ids', pid, str(len(ids) - len(set(ids))))
-            keyed = Counter((h.get('game'), h.get('matchup'), h.get('pick'), h.get('market')) for h in hist)
-            dupes = sum(n - 1 for n in keyed.values() if n > 1)
+            dupes = compare_similar_picks(hist)
             if dupes:
                 upstream.append((pid, dupes))
             r = research[slugs[pid]]
@@ -239,6 +287,7 @@ def main():
                 mine, theirs = p['windows'][k], fd.get(lab)
                 if theirs and theirs.get('picks') and (mine.get('picks'), mine.get('w'), mine.get('l')) != (theirs.get('picks'), theirs.get('w'), theirs.get('l')):
                     stats['window_differs_from_tracker_' + k] += 1
+                    compare_tracker_window(hist, theirs, k, r.get('generated_at'), day)
             if len(r.get('pending') or []) and any(h.get('result') not in ('won', 'lost', 'push') for h in (r.get('history') or [])):
                 stats['history_has_ungraded_rows'] += 1
 
