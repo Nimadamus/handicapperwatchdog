@@ -316,10 +316,16 @@
   // ---------- router ----------
   function route(initial) {
     if (!S.index) return;
-    var h = location.hash.slice(1).split('/'), v = VIEWS.some(function (x) { return x[0] === h[0]; }) ? h[0] : 'overview';
+    var h = location.hash.slice(1).split('?')[0].split('/'), v = VIEWS.some(function (x) { return x[0] === h[0]; }) ? h[0] : 'overview';
     var changed = v !== S.view;
     S.view = v;
-    if (v === 'analytics') openAnalytics(/^[0-9a-f]{10}$/.test(h[1] || '') ? h[1] : S.an.id || defaultId());
+    if (v === 'analytics') {
+      var requested = h.slice(1).join('/').toLowerCase();
+      var selected = requested || (S.by[S.an.id] && S.an.id) || defaultId();
+      // Pin implicit selections so Back cannot reopen the most recently viewed record.
+      if (!requested && selected) history.replaceState(history.state, '', '#analytics/' + selected);
+      openAnalytics(selected);
+    }
     else render();
     if (changed && !initial) { window.scrollTo(0, 0); ev('dashboard_view', { view: v }); }
   }
@@ -659,20 +665,39 @@
     var top = rankRows({ sp: '', mk: '', src: '', days: 0, min: 100, q: '', sort: 'units', dir: -1 })[0];
     return top ? top.id : (S.index.cappers[0] || {}).id;
   }
+  function applyAnalyticsFilters() {
+    var a = S.an, params = new URLSearchParams();
+    if (a.range) params.set('days', a.range);
+    if (a.sp) params.set('sport', a.sp);
+    if (a.mk) params.set('market', a.mk);
+    var query = params.toString();
+    history.replaceState(history.state, '', '#analytics/' + a.id + (query ? '?' + query : ''));
+    a.picks = 15;
+    a.team = '';
+    render();
+  }
   function openAnalytics(id) {
     HWD.stage && HWD.stage('history_open');
-    if (!id || !S.by[id]) id = defaultId();
-    var a = S.an;
-    if (a.id === id && a.p && a.p.full) return render();
-    a.id = id; a.p = null; a.err = false; a.sp = ''; a.q = ''; a.picks = 15; a.range = 0; a.mk = ''; a.pq = ''; a.team = ''; render();
+    var a = S.an, ticket = a.ticket = (a.ticket || 0) + 1;
+    if (!/^[0-9a-f]{10}$/.test(id || '') || !S.by[id]) {
+      a.id = ''; a.p = null; a.err = false;
+      return render();
+    }
+    var params = new URLSearchParams(location.hash.split('?')[1] || '');
+    var reuse = a.id === id && a.p && a.p.full;
+    a.id = id; a.err = false; a.sp = params.get('sport') || ''; a.q = ''; a.picks = 15;
+    a.range = Number(params.get('days')); a.mk = params.get('market') || ''; a.pq = ''; a.team = '';
+    if (reuse) return render();
+    a.p = null; render();
     var base = fetch('data/p/' + id + '.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
     Promise.all([base, HWD.capper(id).catch(function () { return null; })]).then(function (x) {
+      if (a.ticket !== ticket) return;
       var p = x[0], d = x[1];
       if (verifiedLog(d, p.overview) && verifiedLog(d, S.by[id])) {
         Object.assign(p, d.deep || {}); p.ledger = d.ledger; p.full = true;
       } else if (HWD._c) delete HWD._c[id];
       if (a.id === id) { a.p = p; if (S.view === 'analytics') { render(); if (p.full) HWD.stage && HWD.stage('history_ready'); } }
-    }).catch(function () { if (a.id === id) { HWD.stage && HWD.stage('history_error'); a.err = true; if (S.view === 'analytics') render(); } });
+    }).catch(function () { if (a.ticket === ticket && a.id === id) { HWD.stage && HWD.stage('history_error'); a.err = true; if (S.view === 'analytics') render(); } });
   }
   /* PERIOD_FILTER_20261210: one period selector drives the whole page. A chosen period is recomputed from the full graded
      pick log with the same formulas as the profile, in the shape the all time sport detail already uses. */
@@ -770,7 +795,7 @@
   function vAnalytics() {
     var a = S.an, c = S.by[a.id];
     summary('Performance history, splits, monthly results and drawdowns for any tracked handicapper.');
-    if (!c) { $('dview').innerHTML = '<div class="card empty2">No handicapper selected.</div>'; return; }
+    if (!c) { $('dview').innerHTML = '<div class="card empty2">This record is unavailable. <a class="btn sm ghost" href="#rankings">Choose another handicapper</a></div>'; return; }
     var mine = S.follows.map(function (id) { return S.by[id]; }).filter(function (x) { return x && x.profile !== false; }).slice(0, 8);
     var picker = '<div class="grid"><section class="card"><div class="anhead"><div class="who">' + avatar(c, true) + '<span><b>' + esc(name(c)) + '</b><small>' + esc(c.src || '') + (c.first_pick ? ' &middot; graded picks since ' + nice(String(c.first_pick).slice(0, 10)) : '') + '</small></span></div>' +
       '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + star(c) + (c.profile === false ? '' : '<a class="btn sm ghost" href="' + profileUrl(c) + '">Full profile</a>') + '</div>' +
@@ -781,7 +806,17 @@
     var p = a.p;
     if (!p) return done('<div class="grid g4">' + '<div class="card kp"><div class="skel"></div></div>'.repeat(4) + '</div>');
     if (p.detail === false && c.picks) return done('<div class="card empty2"><b>' + rec(c.w, c.l, c.p) + ', ' + sg(c.units, 2, 'u') + '</b> from ' + num(c.picks) + ' graded picks.<br>The charts and splits for this account are updating and return once they match this record.</div>');
-    var sports = Object.keys(p.sport_detail || {}), sd = a.sp && p.sport_detail[a.sp];
+    var sports = Object.keys(p.sport_detail || {});
+    var filteredLink = a.sp || a.mk || a.range !== 0;
+    if (filteredLink && !p.full) {
+      return done('<div class="card empty2">Full history is required for these filters. <button class="btn sm ghost" data-anretry>Retry history</button></div>');
+    }
+    if (AN_PERIODS.every(function (v) { return v[0] !== a.range; }) ||
+        (a.sp && sports.indexOf(a.sp) < 0) ||
+        (a.mk && !p.ledger.some(function (r) { return (!a.sp || a.sp === r.sp) && r.mk === a.mk; }))) {
+      return done('<div class="card empty2">These filters are unavailable for this record. <button class="btn sm ghost" data-anreset>Clear filters</button></div>');
+    }
+    var sd = a.sp && p.sport_detail[a.sp];
     if (!p.full && c.picks) {
       picker += '<div class="journeyNotice" role="status">Only the public sample loaded. Your Pro access is active. <button class="btn sm ghost" type="button" data-analyze="' + esc(c.id) + '">Retry full history</button></div>';
       HWD.stage && HWD.stage('history_error');
@@ -798,9 +833,9 @@
     var at = function (i) { return dates && dates[i] ? nice(dates[i]) : 'Point ' + (i + 1) + ' of ' + curve.length; };
     var months = ((sd ? sd.month : p.month) || []).slice().sort(function (x, y) { return x.key < y.key ? -1 : 1; });
     var mk = (sd ? sd.markets : p.markets) || [];
-    var chips = sports.length > 1 ? '<div class="chips2" style="margin-bottom:12px" role="group" aria-label="Sport"><button type="button" class="chip2" data-ansp="" aria-pressed="' + !a.sp + '">All sports</button>' + sports.map(function (s) { return '<button type="button" class="chip2" data-ansp="' + esc(s) + '" aria-pressed="' + (a.sp === s) + '">' + esc(s) + '</button>'; }).join('') + '</div>' : '';
+    var chips = sports.length > 1 || a.sp ? '<div class="chips2" style="margin-bottom:12px" role="group" aria-label="Sport"><button type="button" class="chip2" data-ansp="" aria-pressed="' + !a.sp + '">All sports</button>' + sports.map(function (s) { return '<button type="button" class="chip2" data-ansp="' + esc(s) + '" aria-pressed="' + (a.sp === s) + '">' + esc(s) + '</button>'; }).join('') + '</div>' : '';
     var kinds = p.full ? HWDA.group((p.ledger || []).filter(function (r) { return !a.sp || r.sp === a.sp; }), HWDA.KEYS.market).sort(function (x, y) { return y.picks - x.picks; }) : [];
-    if (kinds.length > 1) chips += '<div class="chips2" style="margin-bottom:12px" role="group" aria-label="Bet type"><button type="button" class="chip2" data-anmk="" aria-pressed="' + !a.mk + '">All bet types</button>' + kinds.slice(0, 8).map(function (g) { return '<button type="button" class="chip2" data-anmk="' + esc(g.key) + '" aria-pressed="' + (a.mk === g.key) + '">' + esc(g.key) + ' <span class="dim">' + num(g.picks) + '</span></button>'; }).join('') + '</div>';
+    if (kinds.length > 1 || a.mk) chips += '<div class="chips2" style="margin-bottom:12px" role="group" aria-label="Bet type"><button type="button" class="chip2" data-anmk="" aria-pressed="' + !a.mk + '">All bet types</button>' + kinds.filter(function (g, i) { return i < 8 || g.key === a.mk; }).map(function (g) { return '<button type="button" class="chip2" data-anmk="' + esc(g.key) + '" aria-pressed="' + (a.mk === g.key) + '">' + esc(g.key) + ' <span class="dim">' + num(g.picks) + '</span></button>'; }).join('') + '</div>';
     var streak = scoped ? sd.overall.streaks : !sd && p.overview.streaks ? p.overview.streaks : null;
     // recent form: the same date cuts as everywhere else, from this account's pick log
     var log = (p.ledger || []).filter(function (r) { return (r.r === 'W' || r.r === 'L' || r.r === 'P') && (!a.sp || r.sp === a.sp) && (!a.mk || r.mk === a.mk); }).map(norm);
@@ -931,14 +966,20 @@
     var has = function (k) { return b.hasAttribute(k); }, a = function (k) { return b.getAttribute(k); };
     if (has('data-retrylogs')) { b.disabled = true; var retry = load(); render(); return retry; }
     if (has('data-reload')) return location.reload();
-    if (has('data-analyze')) { var id = a('data-analyze'); if (S.view === 'analytics') { history.replaceState(null, '', '#analytics/' + id); return openAnalytics(id); } location.hash = 'analytics/' + id; return; }
+    if (has('data-analyze')) {
+      var id = a('data-analyze');
+      if (S.view === 'analytics' && S.an.id === id) return openAnalytics(id);
+      location.hash = 'analytics/' + id;
+      return;
+    }
+    if (has('data-anreset')) { S.an.range = 0; S.an.sp = ''; S.an.mk = ''; return applyAnalyticsFilters(); }
     if (has('data-follow')) return setFollow(a('data-follow'), true, b);
     if (has('data-unfollow')) return setFollow(a('data-unfollow'), false, b);
     if (has('data-onbx')) { S.onbOff = true; try { localStorage.setItem(ONB, '1'); } catch (err) {} return onboarding(); }
     if (has('data-daily')) { if (S.prefs) setDaily(true, b); return; }
     if (has('data-gone')) { b.disabled = true; return S.follows.filter(function (i) { return !S.by[i]; }).reduce(function (p, i) { return p.then(function () { return setFollow(i, false); }); }, Promise.resolve()); }
     if (has('data-netdays')) { S.netDays = +a('data-netdays'); return render(); }
-    if (has('data-anrange')) { S.an.range = +a('data-anrange'); return render(); }
+    if (has('data-anrange')) { S.an.range = +a('data-anrange'); return applyAnalyticsFilters(); }
     if (has('data-perfdays')) { S.perfDays = +a('data-perfdays'); return render(); }
     if (has('data-trend')) { S.trendDays = +a('data-trend'); return render(); }
     if (has('data-ftoggle')) { var t = S[a('data-ftoggle')]; t.open = !t.open; return render(); }
@@ -954,8 +995,8 @@
       var rows = rankRows(S.rk).map(function (r) { return { name: r.name, src: r.src, record: r.w + ' ' + r.l + ' ' + r.p, w: r.w, l: r.l, p: r.p, win: r.win == null ? '' : +r.win.toFixed(1), units: r.units, roi: r.roi == null ? '' : +r.roi.toFixed(2), n: r.n }; });
       ev('rankings_csv'); return download('watchdog-rankings-' + pday(Date.now()) + '.csv', ProLib.toCSV([['name', 'Handicapper'], ['src', 'Source'], ['w', 'Wins'], ['l', 'Losses'], ['p', 'Pushes'], ['win', 'Win %'], ['units', 'Units'], ['roi', 'ROI %'], ['n', 'Graded picks']], rows));
     }
-    if (has('data-ansp')) { S.an.sp = a('data-ansp'); S.an.mk = ''; S.an.team = ''; S.an.picks = 15; return render(); }
-    if (has('data-anmk')) { S.an.mk = a('data-anmk'); S.an.team = ''; S.an.picks = 15; return render(); }
+    if (has('data-ansp')) { S.an.sp = a('data-ansp'); S.an.mk = ''; return applyAnalyticsFilters(); }
+    if (has('data-anmk')) { S.an.mk = a('data-anmk'); return applyAnalyticsFilters(); }
     if (has('data-anteam')) { S.an.team = S.an.team === a('data-anteam') ? '' : a('data-anteam'); return render(); }
     if (has('data-anmore')) { S.an.picks += 30; return render(); }
     if (has('data-anretry')) { var cur = S.an.id; S.an.id = ''; return openAnalytics(cur); }

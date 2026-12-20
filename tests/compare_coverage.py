@@ -14,14 +14,14 @@ const create = URL.createObjectURL.bind(URL);
 URL.createObjectURL = blob=>{window.downloaded=blob.text();return create(blob);};
 document.addEventListener('click',e=>{if(e.target.download)e.preventDefault();},true);
 const ledger = [['2026-12-20','W',2],['2026-12-19','L',-1],['2026-11-21','P',0],['2026-09-01','W',1]]
- .map(([d,r,pl])=>({d,r,pl,sp:'NFL',mk:'Spread',m:'A @ B',pk:'A +3',f:'1-2',o:100,u:1}));
+ .map(([d,r,pl])=>({d,r,pl,sp:r==='P'?'NBA':'NFL',mk:r==='L'?'First half spread':'Spread',m:'A @ B',pk:'A +3',f:'1-2',o:100,u:1}));
 const mode=location.search,count={};window.HWD={ready:Promise.resolve({api:true,signed_in:!mode.includes('visitor'),pro:!mode.includes('visitor')}),
  savePrefs:async()=>({_status:200,min_agree:3,sports:[],views:[],screens:[]}),
  followsNow:async()=>[],board:async()=>({cube:{},ledgers:{}}),
  capper:async id=>{
    count[id]=(count[id]||0)+1;
    if(id==='aaaaaaaaaa' && count[id]===1){
-     if(location.pathname.includes('dashboard'))throw Error('fixture outage');
+     if(location.pathname.includes('dashboard') && !mode.includes('nav'))throw Error('fixture outage');
      if(mode.includes('returns'))return {ledger:ledger.map(x=>({...x,pl:0}))};
      if(mode.includes('wrong'))return {ledger:ledger.map(x=>({...x,r:'W'}))};
      if(mode.includes('partial'))return {ledger:ledger.slice(0,1)};
@@ -42,6 +42,7 @@ def check(b, files, width, case):
             return r.fulfill(json=INDEX)
         if f.endswith('.json'):
             return r.fulfill(json=dict(gated=True,detail=True,overview=SUMMARY,summary=SUMMARY,
+                sport_detail={'NFL':{'overall':SUMMARY},'NBA':{'overall':SUMMARY}},
                 windows={'r7':dict(w=1,l=1,p=0,picks=2,net=1)},
                 ledger=[dict(d='2026-12-20',r='W',pl=2,sp='NFL',mk='Spread',m='A @ B',pk='A +3')]))
         if f=='pro.js':
@@ -52,7 +53,78 @@ def check(b, files, width, case):
         r.abort()
     page.route('**/*',serve)
     try:
-        if case=='analytics':
+        if case=='combined':
+            page.goto('https://fixture.invalid/dashboard.html?nav=1#analytics/'+IDS[0])
+            page.click('[data-anrange="30"]')
+            page.click('[data-ansp="NFL"]')
+            page.click('[data-anmk="First half spread"]')
+            assert 'market=First+half+spread' in page.url
+            page.reload()
+            page.wait_for_selector('.anstats')
+            assert '-1.00u' in page.inner_text('.anstats').replace('−','-')
+            for key,value in [('range','30'),('sp','NFL'),('mk','First half spread')]:
+                assert page.get_attribute('[data-an'+key+'="'+value+'"]','aria-pressed')=='true'
+            page.click('[data-ansp="NBA"]')
+            assert 'market=' not in page.url and 'sport=NBA' in page.url
+        elif case=='stale':
+            page.goto('https://fixture.invalid/dashboard.html?nav=1#analytics/'+IDS[0]+'?sport=Retired')
+            page.wait_for_selector('[data-anreset]')
+            assert not page.locator('.anstats').count()
+            page.click('[data-anreset]')
+            page.wait_for_selector('.anstats')
+            assert 'sport=' not in page.url
+        elif case=='missing':
+            page.goto('https://fixture.invalid/dashboard.html?nav=1#analytics/cccccccccc')
+            page.wait_for_function("document.querySelector('#dview')?.innerText.length>5")
+            assert not page.locator('.anhead').count(), 'different handicapper displayed'
+            assert 'unavailable' in page.inner_text('#dview').lower()
+            assert page.evaluate('Object.keys(count).length')==0
+        elif case=='implicit':
+            page.goto('https://fixture.invalid/dashboard.html?nav=1#analytics')
+            page.wait_for_selector('.anstats')
+            assert page.url.endswith('#analytics/'+IDS[0])
+            page.fill('#anq','Bravo')
+            page.click('#sugg [data-analyze]')
+            page.wait_for_function("location.hash.endsWith('bbbbbbbbbb')")
+            page.go_back()
+            page.wait_for_function("document.querySelector('.anhead')?.innerText.includes('Alpha')")
+        elif case=='switch':
+            page.goto('https://fixture.invalid/dashboard.html?nav=1#analytics/'+IDS[0])
+            page.click('[data-anrange="30"]')
+            page.fill('#anq','Bravo')
+            page.click('#sugg [data-analyze]')
+            page.wait_for_selector('[data-anrange]')
+            assert 'Bravo' in page.inner_text('.anhead')
+            page.go_back()
+            page.wait_for_selector('.anhead')
+            assert 'Alpha' in page.inner_text('.anhead')
+            assert '3 graded picks' in page.inner_text('.anstats')
+            page.reload()
+            page.wait_for_selector('.anstats')
+            assert '3 graded picks' in page.inner_text('.anstats')
+            page.go_forward()
+            page.wait_for_selector('.anstats')
+            assert 'Bravo' in page.inner_text('.anhead')
+        elif case=='shared':
+            page.goto('https://fixture.invalid/compare.html?src=nav&ids=CCCCCCCCCC,AAAAAAAAAA,bbbbbbbbbb&p=30#cmp')
+            page.wait_for_selector('.cmpt')
+            assert 'src=nav' in page.url and page.url.endswith('#cmp')
+            assert page.locator('[data-rm]').count()==2
+            assert 'unavailable' in page.inner_text('#cmp').lower()
+            page.click('#seg [data-p="90"]')
+            page.click('[data-rm="bbbbbbbbbb"]')
+            assert page.locator('[data-rm]').count()==1
+            page.go_back()
+            page.wait_for_selector('[data-rm="bbbbbbbbbb"]')
+            assert 'p=90' in page.url
+            page.go_back()
+            assert 'p=30' in page.url
+            page.go_forward()
+            page.reload()
+            page.wait_for_selector('.cmpt')
+            assert page.locator('[data-rm]').count()==2
+            assert 'p=90' in page.url and 'src=nav' in page.url and page.url.endswith('#cmp')
+        elif case=='analytics':
             page.goto('https://fixture.invalid/dashboard.html#analytics/'+IDS[0])
             page.wait_for_selector('.wins .win')
             first = page.locator('.wins .win').first.inner_text()
@@ -114,7 +186,7 @@ def run(live=False,widths=(320,390,1440)):
                 files[name]=(ROOT/name).read_bytes()
         failed=[]
         for width in widths:
-            for case in ['partial','wrong','returns','chart','analytics','visitor']:
+            for case in ['partial','wrong','returns','chart','analytics','visitor','switch','missing','shared','combined','stale','implicit']:
                 try:
                     check(b,files,width,case)
                     print(width,case,'OK',flush=True)

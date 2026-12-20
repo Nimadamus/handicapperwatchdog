@@ -10,9 +10,29 @@
   var pct = function (v) { return v == null ? NA : (+v).toFixed(1) + '%'; };
   var date = function (d) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : 'n/a'; };
 
-  var qs = new URLSearchParams(location.search);
-  var ids = (qs.get('ids') || '').split(',').filter(function (x, i, a) { return /^[0-9a-f]{10}$/.test(x) && a.indexOf(x) === i; }).slice(0, 4);
-  var period = qs.get('p') === '30' || qs.get('p') === '90' ? qs.get('p') : '';
+  var ids = [], period = '';
+  function restore() {
+    var qs = new URLSearchParams(location.search), requested = qs.get('p') || '';
+    var candidates = (qs.get('ids') || '').split(',').map(function (id) {
+      return id.trim().toLowerCase();
+    }).filter(function (id, i, list) { return id && list.indexOf(id) === i; });
+    ids = candidates.filter(function (id) { return /^[0-9a-f]{10}$/.test(id) && idx[id]; }).slice(0, 4);
+    period = requested === '30' || requested === '90' ? requested : '';
+    var notes = [];
+    if (ids.length < candidates.length) notes.push('Some requested records are unavailable or exceed the four-record limit.');
+    if (period !== requested) notes.push('This period is unavailable. Showing all time.');
+    document.getElementById('cmpNotice').textContent = notes.join(' ');
+    document.getElementById('aq').value = '';
+    document.getElementById('as').hidden = true;
+    update();
+  }
+  function navigate() {
+    var url = new URL(location.href);
+    if (ids.length) url.searchParams.set('ids', ids.join(',')); else url.searchParams.delete('ids');
+    if (period) url.searchParams.set('p', period); else url.searchParams.delete('p');
+    if (url.href !== location.href) history.pushState(null, '', url.href);
+    restore();
+  }
   var idx = {}, list = [], follows = [], cache = {}, builtAt = '', seq = 0;
 
   HWD.ready.then(function (s) {
@@ -29,8 +49,9 @@
       x[0].cappers.forEach(function (c) { idx[c.id] = c; });
       list = x[0].cappers.filter(function (c) { return c.profile && c.picks; }).sort(function (a, b) { return b.picks - a.picks; });
       follows = [].concat(x[1] || []);
-      ids = ids.filter(function (id) { return idx[id]; });
-      shell(); update();
+      shell();
+      window.addEventListener('popstate', restore);
+      restore();
     }).catch(function () { box.innerHTML = '<div class="empty">The rankings could not be loaded. Reload to try again.</div>'; });
   });
 
@@ -57,7 +78,7 @@
   function shell() {
     box.innerHTML = '<div class="cbar"><div class="cfind"><input id="aq" type="text" autocomplete="off" placeholder="Add a handicapper by name or Watchdog ID" aria-label="Add handicapper"><div class="csugg" id="as" hidden></div></div>' +
       '<div class="cseg" id="seg" role="group" aria-label="Period">' + PERIODS.map(function (p) { return '<button type="button" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div></div>' +
-      '<div class="cchips" id="chips"></div><div id="out"></div>';
+      '<div id="cmpNotice" role="status" class="muted small"></div><div class="cchips" id="chips"></div><div id="out"></div>';
     var q = document.getElementById('aq'), sug = document.getElementById('as'), hits = [];
     function close() { sug.hidden = true; sug.innerHTML = ''; }
     function find() {
@@ -72,7 +93,7 @@
       sug.innerHTML = ids.length >= 4 ? '<p>Four is the maximum. Remove one first.</p>' : hits.length ? hits.map(function (c) {
         return '<button type="button" data-add="' + c.id + '"><b>' + esc(name(c.id)) + '</b><span class="dim small">' + c.picks + ' graded picks</span></button>'; }).join('') : '<p>No tracked handicapper matches that.</p>';
     }
-    function add(id) { if (ids.length < 4 && ids.indexOf(id) < 0) { ids.push(id); q.value = ''; close(); update(); } }
+    function add(id) { if (ids.length < 4 && ids.indexOf(id) < 0) { ids.push(id); q.value = ''; close(); navigate(); } }
     q.addEventListener('input', find);
     q.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') close();
@@ -82,8 +103,8 @@
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.hasAttribute('data-add')) add(b.getAttribute('data-add'));
-      else if (b.hasAttribute('data-rm')) { ids = ids.filter(function (x) { return x !== b.getAttribute('data-rm'); }); update(); }
-      else if (b.hasAttribute('data-p')) { period = b.getAttribute('data-p'); update(); }
+      else if (b.hasAttribute('data-rm')) { ids = ids.filter(function (x) { return x !== b.getAttribute('data-rm'); }); navigate(); }
+      else if (b.hasAttribute('data-p')) { if (period !== b.getAttribute('data-p')) { period = b.getAttribute('data-p'); navigate(); } }
     });
   }
 
@@ -104,10 +125,6 @@
   function span() { return period ? 'Games from ' + date(from()) + ' through ' + date(asOf()) : 'All tracked picks through ' + date(asOf()); }
 
   function update() {
-    var q = [];
-    if (ids.length) q.push('ids=' + ids.join(','));
-    if (period) q.push('p=' + period);
-    history.replaceState(null, '', location.pathname + (q.length ? '?' + q.join('&') : ''));
     [].forEach.call(document.querySelectorAll('#seg button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-p') === period); });
     chips();
     var out = document.getElementById('out'), mine = ++seq;
