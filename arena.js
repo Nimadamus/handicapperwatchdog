@@ -43,6 +43,8 @@
     const key = order.value;
     const ranked = records.map(r=>({r,x:metric(r)})).filter(({x})=>x && x.picks>=min)
       .sort((a,b)=>(Number.isFinite(b.x[key])?b.x[key]:-Infinity)-(Number.isFinite(a.x[key])?a.x[key]:-Infinity));
+    const trendLabel = document.querySelector('.headings span:last-child');
+    trendLabel.textContent = league.value || period.value !== 'all' ? 'All-time trend' : 'Trend';
     const list = el('standings');
     list.replaceChildren();
     el('windows').querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',btn.value===period.value));
@@ -58,28 +60,44 @@
       list.append(a);
     });
   }
-  get('index').then(({meta,cappers})=>{
-    const pro = meta.pro;
-    if (pro?.pending_feed && Number.isFinite(pro.pending_count)) {
-      el('pendingSummary').textContent = pro.pending_count.toLocaleString('en-US') +
-        ' eligible picks from tracked accounts at the last update. Sign in with Watchdog Pro for current availability across all sports.';
-    }
-    el('graded').textContent=meta.graded_picks.toLocaleString('en-US');
-    el('est').textContent=meta.established.toLocaleString('en-US');
-    const sports = new Set(cappers.flatMap(r=>Object.keys(r.bs||{})));
-    [...sports].sort().forEach(s=>league.add(new Option(s,s)));
-    league.title='Season-independent sport totals · minimum 10 graded picks';
-    period.title='Rolling periods use all sports';
-    league.onchange=()=>{period.value='all';render(cappers)};
-    period.onchange=()=>{league.value='';render(cappers)};
-    order.onchange=()=>render(cappers);
-    el('windows').onclick=e=>{
-      if (!e.target.matches('button')) return;
-      period.value=e.target.value;
-      period.onchange();
-    };
-    render(cappers);
-  }).catch(()=>{el('standings').firstElementChild?.setAttribute('href','cappers.html')});
+  const filters = document.querySelectorAll('.arena .controls button,.arena .controls select');
+  function refreshBoard() {
+    filters.forEach(control=>control.disabled=true);
+    get('index').then(({meta,cappers})=>{
+      if (!meta || !Array.isArray(cappers)) throw Error('Incomplete snapshot');
+      const pro = meta.pro;
+      if (pro?.pending_feed && Number.isFinite(pro.pending_count)) {
+        el('pendingSummary').textContent = pro.pending_count.toLocaleString('en-US') +
+          ' eligible picks from tracked accounts at the last update. Sign in with Watchdog Pro for current availability across all sports.';
+      }
+      el('graded').textContent=meta.graded_picks.toLocaleString('en-US');
+      el('est').textContent=meta.established.toLocaleString('en-US');
+      const sports = new Set(cappers.flatMap(r=>Object.keys(r.bs||{})));
+      league.length=1;
+      [...sports].sort().forEach(s=>league.add(new Option(s,s)));
+      league.title='Season-independent sport totals · minimum 10 graded picks';
+      period.title='Rolling periods use all sports';
+      league.onchange=()=>{period.value='all';render(cappers)};
+      period.onchange=()=>{league.value='';render(cappers)};
+      order.onchange=()=>render(cappers);
+      el('windows').onclick=e=>{
+        if (!e.target.matches('button')) return;
+        period.value=e.target.value;
+        period.onchange();
+      };
+      render(cappers);
+      filters.forEach(control=>control.disabled=false);
+    }).catch(()=>{
+      el('graded').textContent=el('est').textContent='—';
+      const retry=node('button','Try again');
+      retry.type='button';
+      retry.onclick=()=>{retry.disabled=true;retry.textContent='Loading…';refreshBoard()};
+      const message=node('p','Rankings could not load. ');
+      message.append(retry);
+      el('standings').replaceChildren(message);
+    });
+  }
+  refreshBoard();
   const pendingLinks = document.querySelectorAll('[data-pending]');
   pendingLinks.forEach(a=>{
     a.onclick=e=>{

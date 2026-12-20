@@ -1136,3 +1136,11 @@ table.ranktbl .cap .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowr
   .pid .btn{white-space:normal;max-width:100%;height:auto;min-height:38px;text-align:center}
   .pid #fsign{flex-wrap:wrap}
 }
+
+#head th.sortable button,#rankDir{background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;padding:0;cursor:pointer}
+.sortPair{display:flex;gap:4px}
+.sortPair select{min-width:0;flex:1}
+.sortPair #rankDir{font-size:19px;color:var(--accent2);line-height:1;min-width:35px;border:1px solid currentColor;border-radius:8px}
+#head th.sortable button:focus-visible,#rankDir:focus-visible{outline:2px solid var(--accent2)}
+
+@media(max-width:760px){.fbar .fld:has(.sortPair){grid-column:1/-1}.sortPair #rankDir{min-width:44px}}

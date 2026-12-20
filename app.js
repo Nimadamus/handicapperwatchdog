@@ -209,11 +209,27 @@
     if (tr && !e.target.closest('a')) location.href = tr.getAttribute('data-href');
   });
 
-  fetch('data/' + (page === 'home' ? 'home' : 'index') + '.json?v=' + Math.floor(Date.now() / 6e4)).then(function (r) { return r.json(); }).then(function (d) {
-    if (page === 'home') home(d); else if (page === 'rank') rankings(d);
-  }).catch(function () {
-    var t = $('boardRows') || $('rows'); if (t) t.innerHTML = '<tr><td colspan="4" class="empty">Records are refreshing. Try again in a minute.</td><td class="hm" colspan="6"></td></tr>';
-  });
+  function loadRecords() {
+    var controls = document.querySelectorAll('.fbar input, .fbar select, .fbar button, #fbar2 select, #reset, #next, #prev, #boardSport');
+    controls.forEach(function (c) { c.disabled = true; });
+    fetch('data/' + (page === 'home' ? 'home' : 'index') + '.json?v=' + Math.floor(Date.now() / 6e4), {cache:'no-cache'})
+      .then(function (r) { if (!r.ok) throw Error('Records unavailable'); return r.json(); })
+      .then(function (d) {
+        if (!d.meta || !Array.isArray(d.cappers)) throw Error('Incomplete snapshot');
+        controls.forEach(function (c) { c.disabled = false; });
+        if (page === 'home') home(d); else if (page === 'rank') rankings(d);
+      }, function () {
+        var t = $('boardRows') || $('rows');
+        if (!t) return;
+        t.innerHTML = '<tr><td colspan="10" class="empty" role="status">Records could not load. <button type="button" class="btn ghost sm">Try again</button></td></tr>';
+        t.querySelector('button').onclick = function () {
+          this.disabled = true;
+          this.textContent = 'Loading…';
+          loadRecords();
+        };
+      });
+  }
+  loadRecords();
 
   function sportsByDepth(all, min) {
     var c = {};
@@ -458,8 +474,28 @@
     if (M.live && $('pendNote')) $('pendNote').textContent = fmt(M.live.pending_picks) + ' tracked picks are waiting on a result at the last snapshot.';
     sportsByDepth(all, 5).forEach(function (s) { $('fSport').insertAdjacentHTML('beforeend', '<option>' + esc(s) + '</option>'); });
     var map = { q: 'q', sport: 'fSport', t: 'fTime', sort: 'fSort', min: 'fMin', roi: 'fRoi', win: 'fWin', u: 'fUnits', act: 'fAct' };
-    Object.keys(map).forEach(function (k) { if (P.has(k)) $(map[k]).value = P.get(k); });
-    ['fTime', 'fSort', 'fMin'].forEach(function (id) { var el = $(id); if (el && el.tagName === 'SELECT' && el.selectedIndex < 0) { var d = [].filter.call(el.options, function (o) { return o.defaultSelected; })[0]; el.selectedIndex = d ? d.index : 0; } });  // an old link with a removed option falls back to the default
+    // Refreshes and profile returns must match the URL, including explicit minimums.
+    var manualMin = false;
+    Object.keys(map).forEach(function (k) {
+      var input = $(map[k]), value = P.get(k);
+      if (input.tagName !== 'SELECT') { input.value = value || ''; return; }
+      var valid = value !== null && Array.from(input.options).some(function (o) { return o.value === value; });
+      if (k === 'min') manualMin = valid;
+      input.value = valid ? value : (input.querySelector('[selected]') || input.options[0]).value;
+    });
+    var ascending = P.get('dir') === 'asc' || $('fSort').value === 'worst';
+    var initialPage = Number(P.get('page'));
+    function syncLocation() {
+      var qs = new URLSearchParams(location.search);
+      Object.keys(map).forEach(function (k) {
+        var v = $(map[k]).value;
+        if (!v || (k === 'min' && !manualMin) || (k === 't' && v === 'all') || (k === 'sort' && v === 'units')) qs.delete(k);
+        else qs.set(k, v);
+      });
+      if (ascending && $('fSort').value !== 'worst') qs.set('dir', 'asc'); else qs.delete('dir');
+      if (pageNo > 1) qs.set('page', pageNo); else qs.delete('page');
+      history.replaceState(history.state, '', location.pathname + (qs.size ? '?' + qs : '') + location.hash);
+    }
     var cols = [['l', '#', ''], ['l', 'Handicapper', ''], ['hm l', 'Trend', ''], ['', 'Picks', 'picks'], ['', 'Record', ''], ['hm', 'Win %', 'win_pct'], ['', 'Units', 'units'], ['', 'ROI', 'roi'], ['hm', 'Streak', 'streak'], ['hm', 'Last pick', 'last_pick']];
 
     var scopeNote = document.createElement('p');
@@ -467,21 +503,49 @@
     scopeNote.id = 'rankScope';
     scopeNote.setAttribute('aria-live', 'polite');
     $('head').closest('.tw').before(scopeNote);
+    function currentKey() { return $('fSort').value === 'worst' ? 'units' : $('fSort').value; }
     function head() {
-      var s = $('fSort').value;
-      $('head').innerHTML = '<tr>' + cols.map(function (c) { return '<th class="' + c[0] + (c[2] ? ' sortable' + (s === c[2] ? ' sorted' : '') : '') + '"' + (c[2] ? ' data-k="' + c[2] + '"' : '') + '>' + c[1] + '</th>'; }).join('') + '</tr>';
+      var key = currentKey(), arrow = ascending ? ' ↑' : ' ↓';
+      if ($('rankDir')) {
+        $('rankDir').textContent = arrow;
+        $('rankDir').setAttribute('aria-label', ascending ? 'Sort descending' : 'Sort ascending');
+      }
+      $('head').innerHTML = '<tr>' + cols.map(function (c) {
+        var active = c[2] === key;
+        var attrs = active ? ' aria-sort="' + (ascending ? 'ascending' : 'descending') + '"' : '';
+        var content = c[2] ? '<button type="button" data-k="' + c[2] + '">' + c[1] + (active ? arrow : '') + '</button>' : c[1];
+        return '<th class="' + c[0] + (c[2] ? ' sortable' : '') + (active ? ' sorted' : '') + '"' + attrs + '>' + content + '</th>';
+      }).join('') + '</tr>';
     }
-    $('head').addEventListener('click', function (e) { var th = e.target.closest('th.sortable'); if (!th) return; $('fSort').value = th.getAttribute('data-k'); apply(); });
-
+    function changeOrder(key) {
+      ascending = key === currentKey() && !ascending;
+      $('fSort').value = key === 'units' && ascending ? 'worst' : key;
+      apply();
+    }
+    $('head').addEventListener('click', function (e) {
+      var th = e.target.closest('th.sortable');
+      if (!th) return;
+      var button = th.querySelector('button');
+      changeOrder(button.dataset.k);
+      $('head').querySelector('.sorted button').focus({preventScroll:true});
+    });
+    if ($('rankDir')) $('rankDir').onclick = function () { changeOrder(currentKey()); };
     function apply() {
       var q = $('q').value.trim().toLowerCase().replace(/^#/, ''), sp = $('fSport').value, t = sp ? 'all' : $('fTime').value;
       if (sp) $('fTime').value = 'all';
       $('fTime').disabled = !!sp;
+      if (!manualMin) $('fMin').value = t === 'r7' ? '5' : t === 'r30' ? '10' : '100';
       document.querySelector('label[for=fMin]').textContent = sp ? 'Minimum account picks' : 'Minimum picks';
+      var advanced = Array.from(document.querySelectorAll('#fbar2 select')).filter(function (sel) {
+        return sel.id === 'fMin' ? manualMin : !!sel.value;
+      }).length;
+      $('morefil').dataset.activeCount = advanced ? ' (' + advanced + ')' : '';
+      $('morefil').textContent = $('morefil').getAttribute('aria-expanded') === 'true' ? 'Fewer filters' : 'More filters' + $('morefil').dataset.activeCount;
       var scoped = sp || t !== 'all';
       cols[8][1] = scoped ? 'Overall streak' : 'Streak';
       cols[9][1] = scoped ? 'Last account pick' : 'Last pick';
       scopeNote.textContent = sp ? 'All tracked ' + sp + ' results. Each record has at least 30 picks in this sport. The minimum applies to the account across all sports. ' : '';
+      if (t !== 'all') scopeNote.textContent = 'Minimum ' + $('fMin').value + ' picks in this period. ';
       if (scoped) scopeNote.textContent += 'Activity and current streak cover the entire account.';
       if (sp) {
         var desk = document.createElement('a');
@@ -513,16 +577,16 @@
           scopeNote.append(' Outside the current filters. ', profile);
         }
       }
-      var key = sort === 'worst' ? 'units' : sort, dir = sort === 'worst' ? 1 : -1;
-      var val = function (o) { return key === 'streak' ? o.r.streak : key === 'last_pick' ? (o.r.last_pick || '') : key === 'active' ? (o.r.r30 ? o.r.r30.picks : 0) : o.x[key]; };
-      view.sort(function (a, b) { var x = val(a), y = val(b); if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * dir; });
-      var qs = new URLSearchParams();
-      Object.keys(map).forEach(function (k) { var v = $(map[k]).value; if (v && !(k === 'min' && v === '100') && !(k === 't' && v === 'all') && !(k === 'sort' && v === 'units')) qs.set(k, v); });
-      history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : ''));
-      pageNo = 1; head(); draw();
+      var key = sort === 'worst' ? 'units' : sort, dir = ascending ? 1 : -1;
+      var val = function (o) { return key === 'streak' ? o.r.streak : key === 'last_pick' ? (o.r.last_pick || null) : key === 'active' ? (o.r.r30 ? o.r.r30.picks : 0) : o.x[key]; };
+      view.sort(function (a, b) { var x = val(a), y = val(b); if (x == null) return y == null ? 0 : 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * dir; });
+      pageNo = Number.isSafeInteger(initialPage) && initialPage > 0 ? Math.min(initialPage, Math.max(1, Math.ceil(view.length / PER))) : 1;
+      initialPage = 1;
+      head(); draw();
     }
 
     function draw() {
+      syncLocation();
       var start = (pageNo - 1) * PER, rows = view.slice(start, start + PER), lifetime = !$('fSport').value && $('fTime').value === 'all', byU = $('fSort').value === 'units';
       paint($('rows'), rows.map(function (o, i) {
         var r = o.r, x = o.x, h = link(r), prev = i ? rows[i - 1] : start ? view[start - 1] : null;
@@ -536,9 +600,11 @@
       document.querySelector('.pager').hidden = pages < 2;
     }
 
+    $('fMin').addEventListener('change', function () { manualMin = true; });
+    $('fSort').addEventListener('change', function () { ascending = this.value === 'worst'; });
     ['fSport', 'fTime', 'fSort', 'fMin', 'fRoi', 'fWin', 'fUnits', 'fAct'].forEach(function (id) { $(id).addEventListener('change', apply); });
     var tmr; $('q').addEventListener('input', function () { clearTimeout(tmr); tmr = setTimeout(apply, 150); });
-    $('reset').onclick = function () { ['q', 'fSport', 'fRoi', 'fWin', 'fUnits', 'fAct'].forEach(function (id) { $(id).value = ''; }); $('fTime').value = 'all'; $('fSort').value = 'units'; $('fMin').value = '100'; apply(); };
+    $('reset').onclick = function () { ascending = manualMin = false; ['q', 'fSport', 'fRoi', 'fWin', 'fUnits', 'fAct'].forEach(function (id) { $(id).value = ''; }); $('fTime').value = 'all'; $('fSort').value = 'units'; $('fMin').value = '100'; apply(); };
     $('prev').onclick = function () { if (pageNo > 1) { pageNo--; draw(); scrollTo({ top: 0, behavior: 'smooth' }); } };
     $('next').onclick = function () { if (pageNo * PER < view.length) { pageNo++; draw(); scrollTo({ top: 0, behavior: 'smooth' }); } };
     apply();
@@ -549,7 +615,7 @@
   var b = document.getElementById('morefil'), box = document.getElementById('fbar2'); if (!b || !box) return;
   b.addEventListener('click', function () {
     var open = !box.classList.contains('open'); box.classList.toggle('open', open);
-    b.setAttribute('aria-expanded', open ? 'true' : 'false'); b.textContent = open ? 'Fewer filters' : 'More filters';
+    b.setAttribute('aria-expanded', open ? 'true' : 'false'); b.textContent = open ? 'Fewer filters' : 'More filters' + (b.dataset.activeCount || '');
   });
 })();
 
