@@ -80,19 +80,6 @@
     };
     render(cappers);
   }).catch(()=>{el('standings').firstElementChild?.setAttribute('href','cappers.html')});
-  function sport(s) {
-    const badge=node('i',null,'ball '+s);
-    badge.setAttribute('aria-hidden','true');
-    return badge;
-  }
-  // These links describe coverage, never the existence of an open bet.
-  for (const s of ['NFL','NBA','MLB']) {
-    const a=node('a',null,'match');
-    a.href='pricing.html';
-    a.dataset.pending='';
-    a.append(sport(s),node('b',s),node('small','Pending picks'),node('i',null,'pad'));
-    el('leagues').append(a);
-  }
   const pendingLinks = document.querySelectorAll('[data-pending]');
   pendingLinks.forEach(a=>{
     a.onclick=e=>{
@@ -103,30 +90,17 @@
     };
   });
   window.HWD?.ready.then(state=>{
-    el('lockState').textContent=state.pro?'(included)':'(locked)';
     if (!state.pro || !state.signed_in) return;
     pendingLinks.forEach(a=>{
       a.href='top-picks.html#rankedPending';
       a.onclick=null;
     });
-    document.querySelector('.suite').classList.add('member');
-    document.querySelector('.suite p').textContent='Your Pro access is active.';
+    document.querySelector('.cost').textContent='Your Pro access is active';
+    document.querySelector('.offer .ice').firstChild.textContent='Open dashboard ';
+    document.querySelector('.showcase').setAttribute('aria-label','Open Watchdog Pro dashboard');
+    document.querySelector('.offer li').textContent='View pending picks';
     document.querySelectorAll('.arena [data-pro-entry]').forEach(a=>a.href='dashboard.html');
     const cta=document.querySelector('.actions .gold');
     cta.lastChild.textContent='Open dashboard';
   });
-  get('sample').then(({ledger})=>{
-    const rows=ledger.filter(r=>Number.isFinite(r.pl)).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,3);
-    if (!rows.length) return;
-    el('gradedRows').replaceChildren();
-    for (const row of rows) {
-      const a=node('a',null,'match');
-      a.href='#sample';
-      a.title=[row.d,row.m,row.pk].join(' · ');
-      const units=delta(row.pl);
-      units.append(' units');
-      a.append(sport(row.sp),node('b',row.sp),node('span',row.m),units);
-      el('gradedRows').append(a);
-    }
-  }).catch(()=>{}); // The link to the full results remains available.
 })();

@@ -21,11 +21,11 @@
 <!--seo:jsonld--><!--/seo:jsonld-->
 <meta name="theme-color" content="#070d17">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" as="image" href="stadium-atlas.png" fetchpriority="high"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="image" href="watchdog-gold.png" fetchpriority="high"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,700;0,800;1,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="home.css?v=20261217a">
-<link rel="stylesheet" href="arena.css"><script defer src="arena.js"></script>
+<link rel="stylesheet" href="arena.css?v=gold1"><script defer src="arena.js?v=gold1"></script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-SC607ZYK1F"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-SC607ZYK1F');</script>
 <script defer src="site-search.js"></script>
@@ -78,16 +78,18 @@
           <div id="standings" aria-live="polite"><a href="#board">See full standings</a></div>
         </div>
       </section>
-      <aside class="suite">
-        <a href="pricing.html" data-pro-entry class="suiteTitle"><i class="crown"></i>Watchdog Pro <b>PRO</b></a>
-        <p>Explore pending picks and deeper analytics.</p>
-        <section><h3><i class="pad"></i>Pending picks <small id="lockState">(Pro)</small></h3>
-          <div id="leagues"></div>
-          <a class="ice" href="pricing.html" data-pending>View pending picks <span>→</span></a>
-        </section>
-        <section><h3><i class="bars"></i>Recent graded results <a href="#sample">Sample</a></h3>
-          <div id="gradedRows"><a href="picks.html">Browse results →</a></div>
-        </section>
+      <aside class="offer" aria-labelledby="offerTitle">
+        <div class="offerMark"><i class="crown"></i>Watchdog <b>Pro</b></div>
+        <h2 id="offerTitle">Go beyond the <span>leaderboard.</span></h2>
+        <a href="pricing.html" data-pro-entry data-offer="leaderboard_preview" class="showcase" aria-label="Explore Watchdog Pro plans"></a>
+        <ul>
+          <li>Unlock pending picks</li>
+          <li>Graded picks &amp; full records</li>
+          <li>Advanced analytics &amp; comparisons</li>
+        </ul>
+        <div class="cost"><b>$49.99</b> / month</div>
+        <a class="ice" data-pro-entry data-offer="leaderboard_unlock" href="pricing.html">Unlock Watchdog Pro <span aria-hidden="true">→</span></a>
+        <a class="inside" href="#pro">See what’s included</a>
       </aside>
     </div>
     <div class="shortcuts">
