@@ -528,7 +528,7 @@ def render(rev, st, names, document, ctx=None):
             s, logo(s, names.get(s, s), logos, True), E(names.get(s, s)), E(labels.get(s) or '')) for s in rev['related'])
     sources = ('<section class="panel edcard srcpanel" id="sources"><h2>Sources</h2><ol class="src">%s</ol></section>') % ''.join(
         '<li><a href="%s" rel="nofollow noopener">%s</a> <span class="muted small">accessed %s</span></li>' % (E(s['url']), E(s['title']), E(s['accessed'])) for s in src)
-    standards = ('<section class="panel edcard" id="standards"><h2>How we review, corrections and right of reply</h2><div class="prose">'
+    standards = ('<section class="panel edcard" id="standards"><h2 id="corrections">How we review, corrections and right of reply</h2><div class="prose">'
                  '<p>This review of %s rests on the %d sources listed above, last checked %s. %s can reply or send a correction through our '
                  '<a href="../contact.html">contact page</a>; changes are dated here. <a href="how-we-rate.html">How we rate a service</a> · <a href="../about.html">Our standards</a>.</p>'
                  '</div></section>') % (E(rev['name']), len(src), E(rev['checked']), E(rev['name']))
