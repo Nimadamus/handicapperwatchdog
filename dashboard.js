@@ -590,11 +590,27 @@
   var LOCAL_SCREENS = 'hwd_screens_v1';
   var onServer = function () { return !!(S.prefs && Array.isArray(S.prefs.screens)); };
   function screens() { if (!S.prefs) return []; if (onServer()) return S.prefs.screens; try { return JSON.parse(localStorage.getItem(LOCAL_SCREENS)) || []; } catch (e) { return []; } }
-  function keepScreens(list, done) {
+  function keepScreens(label, screen) {
     if (!S.prefs) return;
-    if (onServer()) return save({ screens: list }, done).then(function (ok) { if (ok) render(); });
-    try { localStorage.setItem(LOCAL_SCREENS, JSON.stringify(list)); msg(done + ' Kept in this browser.'); } catch (e) { msg('This browser would not keep the screen.'); }
-    render();
+    var done = screen ? 'Screen saved.' : 'Screen deleted.';
+    function changed(list) {
+      var next = list.filter(function (v) { return v.n !== label; });
+      if (screen && next.length >= 12) throw new Error('You can keep 12 saved screens. Delete one first.');
+      if (screen) next.push(screen);
+      return next;
+    }
+    if (onServer()) return save(function (prefs) {
+      return { screens: changed(prefs.screens) };
+    }, done).then(function (ok) {
+      if (ok && screen) ev('screen_saved');
+      renderSaved();
+    });
+    try {
+      localStorage.setItem(LOCAL_SCREENS, JSON.stringify(changed(screens())));
+      if (screen) ev('screen_saved');
+      msg(done + ' Kept in this browser.');
+      render();
+    } catch (e) { msg(e.message || 'This browser would not keep the screen.'); }
   }
   function activeChips() {
     var f = S.rk, out = [];
@@ -892,8 +908,9 @@
 
   // ---------- results and saved views ----------
   function filtered() {
-    var f = S.f, cut = S.data.cuts && S.data.cuts[f.days], all = S.board.length || S.follows.length ? S.board : [];
-    return ProLib.filterRows(cut ? since(all, f.days) : all, { sports: f.sp ? [f.sp] : [], markets: f.mk ? [f.mk] : [], results: f.res ? [f.res] : [], recencyDays: cut ? null : f.days || null, today: pday(Date.now()), q: f.q, followedOnly: !!f.id, follows: [f.id] });
+    // Use the published Pacific build day, just like Overview and Watchlist.
+    var f = S.f, rows = f.days ? since(S.board, f.days) : S.board;
+    return ProLib.filterRows(rows, { sports: f.sp ? [f.sp] : [], markets: f.mk ? [f.mk] : [], results: f.res ? [f.res] : [], q: f.q, followedOnly: !!f.id, follows: [f.id] });
   }
   function vResults() {
     var uniq = function (k) { var o = {}; S.board.forEach(function (r) { if (r[k]) o[r[k]] = 1; }); return Object.keys(o).sort(); };
@@ -911,8 +928,10 @@
       '<div class="filters' + (f.open ? ' open' : '') + '">' + sel('id', 'Account', [['', 'All followed']].concat(S.follows.filter(function (id) { return S.by[id]; }).map(function (id) { return [id, name(S.by[id])]; }))) + sel('sp', 'Sport', [['', 'All sports']].concat(uniq('sport').map(pair))) +
       sel('mk', 'Bet type', [['', 'All types']].concat(uniq('market').map(pair))) + sel('res', 'Result', [['', 'All results'], ['W', 'Won'], ['L', 'Lost'], ['P', 'Push']]) + sel('days', 'Period', [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last year'], [0, 'All time']]) +
       '<div class="fld"><label for="f_q">Team or pick</label><input id="f_q" data-f="q" value="' + esc(f.q) + '" maxlength="60" placeholder="Search"></div></div>' +
-      '<div class="in"><div class="views">' + (views.length ? views.map(function (v, i) { return '<span class="v"><button type="button" data-view="' + i + '">' + esc(v.n) + '</button><button type="button" data-delview="' + i + '" aria-label="Delete view ' + esc(v.n) + '">&times;</button></span>'; }).join('') : '<span class="muted small">Name a set of filters to reuse it on any device.</span>') + '</div>' +
-      '<form class="dsave" id="vform"><input class="inp" id="vname" maxlength="40" placeholder="Name this view" aria-label="View name" required><button class="btn sm" type="submit">Save view</button></form>' +
+      '<div class="in">' + (!S.prefs
+        ? '<div class="views" role="status">Saved views could not load. <button class="btn sm ghost" type="button" data-reload>Reload dashboard</button></div>'
+        : '<div class="views">' + (views.length ? views.map(function (v, i) { return '<span class="v"><button type="button" data-view="' + i + '">' + esc(v.n) + '</button><button type="button" data-delview="' + i + '" aria-label="Delete view ' + esc(v.n) + '">&times;</button></span>'; }).join('') : '<span class="muted small">Name a set of filters to reuse it on any device.</span>') + '</div>' +
+      '<form class="dsave" id="vform"><input class="inp" id="vname" maxlength="40" placeholder="Name this view" aria-label="View name" required><button class="btn sm" type="submit">Save view</button></form>') +
       (S.loading ? '<div class="skel"></div>' : pickTable(rows.slice(0, S.shown))) + (rows.length > S.shown ? '<p><button type="button" class="btn sm ghost" data-more>Show more</button></p>' : '') +
       (S.failed && !S.loading ? '<p class="muted small">' + S.failed + ' followed ' + (S.failed === 1 ? 'account has' : 'accounts have') + ' no pick log open right now, so ' + (S.failed === 1 ? 'it is' : 'they are') + ' missing from these results.</p>' : '') + '</div></section></div>';
   }
@@ -937,10 +956,33 @@
 
   // ---------- actions ----------
   function msg(t) { var m = $('dmsg'); m.textContent = t || ''; clearTimeout(msg.t); if (t) msg.t = setTimeout(function () { m.textContent = ''; }, 3500); }
+  // Each write returns the complete preferences document. Merge edits in input order.
+  var saves = Promise.resolve(), pendingSaves = 0, saveError = '';
   function save(patch, done) {
     if (!S.prefs) { msg('Your settings could not be loaded, so nothing was saved. Reload the page and try again.'); return Promise.resolve(false); }
-    return HWD.savePrefs(patch).then(function (p) { if (p._status !== 200) throw new Error(p.error || ''); S.prefs = p; msg(done || 'Saved.'); return true; })
-      .catch(function (e) { msg(e.message || 'Could not save. Try again.'); return false; });
+    pendingSaves++;
+    msg('Saving…');
+    saves = saves.then(function () {
+      return HWD.savePrefs(typeof patch === 'function' ? patch(S.prefs) : patch);
+    }).then(function (p) {
+      if (!p || p._status !== 200) throw new Error(p && p.error || '');
+      S.prefs = p;
+      return true;
+    }).catch(function (e) {
+      saveError = e.message || 'Could not save. Try again.';
+      return false;
+    }).then(function (ok) {
+      pendingSaves--;
+      if (!pendingSaves) {
+        msg(saveError || done || 'Saved.');
+        saveError = '';
+      }
+      return ok;
+    });
+    return saves;
+  }
+  function renderSaved() {
+    if (!pendingSaves) render();
   }
   function setFollow(id, on, btn) {
     if (btn) btn.disabled = true;
@@ -952,10 +994,12 @@
     }).catch(function (e) { if (btn) btn.disabled = false; msg(e.message || 'Could not save. Try again.'); });
   }
   function setDaily(on, el) {
-    el.disabled = true; var d = { daily: on };
-    // switched on with no sport chosen: start with the sports that have open picks now, shown as chips below the switch
-    if (on && !S.prefs.sports.length && S.cons) d.sports = SPORTS.filter(function (k) { return S.cons.sports[k] && S.cons.sports[k].consensus.length; });
-    return save(d, on ? 'Daily summary is on.' : 'Daily summary is off.').then(function (ok) { if (ok) ev(on ? 'daily_on' : 'daily_off'); render(); });
+    el.disabled = true;
+    return save(function (prefs) {
+      var d = { daily: on };
+      if (on && !prefs.sports.length && S.cons) d.sports = SPORTS.filter(function (k) { return S.cons.sports[k] && S.cons.sports[k].consensus.length; });
+      return d;
+    }, on ? 'Daily summary is on.' : 'Daily summary is off.').then(function (ok) { if (ok) ev(on ? 'daily_on' : 'daily_off'); renderSaved(); });
   }
   function download(file, text) {
     var u = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv' })), x = document.createElement('a');
@@ -987,8 +1031,12 @@
     if (has('data-page')) { S.rk.page += +a('data-page'); render(); var top = $('dtitle'); if (top) top.scrollIntoView(); return; }
     if (has('data-rkreset')) { applyScreen({ min: 10 }); return render(); }
     if (has('data-preset')) { var pre = PRESETS.filter(function (p) { return p[0] === a('data-preset'); })[0]; applyScreen(pre[2]); ev('screen_preset', { name: pre[0] }); return render(); }
-    if (has('data-screen')) { applyScreen(screens()[+a('data-screen')]); return render(); }
-    if (has('data-delscreen')) { var sl = screens().slice(); sl.splice(+a('data-delscreen'), 1); return keepScreens(sl, 'Screen deleted.'); }
+    if (has('data-screen')) {
+      var screen = screens().find(function (item) { return item.n === b.textContent; });
+      if (screen) applyScreen(screen);
+      return render();
+    }
+    if (has('data-delscreen')) return keepScreens(b.previousElementSibling.textContent, null);
     if (has('data-clear')) { var key = a('data-clear'); S.rk[key] = SCREEN_BASE[key]; S.rk.page = 0; return render(); }
     if (has('data-unsel')) { S.sel = S.sel.filter(function (i) { return i !== a('data-unsel'); }); return render(); }
     if (has('data-rkcsv')) {
@@ -1003,19 +1051,32 @@
     if (has('data-sport')) { S.sport = a('data-sport'); return render(); }
     if (has('data-dsport')) {
       if (!S.prefs) return;
-      var s = a('data-dsport'), l = S.prefs.sports.slice(), i = l.indexOf(s); if (i < 0) l.push(s); else l.splice(i, 1);
-      return save({ sports: l }).then(render);
+      var sport = a('data-dsport');
+      return save(function (prefs) {
+        var l = prefs.sports.slice(), i = l.indexOf(sport);
+        if (i < 0) l.push(sport); else l.splice(i, 1);
+        return { sports: l };
+      }).then(renderSaved);
     }
-    if (has('data-view')) { var v = S.prefs.views[+a('data-view')]; Object.assign(S.f, { id: v.id, sp: v.sp, mk: v.mk, res: v.res, days: v.days, q: v.q }); S.shown = PAGE; return render(); }
-    if (has('data-delview')) { var vs = S.prefs.views.slice(); vs.splice(+a('data-delview'), 1); return save({ views: vs }, 'View deleted.').then(render); }
+    if (has('data-view')) { var v = S.prefs.views.find(function (item) { return item.n === b.textContent; }); if (!v) return render(); Object.assign(S.f, { id: v.id, sp: v.sp, mk: v.mk, res: v.res, days: v.days, q: v.q }); S.shown = PAGE; return render(); }
+    if (has('data-delview')) {
+      var label = b.previousElementSibling.textContent;
+      return save(function (prefs) {
+        return { views: prefs.views.filter(function (v) { return v.n !== label; }) };
+      }, 'View deleted.').then(renderSaved);
+    }
     if (has('data-more')) { S.shown += 50; return render(); }
     if (has('data-csv') && !S.failed && !S.loading) { ev('results_csv'); return download('watchlist-results-' + pday(Date.now()) + '.csv', ProLib.toCSV(ProLib.BOARD_COLS, filtered())); }
   });
   function saveRule(row) {
-    var id = row.getAttribute('data-id'), rules = Object.assign({}, S.prefs && S.prefs.rules);
-    Object.keys(rules).forEach(function (k) { if (!follows(k)) delete rules[k]; });
-    rules[id] = { results: row.querySelector('[data-rule=results]').checked, streak: +row.querySelector('[data-rule=streak]').value };
-    save({ rules: rules }, S.prefs && !S.prefs.daily ? 'Saved. Turn on the daily summary to receive it.' : 'Saved.').then(function (ok) { if (!ok) render(); });
+    var id = row.getAttribute('data-id');
+    var rule = { results: row.querySelector('[data-rule=results]').checked, streak: +row.querySelector('[data-rule=streak]').value };
+    save(function (prefs) {
+      var rules = Object.assign({}, prefs.rules);
+      Object.keys(rules).forEach(function (k) { if (!follows(k)) delete rules[k]; });
+      rules[id] = rule;
+      return { rules: rules };
+    }, S.prefs && !S.prefs.daily ? 'Saved. Turn on the daily summary to receive it.' : 'Saved.').then(renderSaved);
   }
   root.addEventListener('change', function (e) {
     var t = e.target, k;
@@ -1036,7 +1097,7 @@
     }
     if ((k = t.getAttribute('data-f')) && k !== 'q') { S.f[k] = k === 'days' ? +t.value : t.value; S.shown = PAGE; return render(); }
     if (t.id === 'dd') return setDaily(t.checked, t);
-    if (t.id === 'dmin') return save({ min_agree: +t.value }).then(render);
+    if (t.id === 'dmin') return save({ min_agree: +t.value }).then(renderSaved);
   });
   var typing;
   root.addEventListener('input', function (e) {
@@ -1056,15 +1117,15 @@
     if (e.target.id === 'sform') {
       e.preventDefault();
       var label = $('sname').value.trim(); if (!label) return $('sname').focus();
-      var list = screens().filter(function (v) { return v.n !== label; });
-      if (list.length >= 12) return msg('You can keep 12 saved screens. Delete one first.');
-      ev('screen_saved'); return keepScreens(list.concat([Object.assign({ n: label }, snapshot())]), 'Screen saved.');
+      return keepScreens(label, Object.assign({ n: label }, snapshot()));
     }
     if (e.target.id !== 'vform') return; e.preventDefault();
     var n = $('vname').value.trim(); if (!n || !S.prefs) return;
-    var vs = S.prefs.views.filter(function (v) { return v.n !== n; });
-    if (vs.length >= 12) return msg('You can keep 12 saved views. Delete one first.');
-    var f = S.f;
-    save({ views: vs.concat([{ n: n, id: f.id, sp: f.sp, mk: f.mk, res: f.res, days: f.days, q: f.q }]) }, 'View saved.').then(function (ok) { if (ok) { ev('view_saved'); render(); } });
+    var f = S.f, view = { n: n, id: f.id, sp: f.sp, mk: f.mk, res: f.res, days: f.days, q: f.q };
+    save(function (prefs) {
+      var vs = prefs.views.filter(function (v) { return v.n !== n; });
+      if (vs.length >= 12) throw new Error('You can keep 12 saved views. Delete one first.');
+      return { views: vs.concat([view]) };
+    }, 'View saved.').then(function (ok) { if (ok) { ev('view_saved'); renderSaved(); } });
   });
 })();

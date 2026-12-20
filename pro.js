@@ -19,7 +19,7 @@
     }).finally(function () { clearTimeout(timeout); });
   }
   var post = function (path, body) {
-    if (['/api/portal', '/api/login', '/api/login/verify', '/api/follows', '/api/digest', '/api/signup'].indexOf(path) >= 0) {
+    if (['/api/portal', '/api/login', '/api/login/verify', '/api/follows', '/api/digest', '/api/signup', '/api/prefs'].indexOf(path) >= 0) {
       return accountRequest(API + path, {method:'POST', credentials:'include',
         headers:{'content-type':'application/json'}, body: JSON.stringify(body || {})});
     }
