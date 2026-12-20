@@ -7,11 +7,18 @@
   var CONV = (function () { try { var q = /[?&]conv=(\d)/.exec(location.search); if (q) { q[1] === '1' ? localStorage.setItem('hwd_conv', '1') : localStorage.removeItem('hwd_conv'); } return localStorage.getItem('hwd_conv') === '1'; } catch (e) { return /[?&]conv=1/.test(location.search); } })();
   // Small screens: the record tiles come before the Pro box.
   function recordFirst() {
-    try {
-      if (!window.matchMedia || !matchMedia('(max-width:900px)').matches) return;
-      var u = document.querySelector('.phero > .unl'), k = document.querySelector('.phero + .kpis');
-      if (u && k) { u.classList.add('unl-below'); k.parentNode.insertBefore(u, k.nextSibling); }
-    } catch (e) {}
+    var hero = root.querySelector('.phero'), stats = root.querySelector('.phero + .kpis');
+    var offer = hero && hero.querySelector('.unl');
+    if (!window.matchMedia || !stats || !offer) return;
+    var narrow = matchMedia('(max-width:900px)');
+    function placeOffer() {
+      offer.classList.toggle('unl-below', narrow.matches);
+      if (narrow.matches) stats.after(offer);
+      else hero.appendChild(offer);
+    }
+    placeOffer();
+    if (narrow.addEventListener) narrow.addEventListener('change', placeOffer);
+    else narrow.addListener(placeOffer);
   }
   function compareWindows(s) {
     var r = s.r30;
@@ -149,20 +156,45 @@
       '<div class="xl"><span>' + esc(first || (dates && dates[0] ? day(dates[0]) : 'First graded pick')) + '</span><span>' + esc(last || (dates && dates[dates.length - 1] ? day(dates[dates.length - 1]) : 'Latest')) + '</span></div><div class="tip" hidden></div></div>';
   }
   function hookCharts() {
-    root.querySelectorAll('.chart').forEach(function (c) {
+    root.querySelectorAll('.chart[data-c]').forEach(function (c) {
       if (c.getAttribute('data-hooked')) return; c.setAttribute('data-hooked', '1');
       var m = charts[+c.getAttribute('data-c')], pts = m.pts, svg = c.querySelector('svg'), tip = c.querySelector('.tip'), hx = c.querySelector('.hx');
-      function show(clientX) {
-        var b = svg.getBoundingClientRect(), fx = (clientX - b.left) / b.width;
-        var k = Math.max(0, Math.min(pts.length - 1, Math.round((fx * 900 - 44) / (900 - 54) * (pts.length - 1))));
-        var sx = 44 + k * (900 - 54) / (pts.length - 1);
-        hx.setAttribute('x1', sx); hx.setAttribute('x2', sx); hx.setAttribute('opacity', '.6');
-        tip.hidden = false; tip.style.left = Math.max(40, Math.min(b.width - 40, sx / 900 * b.width)) + 'px'; tip.style.top = '40px';
-        tip.innerHTML = (m.plain ? (+pts[k]).toFixed(m.dg) + esc(m.suf) : sgn(pts[k], m.dg, m.suf)) + (m.dates && m.dates[k] ? '<br><span class="dim small">' + day(m.dates[k]) + '</span>' : '');
+      var bars = m.weekly ? svg.querySelectorAll('rect') : null, activeBar;
+      function hide() {
+        tip.hidden = true;
+        if (hx) hx.setAttribute('opacity', '0');
+        if (activeBar) activeBar.setAttribute('opacity', '.55');
       }
-      c.addEventListener('mousemove', function (e) { show(e.clientX); });
-      c.addEventListener('touchmove', function (e) { if (e.touches[0]) show(e.touches[0].clientX); }, { passive: true });
-      c.addEventListener('mouseleave', function () { tip.hidden = true; hx.setAttribute('opacity', '0'); });
+      function show(clientX) {
+        var bounds = svg.getBoundingClientRect();
+        if (!bounds.width) return;
+        var fx = Math.max(0, Math.min(1, (clientX - bounds.left) / bounds.width));
+        var k, position;
+        if (bars) {
+          k = Math.min(bars.length - 1, Math.floor(fx * bars.length));
+          if (activeBar) activeBar.setAttribute('opacity', '.55');
+          activeBar = bars[k];
+          activeBar.setAttribute('opacity', '1');
+          tip.textContent = activeBar.querySelector('title').textContent;
+          position = (k + 0.5) / bars.length;
+        } else {
+          k = Math.max(0, Math.min(pts.length - 1, Math.round((fx * 900 - 44) / 846 * (pts.length - 1))));
+          var sx = 44 + k * 846 / (pts.length - 1);
+          hx.setAttribute('x1', sx); hx.setAttribute('x2', sx); hx.setAttribute('opacity', '.6');
+          position = sx / 900;
+          tip.innerHTML = (m.plain ? (+pts[k]).toFixed(m.dg) + esc(m.suf) : sgn(pts[k], m.dg, m.suf)) +
+            (m.dates && m.dates[k] ? '<br><span class="dim small">' + day(m.dates[k]) + '</span>' : '');
+        }
+        tip.hidden = false;
+        var half = tip.offsetWidth / 2;
+        tip.style.left = Math.max(half, Math.min(bounds.width - half, position * bounds.width)) + 'px';
+        tip.style.top = Math.ceil(tip.offsetHeight * 1.2 + 4) + 'px';
+      }
+      c.addEventListener('pointerdown', function (e) { show(e.clientX); });
+      c.addEventListener('pointermove', function (e) { show(e.clientX); });
+      c.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') hide(); });
+      c.addEventListener('pointercancel', hide);
+      c.addEventListener('chartclose', hide);
     });
   }
   // horizontal bars: items [{k, v, sub}], value in units unless suf given
@@ -182,9 +214,10 @@
   function activity(series) {
     if (!series || series.length < 2) return '<div class="empty small">Not enough weeks of activity yet.</div>';
     var W = 900, H = 160, n = series.length, peak = Math.max.apply(null, series.map(function (x) { return x[1]; }).concat(1)), bw = W / n;
-    return '<div class="chart act"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Graded picks per week, ' + n + ' weeks, peak ' + peak + '">' +
+    var i = charts.push({weekly:true}) - 1;
+    return '<div class="chart act" data-c="' + i + '"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Graded picks per week, ' + n + ' weeks, peak ' + peak + '">' +
       series.map(function (x, k) { var h = Math.round((H - 6) * x[1] / peak); return '<rect x="' + (k * bw + bw * 0.15).toFixed(1) + '" y="' + (H - h) + '" width="' + (bw * 0.7).toFixed(1) + '" height="' + h + '" rx="1.5" fill="var(--ink2)" opacity=".55"><title>Week of ' + day(x[0]) + ': ' + x[1] + ' picks</title></rect>'; }).join('') +
-      '</svg><div class="xl"><span>Week of ' + day(series[0][0]) + '</span><span>Peak ' + peak + ' picks a week</span><span>Week of ' + day(series[n - 1][0]) + '</span></div></div>';
+      '</svg><div class="tip" hidden></div><div class="xl"><span>Week of ' + day(series[0][0]) + '</span><span>Peak ' + peak + ' picks a week</span><span>Week of ' + day(series[n - 1][0]) + '</span></div></div>';
   }
 
   function kpis(list) { return '<div class="kpis">' + list.map(function (k) { return '<div class="kpi"><b>' + k[0] + '</b><span>' + k[1] + '</span></div>'; }).join('') + '</div>'; }
@@ -329,6 +362,11 @@ convUnl(p, o, p.ledger || []) + '</section>';
     if (location.hash) { var at = document.getElementById(location.hash.slice(1)); if (at) setTimeout(function () { at.scrollIntoView(); }, 0); }   // sections exist only after render
     try { document.dispatchEvent(new CustomEvent('hwd:profile', { detail: { p: p, id: id } })); } catch (e) {}  /* parity: explore.js */
     hookCharts();
+    document.addEventListener('pointerdown', function (e) {
+      root.querySelectorAll('.chart .tip:not([hidden])').forEach(function (tip) {
+        if (!tip.parentNode.contains(e.target)) tip.parentNode.dispatchEvent(new Event('chartclose'));
+      });
+    });
     ledger(L);
     afterRender(p);
     if (window.HWD) HWD.ready.then(function (st) { var card = root.querySelector('.unl'); if (card && st.api) card.style.display = ''; if (st.pro) { PRO_ON = true; memberCard('Checking your full history…'); unlock(s, o); } if (st.api) HWD.followButton(id, st.pro); compareLink(); });
@@ -353,25 +391,35 @@ convUnl(p, o, p.ledger || []) + '</section>';
     }
     // Phone: every section after the overview folds to its heading, so the page is a few screens long instead of twenty.
     // Nothing is removed: a tap on the heading or on a section link opens it.
-    if (window.matchMedia && matchMedia('(max-width:760px)').matches) {
+    if (window.matchMedia) {
+      var phone = matchMedia('(max-width:760px)');
       var fold = function (sec, shut) {
         sec.classList.toggle('shut', shut);
         var b = sec.querySelector('.sectog'); if (b) { b.setAttribute('aria-expanded', shut ? 'false' : 'true'); b.lastChild.textContent = shut ? 'Show' : 'Hide'; }
       };
-      [].forEach.call(document.querySelectorAll('main section.sec'), function (sec) {
-        var hd = sec.querySelector('.sech'), h2 = hd && hd.querySelector('h2'); if (!h2 || !sec.id || hd.parentNode !== sec) return;
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'sectog';
-        b.innerHTML = '<span class="sronly"></span><span></span>'; b.firstChild.textContent = h2.textContent + ': ';
-        hd.appendChild(b); sec.classList.add('fold'); fold(sec, true);
-        hd.addEventListener('click', function (e) { if (e.target.closest('a')) return; fold(sec, !sec.classList.contains('shut')); });
-      });
+      function prepareSections() {
+        if (!phone.matches) return;
+        root.querySelectorAll('section.sec:not(.fold)').forEach(function (sec) {
+          var hd = sec.querySelector('.sech'), h2 = hd && hd.querySelector('h2'); if (!h2 || !sec.id || hd.parentNode !== sec) return;
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'sectog';
+          b.innerHTML = '<span class="sronly"></span><span></span>'; b.firstChild.textContent = h2.textContent + ': ';
+          hd.appendChild(b); sec.classList.add('fold'); fold(sec, true);
+          hd.addEventListener('click', function (e) { if (!phone.matches || e.target.closest('a')) return; fold(sec, !sec.classList.contains('shut')); });
+        });
+        openFor(location.hash);
+      }
       var openFor = function (hash) {
-        var t = hash && hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1))), sec = t && t.closest('section.sec');
+        if (!phone.matches || !hash) return;
+        var sectionId;
+        try { sectionId = decodeURIComponent(hash.slice(1)); } catch (_) { return; }
+        var t = document.getElementById(sectionId), sec = t && t.closest('section.sec');
         if (sec && sec.classList.contains('shut')) { fold(sec, false); setTimeout(function () { t.scrollIntoView(); }, 0); }
       };
       document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href*="#"]'); if (a && a.pathname === location.pathname) openFor(a.hash); });
       window.addEventListener('hashchange', function () { openFor(location.hash); });
-      openFor(location.hash);
+      if (phone.addEventListener) phone.addEventListener('change', prepareSections);
+      else phone.addListener(prepareSections);
+      prepareSections();
     }
   }
   function compareLink() {
