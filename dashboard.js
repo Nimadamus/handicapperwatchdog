@@ -38,7 +38,7 @@
     return '<span class="form" role="img" aria-label="Last ' + s.length + ' picks: ' + w + ' won, ' + l + ' lost" title="Last ' + s.length + ' graded picks, oldest to newest: ' + s + '">' + String(s).split('').map(function (x) { return '<i class="' + x + '"></i>'; }).join('') + '</span>';
   };
   var ev = function (n, p) { if (window.gtag) gtag('event', n, p || {}); };
-  var SPORTS = ['NFL', 'NCAAF', 'NBA', 'NCAAB', 'NHL', 'MLB'], LOAD = 40, PAGE = 25, WIN = { 0: 0, 90: 1, 30: 2, 7: 3 };
+  var SPORTS = ['NFL', 'NCAAF', 'NBA', 'NCAAB', 'NHL', 'MLB'], PAGE = 25, WIN = { 0: 0, 90: 1, 30: 2, 7: 3 };
   var ICON = {
     overview: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
     watchlist: '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>',
@@ -271,7 +271,7 @@
         });
       };
       if (S.contest) loadCons();
-      var first = load(LOAD);
+      var first = load();
       route(true);
       HWD.stage && HWD.stage('dashboard_ready');
       return first;
@@ -291,15 +291,24 @@
       d.ledger.every(function (r) { if (!r || !Object.prototype.hasOwnProperty.call(counts, r.r)) return false; counts[r.r]++; return true; }) &&
       counts.W === overview.w && counts.L === overview.l && counts.P === (overview.p || 0);
   }
-  function load(max) {
-    var ids = S.follows.filter(function (id) { return S.by[id] && !S.opened[id] && S.by[id].picks; })
-      .sort(function (a, b) { return String(S.by[b].last_pick || '').localeCompare(String(S.by[a].last_pick || '')); }).slice(0, max);
+  var loadingLogs = null;
+  function load() {
+    // A follow during a refresh can add a new ID. Keep just one pool of five readers.
+    if (loadingLogs) return loadingLogs.then(load);
+    var ids = S.follows.filter(function (id) { return S.by[id] && !rebuilding(S.by[id]) && !S.opened[id] && S.by[id].picks; })
+      .sort(function (a, b) { return String(S.by[b].last_pick || '').localeCompare(String(S.by[a].last_pick || '')); });
     S.loading = ids.length;
     var next = function () {
       var id = ids.shift(); if (!id) return Promise.resolve();
       return HWD.capper(id).then(function (d) { if (!verifiedLog(d,S.by[id])) { if (HWD._c) delete HWD._c[id]; throw Error('Incomplete record'); } S.opened[id] = d.ledger; }).catch(function () { S.opened[id] = false; }).then(next);
     };
-    return Promise.all([next(), next(), next(), next(), next()]).then(function () { S.loading = 0; rebuild(); if (S.view !== 'rankings' && S.view !== 'analytics') render(); });
+    loadingLogs = Promise.all([next(), next(), next(), next(), next()]).then(function () {
+      S.loading = 0;
+      loadingLogs = null;
+      rebuild();
+      if (S.view !== 'rankings' && S.view !== 'analytics') render();
+    });
+    return loadingLogs;
   }
   function rebuild() {
     var led = {}; S.failed = 0;
@@ -327,8 +336,8 @@
     var a = document.activeElement, fid = a && root.contains(a) && a.id, pos = fid && a.selectionStart;
     ({ overview: vOverview, watchlist: vWatch, rankings: vRank, analytics: vAnalytics, results: vResults, alerts: vAlerts })[S.view]();
     onboarding();
-    if (S.failed && (S.view === 'watchlist' || S.view === 'overview')) {
-      $('dview').insertAdjacentHTML('afterbegin','<div class="journeyNotice" role="status">Some followed records could not be verified. Totals may be incomplete. <button class="btn sm ghost" type="button" data-retrylogs>Retry records</button></div>');
+    if (S.failed && !S.loading && ['watchlist','overview','results'].indexOf(S.view) >= 0) {
+      $('dview').insertAdjacentHTML('afterbegin','<div class="journeyNotice" role="status">' + S.failed + (S.failed === 1 ? ' record could' : ' records could') + ' not be verified. Pick log totals and exports are paused. <button class="btn sm ghost" type="button" data-retrylogs>Retry records</button></div>');
     }
     if (fid && $(fid)) { $(fid).focus(); if (pos != null && $(fid).setSelectionRange) $(fid).setSelectionRange(pos, pos); }
     draw();
@@ -417,11 +426,13 @@
     var held = heldFollows().length, allHeld = held > 0 && held === S.follows.filter(function (id) { return S.by[id]; }).length;
     summary(!has ? 'Compare graded records and save accounts to monitor new results.' :
       allHeld ? 'Your followed accounts have updated grades. Their breakdowns are being rebuilt and their headline records are current.' :
-      S.loading ? 'Loading your ' + S.follows.length + ' accounts.' : st.n ? 'Your ' + S.follows.length + ' followed ' + (S.follows.length === 1 ? 'account is' : 'accounts are') + ' <b>' + rec(st.w, st.l, st.p) + '</b>, ' + units(st.net) + ' on games since ' + nice(from) + '.' + (held ? heldNote(held) : '') : 'No new graded results from your watchlist since ' + nice(from) + '.' + (held ? heldNote(held) : ''));
+      S.loading ? 'Loading your ' + S.follows.length + ' accounts.' : S.failed ? 'Waiting for complete watchlist results.' : st.n ? 'Your ' + S.follows.length + ' followed ' + (S.follows.length === 1 ? 'account is' : 'accounts are') + ' <b>' + rec(st.w, st.l, st.p) + '</b>, ' + units(st.net) + ' on games since ' + nice(from) + '.' + (held ? heldNote(held) : '') : 'No new graded results from your watchlist since ' + nice(from) + '.' + (held ? heldNote(held) : ''));
     var best = active[0], wait = S.loading ? '&hellip;' : null;
 
     var mineHtml = '';
-    if (allHeld) {
+    if (S.failed || S.loading) {
+      mineHtml = sect('Your watchlist', S.loading ? 'Loading your records…' : 'Retry the missing records to restore totals and charts.', 'mine') + '<div class="grid">' + boardCard() + '</div>';
+    } else if (allHeld) {
       mineHtml = sect('Your watchlist', 'Windowed totals and charts return once the breakdowns match these records', 'mine') + '<div class="grid">' + boardCard() + '</div>';
     } else if (has) {
       var run = daily(mine).map(function (x) { return x.run; });
@@ -515,7 +526,14 @@
     var sum = function (key) { var t = { w: 0, l: 0, p: 0, net: 0 }; rows.forEach(function (c) { var r = windowOf(c, key); if (r) { t.w += r.w || 0; t.l += r.l || 0; t.p += r.p || 0; t.net += r.net || 0; } }); return t; };
     var a = sum(7), b = sum(30), all = { w: 0, l: 0, p: 0, net: 0 };
     rows.forEach(function (c) { all.w += c.w || 0; all.l += c.l || 0; all.p += c.p || 0; all.net += c.units || 0; });
-    var tile = function (label, t) { return kpi(label, sg(t.net, 2, 'u'), rec(t.w, t.l, t.p) + ' &middot; ROI ' + sg(roi(t.w, t.l, t.net), 1, '%'), '', '', cls(t.net)); };
+    var tile = function (label, t) {
+      if (t !== all && (S.failed || S.loading)) {
+        return kpi(label, 'n/a', S.loading ? 'loading records' : 'incomplete records');
+      }
+      if (t === all && rows.some(function (c) { return c.picks && c.units == null; })) {
+        return kpi(label, 'n/a', rec(t.w, t.l, t.p) + ' &middot; units unavailable');
+      }
+      return kpi(label, sg(t.net, 2, 'u'), rec(t.w, t.l, t.p) + ' &middot; ROI ' + sg(roi(t.w, t.l, t.net), 1, '%'), '', '', cls(t.net)); };
     var table = '<div class="tscroll"><table class="tbl cards"><thead><tr><th class="l">Account</th><th>Last 7 days</th><th>Last 30 days</th><th>All time</th><th>ROI</th><th>Last 10</th><th>Streak</th><th>30 day trend</th><th>Analytics</th><th>Follow</th></tr></thead><tbody>' + rows.map(function (c) {
       var win = function (r) { return r && r.picks ? rec(r.w, r.l, r.p) + ' ' + units(r.net) : '<span class="dim">' + (!r && rebuilding(c) ? 'updating' : 'none') + '</span>'; }, st = +c.streak || 0;
       return '<tr><td class="l head">' + who(c) + '</td><td data-l="Last 7 days">' + win(windowOf(c, 7)) + '</td><td data-l="Last 30 days">' + win(windowOf(c, 30)) + '</td><td data-l="All time">' + rec(c.w, c.l, c.p) + ' ' + units(c.units) + '</td><td data-l="ROI">' + sg(c.roi, 1, '%') + '</td><td data-l="Last 10">' + formBars((S.data.cube[c.id] || {}).f) + '</td><td data-l="Streak">' + (st ? (st > 0 ? 'W' : 'L') + Math.abs(st) : 'n/a') + '</td><td data-l="30 day trend">' + (spark(runOf(c.id, 30), 120, 32) || '<span class="dim">n/a</span>') + '</td><td data-l="Analytics"><button type="button" class="link" data-analyze="' + esc(c.id) + '">Open &rarr;</button></td><td class="act">' + star(c) + '</td></tr>';
@@ -568,8 +586,9 @@
   // saved screens live on the account; a server that does not store them yet falls back to this browser
   var LOCAL_SCREENS = 'hwd_screens_v1';
   var onServer = function () { return !!(S.prefs && Array.isArray(S.prefs.screens)); };
-  function screens() { if (onServer()) return S.prefs.screens; try { return JSON.parse(localStorage.getItem(LOCAL_SCREENS)) || []; } catch (e) { return []; } }
+  function screens() { if (!S.prefs) return []; if (onServer()) return S.prefs.screens; try { return JSON.parse(localStorage.getItem(LOCAL_SCREENS)) || []; } catch (e) { return []; } }
   function keepScreens(list, done) {
+    if (!S.prefs) return;
     if (onServer()) return save({ screens: list }, done).then(function (ok) { if (ok) render(); });
     try { localStorage.setItem(LOCAL_SCREENS, JSON.stringify(list)); msg(done + ' Kept in this browser.'); } catch (e) { msg('This browser would not keep the screen.'); }
     render();
@@ -609,7 +628,7 @@
     var body = rows.slice(f.page * PAGE, f.page * PAGE + PAGE).map(function (r, i) { return rankRow(r, f.page * PAGE + i); }).join('');
     var saved = screens(), chips = activeChips(), special = !!(f.sp || f.mk);
     var presets = '<div class="chips2" role="group" aria-label="Quick screens">' + PRESETS.map(function (p) { return '<button type="button" class="chip2" data-preset="' + p[0] + '" aria-pressed="' + sameScreen(p[2]) + '">' + p[1] + '</button>'; }).join('') + '</div>';
-    var mine = '<div class="views">' + saved.map(function (v, i) { return '<span class="v"><button type="button" data-screen="' + i + '">' + esc(v.n) + '</button><button type="button" data-delscreen="' + i + '" aria-label="Delete saved screen ' + esc(v.n) + '">&times;</button></span>'; }).join('') +
+    var mine = !S.prefs ? '<div class="views" role="status">Saved screens could not load. <button type="button" class="btn sm ghost" data-reload>Reload dashboard</button></div>' : '<div class="views">' + saved.map(function (v, i) { return '<span class="v"><button type="button" data-screen="' + i + '">' + esc(v.n) + '</button><button type="button" data-delscreen="' + i + '" aria-label="Delete saved screen ' + esc(v.n) + '">&times;</button></span>'; }).join('') +
       '<form id="sform" class="savef"><label class="sr" for="sname">Name this screen</label><input class="inp" id="sname" maxlength="40" placeholder="Name this screen"><button class="btn sm ghost" type="submit">Save screen</button></form></div>';
     var sortOpts = COLS.map(function (c) { return [c[0], c[1]]; });
     var check = function (k, label) { return '<label class="chk"><input type="checkbox" data-rk="' + k + '"' + (f[k] ? ' checked' : '') + '> ' + label + '</label>'; };
@@ -841,24 +860,22 @@
   function vResults() {
     var uniq = function (k) { var o = {}; S.board.forEach(function (r) { if (r[k]) o[r[k]] = 1; }); return Object.keys(o).sort(); };
     var f = S.f, rows = filtered(), t = tally(rows), pair = function (v) { return [v, v]; }, views = S.prefs ? S.prefs.views : [];
-    var rest = S.follows.filter(function (id) { return S.by[id] && S.by[id].picks && !(id in S.opened); }).length;
     var sel = function (k, label, opts) {
       if (f[k] && !opts.some(function (o) { return String(o[0]) === String(f[k]); })) opts.push([f[k], k === 'id' ? name(S.by[f[k]] || { id: f[k] }) : f[k]]);
       return field('f_' + k, label, 'data-f="' + k + '"', f[k], opts);
     };
     var from = sinceFrom(), sn = tally(S.board.filter(function (r) { return r.date >= from; }));
     var held = heldFollows().length, allHeld = held > 0 && held === S.follows.filter(function (id) { return S.by[id]; }).length;
-    summary(S.loading ? 'Loading your pick logs.' : allHeld ? 'Grades on your followed accounts changed. Their pick logs return once the breakdowns match.' : S.follows.length ? 'Graded results from your watchlist. ' + (sn.n ? 'Since ' + nice(from) + ': <b>' + rec(sn.w, sn.l, sn.p) + '</b>, ' + units(sn.net) + '.' : 'Nothing new since ' + nice(from) + '.') + (held ? heldNote(held) : '') : 'Follow accounts and their graded results collect here.');
+    summary(S.loading ? 'Loading your pick logs.' : S.failed ? 'Showing verified picks only.' : allHeld ? 'Grades on your followed accounts changed. Their pick logs return once the breakdowns match.' : S.follows.length ? 'Graded results from your watchlist. ' + (sn.n ? 'Since ' + nice(from) + ': <b>' + rec(sn.w, sn.l, sn.p) + '</b>, ' + units(sn.net) + '.' : 'Nothing new since ' + nice(from) + '.') + (held ? heldNote(held) : '') : 'Follow accounts and their graded results collect here.');
     var run = daily(rows);
-    $('dview').innerHTML = (S.follows.length && S.loading ? '<div class="grid g4">' + '<div class="card kp"><div class="skel"></div></div>'.repeat(4) + '</div>' : S.follows.length && !allHeld ? '<div class="grid g4">' + kpi('Record', rec(t.w, t.l, t.p), num(rows.length) + ' graded picks') + kpi('Net units', sg(t.net, 2, 'u'), 'for these filters', spark(run.map(function (x) { return x.run; }), 76, 30), '', cls(t.net)) + kpi('ROI', sg(roi(t.w, t.l, t.net), 1, '%'), 'units over decided picks', '', '', cls(t.net)) + kpi('Win rate', pct(t.w + t.l ? 100 * t.w / (t.w + t.l) : null), 'pushes excluded') + '</div>' : '') +
-      '<div class="grid"><section class="card"><header><div><h2>Results</h2><p>Games are listed by date</p></div><div style="display:flex;gap:8px"><button type="button" class="btn sm ghost ftoggle" data-ftoggle="f" aria-expanded="' + f.open + '">Filters</button><button type="button" class="btn sm ghost" data-csv' + (rows.length && !S.loading ? '' : ' disabled') + '>Download CSV</button></div></header>' +
+    $('dview').innerHTML = (S.follows.length && S.loading ? '<div class="grid g4">' + '<div class="card kp"><div class="skel"></div></div>'.repeat(4) + '</div>' : S.follows.length && !allHeld && !S.failed ? '<div class="grid g4">' + kpi('Record', rec(t.w, t.l, t.p), num(rows.length) + ' graded picks') + kpi('Net units', sg(t.net, 2, 'u'), 'for these filters', spark(run.map(function (x) { return x.run; }), 76, 30), '', cls(t.net)) + kpi('ROI', sg(roi(t.w, t.l, t.net), 1, '%'), 'units over decided picks', '', '', cls(t.net)) + kpi('Win rate', pct(t.w + t.l ? 100 * t.w / (t.w + t.l) : null), 'pushes excluded') + '</div>' : '') +
+      '<div class="grid"><section class="card"><header><div><h2>Results</h2><p>Games are listed by date</p></div><div style="display:flex;gap:8px"><button type="button" class="btn sm ghost ftoggle" data-ftoggle="f" aria-expanded="' + f.open + '">Filters</button><button type="button" class="btn sm ghost" data-csv' + (rows.length && !S.loading && !S.failed ? '' : ' disabled') + '>Download CSV</button></div></header>' +
       '<div class="filters' + (f.open ? ' open' : '') + '">' + sel('id', 'Account', [['', 'All followed']].concat(S.follows.filter(function (id) { return S.by[id]; }).map(function (id) { return [id, name(S.by[id])]; }))) + sel('sp', 'Sport', [['', 'All sports']].concat(uniq('sport').map(pair))) +
       sel('mk', 'Bet type', [['', 'All types']].concat(uniq('market').map(pair))) + sel('res', 'Result', [['', 'All results'], ['W', 'Won'], ['L', 'Lost'], ['P', 'Push']]) + sel('days', 'Period', [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last year'], [0, 'All time']]) +
       '<div class="fld"><label for="f_q">Team or pick</label><input id="f_q" data-f="q" value="' + esc(f.q) + '" maxlength="60" placeholder="Search"></div></div>' +
       '<div class="in"><div class="views">' + (views.length ? views.map(function (v, i) { return '<span class="v"><button type="button" data-view="' + i + '">' + esc(v.n) + '</button><button type="button" data-delview="' + i + '" aria-label="Delete view ' + esc(v.n) + '">&times;</button></span>'; }).join('') : '<span class="muted small">Name a set of filters to reuse it on any device.</span>') + '</div>' +
       '<form class="dsave" id="vform"><input class="inp" id="vname" maxlength="40" placeholder="Name this view" aria-label="View name" required><button class="btn sm" type="submit">Save view</button></form>' +
       (S.loading ? '<div class="skel"></div>' : pickTable(rows.slice(0, S.shown))) + (rows.length > S.shown ? '<p><button type="button" class="btn sm ghost" data-more>Show more</button></p>' : '') +
-      (rest && !S.loading ? '<p class="small">' + rest + ' more followed accounts are not loaded yet. <button type="button" class="btn sm ghost" data-rest>Load them</button></p>' : '') +
       (S.failed && !S.loading ? '<p class="muted small">' + S.failed + ' followed ' + (S.failed === 1 ? 'account has' : 'accounts have') + ' no pick log open right now, so ' + (S.failed === 1 ? 'it is' : 'they are') + ' missing from these results.</p>' : '') + '</div></section></div>';
   }
 
@@ -892,7 +909,7 @@
     return HWD.follow(id, on).then(function (d) {
       if (!d.ids) throw new Error(d.error || '');
       S.follows = d.ids.slice(); msg((on ? 'Following ' : 'Stopped following ') + name(S.by[id] || { id: id }) + '.');
-      if (on) { HWD.stage && HWD.stage('watch_saved'); var q = load(LOAD); render(); return q; }
+      if (on) { HWD.stage && HWD.stage('watch_saved'); var q = load(); render(); return q; }
       rebuild(); render();
     }).catch(function (e) { if (btn) btn.disabled = false; msg(e.message || 'Could not save. Try again.'); });
   }
@@ -909,7 +926,7 @@
   root.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     var has = function (k) { return b.hasAttribute(k); }, a = function (k) { return b.getAttribute(k); };
-    if (has('data-retrylogs')) { b.disabled = true; return load(LOAD); }
+    if (has('data-retrylogs')) { b.disabled = true; var retry = load(); render(); return retry; }
     if (has('data-reload')) return location.reload();
     if (has('data-analyze')) { var id = a('data-analyze'); if (S.view === 'analytics') { history.replaceState(null, '', '#analytics/' + id); return openAnalytics(id); } location.hash = 'analytics/' + id; return; }
     if (has('data-follow')) return setFollow(a('data-follow'), true, b);
@@ -948,8 +965,7 @@
     if (has('data-view')) { var v = S.prefs.views[+a('data-view')]; Object.assign(S.f, { id: v.id, sp: v.sp, mk: v.mk, res: v.res, days: v.days, q: v.q }); S.shown = PAGE; return render(); }
     if (has('data-delview')) { var vs = S.prefs.views.slice(); vs.splice(+a('data-delview'), 1); return save({ views: vs }, 'View deleted.').then(render); }
     if (has('data-more')) { S.shown += 50; return render(); }
-    if (has('data-rest')) { var pr = load(LOAD); render(); return pr; }
-    if (has('data-csv')) { ev('results_csv'); return download('watchlist-results-' + pday(Date.now()) + '.csv', ProLib.toCSV(ProLib.BOARD_COLS, filtered())); }
+    if (has('data-csv') && !S.failed && !S.loading) { ev('results_csv'); return download('watchlist-results-' + pday(Date.now()) + '.csv', ProLib.toCSV(ProLib.BOARD_COLS, filtered())); }
   });
   function saveRule(row) {
     var id = row.getAttribute('data-id'), rules = Object.assign({}, S.prefs && S.prefs.rules);
