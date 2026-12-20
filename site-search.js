@@ -246,7 +246,10 @@
   status.setAttribute('role','status');
   form.append(status);
   let selected = -1, dismissed = true, matches = [];
+  // A closed or edited search must never resume navigation after a slow feed loads.
+  let revision = 0;
   function hide() {
+    revision++;
     dismissed = true;
     box.hidden = true;
     status.textContent = '';
@@ -316,7 +319,12 @@
     document.addEventListener('pointerdown', e => {
       if (menu.checked && !e.target.closest('.top')) menu.checked = false;
     });
-    document.querySelector('#sitenav')?.addEventListener('click', e => {
+    const nav = document.querySelector('#sitenav');
+    document.addEventListener('focusin', e => {
+      if (menu.checked && e.target !== menu && !nav?.contains(e.target)) menu.checked = false;
+    });
+    window.matchMedia('(min-width: 1101px)').addEventListener('change', () => { menu.checked = false; });
+    nav?.addEventListener('click', e => {
       if (e.target.closest('a')) menu.checked = false;
     });
   }
@@ -324,16 +332,25 @@
     if (e.key === '/' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.target.closest('input, textarea, select, [contenteditable]')) {
       e.preventDefault(); open();
     }
-    if (e.key === 'Escape' && menu?.checked) menu.checked = false;
+    if (e.key === 'Escape' && menu?.checked) {
+      menu.checked = false;
+      menu.focus();
+    }
   });
   input.addEventListener('focus', () => { dismissed = false; feeds.forEach(load); show(); });
   input.addEventListener('click', () => { if (dismissed) { dismissed = false; show(); } });
-  input.addEventListener('input', () => { dismissed = false; selected = -1; show(); });
+  input.addEventListener('input', () => { revision++; dismissed = false; selected = -1; show(); });
   input.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { hide(); return; }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      hide();
+      if (panel?.open) panel.close();
+      return;
+    }
     if (!['ArrowDown','ArrowUp'].includes(e.key)) return;
     e.preventDefault();
     if (dismissed) { dismissed = false; show(); }
+    revision++;
     if (matches.length) select(e.key === 'ArrowDown' ? (selected + 1) % matches.length : selected < 1 ? matches.length - 1 : selected - 1);
   });
   if (home) {
@@ -366,13 +383,14 @@
   }
   form.addEventListener('submit', async e => {
     e.preventDefault();
+    const request = ++revision;
     const q = input.value;
     if (!q.trim() && selected < 0) { input.focus(); return; }
     if (dismissed) { input.focus(); dismissed = false; show(); }
     const chosen = matches[selected];
     if (chosen) { activate(chosen); return; }
     await Promise.all(feeds.map(f => f.pending));
-    if (dismissed || input.value !== q) return;
+    if (revision !== request || dismissed || input.value !== q || (panel && !panel.open)) return;
     const match = find(q)[0];
     if (match) activate(match);
     else { input.focus(); show(); }
@@ -386,6 +404,13 @@
     if (!m.id) m.id = 'main';
     m.setAttribute('tabindex', '-1');
     var a = document.createElement('a'); a.href = location.pathname + location.search + '#' + m.id; a.className = 'skip'; a.textContent = 'Skip to content';
+    // Hash routes hold active calculators, dashboard tabs and shared filters.
+    a.addEventListener('click', function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      m.focus({preventScroll: true});
+      m.scrollIntoView({block: 'start'});
+    });
     document.body.insertBefore(a, document.body.firstChild);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
