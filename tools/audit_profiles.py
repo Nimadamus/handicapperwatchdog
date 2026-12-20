@@ -4,6 +4,8 @@ Run after build.py, from the repo root:  python tools/audit_profiles.py
 Every published profile is checked against the cached pick history it was built from,
 and against the tracker's own headline record. Exits 1 on any failure.
 """
+from datetime import timedelta
+from pathlib import Path
 import glob
 import hashlib
 import json
@@ -89,6 +91,48 @@ def audit_sample(slugs, research, live):
         stats['preview_rows_checked'] = len(sample['examples'])
 
 
+def check_public_pages(site, by_id):
+    """Every searchable record needs matching HTML and a public data file."""
+    site = Path(site)
+    with (site / 'data/ids.json').open(encoding='utf8') as f:
+        ids = [r[0] for r in json.load(f)['ids']]
+    if not ids or len(set(ids)) != len(ids) or set(ids) != set(by_id):
+        bad('directory_index_mismatch', 'registry')
+    for pid in by_id:
+        page = site / 'handicappers' / (pid + '.html')
+        if not page.is_file() or not (site / 'data/p' / (pid + '.json')).is_file():
+            bad('missing_profile_destination', pid)
+            continue
+        html = page.read_text(encoding='utf8')
+        canonical = 'https://handicapperwatchdog.com/handicappers/' + pid + '.html'
+        if not all(marker in html for marker in (
+            'data-cid="' + pid + '"', 'rel="canonical" href="' + canonical + '"',
+            'id="prof"', '<h1', 'capper.js', 'name="description" content="'
+        )):
+            bad('profile_page_incomplete', pid)
+        else:
+            stats['profile_pages_checked'] += 1
+
+
+def check_form(pid, row, windows, hist, day):
+    # Recount using the published build date, including audits run after Pacific midnight.
+    dated = [(build.pt_day(h.get('game')) or '', h) for h in reversed(hist)]
+    for key, days in (('r7', 7), ('r30', 30)):
+        start = (day - timedelta(days=days - 1)).isoformat()
+        end = day.isoformat()
+        picks = [h for date, h in dated if start <= date <= end]
+        result = windows[key]
+        labels = Counter(h['result'] for h in picks)
+        counts = (len(picks), labels['won'], labels['lost'], labels['push'])
+        if counts != tuple(result.get(k, 0) for k in ('picks', 'w', 'l', 'p')):
+            bad('form_record_' + key, pid)
+        if picks and not valid_roi(result, picks[::-1]):
+            bad('form_returns_' + key, pid)
+        if build.trim(result) != row.get(key):
+            bad('form_vs_rankings_' + key, pid)
+        stats['form_windows_checked'] += 1
+
+
 def main():
     raw = build.extract(build.get(build.BASE), '__ATW_DATA') if '--live' in sys.argv else None
     if '--live' in sys.argv and raw is None:
@@ -96,6 +140,8 @@ def main():
     with open(os.path.join(SITE, 'data', 'index.json'), encoding='utf-8') as f:
         index = json.load(f)
     by_id = {r['id']: r for r in index['cappers']}
+    check_public_pages(SITE, by_id)
+    day = build._ts(index['meta']['built_at']).astimezone(build.PT).date()
     # cached research keyed by masked id
     research = {}
     slugs = {}
@@ -178,6 +224,7 @@ def main():
         if not valid_roi(o, hist):
             bad('roi_arithmetic', pid)
         if hist is not None:
+            check_form(pid, row, p['windows'], hist, day)
             stats['history_checked'] += 1
             ids = [h.get('id') for h in hist]
             if len(ids) != len(set(ids)):
@@ -218,8 +265,9 @@ def main():
     if upstream:
         print('UPSTREAM candidates for review (same game, matchup, pick and market label; the public history has no period, so full game vs first 5 pairs also appear): %d accounts, %d extra picks: %s' % (len(upstream), sum(n for _, n in upstream), upstream[:20]))
     print('RESULT', 'FAIL' if fails else 'PASS')
-    # A privacy leak always blocks the deploy; statistics failures block only with --strict (a stale site is worse than a flagged one).
-    sys.exit(1 if fails.get('privacy_leak') or ('--strict' in sys.argv and fails) else 0)
+    # Broken profile destinations or a privacy leak always block the deploy; statistics failures block only with --strict (a stale site is worse than a flagged one).
+    broken_pages = any(fails.get(k) for k in ('directory_index_mismatch', 'missing_profile_destination', 'profile_page_incomplete'))
+    sys.exit(1 if broken_pages or fails.get('privacy_leak') or ('--strict' in sys.argv and fails) else 0)
 
 
 if __name__ == '__main__':

@@ -47,17 +47,25 @@
   }
   // Since your last visit: compares the public graded index now with a snapshot kept in this browser.
   // A new visit starts after 6 hours away, so reloading keeps showing the same changes. Graded results only.
+  function metric(value) {
+    if (typeof value === 'string' && value.trim()) value = Number(value);
+    return Number.isFinite(value) ? value : null;
+  }
   function since(ids, by, sg) {
     var K = 'hwd_since_v1', now = Date.now(), st = {};
     try { st = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { st = {}; }
-    var snap = {}; ids.forEach(function (id) { var c = by[id]; if (c) snap[id] = [+c.w || 0, +c.l || 0, +c.p || 0, +c.units || 0]; });
+    var snap = {}; ids.forEach(function (id) { var c = by[id]; if (c) snap[id] = [+c.w || 0, +c.l || 0, +c.p || 0, metric(c.units), true]; });
     if (!st.curAt || now - st.curAt > 216e5) { if (st.cur) { st.base = st.cur; st.baseAt = st.curAt; } st.cur = snap; st.curAt = now; }
     try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) {}
     var head = '<h2 style="font-size:16px;margin:18px 0 8px">Since your last visit</h2>';
     if (!st.base) return head + '<p class="muted small">Come back after the next games are graded and this shows every new win, loss and unit change for the records you follow.</p>';
     var rows = ids.map(function (id) {
       var b = st.base[id], c = by[id]; if (!b || !c) return '';
-      var dw = (+c.w || 0) - b[0], dl = (+c.l || 0) - b[1], dp = (+c.p || 0) - b[2], du = Math.round(((+c.units || 0) - b[3]) * 100) / 100;
+      var dw = (+c.w || 0) - b[0], dl = (+c.l || 0) - b[1], dp = (+c.p || 0) - b[2], du = null;
+      // Earlier snapshots stored unavailable units as zero. Only trust marked values or nonzero legacy values.
+      if (metric(c.units) !== null && metric(b[3]) !== null && (b[4] || b[3] !== 0)) {
+        du = Math.round((c.units - b[3]) * 100) / 100;
+      }
       if (dw + dl + dp <= 0) return '';
       return '<li style="margin:4px 0"><b>' + esc(c.name || ('#' + String(c.id).slice(0, 6).toUpperCase())) + '</b>: ' + (dw + dl + dp) + ' newly graded (' +
         dw + '-' + dl + (dp ? '-' + dp : '') + '), ' + sg(du, 2, 'u') + '</li>';
@@ -69,11 +77,12 @@
   // Records you follow: ids from /api/follows, figures from the public graded index (graded picks only, never pending).
   function followed() {
     var fw = document.getElementById('fw'); if (!fw || !HWD.follows) return;
-    HWD.follows().then(function (ids) {
-      if (!ids.length) return;
+    fw.textContent = 'Loading followed records…';
+    (HWD.followsNow ? HWD.followsNow() : HWD.follows()).then(function (ids) {
+      if (!ids.length) { fw.textContent = ''; return; }
       return fetch('data/index.json?v=' + Math.floor(Date.now() / 6e4)).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
         var by = {}; (d.cappers || []).forEach(function (c) { by[c.id] = c; });
-        var sg = function (v, dd, suf) { v = +v || 0; return (v > 0 ? '+' : v < 0 ? '&minus;' : '') + Math.abs(v).toFixed(dd) + (suf || ''); };
+        var sg = function (v, dd, suf) { v = metric(v); if (v === null) return 'N/A'; return (v > 0 ? '+' : v < 0 ? '&minus;' : '') + Math.abs(v).toFixed(dd) + (suf || ''); };
         var cards = ids.map(function (id) { return by[id]; }).filter(Boolean).sort(function (a, b) { return String(b.last_pick || '').localeCompare(String(a.last_pick || '')); }).map(function (c) {
           var nm = esc(c.name || ('#' + String(c.id).slice(0, 6).toUpperCase()));
           var head = c.profile ? '<a href="handicappers/' + encodeURIComponent(c.id) + '.html"><b>' + nm + '</b></a>' : '<b>' + nm + '</b>';
@@ -82,11 +91,14 @@
             esc(c.w + '-' + c.l + (c.p ? '-' + c.p : '')) + ', ' + (+c.picks || 0).toLocaleString() + ' graded picks, ROI ' + sg(c.roi, 1, '%') +
             (c.last_pick ? ', last graded ' + esc(c.last_pick) : '') + '</span></div>';
         });
-        if (!cards.length) return;
+        if (!cards.length) throw new Error('No matching records');
         fw.innerHTML = since(ids, by, sg) + '<h2 style="font-size:16px;margin:18px 0 8px">Records you follow</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">' +
           cards.join('') + '</div><p class="muted small" style="margin:8px 0 0">Graded results only. Updated about every 30 minutes.</p>';
       });
-    }).catch(function () {});
+    }).catch(function () {
+      fw.innerHTML = '<p role="status">Followed records could not load. <button type="button" class="btn sm ghost">Retry</button></p>';
+      fw.querySelector('button').onclick = followed;
+    });
   }
   function cancellationControl(s) {
     var area = document.createElement('div');
@@ -155,9 +167,26 @@
         .then(function (r) { return r.json(); }).then(function (d) { al.disabled = false; if (d.error) { al.checked = !al.checked; m.textContent = d.error; } else { m.textContent = d.alerts ? 'Alerts on.' : 'Alerts off.'; if (window.gtag) gtag('event', d.alerts ? 'alerts_on' : 'alerts_off'); } })
         .catch(function () { al.disabled = false; al.checked = !al.checked; m.textContent = 'Could not save. Try again.'; }); };
     var dg = document.getElementById('dg'), dgr = document.getElementById('dgr');
-    var saveDg = function () { dg.disabled = dgr.disabled = true; var m = document.getElementById('dgmsg');
-      HWD.digest(dg.checked, dgr.checked).then(function (d) { dg.disabled = dgr.disabled = false; if (d.error) { m.textContent = d.error; return; } dg.checked = !!d.digest; dgr.checked = !!d.digest_reviews; s.digest = !!d.digest; var gs = document.getElementById('gs'); if (gs) gs.innerHTML = steps(s); m.textContent = d.digest ? 'Weekly email on.' : 'Weekly email off.'; })
-        .catch(function () { dg.disabled = dgr.disabled = false; m.textContent = 'Could not save. Try again.'; }); };
+    var saveDg = function () {
+      dg.disabled = dgr.disabled = true;
+      var m = document.getElementById('dgmsg');
+      m.textContent = 'Saving…';
+      function restore(message) {
+        dg.disabled = dgr.disabled = false;
+        dg.checked = !!s.digest;
+        dgr.checked = !!s.digest_reviews;
+        m.textContent = message || 'Could not confirm the change. Please try again.';
+      }
+      HWD.digest(dg.checked, dgr.checked).then(function (d) {
+        if (d.error || typeof d.digest !== 'boolean') { restore(d.error); return; }
+        dg.disabled = dgr.disabled = false;
+        dg.checked = s.digest = d.digest;
+        dgr.checked = s.digest_reviews = !!d.digest_reviews;
+        var gs = document.getElementById('gs');
+        if (gs) gs.innerHTML = steps(s);
+        m.textContent = d.digest ? 'Weekly email on.' : 'Weekly email off.';
+      }).catch(function () { restore(); });
+    };
     if (dg) { dg.onchange = saveDg; dgr.onchange = saveDg; }
     var ef = document.getElementById('ef');
     ef.onsubmit = function (e) {
