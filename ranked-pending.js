@@ -32,11 +32,15 @@
       var filters=node('select','');filters.setAttribute('aria-label','Filter upcoming picks by sport');
       filters.add(new Option('All sports ('+rows.length+')',''));
       Array.from(new Set(rows.map(function(p){return p.league;}))).sort().forEach(function(k){filters.add(new Option(k,k));});
-      filters.value=selected;if(filters.selectedIndex<0){selected='';filters.value='';}
+      // Do not substitute unrelated leagues when the last matching game starts.
+      var emptySelection=selected && !rows.some(function(p){return p.league===selected;});
+      if(emptySelection)filters.add(new Option(selected+' (0)',selected));
+      filters.value=selected;
       filters.onchange=function(){selected=filters.value;render();};
-      if(rows.length)host.append(filters,document.createTextNode(' '));
+      if(rows.length||selected)host.append(filters,document.createTextNode(' '));
       host.append(retry);
-      if(!rows.length)host.append(node('p','No upcoming eligible picks in this snapshot. Check back after the next update.'));
+      if(emptySelection)host.append(node('p','No upcoming '+selected+' picks. Choose All sports to see other leagues.'));
+      else if(!rows.length)host.append(node('p','No upcoming eligible picks in this snapshot. Check back after the next update.'));
       rows.sort(function(a,b){return Date.parse(a.start)-Date.parse(b.start);});
       rows.forEach(function(p){
         if(selected&&p.league!==selected)return;

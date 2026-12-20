@@ -253,8 +253,20 @@
       var loadCons = function () {
         HWD.consensus().then(function (c) { S.cons = c; }).catch(function () { S.cons = false; }).then(function () {
           var down = !S.cons || !Object.keys(S.cons.sports || {}).length;
-          if (down) { HWD._cons = null; setTimeout(loadCons, 300000); }
-          if (S.view === 'overview' && !(down && loadCons.shown)) render();
+          // A successful response must not stop refreshes or leave old consensus on screen.
+          setTimeout(function () {
+            if (!me.pro || !me.signed_in || !S.contest) return;
+            HWD._cons = null;
+            loadCons();
+          }, 300000);
+          var slot = $('overviewContest');
+          if (S.view === 'overview' && slot && !(down && loadCons.shown)) {
+            var active = slot.contains(document.activeElement) && document.activeElement.getAttribute('data-sport');
+            slot.innerHTML = contestCard();
+            if (active) Array.prototype.forEach.call(slot.querySelectorAll('[data-sport]'), function (btn) {
+              if (btn.getAttribute('data-sport') === active) btn.focus({preventScroll:true});
+            });
+          }
           loadCons.shown = down;
         });
       };
@@ -456,7 +468,7 @@
       (has ? '' : '<div class="grid">' + card('Recent results', 'Latest graded picks from established accounts', pickTable(ProLib.sortRows(S.net, 'date', -1).slice(0, 8), true), '<a class="link" href="#results">All results</a>') + '</div>');
 
     $('dview').innerHTML = mineHtml + (S.index.meta && S.index.meta.pro && S.index.meta.pro.pending_feed && S.index.meta.pro.pending_count > 0 ?
-      '<div class="panel pb"><a class="btn pro" href="top-picks.html#rankedPending">Check upcoming picks</a> <span class="muted">Scheduled picks from tracked accounts, shown separately from contests.</span></div>' : '') + all + contestCard() +
+      '<div class="panel pb"><a class="btn pro" href="top-picks.html#rankedPending">Check upcoming picks</a> <span class="muted">Scheduled picks from tracked accounts, shown separately from contests.</span></div>' : '') + all + (S.contest ? '<div id="overviewContest">' + contestCard() + '</div>' : '') +
       '<p class="dfoot">Records are past results, not predictions or a guarantee. Watchdog Pro does not tell you what to bet.</p>';
   }
   function ideas(n) {
@@ -468,7 +480,7 @@
   function contestCard() {
     if (!S.contest) return '';
     var title = 'Open picks: where the top contest players agree', more = '<a class="link" href="top-picks.html">See every open pick</a>';
-    var src = '<p class="dfoot">Source: the top 100 on each sport&rsquo;s public Covers King of Covers season leaderboard. These contest players are separate from the accounts Handicapper Watchdog tracks and grades. Shown by rank and record, without usernames. Each line or price is the most common one among the contestants on that side (NHL and MLB teams show the moneyline). A game stays listed until the contest grades it, so it may have started.</p>';
+    var src = '<p class="dfoot">Source: the top 100 on each sport&rsquo;s public Covers King of Covers season leaderboard. These contest players are separate from the accounts Handicapper Watchdog tracks and grades. Shown by rank and record, without usernames. Each line or price is the most common one among the contestants on that side (NHL and MLB teams show the moneyline). Today&rsquo;s games may have started. Prior dates are excluded using Pacific time.</p>';
     if (S.cons == null) return '<div class="grid">' + card(title, '', '<div class="skel"></div>', more) + '</div>';
     var have = S.cons ? Object.keys(S.cons.sports) : [];
     if (!have.length) return '<div class="grid">' + card(title, '', '<div class="empty2">' + (S.index.meta && S.index.meta.pro && S.index.meta.pro.contest_source === 'maintenance' ? 'The Covers contest site is under scheduled maintenance, so there are no open contest picks to show. This card checks again on its own every 5 minutes and fills in when the contest site is back. Everything else in your Pro account works as usual.' : 'Open contest picks are temporarily unavailable. This card checks again on its own every 5 minutes. Everything else in your Pro account works as usual.') + '</div>' + src, more) + '</div>';
