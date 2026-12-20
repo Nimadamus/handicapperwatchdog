@@ -7,6 +7,28 @@ import sys
 from playwright.sync_api import sync_playwright
 
 
+def verify_navigation(page, base):
+    page.goto(base + 'contact.html?from=help')
+    page.select_option('#cft', label='Billing or cancellation')
+    page.fill('#cfm', 'General draft')
+    page.evaluate("location.hash='complaint'")
+    page.wait_for_selector('#case-details')
+    assert not page.input_value('#cfm')
+    page.fill('#cfm', 'Private report draft')
+    page.go_back()
+    page.wait_for_selector('#case-details', state='hidden')
+    assert page.input_value('#cft') == 'Billing or cancellation'
+    assert page.input_value('#cfm') == 'General draft'
+    page.go_forward()
+    page.wait_for_selector('#case-details')
+    assert page.input_value('#cfm') == 'Private report draft'
+    page.select_option('#cft', value='Complaint follow-up')
+    assert page.url == base + 'contact.html?from=help#follow-up'
+    page.select_option('#cft', label='Sign in problem')
+    assert page.url == base + 'contact.html?from=help'
+    assert page.input_value('#cfm') == 'General draft'
+
+
 def verify(browser, base, width):
     context = browser.new_context(viewport={'width': width, 'height': 920}, has_touch=width < 600)
     page = context.new_page()
@@ -20,6 +42,7 @@ def verify(browser, base, width):
             posted.append(request.post_data_json)
         route.continue_()
     context.route('**/*', local)
+    verify_navigation(page, base)
     page.goto(base + 'contact.html#complaint')
     page.wait_for_selector('#case-details')
     page.wait_for_timeout(400)
@@ -59,6 +82,7 @@ def verify(browser, base, width):
     assert len(posted)==1 and posted[0]['topic']=='Consumer complaint'
     ref=page.inner_text('#cfout').split('follow-up: ')[1].split('.')[0]
     assert ref and not page.input_value('#cfm')
+    assert page.url == base + 'contact.html'
     with page.expect_download() as download:
         page.click('#receipt-save')
     text = download.value.path().read_text()

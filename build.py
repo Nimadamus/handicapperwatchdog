@@ -4079,7 +4079,7 @@ def _write_legal(site, meta=None):
 <p><a href="reviews/cappertek.html#corrections">CapperTek corrections</a> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a></p>
 </div></section>
 <script src="pro.js"></script>
-<script src="contact.js?v=5"></script></div></section>'''),
+<script src="contact.js?v=6"></script></div></section>'''),
     )
     meta = meta or {}
     rdir = os.path.join(site, 'reviews')

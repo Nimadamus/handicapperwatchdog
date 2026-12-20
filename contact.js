@@ -48,9 +48,27 @@
     preview.querySelector('pre').textContent = '';
     send.textContent = fields.disabled ? 'Send message' : 'Review report';
   }
+  const caseTopics = new Map([['#complaint', 'Consumer complaint'], ['#follow-up', 'Complaint follow-up']]);
+  let generalTopic = topic.value;
+  let generalDraft = '', caseDraft = '';
+  function syncLink() {
+    const hash = [...caseTopics].find(([, name]) => name === topic.value)?.[0] || '';
+    if (hash || caseTopics.has(location.hash)) {
+      history.replaceState(history.state, '', location.pathname + location.search + hash);
+    }
+  }
   function configure() {
     const update = topic.value === 'Complaint follow-up';
     const on = update || topic.value === 'Consumer complaint';
+    // Keep reports separate from one-step messages, including on browser Back.
+    if (on && fields.disabled) {
+      generalDraft = message.value;
+      message.value = caseDraft;
+    } else if (!on && !fields.disabled) {
+      caseDraft = message.value;
+      message.value = generalDraft;
+    }
+    if (!on) generalTopic = topic.value;
     fields.hidden = fields.disabled = el('case-actions').hidden = !on;
     el('case-update').hidden = !update;
     el('case-ref').required = update;
@@ -62,9 +80,12 @@
     edit();
   }
   function fromLink() {
-    if (sending || !['#complaint', '#follow-up'].includes(location.hash)) return;
-    topic.value = location.hash === '#follow-up' ? 'Complaint follow-up' : 'Consumer complaint';
+    const target = caseTopics.get(location.hash);
+    if (sending || (!target && fields.disabled)) return;
+    topic.value = target || generalTopic;
     configure();
+    notice('');
+    if (!target) return;
     form.scrollIntoView({block:'start',behavior:'instant'});
   }
   function report() {
@@ -79,7 +100,7 @@
       'Evidence described: ' + value('proof'), 'Requested outcome: ' + value('goal')
     ].filter(Boolean).join('\n\n');
   }
-  topic.addEventListener('change', configure);
+  topic.addEventListener('change', () => { configure(); syncLink(); });
   form.addEventListener('input', () => { edit(); notice(''); });
   el('case-edit').onclick = () => { edit(); message.focus(); };
   window.addEventListener('hashchange', fromLink);
@@ -143,6 +164,7 @@
       if (sent) {
         form.reset();
         configure();
+        syncLink();
         out.scrollIntoView({block:'center'});
       }
     }
