@@ -40,10 +40,16 @@
   function load(id) {
     if (cache[id]) return cache[id];
     var c = idx[id];
-    cache[id] = !c.profile ? Promise.resolve({ p: null, log: null }) : fetch('data/p/' + id + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (p) {
-      if (!p.gated) return { p: p, log: p.detail === false ? null : p.ledger || null };
-      return HWD.capper(id).then(function (d) { return { p: Object.assign(p, d.deep || {}), log: p.detail === false ? null : d.ledger || null }; })
-        .catch(function () { delete cache[id]; return { p: p, log: null }; });
+    cache[id] = !c.profile ? Promise.resolve({ p: null, log: null }) : fetch('data/p/' + id + '.json', {cache:'no-store'}).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (p) {
+      if (p.detail === false) return { p: p, log: null };
+      function checked(d) {
+        if (!d || !L.matchesLedger(d.ledger, c)) {
+          if (HWD._c) delete HWD._c[id];
+          throw Error('Incomplete history');
+        }
+        return { p: Object.assign(p, d.deep || {}), log: d.ledger };
+      }
+      return p.gated ? HWD.capper(id).then(checked) : checked(p);
     }).catch(function () { delete cache[id]; return { p: null, log: null }; });
     return cache[id];
   }
@@ -121,6 +127,8 @@
         return { id: id, i: i, c: c, p: g.p, log: g.log, st: st, s: s };
       });
       out.innerHTML = table(cols) + chartBox(cols, f) + versus(cols, f) + breakdown(cols, f, 'sp', 'By sport') + breakdown(cols, f, 'mk', 'By bet type');
+      var retry = out.querySelector('#cmpretry');
+      if (retry) retry.onclick = update;
       wireExport(out); wireChart(out, cols, f);
     });
   }
@@ -157,7 +165,9 @@
     return h + '</tbody></table></div><p class="cnote muted small">' + span() + '. ' + (period ? '' : 'All time starts when tracking began for each handicapper (see Tracked since). ') +
       'ROI is units divided by wins plus losses. ' + (period || !cols.some(function (o) { var v = o.p && o.p.advanced && o.p.advanced.clv; return v && v.beat_pct != null; }) ? '' : 'Closing line figures show only where at least half of a record has a closing price (count shown). ') +
       'Win rate leaves pushes out. Max drawdown is the largest fall from a high point in units inside the period. Highlighted: best among columns with at least ' + MIN_PICKS + ' graded picks. Past results do not guarantee future results.' +
-      (gone.length ? ' The full pick log is not available right now for ' + esc(gone.join(', ')) + ', so some figures are blank.' : '') + '<button class="btn sm ghost" id="cmpcsv" type="button">Export CSV</button></p>';
+      (gone.length ? ' Full history unavailable for ' + esc(gone.join(', ')) + '. Export paused.' : '') +
+      (cols.some(function (o) { return !o.log && !o.p && o.c.profile; }) ? ' <button class="btn sm ghost" id="cmpretry" type="button">Retry missing records</button>' : '') +
+      '<button class="btn sm ghost" id="cmpcsv" type="button"' + (gone.length ? ' disabled' : '') + '>Export CSV</button></p>';
   }
 
   // the CSV holds the cells of the summary table, nothing added
@@ -168,13 +178,13 @@
         var t = c.cloneNode(true); [].forEach.call(t.querySelectorAll('small'), function (x) { x.remove(); });
         var v = t.textContent.trim(); return v === 'n/a' ? '' : /^[+-]?\d+(\.\d+)?$/.test(v) ? +v : v;
       }); });
-      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.compareCSV(rows[0], rows.slice(1))], { type: 'text/csv;charset=utf-8' })); a.download = 'watchdog-compare.csv'; document.body.appendChild(a); a.click(); a.remove();
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.compareCSV(rows[0], rows.slice(1))], { type: 'text/csv;charset=utf-8' })); a.download = 'watchdog-compare.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
     };
   }
 
   // ---------- units over time ----------
   var W = 760, H = 300, PL = 48, PR = 12, PT = 12, PB = 26, scale = null;
-  function day(d) { return Date.parse(d + 'T12:00:00Z') / 864e5; }
+  function day(d) { return Date.parse(d + 'T00:00:00Z') / 864e5; }
   function chartBox(cols, f) {
     var series = cols.filter(function (o) { return o.st && o.st.daily.length; });
     scale = null;

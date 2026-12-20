@@ -271,6 +271,20 @@
   function decided(r) { return r && (r.r === 'W' || r.r === 'L' || r.r === 'P'); }
   // log is newest first. from = first game date counted, '' for all. Units, ROI (units / wins + losses) and the running
   // curve use the same rows, so the table and the chart can never disagree.
+  // Reconcile a graded log with the same snapshot before deriving filters or charts.
+  function matchesLedger(log, record) {
+    if (!record || !Array.isArray(log) || log.length !== Number(record.picks)) return false;
+    var counts = {W:0,L:0,P:0}, net = 0;
+    for (var i = 0; i < log.length; i++) {
+      var r = log[i];
+      if (!decided(r) || !r.d) return false;
+      counts[r.r]++;
+      net += Number(r.pl || 0);
+    }
+    var published = record.units == null ? record.net : record.units;
+    return counts.W === record.w && counts.L === record.l && counts.P === (record.p || 0) &&
+      Number.isFinite(net) && (published == null || Math.abs(net - published) <= 0.00500001);
+  }
   function periodStats(log, from) {
     var w = 0, l = 0, p = 0, u = 0, peak = 0, dd = 0, daily = [], rows = (log || []).filter(function (r) { return decided(r) && r.d && (!from || r.d >= from); }).reverse();
     rows.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
@@ -389,5 +403,5 @@
 
   return { screen: screen, cubeSlice: cubeSlice, parseSide: parseSide, sideKey: sideKey, gameKey: gameKey, buildBoard: buildBoard, filterRows: filterRows, sortRows: sortRows, consensus: consensus,
     BOARD_COLS: BOARD_COLS, CONS_COLS: CONS_COLS, toCSV: toCSV, parseCSV: parseCSV, compareCSV: compareCSV, contestOpen: contestOpen, contestAgainst: contestAgainst, ruleMatches: ruleMatches, rulesFromPrefs: rulesFromPrefs, dispatch: dispatch, eventsFrom: eventsFrom,
-    sinceVisit: sinceVisit, buildDigest: buildDigest, validatePending: validatePending, reviewPending: reviewPending, periodStats: periodStats, groupBy: groupBy, pickSide: pickSide, headToHead: headToHead, sanitizePending: sanitizePending, PENDING_CFG: PENDING_CFG, PENDING_FIELDS: PENDING_FIELDS };
+    sinceVisit: sinceVisit, buildDigest: buildDigest, validatePending: validatePending, reviewPending: reviewPending, matchesLedger: matchesLedger, periodStats: periodStats, groupBy: groupBy, pickSide: pickSide, headToHead: headToHead, sanitizePending: sanitizePending, PENDING_CFG: PENDING_CFG, PENDING_FIELDS: PENDING_FIELDS };
 });

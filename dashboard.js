@@ -286,10 +286,7 @@
 
   // ---------- pick logs of followed accounts, most recently active first, a few at a time
   function verifiedLog(d, overview) {
-    var counts = {W:0,L:0,P:0};
-    return d && overview && Array.isArray(d.ledger) && d.ledger.length === Number(overview.picks) &&
-      d.ledger.every(function (r) { if (!r || !Object.prototype.hasOwnProperty.call(counts, r.r)) return false; counts[r.r]++; return true; }) &&
-      counts.W === overview.w && counts.L === overview.l && counts.P === (overview.p || 0);
+    return !!d && ProLib.matchesLedger(d.ledger, overview);
   }
   var loadingLogs = null;
   function load() {
@@ -671,7 +668,7 @@
     var base = fetch('data/p/' + id + '.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
     Promise.all([base, HWD.capper(id).catch(function () { return null; })]).then(function (x) {
       var p = x[0], d = x[1];
-      if (verifiedLog(d, p.overview)) {
+      if (verifiedLog(d, p.overview) && verifiedLog(d, S.by[id])) {
         Object.assign(p, d.deep || {}); p.ledger = d.ledger; p.full = true;
       } else if (HWD._c) delete HWD._c[id];
       if (a.id === id) { a.p = p; if (S.view === 'analytics') { render(); if (p.full) HWD.stage && HWD.stage('history_ready'); } }
@@ -785,7 +782,7 @@
     if (!p) return done('<div class="grid g4">' + '<div class="card kp"><div class="skel"></div></div>'.repeat(4) + '</div>');
     if (p.detail === false && c.picks) return done('<div class="card empty2"><b>' + rec(c.w, c.l, c.p) + ', ' + sg(c.units, 2, 'u') + '</b> from ' + num(c.picks) + ' graded picks.<br>The charts and splits for this account are updating and return once they match this record.</div>');
     var sports = Object.keys(p.sport_detail || {}), sd = a.sp && p.sport_detail[a.sp];
-    if (!p.full && c.picks > (p.ledger || []).length) {
+    if (!p.full && c.picks) {
       picker += '<div class="journeyNotice" role="status">Only the public sample loaded. Your Pro access is active. <button class="btn sm ghost" type="button" data-analyze="' + esc(c.id) + '">Retry full history</button></div>';
       HWD.stage && HWD.stage('history_error');
     }
@@ -807,8 +804,14 @@
     var streak = scoped ? sd.overall.streaks : !sd && p.overview.streaks ? p.overview.streaks : null;
     // recent form: the same date cuts as everywhere else, from this account's pick log
     var log = (p.ledger || []).filter(function (r) { return (r.r === 'W' || r.r === 'L' || r.r === 'P') && (!a.sp || r.sp === a.sp) && (!a.mk || r.mk === a.mk); }).map(norm);
-    var win = function (label, t, none) { return '<div class="win"><span>' + label + '</span>' + (t && (t.w + t.l + t.p) ? '<b class="' + cls(t.net) + '">' + sg(t.net, 2, 'u') + '</b><small>' + rec(t.w, t.l, t.p) + ' &middot; ROI ' + sg(roi(t.w, t.l, t.net), 1, '%') + '</small>' : '<b class="dim">n/a</b><small>' + none + '</small>') + '</div>'; };
-    var recentTally = function (d) { return log.length ? tally(since(log, d)) : a.sp || a.mk ? null : windowOf(c, d); };
+    var win = function (label, t, none) { return '<div class="win"><span>' + label + '</span>' + (t && (t.w + t.l + t.p) ? '<b class="' + cls(t.net) + '">' + sg(t.net, 2, 'u') + '</b><small>' + rec(t.w, t.l, t.p) + ' &middot; ROI ' + sg(roi(t.w, t.l, t.net), 1, '%') + '</small>' : '<b class="dim">n/a</b><small>' + (!t && !p.full ? 'history unavailable' : none) + '</small>') + '</div>'; };
+    // A public preview is not a complete date window.
+    var recentTally = function (d) {
+      if (p.full) return tally(since(log, d));
+      if (a.sp || a.mk) return null;
+      var saved = p.windows && p.windows['r' + d];
+      return saved || windowOf(c, d);
+    };
     var forms = '<div class="grid"><section class="card"><div class="wins">' + win('Last 7 days', recentTally(7), 'nothing graded') + win('Last 30 days', recentTally(30), 'nothing graded') + win('Last 90 days', recentTally(90), 'nothing graded') +
       '<div class="win"><span>Current form</span><b>' + (formBars((S.data.cube[a.id] || {}).f) || 'n/a') + '</b><small>' + (+c.streak ? (c.streak > 0 ? 'Won ' : 'Lost ') + Math.abs(c.streak) + ' straight, all sports' : 'last 10 graded picks') + '</small></div></div></section></div>';
     // where the units come from and where they go, only splits with a usable sample
