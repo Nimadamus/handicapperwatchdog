@@ -19,7 +19,7 @@
     }).finally(function () { clearTimeout(timeout); });
   }
   var post = function (path, body) {
-    if (['/api/portal', '/api/login', '/api/login/verify'].indexOf(path) >= 0) {
+    if (['/api/portal', '/api/login', '/api/login/verify', '/api/follows', '/api/digest', '/api/signup'].indexOf(path) >= 0) {
       return accountRequest(API + path, {method:'POST', credentials:'include',
         headers:{'content-type':'application/json'}, body: JSON.stringify(body || {})});
     }
@@ -238,7 +238,14 @@
     // Pro preferences (daily summary, saved views, watchlist rules). Returns the stored object plus _status.
     savePrefs: function (p) { return post('/api/prefs', p); },
     // like follows(), but an API error is an error and not an empty list
-    followsNow: function () { var self = this; return fetch(API + '/api/follows', { credentials: 'include', cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('follows ' + r.status); return r.json(); }).then(function (d) { self._follows = Promise.resolve(d.ids || []); return d.ids || []; }); },
+    followsNow: function () {
+      var self = this;
+      return accountRequest(API + '/api/follows', { credentials: 'include', cache: 'no-store' }).then(function (d) {
+        if (d._status !== 200 || !Array.isArray(d.ids)) throw Error('Follow list unavailable');
+        self._follows = Promise.resolve(d.ids);
+        return d.ids;
+      });
+    },
     follows: function () {
       if (!this._follows) this._follows = fetch(API + '/api/follows', { credentials: 'include', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { ids: [] }; })
         .then(function (d) { return d.ids || []; }).catch(function () { return []; });
@@ -246,7 +253,7 @@
     },
     follow: function (id, on) {
       var self = this;
-      return post('/api/follows', { id: id, on: on }).then(function (d) { if (d.ids) self._follows = Promise.resolve(d.ids); try { if (window.gtag) gtag('event', on ? 'follow' : 'unfollow'); } catch (_) {} return d; });
+      return post('/api/follows', { id: id, on: on }).then(function (d) { if (!Array.isArray(d.ids)) return d; self._follows = Promise.resolve(d.ids); try { if (window.gtag) gtag('event', on ? 'follow' : 'unfollow'); } catch (_) {} return d; });
     },
     // Free weekly email sign up (double opt in). Never pending picks, only graded results and new reviews.
     signup: function (email, follow, reviews, website) { return post('/api/signup', { email: email, follow: follow || undefined, reviews: !!reviews, website: website || '' }); },
@@ -278,12 +285,45 @@
       b.id = 'fbtn'; b.type = 'button'; b.className = 'btn sm ghost'; b.style.marginTop = '10px';
       var paint = function (on) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = on ? '★ Following' : '☆ Follow'; };
       host.appendChild(b);
-      self.follows().then(function (ids) { var on = ids.indexOf(id) >= 0; paint(on);
-        b.onclick = function () { b.disabled = true; on = !on; self.follow(id, on).then(function (d) {
-          b.disabled = false; if (d.error) { on = !on; b.title = d.error; } paint(on);
-          if (on && !d.error && !state.digest) self.digest(true).then(function (r) { if (r.digest) state.digest = true; });
-        }); };
-      });
+      var note = document.createElement('div'), on = false;
+      note.className = 'small muted';
+      note.setAttribute('role', 'status');
+      host.appendChild(note);
+      function change() {
+        b.disabled = true;
+        note.textContent = '';
+        self.follow(id, !on).then(function (d) {
+          if (!Array.isArray(d.ids)) {
+            note.textContent = d.error || 'Could not confirm the change. Try again.';
+            return;
+          }
+          on = d.ids.indexOf(id) >= 0;
+          paint(on);
+          if (on && !state.digest) self.digest(true).then(function (r) {
+            if (!r.digest) throw Error();
+            state.digest = true;
+          }).catch(function () {
+            if (on) note.textContent = 'Following. Check weekly email settings in your account.';
+          });
+        }).catch(function () {
+          note.textContent = 'Could not confirm the change. Try again.';
+        }).finally(function () { b.disabled = false; });
+      }
+      function load() {
+        b.disabled = true;
+        b.textContent = 'Loading...';
+        note.textContent = '';
+        self.followsNow().then(function (ids) {
+          on = ids.indexOf(id) >= 0;
+          paint(on);
+          b.onclick = change;
+        }).catch(function () {
+          b.textContent = 'Retry';
+          note.textContent = 'Could not load follow status.';
+          b.onclick = load;
+        }).finally(function () { b.disabled = false; });
+      }
+      load();
     },
     consensus: function () { var self = this; if (!this._cons) this._cons = openDaily('data/x/consensus.bin', 'consensus').then(function (c) { if (!(Date.now() - Date.parse(c.fetched_at) < 216e5)) throw new Error('Open contest picks are more than 6 hours old.'); return c; }).catch(function (e) { self._cons = null; throw e; }); return this._cons; },
     board: function () { var self = this; return this._board || (this._board = openDaily('data/x/board.bin', 'board').catch(function (e) { self._board = null; throw e; })); },

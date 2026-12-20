@@ -77,7 +77,7 @@
   // Records you follow: ids from /api/follows, figures from the public graded index (graded picks only, never pending).
   function followed() {
     var fw = document.getElementById('fw'); if (!fw || !HWD.follows) return;
-    fw.textContent = 'Loading followed records…';
+    fw.textContent = 'Loading followed records...';
     (HWD.followsNow ? HWD.followsNow() : HWD.follows()).then(function (ids) {
       if (!ids.length) { fw.textContent = ''; return; }
       return fetch('data/index.json?v=' + Math.floor(Date.now() / 6e4)).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
@@ -170,7 +170,7 @@
     var saveDg = function () {
       dg.disabled = dgr.disabled = true;
       var m = document.getElementById('dgmsg');
-      m.textContent = 'Saving…';
+      m.textContent = 'Saving...';
       function restore(message) {
         dg.disabled = dgr.disabled = false;
         dg.checked = !!s.digest;
