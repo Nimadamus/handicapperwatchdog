@@ -31,15 +31,32 @@ const rowsOf = (h) => ((h.match(/<tbody>.*<\/tbody>/s) || [''])[0].match(/<tr>/g
   const g = (d, r, pl, x) => ({ d, r, pl, sp: 'NBA', pk: 'Heat +1.5', m: 'Heat @ Pacers', o: -110, f: '101-99', ...x });
   const data = {
     'data/index.json': { cappers: [c('a'), c('b'), c('small', { tier: 'developing' }), c('old', { last_pick: '2026-10-01' })] },
-    'data/p/a.json': { ledger: [g('2026-12-06', 'W', 0.91), g('2026-12-04', 'L', -1), g('2026-12-03', 'W', 9)] },
-    'data/p/b.json': { ledger: [g('2026-12-05', 'P', 0, { pk: '<b>x</b>' })] },
-    'data/p/none.json': { ledger: [] }, 'data/p/small.json': { ledger: [g('2026-12-06', 'W', 50)] }, 'data/p/old.json': { ledger: [g('2026-12-06', 'W', 50)] },
+    'data/p/a.json': { summary: { id: 'a' }, ledger: [g('2026-12-06', 'W', 0.91), g('2026-12-04', 'L', -1), g('2026-12-03', 'W', 9)] },
+    'data/p/b.json': { summary: { id: 'b' }, ledger: [g('2026-12-05', 'P', 0, { pk: '<b>x</b>' })] },
+    'data/p/none.json': { summary: { id: 'none' }, ledger: [] }, 'data/p/small.json': { summary: { id: 'small' }, ledger: [g('2026-12-06', 'W', 50)] }, 'data/p/old.json': { summary: { id: 'old' }, ledger: [g('2026-12-06', 'W', 50)] },
   };
   const h = await page((u) => (u in data ? data[u] : null));
   A.equal(rowsOf(h), 3);                                                  // graded, last two days, established accounts only
   A(/3 graded picks from 2 established records/.test(h), h.slice(0, 300)); // only accounts that have a row are counted
   A(/Together: 1-1-1, −0\.09 units/.test(h));
   A(!/Still open|<b>x<\/b>/.test(h) && h.includes('&lt;b&gt;x'));
+  const row = data['data/p/a.json'].ledger[0];
+  const sample = () => page((u) => data[u] || null);
+  Object.assign(row, { mk: 'First half spread', u: 0, o: null, pl: 0 });
+  const mixed = await sample();
+  A(mixed.includes('First half spread') && mixed.includes('1-1-1, −1.00 units at 1 unit each across 2 priced picks'));
+  A.equal(mixed.split('>N/A<').length, 3);
+  const only = await page((u) => u === 'data/index.json' ? { cappers: [c('a')] } :
+    { summary: { id: 'a' }, ledger: [row] });
+  A(only.includes('1-0, units unavailable') && !only.includes('0.00 units'));
+  const profile = data['data/p/b.json'];
+  profile.summary.id = 'a';
+  const mismatch = await sample();
+  A(rowsOf(mismatch) === 2 && mismatch.includes('Combined totals withheld'));
+  profile.summary.id = 'b';
+  row.d = '2026-12-32';
+  A((await sample()).includes('Combined totals withheld'));
+  row.d = '2026-12-06';
   data['data/index.json'].cappers.push(c('none'), c('gone'));
   data['data/p/a.json'].ledger.push(g('2026-12-06', null, 0, { pk: 'Still open' }));
   const partial = await page((u) => (u in data ? data[u] : null));
