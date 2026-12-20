@@ -23,6 +23,7 @@ window.HWD={
    pending++; attempts++;
    await new Promise(resolve=>setTimeout(resolve, 180));
    pending--;
+   document.body.dataset.completed=String(attempts-pending);
    if(failNext){failNext=false;throw Error('fixture outage');}
    const result={...saved(),...patch};
    localStorage.setItem('prefs',JSON.stringify(result));
@@ -68,7 +69,7 @@ def verify(b, files, width, case):
                 document.getElementById(form).requestSubmit();
               }
             }""",[form,field])
-            page.wait_for_function('attempts>=3 && !pending')
+            page.wait_for_selector('body[data-completed="3"]')
             page.reload()
             page.wait_for_selector('#'+form)
             sel='['+action+']'
@@ -77,7 +78,7 @@ def verify(b, files, width, case):
                 const buttons=document.querySelectorAll('['+attr+']');
                 buttons[0].click();buttons[2].click();
             }""",remove)
-            page.wait_for_function('attempts>=2 && !pending')
+            page.wait_for_selector('body[data-completed="2"]')
             page.reload()
             page.wait_for_selector('#'+form)
             assert page.locator(sel).all_text_contents()==['Second'],page.locator(sel).all_text_contents()
@@ -88,17 +89,17 @@ def verify(b, files, width, case):
               rows.forEach((el,i)=>{el.value=String(i+4);el.dispatchEvent(new Event('change',{bubbles:true}));});
               for(const sp of ['NBA','NFL'])document.querySelector('[data-dsport='+sp+']').click();
             }""")
-            page.wait_for_function('attempts>=4 && !pending')
+            page.wait_for_selector('body[data-completed="4"]')
             page.reload()
             page.wait_for_selector('[data-rule=streak]')
             assert page.locator('[data-rule=streak]').evaluate_all('els=>els.map(e=>e.value)')==['4','5'],page.evaluate('saved()')
             assert page.locator('[data-dsport][aria-pressed=true]').count()==2
             page.evaluate('failNext=true')
             page.check('#dd')
-            page.wait_for_function('!pending && !document.querySelector("#dd").disabled')
+            page.wait_for_selector('body[data-completed="1"] #dd:enabled')
             assert not page.is_checked('#dd')
             page.check('#dd')
-            page.wait_for_function('!pending && saved().daily')
+            page.wait_for_selector('body[data-completed="2"] #dd:checked:enabled')
             page.reload()
             assert page.is_checked('#dd')
         elif case=='offline':
@@ -107,7 +108,7 @@ def verify(b, files, width, case):
             assert page.is_visible('#dview [data-reload]')
         else:
             page.wait_for_selector('[data-csv]')
-            page.wait_for_function('!document.querySelector("#dview .skel")')
+            page.wait_for_selector('#dview .skel',state='detached')
             if not page.is_visible('#f_days'):
                 page.click('[data-ftoggle=f]')
             if case=='dates':
