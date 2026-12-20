@@ -46,8 +46,11 @@
     const trendLabel = document.querySelector('.headings span:last-child');
     trendLabel.textContent = league.value || period.value !== 'all' ? 'All-time trend' : 'Trend';
     const full = document.querySelector('.scoreTitle a');
-    full.href = league.value ? 'cappers.html?sport=' + encodeURIComponent(league.value) : '#board';
-    if (league.value && order.value !== 'units') full.href += '&sort=' + order.value;
+    const params = new URLSearchParams();
+    if (league.value) params.set('sport',league.value);
+    else if (period.value !== 'all') params.set('t',period.value);
+    if (order.value !== 'units') params.set('sort',order.value);
+    full.href = 'cappers.html' + (params.size ? '?' + params : '');
     full.textContent = league.value ? 'Sport leaders ↗' : 'Full standings ↗';
     const list = el('standings');
     list.replaceChildren();
@@ -81,9 +84,22 @@
       [...sports].sort().forEach(s=>league.add(new Option(s,s)));
       league.title='Top 25 by net units · minimum 30 graded picks';
       period.title='Rolling periods use all sports';
-      league.onchange=()=>{period.value='all';render(cappers)};
-      period.onchange=()=>{league.value='';render(cappers)};
-      order.onchange=()=>render(cappers);
+      // Restore the preview on Back without adding a navigation step per change.
+      const saved = history.state?.watchdogPreview;
+      if (saved) {
+        for (const control of [league,period,order]) {
+          const value = saved[control.id];
+          if (Array.from(control.options).some(o=>o.value===value)) control.value=value;
+        }
+      }
+      function updatePreview(){
+        render(cappers);
+        const watchdogPreview={league:league.value,period:period.value,order:order.value};
+        history.replaceState({...history.state,watchdogPreview},'');
+      }
+      league.onchange=()=>{period.value='all';updatePreview()};
+      period.onchange=()=>{league.value='';updatePreview()};
+      order.onchange=updatePreview;
       el('windows').onclick=e=>{
         if (!e.target.matches('button')) return;
         period.value=e.target.value;
