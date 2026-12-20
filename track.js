@@ -95,7 +95,10 @@
       send('preview_open', { s: visit.s, l: visit.l, slot: page + '|' + e.target.dataset.sample });
     }
   }, true);
+  // Keep existing click and checkout labels for the same placement's impressions.
   function slot(el) {
+    if (el.dataset.offer === 'period') return 'period|' + page.split('/').pop();
+    if (el.dataset.offer === 'review_fee') return 'review_fee';
     if (el.dataset.offer) return page + '|' + el.dataset.offer;
     var s = el.closest('section,[id],.unl,.lockfoot,.ctaband');
     var name = s ? (s.id || String(s.className || '').split(' ')[0] || s.tagName.toLowerCase()) : 'page';
@@ -108,8 +111,6 @@
       put('sessionStorage','hwd_review',{slug:page.split('/')[2],at:Date.now()});
     if (!isOffer(a)) return;
     var k = slot(a);
-    if (a.dataset.offer === 'period') k = 'period|' + page.split('/').pop();
-    if (a.dataset.offer === 'review_fee') k = 'review_fee';
     put('sessionStorage', 'hwd_slot', k);
     HWDT.stage('offer_visit');
     send('offer_click', { s: visit.s, l: visit.l, slot: k });
@@ -145,7 +146,6 @@
             if (d.ok && window.gtag) gtag('event', 'alerts_signup', { slot: page });
           }).catch(function () { btn.disabled = false; note.textContent = 'Could not send. Try again.'; });
         });
-        if (watched) scan();
       });
     }
     // track.js is deferred or last on the page; pro.js is either already here or is added now in its quiet mode
@@ -161,7 +161,7 @@
   var seen = {};
   var io = new IntersectionObserver(function (es) {
     es.forEach(function (x) {
-      if (!x.isIntersecting) return;
+      if (!x.isIntersecting || x.intersectionRatio < 0.6 || !x.target.isConnected || !isOffer(x.target)) return;
       io.unobserve(x.target);
       var k = slot(x.target);
       if (seen[k]) return;
@@ -169,11 +169,27 @@
       gtag('event', 'view_promotion', { promotion_id: 'watchdog_pro', promotion_name: 'Watchdog Pro', creative_slot: k });
     });
   }, { threshold: 0.6 });
-  var watched = [];
-  function scan() {
-    document.querySelectorAll('a[href*="pricing.html"]').forEach(function (a) {
-      if (isOffer(a) && watched.indexOf(a) < 0) { watched.push(a); io.observe(a); }
-    });
+  // Results, profiles and subscriber controls can render well after page load.
+  function watch(a) {
+    if (isOffer(a) && !seen[slot(a)]) io.observe(a);
+    else io.unobserve(a);
   }
-  scan(); setTimeout(scan, 2500); setTimeout(scan, 6000);
+  function scan(node, visitLink) {
+    if (node.nodeType !== 1) return;
+    if (node.matches('a[href*="pricing.html"]')) visitLink(node);
+    node.querySelectorAll('a[href*="pricing.html"]').forEach(visitLink);
+  }
+  scan(document.body, watch);
+  if (window.MutationObserver) {
+    new MutationObserver(function (changes) {
+      changes.forEach(function (change) {
+        if (change.type === 'attributes') {
+          if (change.target.matches('a')) watch(change.target);
+          return;
+        }
+        change.removedNodes.forEach(function (n) { scan(n, function (a) { io.unobserve(a); }); });
+        change.addedNodes.forEach(function (n) { scan(n, watch); });
+      });
+    }).observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:['href']});
+  }
 })();

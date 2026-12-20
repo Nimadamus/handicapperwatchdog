@@ -99,7 +99,7 @@
   destination('cappers.html', ['rankings','leaderboard','handicapper rankings']);
   const pendingTerms = ['pending','pending picks','open picks','upcoming picks','handicapper picks'];
   let memberAccess = false;
-  if (window.HWD) HWD.ready.then(session => {
+  function personalize(session) {
     if (session.signed_in || session.pro) {
       const accountLink = document.querySelector('#sitenav .mobonly[href="account.html"]');
       if (accountLink) accountLink.textContent = 'Account';
@@ -118,7 +118,12 @@
       destination('dashboard.html', ['watchdog pro','pro','upgrade','subscribe']);
       if (!dismissed && document.activeElement === input) show();
     }
-  });
+  }
+  function connectAccount() {
+    if (window.HWD) HWD.ready.then(personalize);
+  }
+  if (window.HWD) connectAccount();
+  else window.addEventListener('hwd-account-ready', connectAccount, {once:true});
   const feeds = [
     {file: 'services', label: 'Reviews', parse: rows => rows.map(r =>
       entry(r.name, r.page, r.name === 'ESPN BET' ? 'Status note' : r.kind || 'Pick service',
@@ -270,6 +275,7 @@
       li.setAttribute('role','option');
       li.id = 'wd-option-' + i;
       a.href = new URL(row.path, root).href;
+      if (row.path === 'pricing.html') a.dataset.offer = 'search';
       a.tabIndex = -1;
       const name = document.createElement('strong'), type = document.createElement('span');
       name.textContent = row.name;
@@ -351,17 +357,24 @@
       follow(anchor.href);
     }
   });
+  function activate(row) {
+    // Submit the same link as a pointer selection, including same-page handling.
+    const url = new URL(row.path, root).href;
+    const anchor = Array.from(box.querySelectorAll('a')).find(a => a.href === url);
+    if (anchor) anchor.click();
+    else follow(row.path);
+  }
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const q = input.value;
     if (!q.trim() && selected < 0) { input.focus(); return; }
     if (dismissed) { input.focus(); dismissed = false; show(); }
     const chosen = matches[selected];
-    if (chosen) { follow(chosen.path); return; }
+    if (chosen) { activate(chosen); return; }
     await Promise.all(feeds.map(f => f.pending));
     if (dismissed || input.value !== q) return;
     const match = find(q)[0];
-    if (match) follow(match.path);
+    if (match) activate(match);
     else { input.focus(); show(); }
   });
 })();
