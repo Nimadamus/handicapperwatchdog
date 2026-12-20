@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var root = document.getElementById('prof');
-  var id = new URLSearchParams(location.search).get('id') || document.body.getAttribute('data-cid') || '';
+  var id = document.body.getAttribute('data-cid') || new URLSearchParams(location.search).get('id') || '';
   var PRO = 'pricing.html' + (/^[a-f0-9]{10}$/.test(id) ? '?profile=' + id : '');
   // Conversion preview (off unless ?conv=1 was opened once on this device, ?conv=0 clears): the Pro prompt built from this profile's own real counts.
   var CONV = (function () { try { var q = /[?&]conv=(\d)/.exec(location.search); if (q) { q[1] === '1' ? localStorage.setItem('hwd_conv', '1') : localStorage.removeItem('hwd_conv'); } return localStorage.getItem('hwd_conv') === '1'; } catch (e) { return /[?&]conv=1/.test(location.search); } })();
@@ -359,7 +359,11 @@ convUnl(p, o, p.ledger || []) + '</section>';
 
     root.innerHTML = h;
     recordFirst();
-    if (location.hash) { var at = document.getElementById(location.hash.slice(1)); if (at) setTimeout(function () { at.scrollIntoView(); }, 0); }   // sections exist only after render
+    // Explore mounts after the main profile and can carry filters in its fragment.
+    if (location.hash) setTimeout(function () {
+      var at = document.getElementById(location.hash.slice(1).split('?')[0]);
+      if (at) at.scrollIntoView();
+    }, 0);
     try { document.dispatchEvent(new CustomEvent('hwd:profile', { detail: { p: p, id: id } })); } catch (e) {}  /* parity: explore.js */
     hookCharts();
     document.addEventListener('pointerdown', function (e) {
@@ -411,7 +415,7 @@ convUnl(p, o, p.ledger || []) + '</section>';
       var openFor = function (hash) {
         if (!phone.matches || !hash) return;
         var sectionId;
-        try { sectionId = decodeURIComponent(hash.slice(1)); } catch (_) { return; }
+        try { sectionId = decodeURIComponent(hash.slice(1).split('?')[0]); } catch (_) { return; }
         var t = document.getElementById(sectionId), sec = t && t.closest('section.sec');
         if (sec && sec.classList.contains('shut')) { fold(sec, false); setTimeout(function () { t.scrollIntoView(); }, 0); }
       };
@@ -587,6 +591,9 @@ convUnl(p, o, p.ledger || []) + '</section>';
     if (!card) return;
     card.classList.add('owned');
     card.innerHTML = '<b>' + esc(message) + '</b>' + (action || '');
+    // Profile pages use a site-root base, so a bare fragment would open the homepage.
+    var picks = card.querySelector('a[href="#picks"]');
+    if (picks) picks.href = location.pathname + location.search + '#picks';
   }
   function unlock(s, o) {
     HWD.capper(s.id).then(function (d) {

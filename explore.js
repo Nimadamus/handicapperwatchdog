@@ -153,6 +153,10 @@
   function renderResults() {
     charts = [];
     var a = A.range(S.asc, S.from, S.to), box = document.getElementById('ex-out'); if (!box) return;
+    if (S.from && S.to && S.from > S.to) {
+      box.innerHTML = '<div class="empty" role="alert">Choose an end date on or after the start date.</div>';
+      return;
+    }
     if (!a.length) { box.innerHTML = '<div class="empty" style="padding:30px">No graded picks between these dates.</div>'; return; }
     var R = A.analyze(a, { roll: S.roll, period: S.period }), s = R.summary, eq = R.eq, st = R.streaks, h = '';
     var many = s.w + s.l;
@@ -199,7 +203,7 @@
       var b = e.target.closest('button'); if (!b) return;
       if (b.hasAttribute('data-q')) {
         var q = b.getAttribute('data-q'), last = S.asc.length ? S.asc[S.asc.length - 1].d : '';
-        S.to = ''; S.from = q && last ? new Date(Date.parse(last + 'T12:00:00Z') - (+q) * 864e5).toISOString().slice(0, 10) : '';
+        S.to = ''; S.from = q && last ? new Date(Date.parse(last + 'T12:00:00Z') - (+q - 1) * 864e5).toISOString().slice(0, 10) : '';
         g('ex-from').value = S.from; g('ex-to').value = ''; [].forEach.call(box.querySelectorAll('#ex-quick .tab'), function (x) { x.classList.toggle('on', x === b); }); renderResults(); sync();
       } else if (b.hasAttribute('data-per')) { S.period = b.getAttribute('data-per'); [].forEach.call(box.querySelectorAll('#ex-per .tab'), function (x) { x.classList.toggle('on', x === b); }); renderResults(); sync(); }
       else if (b.hasAttribute('data-roll')) { S.roll = +b.getAttribute('data-roll'); [].forEach.call(box.querySelectorAll('#ex-roll .tab'), function (x) { x.classList.toggle('on', x === b); }); renderResults(); sync(); }
@@ -208,17 +212,34 @@
   }
   function readHash() {
     var m = /^#explore\?(.*)$/.exec(location.hash); if (!m) return;
-    m[1].split('&').forEach(function (kv) { var p = kv.split('='), v = decodeURIComponent(p[1] || ''); if (p[0] === 'from' && /^\d{4}-\d{2}-\d{2}$/.test(v)) S.from = v; if (p[0] === 'to' && /^\d{4}-\d{2}-\d{2}$/.test(v)) S.to = v; if (p[0] === 'per' && /^[DWMYA]$/.test(v)) S.period = v; if (p[0] === 'roll' && A.ROLL_WINDOWS.indexOf(+v) >= 0) S.roll = +v; });
+    var params = new URLSearchParams(m[1]);
+    ['from', 'to'].forEach(function (key) {
+      var v = params.get(key);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+      var stamp = Date.parse(v + 'T00:00:00Z');
+      if (Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === v) S[key] = v;
+    });
+    var period = params.get('per'), roll = Number(params.get('roll'));
+    if (/^[DWMYA]$/.test(period)) S.period = period;
+    if (A.ROLL_WINDOWS.indexOf(roll) >= 0) S.roll = roll;
   }
 
   // ---------- mount ----------
   function mount() {
     var host = document.getElementById('explore'), p = S.p; if (!host || !p) return;
     var pro = !!S.ledger;
+    // Keep the phone's section toggle and its listener when the ledger arrives.
+    var heading = host.querySelector('.sech');
     host.innerHTML = '<div class="sech"><h2>Explore the record</h2><span class="muted small">' + (pro ? 'Watchdog Pro' : 'Free: stake, badges, share. Pro: full slicing') + '</span></div>' + shareBar() + publicBlock(p) +
       (pro ? (S.demo ? '<div class="disclosure" style="margin:12px 0"><b>Preview demo ledger</b><p class="muted">This is a synthetic ledger generated in the browser for layout testing on localhost. It is not this account\'s picks.</p></div>' : '') +
         '<div class="panel" style="margin-top:12px">' + controls(S.asc) + '<div class="pb" id="ex-out"></div></div>' : lockedBlock());
     var g = function (id) { return document.getElementById(id); }, msg = function (t) { var m = g('ex-msg'); if (m) m.textContent = t; };
+    if (heading) {
+      var next = host.querySelector('.sech');
+      heading.querySelector('.muted').textContent = next.querySelector('.muted').textContent;
+      next.replaceWith(heading);
+    }
+    if (/^#explore(?:\?|$)/.test(location.hash)) g('ex-url').value = shareUrl() + shareState();
     g('ex-share').onclick = function () {
       var url = g('ex-url').value;
       if (navigator.share) navigator.share({ title: document.title, url: url }).catch(function () {});
@@ -226,7 +247,7 @@
       else { g('ex-url').select(); msg('Press Ctrl+C to copy.'); }
     };
     g('ex-card').onclick = function () { var a = document.createElement('a'); a.href = cardPng(p); a.download = 'watchdog-' + S.id + '.png'; document.body.appendChild(a); a.click(); a.remove(); msg('Share card saved.'); };
-    if (pro) { bind(host); renderResults(); }
+    if (pro) { bind(g('ex-out').parentNode); renderResults(); }
   }
   function addNav() {
     var nav = document.getElementById('snav'); if (!nav || nav.querySelector('a[href$="#explore"]')) return;
