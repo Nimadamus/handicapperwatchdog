@@ -472,13 +472,17 @@
     var P = new URLSearchParams(location.search);
     $('fresh').textContent = fmt(M.tracked) + ' handicappers with graded picks' + (M.monitored > M.tracked ? ', ' + fmt(M.monitored - M.tracked) + ' more listed with none graded yet' : '') + '. Updated ' + new Date(M.built_at).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' PT.';
     if (M.live && $('pendNote')) $('pendNote').textContent = fmt(M.live.pending_picks) + ' tracked picks are waiting on a result at the last snapshot.';
-    sportsByDepth(all, 5).forEach(function (s) { $('fSport').insertAdjacentHTML('beforeend', '<option>' + esc(s) + '</option>'); });
+    sportsByDepth(all, 30).forEach(function (s) { $('fSport').insertAdjacentHTML('beforeend', '<option>' + esc(s) + '</option>'); });
     var map = { q: 'q', sport: 'fSport', t: 'fTime', sort: 'fSort', min: 'fMin', roi: 'fRoi', win: 'fWin', u: 'fUnits', act: 'fAct' };
     // Refreshes and profile returns must match the URL, including explicit minimums.
     var manualMin = false;
     Object.keys(map).forEach(function (k) {
       var input = $(map[k]), value = P.get(k);
       if (input.tagName !== 'SELECT') { input.value = value || ''; return; }
+      if (k === 'sport' && value) {
+        var match = Array.from(input.options).find(function (o) { return o.value.toLowerCase() === value.trim().toLowerCase(); });
+        if (match) value = match.value;
+      }
       var valid = value !== null && Array.from(input.options).some(function (o) { return o.value === value; });
       if (k === 'min') manualMin = valid;
       input.value = valid ? value : (input.querySelector('[selected]') || input.options[0]).value;
@@ -496,7 +500,7 @@
       if (pageNo > 1) qs.set('page', pageNo); else qs.delete('page');
       history.replaceState(history.state, '', location.pathname + (qs.size ? '?' + qs : '') + location.hash);
     }
-    var cols = [['l', '#', ''], ['l', 'Handicapper', ''], ['hm l', 'Trend', ''], ['', 'Picks', 'picks'], ['', 'Record', ''], ['hm', 'Win %', 'win_pct'], ['', 'Units', 'units'], ['', 'ROI', 'roi'], ['hm', 'Streak', 'streak'], ['hm', 'Last pick', 'last_pick']];
+    var cols = [['l', '#', ''], ['l', 'Handicapper', ''], ['hm l', 'Trend', ''], ['', 'Picks', 'picks'], ['', 'Record', 'w'], ['hm', 'Win %', 'win_pct'], ['', 'Units', 'units'], ['', 'ROI', 'roi'], ['hm', 'Streak', 'streak'], ['hm', 'Last pick', 'last_pick']];
 
     var scopeNote = document.createElement('p');
     scopeNote.className = 'muted small';
@@ -513,7 +517,7 @@
       $('head').innerHTML = '<tr>' + cols.map(function (c) {
         var active = c[2] === key;
         var attrs = active ? ' aria-sort="' + (ascending ? 'ascending' : 'descending') + '"' : '';
-        var content = c[2] ? '<button type="button" data-k="' + c[2] + '">' + c[1] + (active ? arrow : '') + '</button>' : c[1];
+        var content = c[2] ? '<button type="button"' + (c[2] === 'w' ? ' title="Sort record by wins"' : '') + ' data-k="' + c[2] + '">' + c[1] + (active ? arrow : '') + '</button>' : c[1];
         return '<th class="' + c[0] + (c[2] ? ' sortable' : '') + (active ? ' sorted' : '') + '"' + attrs + '>' + content + '</th>';
       }).join('') + '</tr>';
     }
@@ -534,7 +538,7 @@
       var q = $('q').value.trim().toLowerCase().replace(/^#/, ''), sp = $('fSport').value, t = sp ? 'all' : $('fTime').value;
       if (sp) $('fTime').value = 'all';
       $('fTime').disabled = !!sp;
-      if (!manualMin) $('fMin').value = t === 'r7' ? '5' : t === 'r30' ? '10' : '100';
+      if (!manualMin) $('fMin').value = sp ? '0' : t === 'r7' ? '5' : t === 'r30' ? '10' : '100';
       document.querySelector('label[for=fMin]').textContent = sp ? 'Minimum account picks' : 'Minimum picks';
       var advanced = Array.from(document.querySelectorAll('#fbar2 select')).filter(function (sel) {
         return sel.id === 'fMin' ? manualMin : !!sel.value;
@@ -544,7 +548,10 @@
       var scoped = sp || t !== 'all';
       cols[8][1] = scoped ? 'Overall streak' : 'Streak';
       cols[9][1] = scoped ? 'Last account pick' : 'Last pick';
-      scopeNote.textContent = sp ? 'All tracked ' + sp + ' results. Each record has at least 30 picks in this sport. The minimum applies to the account across all sports. ' : '';
+      var heading = document.querySelector('.pagehead h1');
+      if (heading) heading.textContent = sp ? sp + ' leaders' :
+        t === 'all' && $('fMin').value === '100' ? 'Established handicappers' : 'Handicapper rankings';
+      scopeNote.textContent = sp ? 'Filters apply to the top 25 ' + sp + ' records by net units with at least 30 graded picks in this sport. The minimum account filter counts all sports. ' : '';
       if (t !== 'all') scopeNote.textContent = 'Minimum ' + $('fMin').value + ' picks in this period. ';
       if (scoped) scopeNote.textContent += 'Activity and current streak cover the entire account.';
       if (sp) {

@@ -1145,3 +1145,26 @@ table.ranktbl .cap .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowr
 #head th.sortable button:focus-visible,#rankDir:focus-visible{outline:2px solid var(--accent2)}
 
 @media(max-width:760px){.fbar .fld:has(.sortPair){grid-column:1/-1}.sortPair #rankDir{min-width:44px}}
+
+/* Fit the directory's six columns into two lines on narrow screens. */
+@media(max-width:860px){
+  table.recordDirectory{width:100%;min-width:0;table-layout:fixed}
+  .recordDirectory :is(thead,tbody){display:block}
+  .recordDirectory tr{display:grid;grid-template-columns:1.42fr .72fr .9fr .94fr;gap:4px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .recordDirectory tr>:is(th,td){min-width:0;padding:0;font-size:12px;border:0;background:none}
+  .recordDirectory tr>:first-child{grid-column:1;grid-row:1;text-align:left;color:var(--muted)}
+  .recordDirectory tr>:nth-child(2){grid-column:1/-1;grid-row:1;padding-left:44px;white-space:normal;overflow-wrap:anywhere}
+  .recordDirectory tr>:nth-child(3){text-align:left}
+  .recordDirectory tr>.hm{display:block}
+  .recordDirectory td a{font-size:14px}
+}
+
+@media(max-width:860px){
+  .sportLeaders tr{grid-template-columns:.77fr 1.38fr .88fr 1fr 1fr;align-items:center}
+  .sportLeaders .cap{min-width:0}
+  .sportLeaders .cap .nm{min-width:0;white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:375px){
+  .sportLeaders tr{padding:10px 6px;gap:3px}
+  .sportLeaders tr>:is(th,td){font-size:11px;letter-spacing:-.02em}
+}

@@ -16,7 +16,7 @@
     '<p style="margin:14px 0 0"><a class="btn pro" href="research/today.html">Today on the board</a> <a class="btn ghost" href="cappers.html">Rankings</a></p></div></div>';
   root.innerHTML = head + '<div id="pkBody" class="muted" style="margin:24px 0">Loading graded picks&hellip;</div>';
   var body = function () { return document.getElementById('pkBody'); };
-  var fail = function () { body().innerHTML = 'Graded picks could not be loaded right now. The <a href="cappers.html">rankings</a> and every profile still show each record.'; };
+  var fail = function () { body().innerHTML = 'Graded picks could not be loaded right now. <a href="picks.html">Try again</a> or <a href="cappers.html">view rankings</a>.'; };
 
   fetch('data/index.json?v=' + Math.floor(Date.now() / 6e4)).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
     var est = (d.cappers || []).filter(function (r) { return r.profile && r.tier === 'established' && r.last_pick && r.units != null; });
@@ -60,7 +60,7 @@
       var tr = rows.map(function (x) {
         var c = x.c, g = x.g, rc = g.r === 'W' ? 'up' : g.r === 'L' ? 'dn' : '';
         return '<tr><td class="l nowrap s2">' + esc(day(g.d)) + '</td><td class="l s3"><a href="handicappers/' + esc(c.id) + '.html">' + esc(c.name || ('#' + c.id.slice(0, 6))) + '</a><small class="muted"> ' +
-          esc(c.w + '-' + c.l + (c.p ? '-' + c.p : '')) + ', ' + sgn(c.units, 1) + 'u</small></td><td class="l hm">' + esc(g.sp) + '</td><td class="l s1"><b>' + esc(g.pk) + '</b>' +
+          esc(c.w + '-' + c.l + (c.p ? '-' + c.p : '')) + ', ' + sgn(c.units, 1) + 'u</small></td><td class="l hm s2">' + esc(g.sp) + '</td><td class="l s1"><b>' + esc(g.pk) + '</b>' +
           '<small class="muted"> ' + esc(g.m) + '</small></td><td class="s2">' + esc(odds(g.o)) + '</td><td class="s5 ' + rc + '">' + esc({ W: 'Win', L: 'Loss', P: 'Push' }[g.r] || g.r) + '</td><td class="s2 s4' + (g.f ? '' : ' s0') + '" data-l="final">' + esc(g.f || '') +
           '</td><td class="s6 ' + rc + '">' + sgn(g.pl, 2) + '</td></tr>';
       }).join('');

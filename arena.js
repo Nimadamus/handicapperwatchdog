@@ -39,12 +39,16 @@
     if (x) return {...x,units:period.value==='all'?x.units:x.net,record:[x.w,x.l,x.p].join('-')};
   }
   function render(records) {
-    const min = league.value?10:({all:100,r30:10,r7:5})[period.value];
+    const min = league.value?30:({all:100,r30:10,r7:5})[period.value];
     const key = order.value;
     const ranked = records.map(r=>({r,x:metric(r)})).filter(({x})=>x && x.picks>=min)
       .sort((a,b)=>(Number.isFinite(b.x[key])?b.x[key]:-Infinity)-(Number.isFinite(a.x[key])?a.x[key]:-Infinity));
     const trendLabel = document.querySelector('.headings span:last-child');
     trendLabel.textContent = league.value || period.value !== 'all' ? 'All-time trend' : 'Trend';
+    const full = document.querySelector('.scoreTitle a');
+    full.href = league.value ? 'cappers.html?sport=' + encodeURIComponent(league.value) : '#board';
+    if (league.value && order.value !== 'units') full.href += '&sort=' + order.value;
+    full.textContent = league.value ? 'Sport leaders ↗' : 'Full standings ↗';
     const list = el('standings');
     list.replaceChildren();
     el('windows').querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',btn.value===period.value));
@@ -72,10 +76,10 @@
       }
       el('graded').textContent=meta.graded_picks.toLocaleString('en-US');
       el('est').textContent=meta.established.toLocaleString('en-US');
-      const sports = new Set(cappers.flatMap(r=>Object.keys(r.bs||{})));
+      const sports = new Set(cappers.flatMap(r=>Object.keys(r.bs||{}).filter(sp=>r.bs[sp][0]>=30)));
       league.length=1;
       [...sports].sort().forEach(s=>league.add(new Option(s,s)));
-      league.title='Season-independent sport totals · minimum 10 graded picks';
+      league.title='Top 25 by net units · minimum 30 graded picks';
       period.title='Rolling periods use all sports';
       league.onchange=()=>{period.value='all';render(cappers)};
       period.onchange=()=>{league.value='';render(cappers)};

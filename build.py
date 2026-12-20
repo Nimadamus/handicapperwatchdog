@@ -842,6 +842,7 @@ _MARKERS = {
 # Sport pages need a real sample. A 21 pick hot streak never leads a sport page.
 _SPORT_MIN = 30
 _SPORT_PAGE_MIN = 5
+_SPORT_PUBLIC_LIMIT = 25
 
 
 def _esc(s):
@@ -1916,7 +1917,7 @@ def _write_guides(site, meta, cappers):
 
 def _sport_table(cappers, sport):
     rows = []
-    for n, (units, r, raw) in enumerate(_sport_leaders(cappers, sport)[:25], 1):
+    for n, (units, r, raw) in enumerate(_sport_leaders(cappers, sport)[:_SPORT_PUBLIC_LIMIT], 1):
         picks = int(raw[0] or 0)
         roi = raw[2] if len(raw) > 2 else None
         win = raw[3] if len(raw) > 3 else None
@@ -2080,10 +2081,10 @@ def _write_sport_pages(site, cappers):
         body = '''<div class="sportband s-%s" aria-hidden="true"></div>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="../cappers.html">Rankings</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>
 <div class="pagehead"><div><div class="eyebrow">%s records</div><h1>%s handicapper records</h1>
-<p class="muted">%d handicappers with %d or more graded %s picks, ranked by units won in %s. <a href="../how-we-grade.html">How records are graded</a>.</p>%s</div></div>
+<p class="muted">%d handicappers have at least %d graded %s picks. The table shows up to 25 %s leaders by net units. <a href="../how-we-grade.html">How records are graded</a>.</p>%s</div></div>
 <aside class="sportoffer" aria-label="Watchdog Pro"><p><b>What drove the record?</b> With Pro, filter by bet type, check the odds behind the results and follow accounts on your dashboard.</p>
 <a class="btn sm pro" data-pro-entry data-offer="sport_intro" href="../pricing.html">Pro from $49.99/month</a></aside>
-<section class="panel"><div class="tw"><table><thead><tr><th class="l">#</th><th class="l">Handicapper</th><th>Picks</th><th>Record</th><th>Win %%</th><th>Units</th><th>ROI</th></tr></thead>
+<section class="panel"><div class="tw"><table class="recordDirectory sportLeaders"><thead><tr><th class="l">#</th><th class="l">Handicapper</th><th>Picks</th><th>Record</th><th>Win %%</th><th>Units</th><th>ROI</th></tr></thead>
 <tbody>%s</tbody></table></div></section>
 %s
 %s
@@ -4176,11 +4177,15 @@ def _publish_light_data(site):
     with open(path, encoding='utf-8') as f:
         doc = json.load(f)
     meta, rows = doc['meta'], doc['cappers']
+    # The public table and interactive filters must start with the same qualifiers.
+    # Never expand the public sport sample beyond the existing disclosure limit.
     leaders = set()
-    sports = sorted({k for r in rows for k in (r.get('bs') or {})})
-    for sp in sports:
-        top = sorted((r for r in rows if sp in (r.get('bs') or {}) and r['bs'][sp][1] is not None), key=lambda r: -r['bs'][sp][1])[:25]
-        leaders |= {(r['id'], sp) for r in top}
+    sports = []
+    for sp in sorted(_sport_depth(rows)):
+        top = _sport_leaders(rows, sp)[:_SPORT_PUBLIC_LIMIT]
+        if top:
+            sports.append(sp)
+            leaders.update((r['id'], sp) for _, r, _ in top)
     keep = ('id', 'w', 'l', 'p', 'picks', 'win_pct', 'units', 'roi', 'streak', 'last_pick', 'first_pick', 'profile', 'basic', 'tier', 'r7', 'r30', 'sports', 'name', 'src', 'link')
     slim = []
     for r in rows:
@@ -4556,7 +4561,7 @@ def _write_profile_pages(site, index):
             '<div class="pagehead"><div><div class="eyebrow">Directory</div><h1>Handicapper directory</h1>'
             '<p class="muted">Every account here has %s or more graded picks, listed by sample size, not by results. %s accounts qualify. '
             'All %s monitored accounts have a profile, and you can find the rest in <a href="../cappers.html?min=0">the rankings</a>.</p></div></div>'
-            '<div class="tw"><table><thead><tr><th class="l">#</th><th class="l">Handicapper</th><th>Record</th><th>Picks</th><th>Units</th><th class="hm">ROI</th></tr></thead><tbody>%s</tbody></table></div>') % (
+            '<div class="tw"><table class="recordDirectory"><thead><tr><th class="l">#</th><th class="l">Handicapper</th><th>Record</th><th>Picks</th><th>Units</th><th class="hm">ROI</th></tr></thead><tbody>%s</tbody></table></div>') % (
                 DIRECTORY_MIN, f'{len(ranked):,}', f'{len(index):,}', trs)
     html = _document(1, 'cappers.html', 'Handicapper Directory: Graded Records | Watchdog',
                      'Directory of sports handicappers with 20 or more graded picks. Open any record for its profile, sport splits and recent results.',
