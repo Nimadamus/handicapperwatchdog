@@ -1,0 +1,167 @@
+{
+  "slug": "pro-sports-advice",
+  "name": "Pro Sports Advice",
+  "legal_name": "Pro Sports Advice",
+  "kind": "Horse racing and sports tips via Whop and Discord",
+  "checked": "21 Dec 2026",
+  "checked_iso": "2026-12-21",
+  "updated_iso": "2026-12-21",
+  "title": "Pro Sports Advice review 2026 | Prices and buyer reports",
+  "description": "Pro Sports Advice sells earlier access at higher tiers. A Premium racing subscriber praised the write-ups. Two buyers described problems on higher tiers.",
+  "h1": "Pro Sports Advice review",
+  "dek": "Pro Sports Advice sells earlier access at higher tiers. A Premium racing subscriber praised the write-ups. Two buyers described problems on higher tiers.",
+  "status": {
+    "label": "Not verified",
+    "note": "We could not verify a complete record for the paid picks. Member experiences are reported separately."
+  },
+  "glance": [
+    [
+      "Service",
+      "Horse racing and sports tips via Whop and Discord"
+    ],
+    [
+      "Price seen",
+      "Premium, €19 monthly plus VAT"
+    ],
+    [
+      "Guarantee",
+      "No loss protection shown on the plan page"
+    ],
+    [
+      "Full public record",
+      "No complete record independently verified"
+    ],
+    [
+      "Feedback",
+      "Trustpilot"
+    ]
+  ],
+  "short_answer": [
+    "The main question is how much earlier an upgrade gets you the pick. Elite costs €50 more per month than Premium before tax. Platinum adds another €80.",
+    "A Premium subscriber described getting detailed race analysis already. The sales page says Elite adds earlier releases and more tips, while Platinum gets first access. It gives no minimum lead time."
+  ],
+  "pricing_intro": "Selected prices displayed on 21 December 2026. Check the renewal amount for the specific plan before subscribing.",
+  "pricing": [
+    [
+      "Premium",
+      "€19 monthly plus VAT",
+      "No loss protection shown on the plan page"
+    ],
+    [
+      "Elite VIP",
+      "€69 monthly plus VAT",
+      "No loss protection shown on the plan page"
+    ],
+    [
+      "Platinum",
+      "€149 monthly plus VAT",
+      "No loss protection shown on the plan page"
+    ]
+  ],
+  "pricing_source": 0,
+  "guarantee": [
+    "The plan comparison describes delivery order and support. It offers no promise to cover a losing card. Ask how a mid-month upgrade affects the current charge and renewal date."
+  ],
+  "claims": [
+    {
+      "claim": "\"Tips and Stakes revealed before Elite and Premium members for maximum value!\"",
+      "where": "Pro Sports Advice membership comparison",
+      "status": "Seller claim"
+    }
+  ],
+  "claims_note": [
+    "Platinum subscribers are promised earlier notice. The value of that head start depends on which prices are still available when each alert arrives."
+  ],
+  "record": [
+    "PSA links to its own profit and loss dashboard with fields for selections, odds, stakes and results. To judge the upgrade, match the same plays across tiers using release times and prices. We could not verify a separate return for each tier."
+  ],
+  "our_data": {
+    "matched": false,
+    "text": "Watchdog has no complete graded series for Pro Sports Advice in this review."
+  },
+  "customers_intro": "The buyers below used different plans. Their outcomes cannot be combined into a single record. We paraphrased posts marked unprompted by Trustpilot, using their publication dates. We could not verify purchases or account balances.",
+  "customers": [
+    {
+      "type": "Customer report",
+      "tone": "Negative",
+      "date": "3 Sep 2026",
+      "text": "A Platinum subscriber said they followed every tip over three weeks and lost the starting balance despite some winners. They gave no bet-by-bet stakes.",
+      "source": 3
+    },
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "18 Aug 2026",
+      "text": "A Premium member praised analysis of past races, ground conditions and jockey form. They also found the explanations of win and each-way options helpful.",
+      "source": 4
+    },
+    {
+      "type": "Customer report",
+      "tone": "Negative",
+      "date": "24 Jun 2026",
+      "text": "A buyer described upgrading soon after joining Elite, then encountering a separate Telegram offer. They felt winning bets received more attention than losses.",
+      "source": 5
+    }
+  ],
+  "conflicts": [
+    "The seller supplies the package details. Anyone can write a Trustpilot review, and the posts we selected cannot establish what a typical buyer earns."
+  ],
+  "strengths": [
+    "The racing feedback identifies specific research a buyer received on the least expensive monthly tier."
+  ],
+  "concerns": [
+    "An upgrade changes both the number of picks and when they arrive. Comparing totals alone would obscure that difference."
+  ],
+  "checklist": [
+    "Ask for paired release times for the same race on all three tiers.",
+    "Confirm which channels require additional payments or accounts."
+  ],
+  "faq": [
+    [
+      "Is the advertised €19 the total charge?",
+      "The seller lists VAT separately from the monthly price. Confirm the total at checkout."
+    ],
+    [
+      "Is the results dashboard independent?",
+      "The company hosts it on its own domain. It can help identify selections to check against original member alerts."
+    ]
+  ],
+  "related": [
+    "picksharks",
+    "sharpline-sports",
+    "provide-picks"
+  ],
+  "sources": [
+    {
+      "title": "Pro Sports Advice membership comparison",
+      "url": "https://www.prosportsadvice.com/memberships",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "PSA results dashboard",
+      "url": "https://profitandloss.prosportsadvice.com/",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Pro Sports Advice reviews on Trustpilot",
+      "url": "https://www.trustpilot.com/review/prosportsadvice.com",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | Three weeks on Platinum",
+      "url": "https://www.trustpilot.com/reviews/6a999cf3f527ad40092e66a6",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | Premium horse racing explanations",
+      "url": "https://www.trustpilot.com/reviews/6a849f160c42b373559d8f9d",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | Moving from Elite to Platinum",
+      "url": "https://www.trustpilot.com/reviews/6a3b7acd42f9efa1fda145fd",
+      "accessed": "21 Dec 2026"
+    }
+  ],
+  "record_table": {}
+}
