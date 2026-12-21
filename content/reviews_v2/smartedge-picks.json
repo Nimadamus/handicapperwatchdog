@@ -1,0 +1,162 @@
+{
+  "slug": "smartedge-picks",
+  "name": "SmartEdge Picks",
+  "legal_name": "SmartEdge Picks",
+  "kind": "Daily sports picks with suggested units",
+  "checked": "21 Dec 2026",
+  "checked_iso": "2026-12-21",
+  "updated_iso": "2026-12-21",
+  "title": "SmartEdge Picks review 2026 | Prices and buyer reports",
+  "description": "SmartEdge Picks advertises a second month of VIP at no charge after an unprofitable start. The written policy uses the plan’s published units to decide eligibility.",
+  "h1": "SmartEdge Picks review",
+  "dek": "SmartEdge Picks advertises a second month of VIP at no charge after an unprofitable start. The written policy uses the plan’s published units to decide eligibility.",
+  "status": {
+    "label": "Not verified",
+    "note": "We could not verify a complete record for the paid picks. Member experiences are reported separately."
+  },
+  "glance": [
+    [
+      "Service",
+      "Daily sports picks with suggested units"
+    ],
+    [
+      "Price seen",
+      "Monthly VIP, $29.99 displayed"
+    ],
+    [
+      "Guarantee",
+      "Eligible VIP members can receive month two free"
+    ],
+    [
+      "Full public record",
+      "No complete record independently verified"
+    ],
+    [
+      "Feedback",
+      "Trustpilot"
+    ]
+  ],
+  "short_answer": [
+    "Your own account balance does not decide whether the free month applies. SmartEdge says it measures the net units of the posted picks included in your plan during the first billing month.",
+    "The monthly VIP card showed $29.99 alongside $45. Confirm the renewal rate. The free membership includes daily free picks and access to a free Discord."
+  ],
+  "pricing_intro": "Selected prices displayed on 21 December 2026. Check the renewal amount for the specific plan before subscribing.",
+  "pricing": [
+    [
+      "Monthly VIP",
+      "$29.99 displayed",
+      "Eligible VIP members can receive month two free"
+    ],
+    [
+      "Free membership",
+      "$0",
+      "Eligible VIP members can receive month two free"
+    ]
+  ],
+  "pricing_source": 0,
+  "guarantee": [
+    "The December 18 policy covers first-time VIP and Premium customers and returning customers whose previous paid plan ended at least 90 days earlier. If the plan fails its profitability test, the next month is applied automatically at no charge. The policy rules out cash refunds, including partial periods."
+  ],
+  "claims": [
+    {
+      "claim": "\"Not profitable in your first VIP month? Your second month is free.\"",
+      "where": "SmartEdge plan cards and guarantee",
+      "status": "Seller claim"
+    }
+  ],
+  "claims_note": [
+    "The refund policy expands on the VIP headline by including qualifying Premium customers. Ask how postponed games and plays spanning two billing periods count."
+  ],
+  "record": [
+    "The key document for a dispute is the complete card assigned to your plan from your own start date. A calendar-month recap could include plays outside your billing month. A member following only some selections could finish behind even if the plan qualifies as profitable."
+  ],
+  "our_data": {
+    "matched": false,
+    "text": "Watchdog has no complete graded series for SmartEdge Picks in this review."
+  },
+  "customers_intro": "The posts below predate the December 2026 policy. None describes receiving the extra month. We paraphrased posts marked unprompted by Trustpilot, using their publication dates. We could not verify purchases or account balances.",
+  "customers": [
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "2 Aug 2026",
+      "text": "A newcomer found the service helpful for getting started. The post describes an initial impression without identifying a particular plan.",
+      "source": 3
+    },
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "13 Nov 2025",
+      "text": "One user especially liked getting picks every day and described favorable results without publishing a ledger.",
+      "source": 4
+    },
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "24 Oct 2025",
+      "text": "A reviewer who reported using the service for more than a year valued the research and the clear reasoning accompanying selections.",
+      "source": 5
+    }
+  ],
+  "conflicts": [
+    "The seller supplies the package details. Anyone can write a Trustpilot review, and the posts we selected cannot establish what a typical buyer earns."
+  ],
+  "strengths": [
+    "The policy identifies the billable period, the result measure and the waiting period for returning customers."
+  ],
+  "concerns": [
+    "The reviews do not say which tier each person used. They give little evidence about whether upgrading from the free picks is worth the cost."
+  ],
+  "checklist": [
+    "Ask for an example of the net-unit calculation for a partial calendar month.",
+    "Confirm whether cancelling before renewal affects the extra month."
+  ],
+  "faq": [
+    [
+      "Can returning subscribers qualify?",
+      "The policy specifies a gap of 90 days or more after the last paid subscription ended."
+    ],
+    [
+      "How do I cancel?",
+      "The policy directs customers to account settings or support and says cancellation stops further renewals."
+    ]
+  ],
+  "related": [
+    "all-the-picks",
+    "sharpline-sports",
+    "leans-ai"
+  ],
+  "sources": [
+    {
+      "title": "SmartEdge plan cards and guarantee",
+      "url": "https://www.smartedgepicks.com/pricing",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "SmartEdge refund and cancellation policy",
+      "url": "https://www.smartedgepicks.com/legal/refund-policy",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "SmartEdge Picks reviews on Trustpilot",
+      "url": "https://www.trustpilot.com/review/smartedgepicks.com",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | First experience",
+      "url": "https://www.trustpilot.com/reviews/6a6f3d9f8c065945d209af45",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | Daily delivery",
+      "url": "https://www.trustpilot.com/reviews/691583bdb588f800170db38b",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | Explanations after extended use",
+      "url": "https://www.trustpilot.com/reviews/68fbde27d98525a19ee09351",
+      "accessed": "21 Dec 2026"
+    }
+  ],
+  "record_table": {}
+}

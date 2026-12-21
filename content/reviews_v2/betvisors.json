@@ -1,0 +1,162 @@
+{
+  "slug": "betvisors",
+  "name": "Betvisors",
+  "legal_name": "Betvisors",
+  "kind": "Marketplace for following sports pick advisors",
+  "checked": "21 Dec 2026",
+  "checked_iso": "2026-12-21",
+  "updated_iso": "2026-12-21",
+  "title": "Betvisors review 2026 | Prices and buyer reports",
+  "description": "Betvisors lets followers commit a tip before a game and charges it on a winning pick. The win-by-win fee can still add up over a losing week.",
+  "h1": "Betvisors review",
+  "dek": "Betvisors lets followers commit a tip before a game and charges it on a winning pick. The win-by-win fee can still add up over a losing week.",
+  "status": {
+    "label": "Not verified",
+    "note": "We could not verify a complete record for the paid picks. Member experiences are reported separately."
+  },
+  "glance": [
+    [
+      "Service",
+      "Marketplace for following sports pick advisors"
+    ],
+    [
+      "Price seen",
+      "Bettor access, $0 upfront"
+    ],
+    [
+      "Guarantee",
+      "No tip captured if the pick does not win"
+    ],
+    [
+      "Full public record",
+      "No complete record independently verified"
+    ],
+    [
+      "Feedback",
+      "Trustpilot"
+    ]
+  ],
+  "short_answer": [
+    "A tip depends on the individual result. If your week includes two winning picks with $5 tips and three losses, the two tips still cost $10, even if your overall balance fell.",
+    "The terms distinguish the bettor account from the advisor subscription. The $5 monthly advisor charge is for the publishing side. A bettor can follow picks without that subscription."
+  ],
+  "pricing_intro": "Selected prices displayed on 21 December 2026. Check the renewal amount for the specific plan before subscribing.",
+  "pricing": [
+    [
+      "Bettor access",
+      "$0 upfront",
+      "No tip captured if the pick does not win"
+    ],
+    [
+      "Optional tip",
+      "Amount chosen when following a pick",
+      "No tip captured if the pick does not win"
+    ]
+  ],
+  "pricing_source": 0,
+  "guarantee": [
+    "Section 5 says a tip is voluntary. If you commit one, the payment is authorized when you follow the selection. A winning grade triggers collection. Otherwise the authorization is released. This arrangement covers the tip only. A losing wager remains a loss."
+  ],
+  "claims": [
+    {
+      "claim": "\"If the pick loses, you owe nothing.\"",
+      "where": "Betvisors fee explanation and FAQ",
+      "status": "Seller claim"
+    }
+  ],
+  "claims_note": [
+    "The promise applies to the fee for that pick. The price of the wager and any tips on other picks still affect your net result."
+  ],
+  "record": [
+    "Advisor records can help compare past selections, but each publisher has a different history. To calculate a follower’s result, use the odds actually available to that person and deduct every charged tip. We have no platform-wide win rate to assign."
+  ],
+  "our_data": {
+    "matched": false,
+    "text": "Watchdog has no complete graded series for Betvisors in this review."
+  },
+  "customers_intro": "These reviewers discuss the platform. None gives enough detail to evaluate an individual advisor’s entire paid history. We paraphrased posts marked unprompted by Trustpilot, using their publication dates. We could not verify purchases or account balances.",
+  "customers": [
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "7 May 2026",
+      "text": "After trying subscription services, this reviewer preferred following advisors without paying an entry fee and liked seeing their activity in one place.",
+      "source": 3
+    },
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "4 May 2026",
+      "text": "The writer highlighted the win-rate and unit tracking features and saw the community as a way to build a following.",
+      "source": 4
+    },
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "1 May 2026",
+      "text": "A member found the app easy to navigate and valued the option of rewarding someone after a successful pick.",
+      "source": 5
+    }
+  ],
+  "conflicts": [
+    "The seller supplies the package details. Anyone can write a Trustpilot review, and the posts we selected cannot establish what a typical buyer earns."
+  ],
+  "strengths": [
+    "The terms spell out when a payment is authorized, when it is collected and what happens if the selection does not win."
+  ],
+  "concerns": [
+    "Paying only on wins can obscure the total cost across several advisors. Compare the combined tips with the net result for the entire period."
+  ],
+  "checklist": [
+    "Find the grading and dispute rules for voided or corrected results.",
+    "Compare the tip history with the full account statement, including losing wagers."
+  ],
+  "faq": [
+    [
+      "What does an advisor receive from a tip?",
+      "The terms give the platform 30% plus a $0.30 processing fee. On a $10 tip that leaves $6.70 for the advisor."
+    ],
+    [
+      "Do I have to subscribe to follow picks?",
+      "The terms separate voluntary bettor tips from the $5 monthly advisor subscription."
+    ]
+  ],
+  "related": [
+    "cappertek",
+    "dubclub",
+    "picksharks"
+  ],
+  "sources": [
+    {
+      "title": "Betvisors fee explanation and FAQ",
+      "url": "https://www.betvisors.com/",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Betvisors terms, advisor subscription and section 5",
+      "url": "https://www.betvisors.com/terms/",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Betvisors reviews on Trustpilot",
+      "url": "https://www.trustpilot.com/review/betvisors.com",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | Paying after a win",
+      "url": "https://www.trustpilot.com/reviews/69fcc22fe1cc0c58434153de",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | Tracking results",
+      "url": "https://www.trustpilot.com/reviews/69f810b8f0334a95bfae44ab",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | Finding a pick",
+      "url": "https://www.trustpilot.com/reviews/69f3dac3b84c796c9fdf9908",
+      "accessed": "21 Dec 2026"
+    }
+  ],
+  "record_table": {}
+}

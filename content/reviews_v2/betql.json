@@ -5,7 +5,7 @@
   "kind": "Betting data and computer model picks, sold by subscription",
   "checked": "20 Nov 2026",
   "checked_iso": "2026-11-20",
-  "updated_iso": "2026-11-22",
+  "updated_iso": "2026-12-21",
   "title": "BetQL Review 2026: Prices, Refunds, Model Claims",
   "description": "BetQL review, checked 20 Nov 2026: weekly, monthly and annual prices, trial and refund terms, its own posted model records and 200 App Store reviews.",
   "h1": "BetQL review",
@@ -174,14 +174,14 @@
       "text": "We read 200 App Store reviews dated Nov 2018 to Sep 2026, the top Google Play reviews and the Reddit threads we could find from 2020 and 2021. The App Store set splits sharply: 105 five star, 6 four star, 6 three star, 11 two star and 72 one star. The positives cluster in time: 64 of the 105 five star reviews were posted between February and April 2021, the months after the Audacy purchase and the BetQL radio network launch, while no other year had more than 11. We cannot say why, and we do not suggest the reviews are fake, though two one star reviewers in 2019 and 2020 claimed the praise came from the company. Since 2022 the picture is mostly negative: of 28 reviews, 18 gave one star and 5 gave five stars. The same complaints repeat across years: five star picks losing (reviewers describe runs such as 1 and 18, 1 and 7 in three days, and 21 losses in 29 bets), trouble cancelling or reaching support (2019, 2020, 2021, 2024, 2025), charges after a free trial or out of season (2020, 2023), sportsbook promo rewards not delivered (2021, 2023), and public and sharp percentages that change after kickoff (2022, 2023). Positive reviewers praise the data and the price compared with handicappers and say they won, without records. Reddit posts were few and cool: one 2020 poster said it was not worth the money, and a 2021 thread split between a user who preps games with it and one who said the useful parts sit behind a paywall. No regulator, court or BBB complaint record turned up. Many independent buyers describing the same billing and support problems over several years is the kind of pattern worth weighing; the reports of losing picks are anecdotes from short runs."
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Positive",
       "date": "Featured reviews from Sep 2020 to Apr 2021; page checked 20 Nov 2026",
       "text": "Apple's App Store listing showed 4.3 out of 5 from 1.8K ratings. The reviews shown on the page were positive and dated 2020 and 2021. One reviewer said the free 3 to 5 star bets seemed accurate and cheaper than paying a handicapper, but warned that ratings move a lot on late injury news. Several of these reviewers mentioned that other users had left negative reviews.",
       "source": 5
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Negative",
       "date": "Reviews from Feb 2020 to Oct 2023; page checked 20 Nov 2026",
       "text": "The Google Play listing showed 3.1 stars from 1.38K reviews and 500K+ downloads, developer QL Gaming Group. The top reviews were about the app itself: an October 2023 review said a pop up ad would not close, and a February 2020 reviewer described log in problems, a web product that would not load and a price of $229.99 for three months. The developer replied to each and said the problems were fixed.",
@@ -345,14 +345,14 @@
       "type": "Forum post",
       "tone": "Negative",
       "date": "22 Sep 2020",
-      "source": 16,
+      "source": 15,
       "text": "In an r/sportsbook thread asking about betting advice apps, the original poster said they had used BetQL but it was not worth the money in their view, and that it pushed many advertisements for other apps."
     },
     {
       "type": "Forum post",
       "tone": "Mixed",
       "date": "10 Feb 2021",
-      "source": 17,
+      "source": 16,
       "text": "An r/sportsbook thread asking whether anyone had a good experience with BetQL drew two replies. One said it was where they went to prep their games. The other said the main features sit behind a paywall and advised never paying for betting advice."
     }
   ],

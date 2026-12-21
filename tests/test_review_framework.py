@@ -29,10 +29,18 @@ class EditorialTests(unittest.TestCase):
         self.assertEqual(ui.community_directory([dict(self.record, approved=False)]), ("", ""))
 
     def test_community_links(self):
-        cards, body = ui.community_directory([self.record, dict(self.record, slug="second")])
+        # The section and its return target are supplied by the comparison and reviews index.
+        sections = [dict(self.record["sections"][0], title=title)
+                    for title, _, _ in ui.COMMUNITY_CRITERIA]
+        sections.append(dict(self.record["sections"][0], title="What to check next"))
+        first = dict(self.record, sections=sections, checked="01 Dec 2026",
+                     disclosure="TrustMyRecord operates Handicapper Watchdog",
+                     sources=[dict(self.record["sources"][0], checked="2026-12-01")])
+        cards, _ = ui.community_directory([first, dict(first, slug="second")])
+        body = '<div id="pick-services"></div>' + ui.community_comparison([first, dict(first, slug="second")])
         ids = re.findall(r' id="([^"]+)"', body)
         self.assertEqual(len(ids), len(set(ids)))
-        for anchor in re.findall(r'href="#([^"]+)"', cards + body):
+        for anchor in re.findall(r'href="#([^"]+)"', body):
             self.assertIn(anchor, ids)
         self.assertIn("&lt;test&gt;", body)
         self.assertIn("A &amp; B", cards)

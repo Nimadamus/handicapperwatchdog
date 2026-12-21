@@ -1,5 +1,25 @@
 /* Review pages: contents marker, chart read outs. The page is complete without it. */
 (function () {
+  var filters = document.querySelector('.report-tabs');
+  if (!filters) return;
+  var controls = filters.querySelectorAll('button[data-show]');
+  if (controls.length < 3) return;
+  var entries = document.querySelectorAll('#report-list [data-report]');
+  controls.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var group = button.dataset.show;
+      controls.forEach(function (other) {
+        other.setAttribute('aria-pressed', String(other === button));
+      });
+      entries.forEach(function (entry) {
+        entry.hidden = group !== 'all' && entry.dataset.report !== group;
+      });
+    });
+  });
+  filters.hidden = false;
+})();
+
+(function () {
   var links = [].slice.call(document.querySelectorAll('.rtoc a')), nav = document.querySelector('.rtoc');
   var secs = links.map(function (a) { return document.getElementById(a.hash.slice(1)); }), cur = -1, wait = 0;
   function mark() {

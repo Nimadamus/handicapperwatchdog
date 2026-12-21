@@ -1,0 +1,155 @@
+{
+  "slug": "insider-sports-report",
+  "name": "Insider Sports Report",
+  "legal_name": "Insider Sports Report",
+  "kind": "Premier and 5 Star sports selections",
+  "checked": "21 Dec 2026",
+  "checked_iso": "2026-12-21",
+  "updated_iso": "2026-12-21",
+  "title": "Insider Sports Report review 2026 | Prices and buyer reports",
+  "description": "Insider Sports Report sells Premier and 5 Star access. Two buyers questioned the results. The terms limit the 5 Star guarantee to one-day memberships.",
+  "h1": "Insider Sports Report review",
+  "dek": "Insider Sports Report sells Premier and 5 Star access. Two buyers questioned the results. The terms limit the 5 Star guarantee to one-day memberships.",
+  "status": {
+    "label": "Not verified",
+    "note": "We could not verify a complete record for the paid picks. Member experiences are reported separately."
+  },
+  "glance": [
+    [
+      "Service",
+      "Premier and 5 Star sports selections"
+    ],
+    [
+      "Price seen",
+      "Unlimited Premier, $75 per month"
+    ],
+    [
+      "Guarantee",
+      "One-day 5 Star guarantee offers service credit only"
+    ],
+    [
+      "Full public record",
+      "No complete record independently verified"
+    ],
+    [
+      "Feedback",
+      "Trustpilot"
+    ]
+  ],
+  "short_answer": [
+    "The $50 monthly plan covers only the highest-rated selections. The $75 Premier offer includes those releases and the rest of the Premier card. Both renew automatically.",
+    "The $20 day pass ends without renewing. That distinction matters because the written guarantee applies only to one-day memberships."
+  ],
+  "pricing_intro": "Selected prices displayed on 21 December 2026. Check the renewal amount for the specific plan before subscribing.",
+  "pricing": [
+    [
+      "Unlimited Premier",
+      "$75 per month",
+      "One-day 5 Star guarantee offers service credit only"
+    ],
+    [
+      "Unlimited 5 Star",
+      "$50 per month",
+      "One-day 5 Star guarantee offers service credit only"
+    ],
+    [
+      "One day of Premier",
+      "$20 once",
+      "One-day 5 Star guarantee offers service credit only"
+    ]
+  ],
+  "pricing_source": 0,
+  "guarantee": [
+    "Section 22 says all sales are final. It limits the 5 Star remedy to another day of service for eligible one-day buyers. Ask which release must lose and when the free day starts. The monthly offers do not carry that remedy under this clause."
+  ],
+  "claims": [
+    {
+      "claim": "\"All 5 Star releases during your active subscription\"",
+      "where": "Insider Sports Report package cards",
+      "status": "Seller claim"
+    }
+  ],
+  "claims_note": [
+    "The current Premier description says all releases are included without extra purchases. A February buyer described an add-on. Without their invoice or the terms of that older plan, we cannot tell whether the same offer was involved."
+  ],
+  "record": [
+    "One reviewer questioned how losses were recorded. To check that claim we would need the original messages, each line and price, and the corresponding graded entries. Neither post provides the full sequence, so we leave that dispute unresolved."
+  ],
+  "our_data": {
+    "matched": false,
+    "text": "Watchdog has no complete graded series for Insider Sports Report in this review."
+  },
+  "customers_intro": "Only two Trustpilot posts appeared on the profile we checked, separated by more than two years. Both were negative. They cannot tell us how most subscribers fared. We paraphrased posts marked unprompted by Trustpilot, using their publication dates. We could not verify purchases or account balances.",
+  "customers": [
+    {
+      "type": "Customer report",
+      "tone": "Negative",
+      "date": "18 Feb 2026",
+      "text": "A buyer reported paying $397 and described another $20 daily offer. They objected to the short odds and said their picks lost. We could not match the reported package to a current monthly option.",
+      "source": 3
+    },
+    {
+      "type": "Customer report",
+      "tone": "Negative",
+      "date": "17 Aug 2023",
+      "text": "The reviewer said losses were missing from the totals and that a request for correction went unanswered. The post did not identify individual games to check.",
+      "source": 4
+    }
+  ],
+  "conflicts": [
+    "The seller supplies the package details. Anyone can write a Trustpilot review, and the posts we selected cannot establish what a typical buyer earns."
+  ],
+  "strengths": [
+    "The package descriptions distinguish the recurring plans from fixed access and specify which plan includes all Premier releases."
+  ],
+  "concerns": [
+    "The guarantee applies to a narrower group of purchases than a buyer might expect from the 5 Star name."
+  ],
+  "checklist": [
+    "Request the number of 5 Star releases over the last complete month.",
+    "Ask whether the quoted price includes every selection you expect to receive."
+  ],
+  "faq": [
+    [
+      "What does the extra $25 per month buy?",
+      "Premier adds the lower-rated Premier releases to the 5 Star selections. The seller describes $75 as a promotional price and lists $150 as the normal price."
+    ],
+    [
+      "Are the two complaints about the same plan?",
+      "The 2023 post names no plan. The later buyer describes pricing that differs from the current monthly offers."
+    ]
+  ],
+  "related": [
+    "all-the-picks",
+    "picksharks",
+    "docs-sports"
+  ],
+  "sources": [
+    {
+      "title": "Insider Sports Report package cards",
+      "url": "https://insidersportsreport.com/",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Terms of use, section 22",
+      "url": "https://www.insidersportsreport.com/termsofuse.htm",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Insider Sports Report reviews on Trustpilot",
+      "url": "https://www.trustpilot.com/review/insidersportsreport.com",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | Package cost and add-on",
+      "url": "https://www.trustpilot.com/reviews/699525f55fa652b4ab147e94",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | Dispute over graded losses",
+      "url": "https://www.trustpilot.com/reviews/64ddb3c704ef7e4bcf3b511d",
+      "accessed": "21 Dec 2026"
+    }
+  ],
+  "record_table": {}
+}

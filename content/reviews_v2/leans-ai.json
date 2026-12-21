@@ -171,7 +171,7 @@
       "source": 0
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Mixed",
       "date": "Checked 7 Nov 2026",
       "text": "Trustpilot showed a TrustScore of 3.0 from 43 reviews: 72% five star and 14% one star. Trustpilot noted the company had not recently invited reviews, so the sample may not be representative. Only 5 reviews came in during the last 12 months.",
@@ -213,7 +213,7 @@
       "source": 8
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Mixed",
       "date": "Jan 2025 to Sep 2026",
       "text": "RealReviews.io lists 12 reviews averaging 4.5 stars, dated Jan 2025 to Sep 2026. Most are positive about the email alerts, the support replies and the visible past picks. Several are qualified: a Sep 2026 reviewer called Executive expensive and said to use the picks as a filter, an Apr 2025 reviewer said 5 unit and bigger picks did well while 3 and 4 unit picks did not, and a Mar 2025 reviewer stopped after a few months because their betting volume did not justify the monthly fee. Several reviewer names and texts resemble Trustpilot reviews, so we give this site little weight.",

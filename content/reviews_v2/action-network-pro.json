@@ -215,7 +215,7 @@
       "source": 14
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Positive",
       "date": "Checked 20 Nov 2026",
       "text": "The Apple App Store page showed a rating of 4.8 out of 5 from 40K ratings, with Better Collective USA, Inc. as the seller. That is a large sample, but it rates the whole app, most of which is free, not the PRO picks.",
@@ -236,7 +236,7 @@
       "source": 4
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Mixed",
       "date": "2 Feb 2024 to 8 Apr 2026",
       "text": "On Trustpilot, which showed 8 reviews and a TrustScore of 3.9 when we read it on 7 Nov 2026, one long time PRO subscriber called the monthly fee good value for frequent bettors, one 1 star review said a $70 referral reward had not been paid after two months, and another gave no detail. Most others praised the free news and casino content, not PRO. Eight reviews is not a sample.",

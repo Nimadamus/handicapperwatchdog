@@ -135,6 +135,10 @@
     [
       "Does the trial last a full billing cycle?",
       "The listing shows three trial days. The displayed paid period lasts two weeks."
+    ],
+    [
+      "Can three charges fall in one calendar month?",
+      "Yes. A first charge on the 1st followed by 14-day renewals on the 15th and 29th would total $210 in that month. Check the first payment date after the trial."
     ]
   ],
   "related": [

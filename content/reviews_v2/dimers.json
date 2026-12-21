@@ -169,14 +169,14 @@
       "source": null
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Positive",
       "date": "Checked 20 Nov 2026",
       "text": "The Apple App Store listing showed 4.6 out of 5 from 236 ratings, up from 222 on 7 Nov 2026. The written reviews shown on the page, dated January to May without a year, praise the app as organized and easy to sort; one writer said they had used it for over six months and were \"actually making money now\", another that a month of use made them a winning player. The developer replied to each. App store reviews are not audited.",
       "source": 8
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Mixed",
       "date": "Checked 20 Nov 2026",
       "text": "Google Play showed the Android app at 4.3 stars from 57 reviews and 5K+ downloads, updated 4 Nov 2026. The rating is lower than on Apple and the review count is small.",

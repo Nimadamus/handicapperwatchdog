@@ -12,7 +12,7 @@ def E(s):
     return escape(str(s), quote=True)
 
 
-TAG = {'Seller curated': 'seller', 'Seller claim': 'seller', 'Customer report': 'cust', 'Forum allegation': 'alleg',
+TAG = {'Review summary': 'none', 'Our summary': 'none', 'Price source': 'cust', 'Seller curated': 'seller', 'Seller claim': 'seller', 'Customer report': 'cust', 'Forum allegation': 'alleg',
        'Forum post': 'cust', 'Not found': 'none', 'Verified': 'ver'}
 
 
@@ -231,7 +231,7 @@ def stat_strip(rev, pf):
         rib = ribbon(pf)
     else:
         said = len(reports(rev))
-        cells = (cell(len(rev['sources']), 'Sources read') + cell(len(rev['claims']), 'Seller claims quoted')
+        cells = (cell(len(source_pages(rev)), 'Source pages') + cell(len(rev['claims']), 'Seller claims examined')
                  + (cell(said, 'Customer and forum reports') if said else cell('None', 'Customer reports found', 'na'))
                  + cell(len(rev['pricing']), 'Offers listed')
                  + (cell(sampled(rev), 'Plays sampled, too few to rate') if sampled(rev) else cell('None yet', 'Graded plays', 'na')))
@@ -264,6 +264,11 @@ def host(url):
     return '.'.join(h.split('.')[-2:]) if len(h) > 22 and h.count('.') > 1 and not re.search(r'\.(co|com|org|gov)\.\w\w$', h) else h
 
 
+def source_pages(rev):
+    # Multiple excerpts, text fragments or review IDs can lead to one listing.
+    return {s['url'].split('#', 1)[0] for s in rev['sources']}
+
+
 def evidence(rev):
     """Shown where there is no record to chart: who the reports come from, and which sites the review rests on. Counts only."""
     rep = reports(rev)
@@ -275,7 +280,7 @@ def evidence(rev):
     said = ('<div class="seg" aria-hidden="true">%s</div><ul class="segk">%s</ul>' % (
         ''.join('<i class="%s" style="flex:%d"></i>' % (c, n) for c, n, _ in parts), ''.join('<li class="%s"><b>%d</b> %s</li>' % x for x in parts))
         if rep else '<p class="read">We found no customer or forum reports to count.</p>') + ('<dl class="rrk">%s</dl>' % rows if rows else '')
-    sites = Counter(host(s['url']) for s in rev['sources']).most_common()
+    sites = Counter(host(url) for url in sorted(source_pages(rev))).most_common()
     top = sites[:6] if len(sites) > 7 else sites
     rest = sites[len(top):]
     bars = ''.join('<tr><th scope="row">%s</th><td class="bar" aria-hidden="true"><div><i class="src1" style="left:0;width:%.1f%%"></i></div></td><td class="un">%d</td></tr>' % (
@@ -284,9 +289,9 @@ def evidence(rev):
         bars += '<tr><th scope="row">%d other sites</th><td class="bar"></td><td class="un">%d</td></tr>' % (len(rest), sum(n for _, n in rest))
     people = ('<figure class="chart"><figcaption><b>What people report</b><span>%d customer and forum report%s, by tone</span></figcaption>%s</figure>' % (
         len(rep), '' if len(rep) == 1 else 's', said)) if rep else ''
-    return ('<div class="charts">%s<figure class="chart"><figcaption><b>Where the evidence comes from</b><span>%d sources across %d site%s</span></figcaption>'
+    return ('<div class="charts">%s<figure class="chart"><figcaption><b>Where the evidence comes from</b><span>%d source pages across %d site%s</span></figcaption>'
             '<table class="gb sites"><tbody>%s</tbody></table>%s</figure></div>') % (
-        people, len(rev['sources']), len(sites), '' if len(sites) == 1 else 's', bars, '' if rep else said)
+        people, len(source_pages(rev)), len(sites), '' if len(sites) == 1 else 's', bars, '' if rep else said)
 
 
 def ticks(lo, hi, want=4):
@@ -378,13 +383,13 @@ def perf_section(rev, pf):
     g = dict(reversed(rev['glance']))
     key = next((k for pat in ('own figures', 'side figures', 'full public record', 'public record', 'record') for k in g
                 if pat in k.lower() and 'watchdog' not in k.lower()), None)
-    seller = (('<b>%s</b>%s' % (E(key), lead(g[key]))) if key else '<b>%d advertised claim%s</b><span>Quoted with the page each one came from.</span>' % (len(rev['claims']), '' if len(rev['claims']) == 1 else 's'))
+    seller = (('<b>%s</b>%s' % (E(key), lead(g[key]))) if key else '<b>%d advertised claim%s</b><span>See the source named under each claim.</span>' % (len(rev['claims']), '' if len(rev['claims']) == 1 else 's'))
     recon = trk = None
     if pf:
         val = '<b class="big">%s</b><span>%s units, %s</span>' % (wlp(pf['w'], pf['l'], pf['p']), num(pf['units']), E(pf['span']))
         recon, trk = (val, None) if pf['basis'] == 'reconstructed' else (None, val)
     lanes = ''.join('<li class="%s%s"><h3>%s%s</h3><div>%s</div><a href="#%s">%s</a></li>' % (c, '' if on else ' off', icon(i), t, v, a, at) for c, on, i, t, v, a, at in (
-        ('l1', True, 'layers', 'Seller published', seller, 'claims', 'What they advertise'),
+        ('l1', True, 'layers', 'Public record and claims', seller, 'claims', 'What they advertise'),
         ('l2', recon, 'doc', 'Independently reconstructed', recon or '<b>No rebuilt play log</b>', 'record', 'What we checked'),
         ('l3', trk or sampled(rev), 'check', 'Watchdog tracked', trk or ('<b>%d sampled plays</b><span>Too few to call a record.</span>' % sampled(rev) if sampled(rev) else '<b>None yet</b>'), 'record' if rev.get('record_table') else 'standards', 'See every play' if rev.get('record_table') else 'How we review')))
     charts = ''
@@ -458,20 +463,67 @@ def tracked_cards(slug, cappers, who):
             E(c['id']), E(who(c)), '{:,}'.format(c['picks']), pnl(c['units']), num(c['units'], 1), pnl(c['roi']), num(c['roi'], 1)) for c in pick)
 
 
+REPORT_GROUPS = (
+    ('buyers', 'Customer reports', ('Customer report',)),
+    ('forum', 'Forum discussion', ('Forum post', 'Forum allegation')),
+    ('seller', 'Seller testimonials', ('Seller curated',)),
+    ('notes', 'Research notes', ('Review summary', 'Our summary', 'Not found')),
+)
+
+
+def customer_section(rev):
+    groups = {kind: group for group, _, kinds in REPORT_GROUPS for kind in kinds}
+    counts = Counter()
+    items = []
+    for entry in rev['customers']:
+        group = groups[entry['type']]
+        counts[group] += 1
+        tone = entry['tone'] if group in ('buyers', 'forum') else ''
+        style = {'Negative': 't-neg', 'Positive': 't-pos'}.get(tone, 't-neu')
+        link = ''
+        if entry['source'] is not None:
+            source = rev['sources'][entry['source']]
+            link = ('<p class="small"><a href="%s" rel="nofollow noopener">%s</a>'
+                    ' <span class="muted">· %s · checked %s</span></p>') % (
+                        E(source['url']), E(source['title']), E(host(source['url'])), E(source['accessed']))
+        items.append(('<li class="cr %s" data-report="%s"><div class="crh">%s'
+                      '<span class="muted small">%s</span></div><p>%s</p>%s</li>') % (
+            style, group, tag(entry['type']), E(entry['date'] + (' · ' + tone if tone else '')),
+            E(entry['text']), link))
+    tabs = [('all', 'All entries', len(items))]
+    tabs.extend((key, title, counts[key]) for key, title, _ in REPORT_GROUPS if counts[key])
+    buttons = ''.join('<button type="button" data-show="%s" aria-controls="report-list" aria-pressed="%s">%s (%d)</button>' %
+                      (key, 'true' if key == 'all' else 'false', title, count) for key, title, count in tabs)
+    summary = 'Each entry may summarize multiple posts. We count entries, not verified purchases or unique buyers.'
+    if not counts['buyers']:
+        summary = 'This review has no separately identified customer report. Forum comments and seller testimonials do not confirm a purchase.'
+    return ('<section class="panel edcard" id="customers"><h2>Customer and forum reports</h2>'
+            '<p class="lede tight">%s</p><p class="report-note">%s</p>'
+            '<div class="report-tabs" role="group" aria-label="Filter review evidence" hidden>%s</div>'
+            '<ul class="crs" id="report-list">%s</ul>'
+            '<p class="muted small">Allegations remain unverified. <a href="../about.html">How we collect reports</a></p></section>') % (
+                E(rev['customers_intro']), summary, buttons, ''.join(items))
+
+
 def render(rev, st, names, document, ctx=None):
     ctx = ctx or {}
     logos, labels = ctx.get('logos') or {}, ctx.get('labels') or {}
     url = 'https://handicapperwatchdog.com/reviews/%s.html' % rev['slug']
     src = rev['sources']
-    for report in reports(rev):
+    for report in rev['customers']:
+        if report['type'] in ('Our summary', 'Not found') and report.get('source') is None:
+            continue
         index = report.get('source')
         if (type(index) is not int or not 0 <= index < len(src)
-                or not re.match(r'https?://[^/\s]+', src[index].get('url', ''))):
-            raise ValueError(f"{rev['slug']}: customer and forum reports require a public source URL")
-    ps = rev.get('pricing_source', 1)
+                or not re.fullmatch(r'https?://[^/\s]+(?:/[^\s]*)?', src[index].get('url', ''))
+                or not urlsplit(src[index]['url']).hostname or not report['date'].strip()):
+            raise ValueError(f"{rev['slug']}: dated reports require a valid public source URL")
+    ps = rev['pricing_source']
+    if type(ps) is not int or not 0 <= ps < len(src):
+        raise ValueError(f"{rev['slug']}: invalid pricing citation")
     pf = performance(rev)
     toc = [('answer', 'Short answer'), ('verdict', 'Strengths and concerns'), ('performance', 'Performance'), ('record', 'Track record'), ('prices', 'Prices'),
-           ('guarantee', 'Guarantee'), ('claims', 'Their claims'), ('customers', 'What customers say'), ('conflicts', 'Conflicts of interest'),
+           ('guarantee', 'Guarantee'), ('claims', 'Their claims'), ('customers', 'Customer and forum reports'), ('conflicts', 'Conflicts of interest'),
            ('before', 'Before you pay'), ('faq', 'FAQ'), ('sources', 'Sources'), ('standards', 'Right of reply')]
     legend = ('<ul class="evkey" aria-label="How to read the labels">'
               '<li class="ver">%s<div><b>Verified</b><span>we checked it ourselves</span></div></li><li class="seller">%s<div><b>Seller claim</b><span>the company says it</span></div></li>'
@@ -491,30 +543,21 @@ def render(rev, st, names, document, ctx=None):
     top = '<p class="sa"><strong>%s</strong>%s</p>' % (E(first.group(1)), E(first.group(2) or '')) if first else '<p class="sa">%s</p>' % E(rev['short_answer'][0])
     answer = '<section class="panel edcard essay answer2" id="answer"><h2>Is %s legit?</h2><p class="sak">%sShort answer</p><div class="prose">%s%s</div></section>' % (
         E(rev['name']), icon('shield'), top, paras(rev['short_answer'][1:]))
-    rows = ''.join('<tr><th scope="row">%s</th><td data-k="Packages">%s</td><td data-k="If it loses">%s</td></tr>' % tuple(E(x) for x in r) for r in rev['pricing'])
+    rows = ''.join('<tr><th scope="row">%s</th><td data-k="Price and access">%s</td><td data-k="Refunds and conditions">%s</td></tr>' % tuple(E(x) for x in r) for r in rev['pricing'])
     prices = ('<section class="panel edcard" id="prices"><h2>What it costs</h2><p class="lede tight">%s %s</p>'
-              '<div class="tw"><table class="ptab"><thead><tr><th class="l">Plan</th><th class="l">Packages</th><th class="l">If it loses</th></tr></thead>'
+              '<div class="tw"><table class="ptab"><thead><tr><th class="l">Plan</th><th class="l">Price and access</th><th class="l">Refunds and conditions</th></tr></thead>'
               '<tbody>%s</tbody></table></div><p class="muted small">Source: <a href="%s" rel="nofollow noopener">%s</a>, checked %s.</p></section>') % (
-        tag('Verified'), E(rev['pricing_intro']), rows, E(src[ps]['url']), E(src[ps]['title']), E(src[ps]['accessed']))
-    guar = '<section class="panel edcard essay" id="guarantee"><h2>How the guarantee really works</h2><div class="prose">%s</div></section>' % paras(rev['guarantee'])
+        tag('Price source'), E(rev['pricing_intro']), rows, E(src[ps]['url']), E(src[ps]['title']), E(src[ps]['accessed']))
+    guar = '<section class="panel edcard essay" id="guarantee"><h2>Refunds and guarantees</h2><div class="prose">%s</div></section>' % paras(rev['guarantee'])
     crow = ''.join('<li><div>%s%s</div><span class="muted small">%s</span></li>' % (tag(c['status']), ('<q>%s</q>' % E(c['claim'][1:-1])) if c['claim'].count('"') == 2 and c['claim'].startswith('"') and c['claim'].endswith('"') else '<p class="cq">%s</p>' % E(c['claim']), E(c['where'])) for c in rev['claims'])
-    claims = ('<section class="panel edcard" id="claims"><h2>What they advertise</h2><p class="lede tight">What %s says about itself, quoted from the page named under each claim (checked %s unless a date is shown). '
-              'A quote here is not a finding that it is true.</p><ul class="claims">%s</ul><div class="prose">%s</div></section>') % (
+    claims = ('<section class="panel edcard" id="claims"><h2>What they advertise</h2><p class="lede tight">We checked the claims below against the pages cited for %s on %s unless another date is shown. '
+              'The labels distinguish seller statements from findings we could verify.</p><ul class="claims">%s</ul><div class="prose">%s</div></section>') % (
         E(rev['name']), E(rev['checked']), crow, paras(rev['claims_note']))
     od = rev['our_data']
     record = ('<section class="panel edcard essay" id="record"><h2>Track record: what can be verified</h2><div class="prose">%s'
               '<div class="ourdata"><p class="plate-k">Watchdog graded data</p><p><b>%s</b></p>%s</div></div>%s</section>') % (
         paras(rev['record']), E(od['text']), '<p>%s</p>' % E(fill(od['context'], st)) if od.get('context') else '', record_table(rev.get('record_table')))
-    cust = ''.join('<li class="cr %s"><div class="crh">%s<span class="muted small">%s</span></div><p>%s</p>%s</li>' % (
-        't-neg' if c['tone'] == 'Negative' else 't-pos' if c['tone'] == 'Positive' else 't-neu', tag(c['type']), E(c['date']), E(c['text']),
-        '<p class="small"><a href="%s" rel="nofollow noopener">%s</a></p>' % (E(src[c['source']]['url']), E(src[c['source']]['title'])) if c['source'] is not None else '')
-        for c in rev['customers'])
-    seen = [(t, sum(c['tone'] == t for c in reports(rev))) for t in ('Positive', 'Negative', 'Mixed', 'Neutral')]
-    tone = '<ul class="tones" aria-label="Customer and forum reports by tone">%s</ul>' % ''.join('<li class="%s"><b>%d</b> %s</li>' % (
-        {'Positive': 'up', 'Negative': 'dn'}.get(t, 'ev'), n, t.lower()) for t, n in seen if n) if reports(rev) else ''
-    customers = ('<section class="panel edcard" id="customers"><h2>What customers say</h2><p class="lede tight">%s</p>%s<ul class="crs">%s</ul>'
-                 '<p class="muted small">%d entries above, including any editorial notes. Links accompany customer and forum reports, and allegations stay allegations. <a href="../about.html">How we collect them</a></p></section>') % (
-        E(rev['customers_intro']), tone, cust, len(rev['customers']))
+    customers = customer_section(rev)
     conf = '<section class="panel edcard essay" id="conflicts"><h2>Conflicts of interest</h2><div class="prose">%s</div></section>' % paras(rev['conflicts'])
     verdict = ('<section class="split" id="verdict"><div class="edsec good"><h2>%sStrengths</h2><ul>%s</ul></div>'
                '<div class="edsec bad"><h2>%sConcerns</h2><ul>%s</ul></div></section>') % (
@@ -534,7 +577,7 @@ def render(rev, st, names, document, ctx=None):
     sources = ('<section class="panel edcard srcpanel" id="sources"><h2>Sources</h2><ol class="src">%s</ol></section>') % ''.join(
         '<li><a href="%s" rel="nofollow noopener">%s</a> <span class="muted small">accessed %s</span></li>' % (E(s['url']), E(s['title']), E(s['accessed'])) for s in src)
     standards = ('<section class="panel edcard" id="standards"><h2 id="corrections">How we review, corrections and right of reply</h2><div class="prose">'
-                 '<p>This review of %s rests on the %d sources listed above, last checked %s. %s can reply or send a correction through our '
+                 '<p>This review of %s includes %d citations. We reviewed the service on %s. %s can reply or send a correction through our '
                  '<a href="../contact.html">contact page</a>; changes are dated here. <a href="how-we-rate.html">How we rate a service</a> · <a href="../about.html">Our standards</a>.</p>'
                  '</div></section>') % (E(rev['name']), len(src), E(rev['checked']), E(rev['name']))
     side = ('<aside class="rside"><nav class="rtoc" aria-label="On this page"><p class="plate-k">On this page</p>%s</nav>'
@@ -550,7 +593,8 @@ def render(rev, st, names, document, ctx=None):
         {'@type': 'Article', 'headline': rev['title'], 'description': rev['description'], 'url': url, 'mainEntityOfPage': url,
          'datePublished': rev['checked_iso'], 'dateModified': rev['updated_iso'], 'author': org, 'publisher': org,
          'image': 'https://handicapperwatchdog.com/og-card.png',
-         'about': {k: v for k, v in (('@type', 'Organization'), ('name', rev['name']), ('legalName', rev.get('legal_name'))) if v}}]}
+         'about': {'@type': 'Thing', 'name': rev['name']},
+         'citation': list(dict.fromkeys(s['url'] for s in src))}]}
     if rev.get('faq'):   # the same questions and answers shown in the "Common questions" section, word for word
         ld['@graph'].append({'@type': 'FAQPage', 'mainEntity': [
             {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in rev['faq']]})

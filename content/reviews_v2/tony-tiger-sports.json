@@ -149,6 +149,10 @@
     [
       "Which sports appear in the offer?",
       "The seller names NFL, NBA, MLB, NHL and college sports. The listing does not give a minimum count for each."
+    ],
+    [
+      "When is a longer pass cheaper?",
+      "Two $19.99 day passes total $39.98. The $29 three-day option saves $10.98 if both events fit that window and both passes include the same releases."
     ]
   ],
   "related": [

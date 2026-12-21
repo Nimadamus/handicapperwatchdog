@@ -202,7 +202,7 @@
       "source": 8
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Neutral",
       "date": "Checked 20 Nov 2026",
       "text": "Trustpilot showed a TrustScore of 3.6 from 10 reviews on a profile the company claimed in Nov 2025: six 5 star and four 1 star reviews, with company replies to two of the negative ones. Ten reviews is not a sample.",
@@ -307,7 +307,7 @@
       "source": 24
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Positive",
       "date": "Checked 20 Nov 2026",
       "text": "The Wunderdog listing on the Sports Illustrated Pro Picks storefront on Whop showed 4.8 out of 5 from 22 ratings, 18 five star and 4 four star. The review texts were not shown, so we cannot say what buyers liked.",

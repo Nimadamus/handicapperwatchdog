@@ -114,6 +114,10 @@
     [
       "Do the ratings cover the monthly pass alone?",
       "The same page features comments associated with free access. The overall score cannot isolate the monthly pass."
+    ],
+    [
+      "What if only the first month is discounted?",
+      "If the next two charges use the $62.49 reference price, three months would total $174.97. Three charges at $49.99 would total $149.97. The renewal screen should settle the $25 difference."
     ]
   ],
   "related": [

@@ -175,14 +175,14 @@
       "source": null
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Neutral",
       "date": "Checked 20 Nov 2026",
       "text": "The US App Store listing shows 4.4 out of 5 from 2,152 ratings, up from 2,098 on 7 Nov 2026, with the seller listed as Rithmm Inc. Ratings without text cannot tell you whether users made money.",
       "source": 4
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Mixed",
       "date": "5 Mar 2023 to 23 Oct 2026",
       "text": "Apple's public feed held 450 written US reviews: 255 five star, 50 four star, 9 three star, 19 two star and 117 one star. By year, 2025 had 230 of 310 at 4 or 5 stars (74%), while 2026 so far had 37 of 80 (46%) and 41 at 1 or 2 stars. Of the 136 reviews at 1 or 2 stars, 19 use the word scam and 35 mention the trial, charges, cancelling or refunds.",

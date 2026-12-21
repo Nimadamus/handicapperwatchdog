@@ -217,7 +217,7 @@
       "source": 22
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Positive",
       "date": "Checked 20 Nov 2026",
       "text": "The Apple App Store page showed 4.7 out of 5 from 2.4K ratings on 20 Nov 2026 (2.2K on 7 Nov). The featured reviews from 2023 praise fast notifications, having every followed seller in one feed, and quick support. Store ratings mostly judge the app, not the sellers' picks.",
@@ -231,7 +231,7 @@
       "source": 7
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Negative",
       "date": "Mar to Sep 2026",
       "text": "Trustpilot shows 648 reviews and a 4.1 score, with 92% five stars, but Trustpilot counts only 8 reviews in the last 12 months, and 7 of the 8 most recent reviews are one star. They describe repeat charges (one says $50 three times in 4 days), charges after a discounted month or a trial, trouble cancelling, refunds refused and poor support. One calls the sellers misleading. Trustpilot notes DubClub has not replied to negative reviews and has not invited customers recently.",

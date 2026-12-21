@@ -164,7 +164,7 @@
       "source": null
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Positive",
       "date": "Checked 20 Nov 2026",
       "text": "The SportsLine iPhone app, published by CBS Interactive, showed 4.6 out of 5 from about 11K ratings. App ratings often reflect the app itself, such as scores and odds screens, as much as the picks.",
@@ -192,7 +192,7 @@
       "source": 6
     },
     {
-      "type": "Customer report",
+      "type": "Review summary",
       "tone": "Negative",
       "date": "Checked 7 Nov 2026",
       "text": "Trustpilot showed a TrustScore of 1.2 from 102 reviews and noted that SportsLine has not invited its customers to review it, so the sample is self selected. A 17 Sep 2026 review said a cancelled trial was extended months into the future instead of ended, a 17 Aug 2026 review said an emailed sign up promotion was not honored, and a January 2025 review said there was no way to cancel a discounted trial yourself before full price billing began. These are customer accounts we did not verify.",

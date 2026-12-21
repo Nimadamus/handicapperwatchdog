@@ -236,6 +236,14 @@ body::after{left:auto;right:0;transform:scaleX(-1)}
 .tones{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0}
 .tones li{padding:5px 12px;border-radius:8px;border:1px solid var(--edge2);color:var(--ink2);font-size:14px}
 .tones b{color:#fff;font-size:15px}.tones .up{border-color:rgba(61,204,160,.5)}.tones .dn{border-color:rgba(240,122,122,.5)}
+.report-note{color:var(--muted);font-size:14px;line-height:1.55;margin:10px 0 16px}
+.report-tabs:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.report-tabs button{font:inherit;font-size:14px;color:#dce8fc;border:1px solid var(--edge2);background:transparent;border-radius:9px;min-height:42px;padding:8px 12px;cursor:pointer}
+.report-tabs button[aria-pressed=true]{color:#fff;background:#214b7b;border-color:#75b7ff}
+.report-tabs button:hover{border-color:#9ec7f5}
+.report-tabs button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.cr[hidden]{display:none}
+.cr p.small{overflow-wrap:anywhere}
 .crs{list-style:none;margin:8px 0 14px;padding:0;display:grid;gap:10px}
 .cr{padding:16px 18px;border-radius:12px;background:rgba(23,37,58,.6);border:1px solid var(--edge);border-left:3px solid #52677f}
 .cr.t-pos{border-left-color:var(--win)}.cr.t-neg{border-left-color:var(--loss)}
