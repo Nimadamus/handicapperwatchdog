@@ -463,6 +463,11 @@ def render(rev, st, names, document, ctx=None):
     logos, labels = ctx.get('logos') or {}, ctx.get('labels') or {}
     url = 'https://handicapperwatchdog.com/reviews/%s.html' % rev['slug']
     src = rev['sources']
+    for report in reports(rev):
+        index = report.get('source')
+        if (type(index) is not int or not 0 <= index < len(src)
+                or not re.match(r'https?://[^/\s]+', src[index].get('url', ''))):
+            raise ValueError(f"{rev['slug']}: customer and forum reports require a public source URL")
     ps = rev.get('pricing_source', 1)
     pf = performance(rev)
     toc = [('answer', 'Short answer'), ('verdict', 'Strengths and concerns'), ('performance', 'Performance'), ('record', 'Track record'), ('prices', 'Prices'),
@@ -508,7 +513,7 @@ def render(rev, st, names, document, ctx=None):
     tone = '<ul class="tones" aria-label="Customer and forum reports by tone">%s</ul>' % ''.join('<li class="%s"><b>%d</b> %s</li>' % (
         {'Positive': 'up', 'Negative': 'dn'}.get(t, 'ev'), n, t.lower()) for t, n in seen if n) if reports(rev) else ''
     customers = ('<section class="panel edcard" id="customers"><h2>What customers say</h2><p class="lede tight">%s</p>%s<ul class="crs">%s</ul>'
-                 '<p class="muted small">%d entries above, each dated and linked; allegations stay allegations. <a href="../about.html">How we collect them</a></p></section>') % (
+                 '<p class="muted small">%d entries above, including any editorial notes. Links accompany customer and forum reports, and allegations stay allegations. <a href="../about.html">How we collect them</a></p></section>') % (
         E(rev['customers_intro']), tone, cust, len(rev['customers']))
     conf = '<section class="panel edcard essay" id="conflicts"><h2>Conflicts of interest</h2><div class="prose">%s</div></section>' % paras(rev['conflicts'])
     verdict = ('<section class="split" id="verdict"><div class="edsec good"><h2>%sStrengths</h2><ul>%s</ul></div>'
