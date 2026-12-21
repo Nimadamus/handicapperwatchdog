@@ -1,0 +1,160 @@
+{
+  "slug": "fwit-picks",
+  "name": "FWIT Picks",
+  "legal_name": "FWIT Picks",
+  "kind": "Discord picks sold by the week",
+  "checked": "21 Dec 2026",
+  "checked_iso": "2026-12-21",
+  "updated_iso": "2026-12-21",
+  "title": "FWIT Picks review 2026 | Prices and member reports",
+  "description": "FWIT lists $50 a week but its FAQ discusses two weeks. A trial user questioned how often picks were posted. Another member valued a line comparison bot.",
+  "h1": "FWIT Picks review",
+  "dek": "FWIT lists $50 a week but its FAQ discusses two weeks. A trial user questioned how often picks were posted. Another member valued a line comparison bot.",
+  "status": {
+    "label": "Not verified",
+    "note": "We could not independently verify results across all paid selections."
+  },
+  "glance": [
+    [
+      "Service",
+      "Discord picks sold by the week"
+    ],
+    [
+      "Price seen",
+      "$50 per week"
+    ],
+    [
+      "Guarantee",
+      "The FAQ says members can choose to renew after a two-week pass. We could not establish whether that answer applies to the weekly checkout or find a promise to reimburse losses."
+    ],
+    [
+      "Full public record",
+      "No complete record independently verified"
+    ],
+    [
+      "Feedback",
+      "Whop member posts"
+    ]
+  ],
+  "short_answer": [
+    "The displayed price and the renewal explanation refer to different periods. Ask to see the first two charge dates before treating this as a two-week purchase.",
+    "A second question is what arrives during the pass. The listing promises Discord access but gives no minimum number of picks per sport. An older trial account described missing a Monday night football selection. That is relevant to someone buying for a single event."
+  ],
+  "pricing_intro": "Whop displayed these terms on 21 Dec 2026. Cost comparisons assume unchanged prices and continuous access.",
+  "pricing": [
+    [
+      "FWIT Week VIP Pass",
+      "$50 per week",
+      "The FAQ refers to a two-week pass. Two weekly payments would total $100."
+    ]
+  ],
+  "pricing_source": 0,
+  "guarantee": [
+    "The FAQ says members can choose to renew after a two-week pass. We could not establish whether that answer applies to the weekly checkout or find a promise to reimburse losses."
+  ],
+  "claims": [
+    {
+      "claim": "\"premium sports picks and insights\"",
+      "where": "FWIT Week VIP Pass on Whop, pricing and FAQs",
+      "status": "Seller claim"
+    }
+  ],
+  "claims_note": [
+    "The seller promises access. We found no publication schedule or per-game commitment on the listing."
+  ],
+  "record": [
+    "Three five-star ratings and one one-star rating summarize four opinions. No entry included a complete list of picks, prices and settled returns for its week."
+  ],
+  "our_data": {
+    "matched": false,
+    "text": "We have no complete graded series for FWIT Picks on this page."
+  },
+  "customers_intro": "The favorable posts are from 2023. The one-star reviewer explicitly described a free trial and an older price. We list that experience separately from evidence of paid results. We paraphrased the posts. We could not verify payments or betting results.",
+  "customers": [
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "31 Jan 2023",
+      "text": "A member particularly valued the Best Line bot. They did not give a betting result.",
+      "source": 1
+    },
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "23 Mar 2023",
+      "text": "A reviewer praised the selections and how the team treated the community.",
+      "source": 2
+    },
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "15 Nov 2023",
+      "text": "A member described consistent performance without specifying a time period or record.",
+      "source": 3
+    },
+    {
+      "type": "Customer report",
+      "tone": "Negative",
+      "date": "Read 21 Dec 2026",
+      "text": "A trial user expected more frequent releases and mentioned a Monday night football game with no pick. They referred to $25 per week at the time. Whop showed this comment as three years old.",
+      "source": 4
+    }
+  ],
+  "conflicts": [
+    "Whop sells access and hosts the reviews. Its featured comments can include other products from the same seller. We checked the one-star filter separately."
+  ],
+  "strengths": [
+    "The listing explains that a Discord invitation follows purchase."
+  ],
+  "concerns": [
+    "The subscription interval needs confirmation, and the available accounts are several years old."
+  ],
+  "checklist": [
+    "Verify the next payment date.",
+    "Confirm whether the line bot remains available.",
+    "Ask for the release history on the days you plan to follow."
+  ],
+  "faq": [
+    [
+      "Is FWIT $50 for two weeks?",
+      "The visible price is $50 per week. The FAQ mentions a different duration without quoting a matching price."
+    ],
+    [
+      "Does FWIT cover every Monday night game?",
+      "We found no such commitment. One historical trial user reported a game with no pick."
+    ]
+  ],
+  "related": [
+    "goldboys",
+    "official-picks",
+    "tbv-picks"
+  ],
+  "sources": [
+    {
+      "title": "FWIT Week VIP Pass on Whop, pricing and FAQs",
+      "url": "https://whop.com/fwit-vip-pass/fwit-sports-picks/",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop · FWIT Week VIP Pass · @ike · rev_f63oh0j7sMNzpl",
+      "url": "https://whop.com/fwit-vip-pass/fwit-sports-picks/#:~:text=The%20Best%20Line%20bot%20alone",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop · FWIT Week VIP Pass · @usera607882666 · rev_QIEl7DaOBgoPuI",
+      "url": "https://whop.com/fwit-vip-pass/fwit-sports-picks/#:~:text=True%20Professionals.%20Always%20giving%20out",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop · FWIT Week VIP Pass · @banksmikelil · rev_e1mt12pFtfGnfI",
+      "url": "https://whop.com/fwit-vip-pass/fwit-sports-picks/#:~:text=The%20man%20is%20so%20consistent",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop · one-star filter · @userf2482095156",
+      "url": "https://whop.com/fwit-vip-pass/fwit-sports-picks/",
+      "accessed": "21 Dec 2026"
+    }
+  ],
+  "record_table": {}
+}

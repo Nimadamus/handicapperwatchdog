@@ -1,0 +1,148 @@
+{
+  "slug": "dynamo-vip",
+  "name": "Dynamo VIP",
+  "legal_name": "Dynamo VIP",
+  "kind": "Weekly player props and projections",
+  "checked": "21 Dec 2026",
+  "checked_iso": "2026-12-21",
+  "updated_iso": "2026-12-21",
+  "title": "Dynamo VIP review 2026 | Prices and member reports",
+  "description": "Dynamo advertises $9.99 weekly alongside a lower monthly figure in its FAQ. The FAQ lists fewer sports for projections than the overview mentions.",
+  "h1": "Dynamo VIP review",
+  "dek": "Dynamo advertises $9.99 weekly alongside a lower monthly figure in its FAQ. The FAQ lists fewer sports for projections than the overview mentions.",
+  "status": {
+    "label": "Not verified",
+    "note": "We could not independently verify results across all paid selections."
+  },
+  "glance": [
+    [
+      "Service",
+      "Weekly player props and projections"
+    ],
+    [
+      "Price seen",
+      "$9.99 per week"
+    ],
+    [
+      "Guarantee",
+      "The offer explains access and referrals. We found no guarantee of profit or refund for losing picks."
+    ],
+    [
+      "Full public record",
+      "No complete record independently verified"
+    ],
+    [
+      "Feedback",
+      "Whop member posts"
+    ]
+  ],
+  "short_answer": [
+    "At the displayed rate, 52 weekly charges total $519.48, or $43.29 per month averaged across a year. The FAQ mentions less than $25 monthly. We could not verify that lower price at the weekly offer.",
+    "The overview includes hockey. The detailed FAQ specifies NBA, MLB and NFL projections. A hockey subscriber should confirm whether NHL coverage includes projections or only picks."
+  ],
+  "pricing_intro": "Whop displayed these terms on 21 Dec 2026. Cost comparisons assume unchanged prices and continuous access.",
+  "pricing": [
+    [
+      "Dynamo VIP",
+      "$9.99 per week",
+      "Four charges total $39.96 over 28 days. The FAQ also mentions a price below $25 monthly."
+    ]
+  ],
+  "pricing_source": 0,
+  "guarantee": [
+    "The offer explains access and referrals. We found no guarantee of profit or refund for losing picks."
+  ],
+  "claims": [
+    {
+      "claim": "\"Picks from 4+ of our top Cappers\"",
+      "where": "Dynamo VIP on Whop, pricing and FAQs",
+      "status": "Seller claim"
+    }
+  ],
+  "claims_note": [
+    "Several analysts can cover the same player or give opposing selections. We would need a consistent rule for counting those bets to reproduce a combined record."
+  ],
+  "record": [
+    "One historical reviewer described choosing among analysts. A result based on those choices cannot establish what a subscriber following every release would have earned."
+  ],
+  "our_data": {
+    "matched": false,
+    "text": "We have no complete graded series for Dynamo VIP on this page."
+  },
+  "customers_intro": "Whop showed five five-star ratings and two four-star ratings. The oldest comment below carries a Day Pass label. The seller advertises a 50% referral incentive. We do not know whether any reviewer participated. We paraphrased the posts. We could not verify payments or betting results.",
+  "customers": [
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "9 Feb 2025",
+      "text": "After about a week, one VIP member reported cashing bets most days. The post gives no net balance.",
+      "source": 1
+    },
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "31 Jan 2024",
+      "text": "A VIP member reported making up to $3,000 over 20 days without giving starting capital, stakes or a complete ledger.",
+      "source": 2
+    },
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "11 Jun 2023",
+      "text": "A Day Pass reviewer recalled a $25 monthly price and described choosing among different analysts. Their reported first-day result concerns an earlier offer.",
+      "source": 3
+    }
+  ],
+  "conflicts": [
+    "Whop sells access and hosts the reviews. Its featured comments can include other products from the same seller. We checked the one-star filter separately."
+  ],
+  "strengths": [
+    "The listing identifies specific leagues and distinguishes projections from picks."
+  ],
+  "concerns": [
+    "The quoted monthly amount does not match the cost of keeping the weekly offer for a year."
+  ],
+  "checklist": [
+    "Confirm which sports have numerical projections.",
+    "Compare the weekly plan with any separate monthly option.",
+    "Ask for results by analyst, including duplicate plays."
+  ],
+  "faq": [
+    [
+      "What does Dynamo cost over four weeks?",
+      "Four charges of $9.99 total $39.96 before taxes or discounts."
+    ],
+    [
+      "Does Dynamo mention referrals?",
+      "Yes. The FAQ advertises a 50% referral incentive. That does not establish that any particular post earned a commission."
+    ]
+  ],
+  "related": [
+    "lizard-locks",
+    "tbv-picks",
+    "provide-picks"
+  ],
+  "sources": [
+    {
+      "title": "Dynamo VIP on Whop, pricing and FAQs",
+      "url": "https://whop.com/discover/dynamo/vip-weekly-0b/",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop · Dynamo VIP · @treyalaniz · rev_eTWVlSBnLulmzs",
+      "url": "https://whop.com/discover/dynamo/vip-weekly-0b/#:~:text=This%20group%20is%20legit%21%20I",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop · Dynamo VIP · @userd2982611662 · rev_f5QtGTh2TkBJVu",
+      "url": "https://whop.com/discover/dynamo/vip-weekly-0b/#:~:text=Being%20apart%20of%20this%20discord",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop · VIP Day Pass · @sportsvideos · rev_OhqznKlnxjtWWI",
+      "url": "https://whop.com/discover/dynamo/vip-weekly-0b/#:~:text=I%20mean%20%2425%2Fmo%20I%20made",
+      "accessed": "21 Dec 2026"
+    }
+  ],
+  "record_table": {}
+}
