@@ -1,0 +1,160 @@
+{
+  "slug": "official-picks",
+  "name": "Official Picks",
+  "legal_name": "Official Picks",
+  "kind": "Premium picks through Discord",
+  "checked": "21 Dec 2026",
+  "checked_iso": "2026-12-21",
+  "updated_iso": "2026-12-21",
+  "title": "Official Picks review 2026 | Prices and member reports",
+  "description": "Official Picks Premium lists $39.99 a week. Members discussed the quality of the research, renewal charges and how quickly the advertised odds changed.",
+  "h1": "Official Picks review",
+  "dek": "Official Picks Premium lists $39.99 a week. Members discussed the quality of the research, renewal charges and how quickly the advertised odds changed.",
+  "status": {
+    "label": "Not verified",
+    "note": "We could not independently verify results across all paid selections."
+  },
+  "glance": [
+    [
+      "Service",
+      "Premium picks through Discord"
+    ],
+    [
+      "Price seen",
+      "$39.99 per week"
+    ],
+    [
+      "Guarantee",
+      "The listing explains Discord access. We found no promise of a refund for betting losses in the displayed FAQs."
+    ],
+    [
+      "Full public record",
+      "No complete record independently verified"
+    ],
+    [
+      "Feedback",
+      "Whop member posts"
+    ]
+  ],
+  "short_answer": [
+    "Premium access depends on linking Discord to Whop. A reader who paid for access but could not see the channel would have a different problem from a reader who received the picks after prices moved. Both issues appear in the feedback.",
+    "One subscriber described a monthly renewal. The current offer we reviewed was weekly. A subscriber keeping that option for 52 weeks would spend $2,079.48 before taxes or discounts."
+  ],
+  "pricing_intro": "Whop displayed these terms on 21 Dec 2026. Cost comparisons assume unchanged prices and continuous access.",
+  "pricing": [
+    [
+      "Official Picks Premium",
+      "$39.99 per week",
+      "Four weekly charges total $159.96 over 28 days."
+    ]
+  ],
+  "pricing_source": 0,
+  "guarantee": [
+    "The listing explains Discord access. We found no promise of a refund for betting losses in the displayed FAQs."
+  ],
+  "claims": [
+    {
+      "claim": "\"Beat the Sportsbooks and Watch Your Bankroll Grow!\"",
+      "where": "Official Picks Premium on Whop, pricing and FAQs",
+      "status": "Seller claim"
+    }
+  ],
+  "claims_note": [
+    "That line gives no time period, total risk or return after subscription fees."
+  ],
+  "record": [
+    "A reviewer described prices disappearing before they could bet. Even a correctly graded pick can yield a different return at the price available to a subscriber. We found no paired log of posted odds and subscriber fills."
+  ],
+  "our_data": {
+    "matched": false,
+    "text": "We have no complete graded series for Official Picks on this page."
+  },
+  "customers_intro": "The two December posts are labeled Premium. Two other comments came from the one-star filter. Their dates show when we read them. We paraphrased the posts. We could not verify payments or betting results.",
+  "customers": [
+    {
+      "type": "Customer report",
+      "tone": "Mixed",
+      "date": "8 Dec 2026",
+      "text": "A subscriber said they forgot to cancel a monthly plan and withdrew a refund request after renewal. They later reported being ahead in December, without a full account statement.",
+      "source": 1
+    },
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "8 Dec 2026",
+      "text": "A Premium member valued the research and consistency of the group’s explanations.",
+      "source": 2
+    },
+    {
+      "type": "Customer report",
+      "tone": "Negative",
+      "date": "Read 21 Dec 2026",
+      "text": "One reviewer described difficulty getting Premium access and said they could not obtain a refund after contacting support.",
+      "source": 3
+    },
+    {
+      "type": "Customer report",
+      "tone": "Mixed",
+      "date": "Read 21 Dec 2026",
+      "text": "A member liked the number and variety of picks but said some lines changed or disappeared while they waited for selections to be released.",
+      "source": 4
+    }
+  ],
+  "conflicts": [
+    "Whop sells access and hosts the reviews. Its featured comments can include other products from the same seller. We checked the one-star filter separately."
+  ],
+  "strengths": [
+    "The FAQ describes how to link a Discord account to receive access."
+  ],
+  "concerns": [
+    "Time-sensitive bets can be hard to reproduce if the price moves before members see the message."
+  ],
+  "checklist": [
+    "Verify Discord access immediately after subscribing.",
+    "Compare release times with the odds still available.",
+    "Check the billing interval at checkout."
+  ],
+  "faq": [
+    [
+      "How much does four weeks of Official Picks cost?",
+      "Four weekly payments of $39.99 total $159.96. A fifth payment would fall on day 29."
+    ],
+    [
+      "Where do members get access?",
+      "The seller directs members to connect Discord in Whop settings and authorize the Whop bot."
+    ]
+  ],
+  "related": [
+    "goldboys",
+    "parlayscience",
+    "provide-picks"
+  ],
+  "sources": [
+    {
+      "title": "Official Picks Premium on Whop, pricing and FAQs",
+      "url": "https://whop.com/officialpicks/products/officialpicks/",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop · Official Picks Premium · @ken234 · rev_TYK177LQl9dX8v",
+      "url": "https://whop.com/officialpicks/products/officialpicks/#:~:text=Mannnn%2C%20When%20my%20last%20monthly",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop · Official Picks Premium · @kiwanthomas29 · rev_9sSIl4j0Ni6GGL",
+      "url": "https://whop.com/officialpicks/products/officialpicks/#:~:text=Man%2C%20I%20gotta%20give%20Official",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop · one-star filter · @edwinlliguicota",
+      "url": "https://whop.com/officialpicks/products/officialpicks/",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop · one-star filter · @haydencherry",
+      "url": "https://whop.com/officialpicks/products/officialpicks/",
+      "accessed": "21 Dec 2026"
+    }
+  ],
+  "record_table": {}
+}
