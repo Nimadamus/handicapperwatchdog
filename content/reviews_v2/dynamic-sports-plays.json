@@ -2,19 +2,23 @@
   "slug": "dynamic-sports-plays",
   "name": "Dynamic Sports Plays",
   "legal_name": "Not stated. Terms refer only to \"Dynamic Sports Plays (DSP)\"",
-  "kind": "Pick service selling all access passes on its own website, marketed on Instagram and TikTok",
+  "kind": "Sports picks service with historical all-access passes",
   "checked": "20 Nov 2026",
   "checked_iso": "2026-11-20",
-  "updated_iso": "2026-11-22",
+  "updated_iso": "2026-12-21",
   "title": "Dynamic Sports Plays Review 2026: Pricing, Record, Worth It?",
-  "description": "Dynamic Sports Plays review, checked 20 Nov 2026: passes from $100 a day to $4,999 a year, a 64% win rate claim with no log, no refunds, and 7 buyer reviews.",
+  "description": "On 21 Dec 2026 the Dynamic Sports Plays website returned a Wix error. We could not confirm current sales. Prices and terms below come from our November review.",
   "h1": "Dynamic Sports Plays review",
-  "dek": "A pick service that says it has served 125,000 members since 2013 and wins 64% of its picks. It sells passes from $100 a day to $4,999 a year, plus processing fees, all final sale. We found no public record of its picks, and its CapperTek listing still showed no documented record on 20 Nov 2026.",
+  "dek": "On 21 Dec 2026 the Dynamic Sports Plays website returned a Wix error. We could not confirm current sales. Prices and terms below come from our November review.",
   "status": {
     "label": "Not verified",
     "note": "Watchdog has not graded a record for Dynamic Sports Plays, and we found no full, time stamped log of its picks anywhere."
   },
   "glance": [
+    [
+      "Availability",
+      "Unconfirmed on 21 Dec 2026"
+    ],
     [
       "Operator",
       "Not named. No owner, company or address on the site; info@ email and a contact form only"
@@ -25,7 +29,7 @@
     ],
     [
       "Price range seen",
-      "$100 a day to $4,999 a year, plus $4 to $212.50 processing fees (unchanged since 7 Nov 2026)"
+      "$100 a day to $4,999 a year, plus $4 to $212.50 processing fees (20 Nov 2026, historical)"
     ],
     [
       "Guarantee",
@@ -49,35 +53,35 @@
     ]
   ],
   "short_answer": [
-    "Dynamic Sports Plays is a working website that sells pick passes, with social accounts that post winning tickets. It does not name an owner, a company or an address, and it gives only an email address and a contact form. That is very little to go on for a service charging up to $4,999 a year.",
+    "We could not verify that Dynamic Sports Plays was taking orders on 21 Dec 2026. The homepage, both pricing links and the terms page returned a Wix domain error. This could be temporary. It does not establish that the operator has closed.",
     "Its record is entirely its own claim. The FAQ says it has kept \"a consistent win rate of 64%\" since 2013, the page description calls it \"the #1 Rated Sports Handicapping Service in the U.S\", and the homepage shows parlay tickets such as +7495. We found no pick log behind any of it. Its listing on CapperTek, a marketplace that tracks picks, said it \"does not have a documented record yet\" and had posted no picks.",
     "Seven buyer reviews on CapperTek are all positive, but most come from people in their first days or weeks, and we found no independent buyer post anywhere else. Treat Dynamic Sports Plays as an expensive, unproven seller. The terms say every purchase is final, so a buyer who is unhappy after one day has no remedy."
   ],
-  "pricing_intro": "Prices below were shown on the Dynamic Sports Plays pricing page on 20 Nov 2026, the same as on 7 Nov 2026. The Get Picks link now opens it at /pricing-plans/get-picks. Every plan adds a processing fee at checkout. The terms say all packages are one time, fixed term purchases that do not auto renew, although the page labels three plans \"Every week\", \"Every month\" and \"Every year\". The day rates in the notes are our own arithmetic, fee included.",
+  "pricing_intro": "These historical prices were visible on 20 Nov 2026. On 21 Dec both pricing pages returned HTTP 404. The November terms described fixed, nonrenewing passes, while several plan labels suggested repeat billing. The daily comparisons include processing fees.",
   "pricing": [
     [
       "Daily All Access Plan",
-      "$100 plus $4 processing fee",
+      "$100 plus $4 processing fee (Nov 2026)",
       "$104 for one day. Plan text says \"Profit guaranteed\", but the footer and terms say no outcome or profit is guaranteed. No refund"
     ],
     [
       "3 Day All Access Plan",
-      "$249 plus $10 processing fee",
+      "$249 plus $10 processing fee (Nov 2026)",
       "About $86.33 a day with the fee. No refund"
     ],
     [
       "7 Day All Access Plan",
-      "$399 plus $20 processing fee",
+      "$399 plus $20 processing fee (Nov 2026)",
       "About $59.86 a day with the fee. Labeled \"Every week\". No refund"
     ],
     [
       "30 Day All Access Plan",
-      "$899 plus $40 processing fee",
+      "$899 plus $40 processing fee (Nov 2026)",
       "About $31.30 a day with the fee. Labeled \"Every month\". No refund"
     ],
     [
       "All Access Yearly VIP Pass",
-      "$4,999 plus $212.50 processing fee",
+      "$4,999 plus $212.50 processing fee (Nov 2026)",
       "About $14.28 a day with the fee. Labeled \"Every year\". Listed plays exclude parlays, unlike the shorter plans. No refund"
     ]
   ],
@@ -216,13 +220,14 @@
     "The site markets heavily through winning tickets and social media, which show only the bets the seller chooses to show. The terms forbid buyers from sharing picks by screenshot or group chat, so outsiders cannot easily build a record either."
   ],
   "strengths": [
-    "Prices and processing fees are shown before checkout, and the terms say packages do not auto renew.",
-    "The FAQ and units page explain how many picks to expect (1 to 4 a day), when they arrive (at least an hour before the game) and how the 5 to 25 unit scale works.",
+    "The November checkout information disclosed processing fees and described fixed terms.",
+    "The November FAQ and units page explained how many picks to expect (1 to 4 a day), when they arrive (at least an hour before the game) and how the 5 to 25 unit scale works.",
     "Several reviewers say support answers quickly by Instagram message, and the contact page promises a reply within 24 hours.",
     "The business has run under the same name and domain since at least 2018, so it is not a pop up page.",
     "We found no complaints about billing, refunds or unauthorized charges anywhere we looked."
   ],
   "concerns": [
+    "The domain failed to load on 21 Dec 2026, so we could not verify delivery or the support channel.",
     "No pick log anywhere, and the CapperTek listing has no documented record, so the 64% win rate and number one rating claims cannot be checked.",
     "No named owner, company or address; only an email and a form.",
     "High prices, up to $899 plus $40 a month and $4,999 plus $212.50 a year, with every sale final.",
@@ -232,6 +237,7 @@
     "All customer evidence is from one site, mostly from buyers in their first weeks."
   ],
   "checklist": [
+    "Check that the original domain is working and the operator can answer an access question before paying.",
     "Before paying, email info@dynamicsportsplays.com and ask for every pick from the last 12 months with the line, the odds, the units and the time it was sent. A gallery of winning tickets is not a record.",
     "Count units, not wins. With a 5 to 25 unit scale, one losing 25 unit play wipes out five winning 5 unit plays.",
     "Read the refund terms first: every purchase is final, so a one day pass at $104 is the most you should risk to try it.",
@@ -241,7 +247,7 @@
   "faq": [
     [
       "Is Dynamic Sports Plays legit?",
-      "It is a working website that sells pick passes and has been online under that name since at least 2018, with seven buyer reviews on CapperTek. It names no owner, company or address, and we could not verify its 64% win rate, its 2013 founding date or its membership claims."
+      "The November review found seven CapperTek buyer reviews, but no record supporting the advertised 64% win rate. The site did not load on 21 Dec 2026. Verify the operator and current terms before considering payment."
     ],
     [
       "How much does Dynamic Sports Plays cost?",
@@ -278,7 +284,7 @@
       "accessed": "20 Nov 2026"
     },
     {
-      "title": "Dynamic Sports Plays pricing page (plans, prices, processing fees; now opens at /pricing-plans/get-picks)",
+      "title": "Dynamic Sports Plays historical pricing page (unavailable on 21 Dec 2026)",
       "url": "https://www.dynamicsportsplays.com/pricing-plans/list",
       "accessed": "20 Nov 2026"
     },
@@ -361,6 +367,11 @@
       "title": "Reddit r/sportsbetting: Anyone actually tried Dynamic Sports Plays? (Oct 2025, post removed, no replies)",
       "url": "https://www.reddit.com/r/sportsbetting/comments/1oevjx1/anyone_actually_tried_dynamic_sports_plays/",
       "accessed": "20 Nov 2026"
+    },
+    {
+      "title": "Alternate Get Picks address (Wix error on recheck)",
+      "url": "https://www.dynamicsportsplays.com/pricing-plans/get-picks",
+      "accessed": "21 Dec 2026"
     }
   ],
   "pricing_source": 1

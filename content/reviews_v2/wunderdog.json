@@ -5,7 +5,7 @@
   "kind": "Single handicapper pick service",
   "checked": "20 Nov 2026",
   "checked_iso": "2026-11-20",
-  "updated_iso": "2026-12-07",
+  "updated_iso": "2026-12-21",
   "title": "Wunderdog Review 2026: Pricing, Record, Is It Worth It?",
   "description": "Wunderdog review, checked 20 Nov 2026: prices from $15 to $5,499, the free package guarantee, its own pick log checked, and what buyers say.",
   "h1": "Wunderdog Sports review",
@@ -220,35 +220,35 @@
       "tone": "Negative",
       "date": "16 Mar 2026",
       "text": "A reviewer reported heavy losses on a multi sport subscription, said a refund was refused and questioned the unit sizing. Wunderdog replied, disputed the size of the loss from the figures given and asked the reviewer to email for an account review.",
-      "source": 9
+      "source": 26
     },
     {
       "type": "Customer report",
       "tone": "Negative",
       "date": "21 Dec 2025",
-      "text": "A reviewer said a Game of the Month pick lost, the free replacement package started automatically, and they still finished down overall. They criticized the guarantee. Wunderdog's reply explained the automatic replacement, acknowledged they were down overall and offered a free package.",
-      "source": 9
+      "text": "A basketball buyer said a replacement day won but left them down overall. On 22 Dec 2025 Wunderdog confirmed that the replacement win ended access despite the combined loss and offered another package if the customer contacted support.",
+      "source": 28
     },
     {
       "type": "Customer report",
       "tone": "Negative",
       "date": "14 Jul 2025",
       "text": "A reviewer said recent picks had done poorly and that the guarantee does not return the money spent.",
-      "source": 9
+      "source": 29
     },
     {
       "type": "Customer report",
       "tone": "Positive",
       "date": "17 Mar 2026",
       "text": "A reviewer called the service trustworthy and said a technical glitch was fixed quickly, with a bonus pick offered.",
-      "source": 9
+      "source": 25
     },
     {
       "type": "Customer report",
       "tone": "Positive",
       "date": "12 Feb 2026",
       "text": "A Trustpilot reviewer recommended the service and said its system wins about 60% of the time. That is well above the seller's own long run totals of about 53%, so it likely reflects the reviewer's own stretch.",
-      "source": 9
+      "source": 27
     },
     {
       "type": "Customer report",
@@ -261,8 +261,8 @@
       "type": "Forum allegation",
       "tone": "Negative",
       "date": "14 Dec 2023",
-      "text": "A one star Trustpilot reviewer accused the company of scamming customers and mentioned an account that had been deleted. The review gives no amounts or details, and there is no company reply. This is one person's allegation, which we could not check.",
-      "source": 9
+      "text": "A reviewer mentioned a deleted account but did not identify the purchase, describe a specific charge or provide supporting records. We cannot determine what happened.",
+      "source": 30
     },
     {
       "type": "Forum post",
@@ -384,6 +384,10 @@
     [
       "Is Wunderdog worth it?",
       "For the money you get one handicapper's picks with written analysis, unit sizes and the line at release, plus a free package if a package ends with a unit loss. What is unproven is whether the seller's own small long run edge, about 53% in the NFL, holds up for a buyer who cannot always get the posted price, and the guarantee never returns cash."
+    ],
+    [
+      "Can the replacement guarantee end while I am still down?",
+      "Yes. In its December 2025 Trustpilot response, Wunderdog said a profitable replacement day ended that subscription even though the two days combined produced a loss. The company offered more access on request."
     ]
   ],
   "related": [
@@ -518,6 +522,36 @@
       "title": "Reddit r/sportsbetting: Best website for accurate public betting %? (Sep 2021)",
       "url": "https://www.reddit.com/r/sportsbetting/comments/pxfe6t/",
       "accessed": "20 Nov 2026"
+    },
+    {
+      "title": "Trustpilot | Technical support and service response",
+      "url": "https://www.trustpilot.com/reviews/69b9a71327b0b86728819d23",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | Multisport subscription dispute and response",
+      "url": "https://www.trustpilot.com/reviews/69b8415739cced5e0a6659a4",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | Member assessment of results",
+      "url": "https://www.trustpilot.com/reviews/698d39f9383c8dc247877ec9",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | Replacement picks and seller response",
+      "url": "https://www.trustpilot.com/reviews/69485609acd906a0f85b3210",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | Member feedback on guarantee",
+      "url": "https://www.trustpilot.com/reviews/687574ac39fd913a2321523d",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Trustpilot | Account complaint",
+      "url": "https://www.trustpilot.com/reviews/657a6e4c27d18b1a63a43975",
+      "accessed": "21 Dec 2026"
     }
   ],
   "pricing_source": 3,
