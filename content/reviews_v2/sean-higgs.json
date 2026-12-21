@@ -5,11 +5,11 @@
   "kind": "Pick seller sold on two networks: the WagerTalk Media stores (StatSalt, Picks and Parlays) and the SportsCapping stores (CappersPicks, SportsCapping), plus a daily betting podcast",
   "checked": "20 Nov 2026",
   "checked_iso": "2026-11-20",
-  "updated_iso": "2026-11-22",
+  "updated_iso": "2026-12-21",
   "title": "Sean Higgs Review 2026: Pricing, Record, Is It Worth It?",
   "description": "Sean Higgs review, checked 20 Nov 2026: prices on four stores, all sales final or credit only terms, claims checked against network records.",
   "h1": "Sean Higgs review",
-  "dek": "A handicapper who says he has beaten the books since the early 1990s and ran his own picks site by 2013. Today his picks are sold through two rival networks at very different prices. The two networks' own 2026 numbers for him do not agree, and we found no independent buyer reviews.",
+  "dek": "A handicapper who says he has beaten the books since the early 1990s and ran his own picks site by 2013. Today his picks are sold through two rival networks at very different prices. The two networks count units differently, so their 2026 numbers for him look very different, and we found no independent buyer reviews.",
   "status": {
     "label": "Not verified",
     "note": "Watchdog has not graded a full, time stamped record of Sean Higgs picks."
@@ -37,7 +37,7 @@
     ],
     [
       "Network's own 2026 figure",
-      "843-738-33, 53.3%, about 2.9% return on money risked (SportsCapping, all sports, 2026)"
+      "935-811-33, 53.6%, about 3.0% return on money risked (SportsCapping, all sports, 2026, as of 21 Dec)"
     ],
     [
       "Watchdog graded record",
@@ -50,8 +50,8 @@
   ],
   "short_answer": [
     "Sean Higgs is a real, long running pick seller. Saved copies of his own site, SeanHiggsWins.com, show him selling picks and hosting a weekly radio show in 2013, and by 2016 the site was a storefront for many handicappers. Today his profile sits on StatSalt and Picks and Parlays, both billed by Wager Talk Media, LP, the company behind WagerTalk, and on CappersPicks and SportsCapping, a separate network. He also hosts Mid Day Money, a daily betting podcast with about 600 episodes since 2022.",
-    "His sales copy makes big claims that the networks' own numbers do not support. StatSalt calls him the \"#1 OVERALL CAPPER ON THE SITE\" with \"$100 BETTORS UP OVER $20,000\", yet the record box at the top of the same page shows +$3,002 (72-53-1). SportsCapping, which grades every pick to win the same amount, has him second for 2026 at 843-738-33, 53.3% winners and about a 2.9% return. That is a modest edge, not the runs in the headlines.",
-    "Sport by sport the gap is wider. StatSalt says he is 98-64 for +125 units in college football; SportsCapping's 2026 college football table shows 87-60-1 and +$1,918, about 19 units. StatSalt says \"#1 FOOTBALL CAPPER\"; SportsCapping's 2026 NFL table puts him 37th of 38 at 41-36-2, almost exactly break even. Different stake sizes and pick sets can explain some of this, but a buyer cannot tell which number to trust.",
+    "His sales copy makes big claims, and the networks' own pages back more of them than our first reading allowed. StatSalt calls him the \"#1 OVERALL CAPPER\" and on 21 Dec 2026 put him at \"+226.35 Units! $22,635\". StatSalt's and Picks and Parlays' leaderboards listed him first for both the year to date and the last 365 days that day. The record box at the top of his profile (90-71-0 and +$2,394 on 21 Dec) is a rolling window of unstated length, not his year, so it does not contradict the yearly claim. SportsCapping, a separate network that grades every pick to win the same amount, has him third of 29 for 2026 at 935-811-33, 53.6% winners and about a 3.0% return. Both networks show a winning 2026. The totals look far apart because StatSalt weights each play by its stake size.",
+    "Sport by sport the two networks give different sizes for the same edge. On 21 Dec 2026 StatSalt had him at 113-80 for +114.25 units in college football; SportsCapping's 2026 college football table showed 102-74-1 and +$1,819, about 18 units at a flat stake, ninth of 39. In the NFL StatSalt's copy said 59-46 (56%); SportsCapping showed 57-45-2 and +$591, 23rd of 40. The win and loss counts are close. The unit totals differ because StatSalt counts a 4% or 5% play as four or five units, and Sean Higgs told us a game is sometimes posted at a different line, or not at all, on one network. Check which measure a headline uses.",
     "Prices differ a lot between stores: a one day pass is $39 on StatSalt and $99.99 on CappersPicks. We found no buyer complaints and no buyer praise. Compare before you pay, and record every pick yourself with the line and time you got it."
   ],
   "pricing_intro": "Prices as shown on 20 Nov 2026. The StatSalt and Picks and Parlays pass prices appear in each page's product data; the single plays and specials were shown in the page text. Daily and 30 day pass prices were the same as on 16 Nov 2026. Single plays change daily; we list the ones on sale that day.",
@@ -110,22 +110,22 @@
     {
       "claim": "\"#1 OVERALL CAPPER ON THE SITE!\" and \"$100 BETTORS UP OVER $20,000 FOLLOWING SEAN'S PICKS!\"",
       "where": "StatSalt and Picks and Parlays pick write ups, 20 Nov 2026",
-      "status": "Not supported by the same page: the record box shows 72-53-1 and +$3,002. SportsCapping has him at +$5,033 for 2026, ranked second"
+      "status": "The #1 rank is supported by the networks' own leaderboards: StatSalt and Picks and Parlays listed him first for the year to date and the last 365 days on 21 Dec 2026 (he was not in the top three for the last 30 days), when the copy read \"+226.35 Units! $22,635\". The leaderboard pages show the order but print no overall season totals, so the dollar figure rests on the network's own count, with units weighted by stake size. SportsCapping, at a flat stake, has him at +$5,881 for 2026, third of 29. Correction, 21 Dec 2026: we first set this claim against the record box (72-53-1, +$3,002). That box is a rolling window of unstated length, not his year, so the comparison was unfair"
     },
     {
       "claim": "\"#1 COLLEGE FOOTBALL CAPPER ON THE SITE FOR 2026! 98-64 | 60% WINNERS | +125 UNITS!\"",
       "where": "StatSalt profile, 20 Nov 2026",
-      "status": "98 of 162 is 60.5%, so the percentage is right. SportsCapping's 2026 table shows 87-60-1 and +$1,918 (about 19 units), second of 40; CappersPicks says 95-63"
+      "status": "98 of 162 is 60.5%, so the percentage is right. By 21 Dec 2026 the same pages read 113-80 and +114.25 units. SportsCapping's 2026 table then showed 102-74-1 and +$1,819 (about 18 units at a flat stake), ninth of 39. StatSalt weights units by stake size, which explains most of the gap; he also told us some games are posted on one network and not the other"
     },
     {
       "claim": "\"2ND MOST PROFITABLE COLLEGE FOOTBALL CAPPER ON PICKS AND PARLAYS SINCE 2015\" and, in the same write up, \"THE #1 CFB MONEY LEADER FOR A DECADE!\"",
       "where": "StatSalt profile, 20 Nov 2026",
-      "status": "Contradicts itself within one paragraph; no decade long log shown"
+      "status": "Correction, 21 Dec 2026: we called this a contradiction and that was wrong. He told us the two lines cover different spans: second since 2015, and first over the last ten years, which he counts from 2016. Neither page shows a pick log for those spans, so both remain the seller's claims"
     },
     {
       "claim": "\"#1 FOOTBALL CAPPER ON THE SITE\" (16 Nov 2026) and \"4% FOOTBALL PLAYS ARE 100-62\" since 1 September",
       "where": "StatSalt profile",
-      "status": "100 of 162 is 61.7%, as printed. On SportsCapping's 2026 NFL table he is 41-36-2, +$15, ranked 37th of 38"
+      "status": "100 of 162 is 61.7%, as printed. StatSalt's and Picks and Parlays' NFL and college football leaderboard pages showed only the last 7 days on 21 Dec 2026, so a buyer cannot check a season football rank there. On SportsCapping's 2026 NFL table he was 57-45-2, +$591, 23rd of 40 on 21 Dec 2026 (41-36-2, +$15 and 37th of 38 when we first checked on 20 Nov)"
     },
     {
       "claim": "\"Up $4,199 on Baseball picks this season (6.5% ROI)\"",
@@ -135,7 +135,7 @@
     {
       "claim": "\"57.6% Win Rate (72-53-1) +30.02 units +$3002 profit\"",
       "where": "StatSalt and Picks and Parlays record box, 20 Nov 2026",
-      "status": "Arithmetic correct. On 16 Nov the box read 75-53-1 and +48.64 units: wins fell, so it is a rolling window whose length is not stated"
+      "status": "Arithmetic correct. On 16 Nov the box read 75-53-1 and +48.64 units: wins fell, so it is a rolling window whose length is not stated. On 21 Dec 2026 it read 55.9% (90-71-0), +23.94 units and +$2,394"
     },
     {
       "claim": "\"Sean Higgs is 36-30 +300 with his College Football Free Pick Videos\"",
@@ -150,27 +150,28 @@
     {
       "claim": "\"Orignal Member (2008). On sites since 2006\"; \"beating the books since the early '90s\"; \"11 #1 monitored titles and 38 Top 10 finishes across multiple sports since 2015\"",
       "where": "Picks and Parlays and StatSalt bios",
-      "status": "Seller claims, not checkable; the podcast listing says \"over 17 years\" on betting sites"
+      "status": "Partly confirmed. The Internet Archive saved a Sean Higgs handicapper page on SportsCapping on 9 Feb 2010, so he was sold on a network by then, and the podcast listing says \"over 17 years\" on betting sites. He told us he was on Vegas Top Dogs and Picks and Parlays from their start in 2005 and 2006; we have not yet found a saved page that early and will add his records when we receive them. The early 1990s line and the title counts remain seller claims"
     }
   ],
   "claims_note": [
-    "The cleanest yardstick we found is SportsCapping, the network behind CappersPicks. It grades every pick to win the same amount at the odds the handicapper listed, and its legal note says records \"cover each capper's documented premium picks.\" By that yardstick his 2026 is solid but ordinary: 843-738-33 overall, a 2.85% return, strong in college football (11.6% return) and college basketball (14.3% on 56 picks), break even in the NFL.",
-    "StatSalt counts units by stake size, so a 5% play wins or loses five units. That is why its unit totals run far higher than SportsCapping's. Neither is wrong as arithmetic, but the big StatSalt totals depend on which plays were rated big, and the \"$20,000\" line does not match even StatSalt's own record box.",
-    "His experience claims differ by page: early 1990s, on sites since 2006, an original 2008 member of Picks and Parlays, and over 17 years on betting sites. His own saved site confirms he was selling picks by 2013. None of this proves anything about current results."
+    "The cleanest yardstick we found is SportsCapping, the network behind CappersPicks. It grades every pick to win the same amount at the odds the handicapper listed, and its legal note says records \"cover each capper's documented premium picks.\" By that yardstick his 2026 is a winning year: on 21 Dec 2026 he was 935-811-33 overall, a 3.01% return, third of 29, with college football (9.2% return on 177 picks), college basketball (6.2% on 166 picks), the NFL (5.1% on 104 picks) and MLB (3.6% on 756 picks) each in profit.",
+    "StatSalt counts units by stake size, so a 5% play wins or loses five units. That is why its unit totals run far higher than SportsCapping's. Neither is wrong as arithmetic, but the big StatSalt totals depend on which plays were rated big. Correction, 21 Dec 2026: an earlier version of this page said the \"$20,000\" line did not match StatSalt's own record box. That box is a rolling window of unstated length, not the year, so we have withdrawn the comparison.",
+    "His experience claims differ by page: early 1990s, on sites since 2006, an original 2008 member of Picks and Parlays, and over 17 years on betting sites. A saved copy of SportsCapping shows a Sean Higgs handicapper page on 9 Feb 2010, and his own saved site confirms he was selling picks by 2013. None of this proves anything about current results.",
+    "Sean Higgs replied to this review on 21 Dec 2026. His points: the WagerTalk sites let him rate a play from 1 to 5 units while SportsCapping grades every play the same, so the same pick can count as four units on one network and one on the other; a game is sometimes missing from one site's line feed when he posts, so it appears on one network and not the other, or at a different line; prices differ because each store sets its own minimums; and he says he was on Vegas Top Dogs and Picks and Parlays from their start in 2005 and 2006. He offered to send screenshots of his records from the network's back end. We checked his points against the live pages, corrected the items marked above, and will add those records when we receive them."
   ],
   "record": [
     "Watchdog graded sample, new 22 Nov 2026. Sean Higgs does not publish a complete, time stamped log we can audit, so we built a sample from public posts that carry their plays. Watchdog captures X accounts and forum threads that post or repost picks; the ones naming Sean Higgs most often were TheGodOfCappers, ryangenero, 1218Sports, Hottie4Sports. From 24 Sep 2026 to 24 Oct 2026 we took every play our parser could read inside a Sean Higgs block, kept only those posted before the game started, removed repeats, and graded each one against the final score at one unit risked, at the odds shown or -110 when none were shown.",
     "Result: 7 plays, 4 won, 3 lost, +0.46 units, a return of +6.5% per unit risked. By sport: NCAAF 3 won, 1 lost, +1.71 units. By month: September 0 won, 2 lost, -2.00 units; October 4 won, 1 lost, +2.46 units.",
     "What it means: 7 decided plays is far too few to judge.",
     "What a buyer can verify independently: nothing that we could find. We found no full, time stamped log of every Sean Higgs pick kept outside the networks selling him, and no court or regulator record about him.",
-    "What the sellers publish: StatSalt shows recent results (on 20 Nov 2026, four wins and one loss across 18 and 19 Nov), a 14-9 NFL leaderboard line and a rolling record box. CappersPicks showed his 19 Nov plays at three wins and one loss and lists his money leader spots. SportsCapping's 2026 tables put him second overall (843-738-33, +$5,033), second in college football (87-60-1, +$1,918), third in MLB (387-348-21, +$2,922), fifth in college basketball (33-22-1, +$871) and 37th of 38 in the NFL (41-36-2, +$15). All of these are kept by companies that sell his picks.",
+    "What the sellers publish: StatSalt shows recent results (on 20 Nov 2026, four wins and one loss across 18 and 19 Nov), a 14-9 NFL leaderboard line and a rolling record box. CappersPicks showed his 19 Nov plays at three wins and one loss and lists his money leader spots. On 21 Dec 2026 StatSalt's and Picks and Parlays' leaderboards listed him first for the year to date and the last 365 days, and SportsCapping's 2026 tables put him third of 29 overall (935-811-33, +$5,881), ninth of 39 in college football (102-74-1, +$1,819), third of 16 in MLB (387-348-21, +$2,922), eighth of 31 in college basketball (93-72-1, +$1,142) and 23rd of 40 in the NFL (57-45-2, +$591). All of these are kept by companies that sell his picks.",
     "A TheRX member reposted his Saturday college football plays on 8 Nov 2026 with the line \"CFB picks 2026 43-35\", a far lower figure than any network shows. The post gives no source for that record, so we report it only as another number that does not match.",
     "Background: in 2010 the seanhiggswins.com address showed a site called Game Time Sports Advisor. By January 2013 it was SeanHiggsWins.com, selling his picks, claiming he \"finished ranked #1, 2 or 3 on over 80 sites in the NFL\" and linking a BlogTalkRadio show under his name. By 2016 it sold picks from many other handicappers, and a March 2018 copy says the site was going offline and sent buyers to other pick sites. Later saved copies show the domain used by an unrelated site. Picks and Parlays, which calls him an original member, partnered with WagerTalk Media in August 2025, which explains why his profile now sits on StatSalt and Picks and Parlays but not on the WagerTalk experts page."
   ],
   "our_data": {
     "matched": false,
     "text": "In this edition no Sean Higgs pick history is matched to a Watchdog graded record, so we make no claim about how Sean Higgs performs.",
-    "context": "For scale: SportsCapping's 2026 figure of 843-738-33 is about 53% winners, and the StatSalt record box of 72-53-1 is about 58%."
+    "context": "For scale: SportsCapping's 2026 figure of 935-811-33 is about 54% winners, and the StatSalt record box of 90-71-0 on 21 Dec 2026 is about 56%."
   },
   "customers_intro": "Independent customer evidence on Sean Higgs is almost absent. The few outside mentions are reposts of his picks, and the only glowing write up we found reads as promotion.",
   "customers": [
@@ -219,19 +220,20 @@
   "strengths": [
     "Active and public: dated free picks with odds, recent results and a daily live show where he discusses the card.",
     "A long public trail: his own picks site and radio show by 2013, and an original member of Picks and Parlays by its own account.",
-    "SportsCapping, which grades every pick to win the same amount, shows a winning 2026 for him across more than 1,600 picks, with college football and college basketball the strongest.",
+    "SportsCapping, which grades every pick to win the same amount, shows a winning 2026 for him across more than 1,700 picks, with college football, college basketball, the NFL and MLB each in profit.",
+    "The networks' own leaderboards back the \"#1\" label: StatSalt and Picks and Parlays listed him first for the year to date and the last 365 days on 21 Dec 2026.",
     "StatSalt and Picks and Parlays publish clear prices from $39 a day to $1,999 a year and write their refund rules out plainly.",
     "Some smaller claims check out exactly, such as 36-30 for +$300 on his free pick videos."
   ],
   "concerns": [
     "No full public record. Every number we saw is graded by a network that sells his picks.",
-    "The headline claims (\"$20,000\", \"#1 FOOTBALL\", \"#1 CFB money leader for a decade\") do not match the record box on the same page, the rival network's tables, or the same paragraph.",
-    "His 2026 NFL picks are break even on SportsCapping's table, despite football leading his sales copy.",
+    "The headline unit totals are weighted by stake size. \"+226.35 Units\" on StatSalt and about +59 units at a flat stake on SportsCapping are two networks' counts of the same 2026, so check which measure a claim uses.",
+    "StatSalt's and Picks and Parlays' NFL and college football leaderboard pages showed only the last 7 days when we checked, so a buyer cannot confirm a season long \"#1 FOOTBALL\" label on the site.",
     "All StatSalt and Picks and Parlays sales are final, and the CappersPicks guarantee is site credit only.",
     "The same one day pass costs $39 on StatSalt and $99.99 on CappersPicks, and no independent buyer feedback exists either way."
   ],
   "checklist": [
-    "Compare the same sport on both networks. If one says +125 units and the other says +19, ask why before you pay.",
+    "Compare the same sport on both networks. If one says +114 units and the other says about +18, ask how units are counted before you pay.",
     "Count units, not wins, and check whether units are weighted by stake size.",
     "Read the guarantee for the words refund, credit and extension. Here it is either no refund or site credit.",
     "Check all four stores before buying; the same pass costs very different amounts.",
@@ -240,7 +242,7 @@
   "faq": [
     [
       "Is Sean Higgs legit?",
-      "He is a real, active seller with a public trail back to his own picks site in 2013, packages on four stores and a daily betting podcast. We found no complaints, court cases or regulator actions about him. We could not verify that his picks win over time, because the only records come from the networks that sell them, and those disagree."
+      "He is a real, active seller with a public trail back to his own picks site in 2013, packages on four stores and a daily betting podcast. We found no complaints, court cases or regulator actions about him. We could not verify that his picks win over time, because the only records come from the networks that sell them, and those count units in different ways."
     ],
     [
       "What does the Watchdog sample of Sean Higgs show?",
@@ -252,11 +254,11 @@
     ],
     [
       "Does Sean Higgs have a verified record?",
-      "No. StatSalt shows a rolling 72-53-1 record box and large unit claims; SportsCapping shows 843-738-33 for 2026 with about a 2.9% return. Both are kept by sellers, and we found no independent, time stamped log of every pick."
+      "No. StatSalt shows a rolling record box (90-71-0 on 21 Dec 2026) and large unit totals weighted by stake size; SportsCapping shows 935-811-33 for 2026 with about a 3.0% return. Both are kept by sellers, and we found no independent, time stamped log of every pick."
     ],
     [
       "Is Sean Higgs good at football?",
-      "By SportsCapping's 2026 table, his college football picks are strong (87-60-1, about an 11.6% return) and his NFL picks are about break even (41-36-2, ranked 37th of 38). StatSalt's claim that he is the top football capper on its site is not supported by those figures."
+      "By SportsCapping's 2026 tables on 21 Dec 2026, his college football picks are strong (102-74-1, about a 9.2% return) and his NFL picks are in profit (57-45-2, about a 5.1% return, 23rd of 40). StatSalt's leaderboard listed him first overall for the year to date; its football leaderboard pages show only the last 7 days, so the season football rank cannot be checked there."
     ],
     [
       "What is the refund policy for Sean Higgs picks?",
@@ -264,7 +266,7 @@
     ],
     [
       "Is Sean Higgs worth it?",
-      "If you buy, StatSalt is far cheaper than CappersPicks for the same pass. What is unproven is whether his picks beat the roughly 52.4% needed at -110 over hundreds of plays at prices you can get; the one network that grades every pick evenly shows a thin edge in 2026, not the runs in the ads."
+      "If you buy, StatSalt is far cheaper than CappersPicks for the same pass. What is unproven is whether his picks beat the roughly 52.4% needed at -110 over hundreds of plays at prices you can get; the one network that grades every pick evenly shows about a 3% return in 2026 across more than 1,700 picks, a real but thin edge at a flat stake."
     ]
   ],
   "related": [
@@ -278,7 +280,7 @@
     {
       "title": "StatSalt: Sean Higgs profile (bio, records, rankings, packages, recent results)",
       "url": "https://www.statsalt.com/profile/sean-higgs",
-      "accessed": "20 Nov 2026"
+      "accessed": "20 Nov and 21 Dec 2026"
     },
     {
       "title": "StatSalt refund policy (Wager Talk Media, LP; all sales final)",
@@ -288,7 +290,7 @@
     {
       "title": "StatSalt leaderboard page, last 365 days (Sean Higgs featured)",
       "url": "https://www.statsalt.com/leaderboard/last-365",
-      "accessed": "20 Nov 2026"
+      "accessed": "20 Nov and 21 Dec 2026"
     },
     {
       "title": "CappersPicks: Sean Higgs sports picks (packages, prices, season records, yesterday's plays)",
@@ -323,7 +325,7 @@
     {
       "title": "Picks and Parlays: Sean Higgs profile (\"Original Member (2008)\" bio, records, all pass and season prices)",
       "url": "https://picksandparlays.net/profile/sean-higgs",
-      "accessed": "20 Nov 2026"
+      "accessed": "20 Nov and 21 Dec 2026"
     },
     {
       "title": "Picks and Parlays refund policy (Wager Talk Media, LP; card descriptor)",
@@ -343,27 +345,27 @@
     {
       "title": "SportsCapping leaderboard: 2026 all sports by profit",
       "url": "https://www.sportscapping.com/leaderboard?sport=all&period=season&sort=profit&min_picks=10",
-      "accessed": "20 Nov 2026"
+      "accessed": "20 Nov and 21 Dec 2026"
     },
     {
       "title": "SportsCapping leaderboard: 2026 college football by profit",
       "url": "https://www.sportscapping.com/leaderboard?sport=cfb&period=season&sort=profit&min_picks=10",
-      "accessed": "20 Nov 2026"
+      "accessed": "20 Nov and 21 Dec 2026"
     },
     {
       "title": "SportsCapping leaderboard: 2026 NFL by profit",
       "url": "https://www.sportscapping.com/leaderboard?sport=nfl&period=season&sort=profit&min_picks=10",
-      "accessed": "20 Nov 2026"
+      "accessed": "20 Nov and 21 Dec 2026"
     },
     {
       "title": "SportsCapping leaderboard: 2026 MLB by profit",
       "url": "https://www.sportscapping.com/leaderboard?sport=mlb&period=season&sort=profit&min_picks=10",
-      "accessed": "20 Nov 2026"
+      "accessed": "20 Nov and 21 Dec 2026"
     },
     {
       "title": "SportsCapping leaderboard: college basketball season by profit",
       "url": "https://www.sportscapping.com/leaderboard?sport=cbb&period=season&sort=profit&min_picks=10",
-      "accessed": "20 Nov 2026"
+      "accessed": "20 Nov and 21 Dec 2026"
     },
     {
       "title": "Internet Archive: seanhiggswins.com as saved 3 May 2010",
@@ -399,6 +401,26 @@
       "title": "TheRX: Saturday Service Play Thread 11/14/2026 (repost of Sean Higgs plays, 8 Nov 2026)",
       "url": "https://www.therx.com/threads/saturday-service-play-thread-11-14-2026.1315110/",
       "accessed": "20 Nov 2026"
+    },
+    {
+      "title": "StatSalt leaderboard page, year to date (Sean Higgs listed first)",
+      "url": "https://www.statsalt.com/leaderboard/ytd",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Picks and Parlays leaderboard page, year to date (Sean Higgs listed first)",
+      "url": "https://picksandparlays.net/leaderboard/ytd",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "StatSalt NFL leaderboard page (shows the last 7 days only)",
+      "url": "https://www.statsalt.com/leaderboard/nfl",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Internet Archive: SportsCapping handicapper page for Sean Higgs as saved 9 Feb 2010",
+      "url": "https://web.archive.org/web/20100209025355/http://sportscapping.com:80/handicappers.html?capper/371/Sean+Higgs",
+      "accessed": "21 Dec 2026"
     }
   ],
   "pricing_source": 0,
