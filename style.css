@@ -1168,3 +1168,9 @@ table.ranktbl .cap .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowr
   .sportLeaders tr{padding:10px 6px;gap:3px}
   .sportLeaders tr>:is(th,td){font-size:11px;letter-spacing:-.02em}
 }
+
+.revtools{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin:22px 0 8px}
+.revtools .fld{flex:1 1 260px;min-width:0}
+.revtools input,.revtools select{width:100%;min-height:44px}
+.revgrid .rev[hidden]{display:none}
+.revproof{display:block;margin-top:12px;padding-top:10px;border-top:1px solid currentColor;line-height:1.6}

@@ -32,6 +32,14 @@ class ReviewEvidenceTests(unittest.TestCase):
                     self.assertGreaterEqual(index, 0)
                     self.assertTrue(entry['date'].strip())
                     self.assertIn(ui.E(review['sources'][index]['url']), block)
+                    self.assertIn('· source %d<' % (index + 1), block)
+
+    def test_additional_price_sources(self):
+        review = json.loads((ROOT / 'northcoast-sports.json').read_text(encoding='utf8'))
+        for index in [False, -1, len(review['sources'])]:
+            review['pricing_sources'] = [index]
+            with self.assertRaisesRegex(ValueError, 'invalid pricing citation'):
+                ui.render(review, {}, {}, None)
 
     def test_shared_source_and_fragments(self):
         sources = [{'url': 'https://example.com/list' + fragment}

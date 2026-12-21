@@ -1,0 +1,155 @@
+{
+  "slug": "parlay-p",
+  "name": "Parlay P",
+  "legal_name": "Parlay P",
+  "kind": "Straight picks and parlays through the app",
+  "checked": "21 Dec 2026",
+  "checked_iso": "2026-12-21",
+  "updated_iso": "2026-12-21",
+  "title": "Parlay P review 2026 | Prices and buyer reports",
+  "description": "Parlay P charges twice as much for Triumph as for Standard. Its free-day offer depends on whether any pick wins. A losing balance alone may not qualify.",
+  "h1": "Parlay P review",
+  "dek": "Parlay P charges twice as much for Triumph as for Standard. Its free-day offer depends on whether any pick wins. A losing balance alone may not qualify.",
+  "status": {
+    "label": "Not verified",
+    "note": "We could not verify a complete record for the paid picks. Member experiences are reported separately."
+  },
+  "glance": [
+    [
+      "Service",
+      "Straight picks and parlays through the app"
+    ],
+    [
+      "Price seen",
+      "Standard weekly, $150"
+    ],
+    [
+      "Guarantee",
+      "Free day if no pick wins, subject to the offer"
+    ],
+    [
+      "Full public record",
+      "No complete record independently verified"
+    ],
+    [
+      "Feedback",
+      "CapperTek"
+    ]
+  ],
+  "short_answer": [
+    "The extra $500 a month buys two additional parlays on top of the Standard lineup. The seller lists three straight bets, two two-team parlays and two three-team parlays for Standard.",
+    "One reviewer described sustained gains. Another said the totals selections had performed poorly. Neither identified a plan or supplied a complete card, so the posts cannot tell us whether the extra parlays justified the higher price."
+  ],
+  "pricing_intro": "Offer checked on 21 Dec 2026. Older buyers may have had different prices or terms.",
+  "pricing": [
+    [
+      "Standard weekly",
+      "$150",
+      "Free day if no pick wins, subject to the offer"
+    ],
+    [
+      "Standard monthly",
+      "$500",
+      "Free day if no pick wins, subject to the offer"
+    ],
+    [
+      "Triumph weekly",
+      "$300",
+      "Free day if no pick wins, subject to the offer"
+    ],
+    [
+      "Triumph monthly",
+      "$1,000",
+      "Free day if no pick wins, subject to the offer"
+    ]
+  ],
+  "pricing_source": 0,
+  "guarantee": [
+    "The homepage offers a free day if no play wins. The terms describe one-time payments and a one-day cancellation window. They generally rule out refunds once access starts, but separately allow requests within 14 days for issues such as duplicate payment or technical inability to access content. Confirm which provision applies."
+  ],
+  "claims": [
+    {
+      "claim": "\"No win on a day? You get a free day.\"",
+      "where": "Parlay P packages and Free Day Guarantee",
+      "status": "Seller claim"
+    }
+  ],
+  "claims_note": [
+    "The wording turns on a win. One winning ticket alongside several losing tickets could still leave a customer down for the day. The page does not say that a negative daily balance is enough."
+  ],
+  "record": [
+    "A buyer comparing the plans needs two result lists. The first covers all Standard releases. The second isolates the additional Triumph parlays. Combine settled returns only after accounting for repeated legs and the actual prices offered."
+  ],
+  "our_data": {
+    "matched": false,
+    "text": "Watchdog has no complete graded series for Parlay P in this review."
+  },
+  "customers_intro": "The posts cover different years. We kept the member’s stated experience separate from a comment that does not establish payment. We paraphrased public CapperTek posts. Use the date and username to locate each entry. We could not verify payments or betting statements.",
+  "customers": [
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "25 Oct 2025",
+      "text": "A member said they had followed the service since early 2024 and reported steady gains after starting small. No stakes or results ledger accompanied the post.",
+      "source": 2
+    },
+    {
+      "type": "Forum post",
+      "tone": "Negative",
+      "date": "19 Jun 2023",
+      "text": "A commenter criticized repeated losses and the emphasis on over and under bets. The post did not specify the plan or provide a list of wagers.",
+      "source": 3
+    }
+  ],
+  "conflicts": [
+    "The seller describes its own offers. CapperTek hosts reader comments and also sells picks. Usernames do not establish identity or independence."
+  ],
+  "strengths": [
+    "The offer breaks down the number and type of tickets so a prospective member can identify what the upgrade adds."
+  ],
+  "concerns": [
+    "The cancellation window and billing exceptions address different situations. A buyer cannot assume that cancelling after access starts returns the payment."
+  ],
+  "checklist": [
+    "Ask how pushes and voids affect the free-day offer.",
+    "Confirm whether any winning straight bet ends eligibility even when every parlay loses."
+  ],
+  "faq": [
+    [
+      "What does four weeks of Standard cost?",
+      "Four weekly passes total $600. The monthly listing is $500. Confirm the start and end dates before comparing coverage."
+    ],
+    [
+      "Does the membership renew automatically?",
+      "The terms describe a single payment for a nonrecurring subscription. Save the receipt with the expiration date."
+    ]
+  ],
+  "related": [
+    "clvprophets",
+    "parlayscience",
+    "tony-tiger-sports"
+  ],
+  "sources": [
+    {
+      "title": "Parlay P packages and Free Day Guarantee",
+      "url": "https://www.parlayp.com/",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Parlay P terms, cancellations and refunds",
+      "url": "https://www.parlayp.com/terms-conditions/",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "CapperTek | ricacogonon05 (25 Oct 2025)",
+      "url": "https://www.cappertek.com/reviews.asp?shs=ParlayP.com#:~:text=been%20with%20Parlay%20P%20since%20early%202024",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "CapperTek | Henney (19 Jun 2023)",
+      "url": "https://www.cappertek.com/reviews.asp?shs=ParlayP.com#:~:text=He%20loses%20day%20after%20day",
+      "accessed": "21 Dec 2026"
+    }
+  ],
+  "record_table": {}
+}

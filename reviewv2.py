@@ -484,8 +484,8 @@ def customer_section(rev):
         if entry['source'] is not None:
             source = rev['sources'][entry['source']]
             link = ('<p class="small"><a href="%s" rel="nofollow noopener">%s</a>'
-                    ' <span class="muted">· %s · checked %s</span></p>') % (
-                        E(source['url']), E(source['title']), E(host(source['url'])), E(source['accessed']))
+                    ' <span class="muted">· %s · checked %s · source %d</span></p>') % (
+                        E(source['url']), E(source['title']), E(host(source['url'])), E(source['accessed']), entry['source'] + 1)
         items.append(('<li class="cr %s" data-report="%s"><div class="crh">%s'
                       '<span class="muted small">%s</span></div><p>%s</p>%s</li>') % (
             style, group, tag(entry['type']), E(entry['date'] + (' · ' + tone if tone else '')),
@@ -519,7 +519,8 @@ def render(rev, st, names, document, ctx=None):
                 or not urlsplit(src[index]['url']).hostname or not report['date'].strip()):
             raise ValueError(f"{rev['slug']}: dated reports require a valid public source URL")
     ps = rev['pricing_source']
-    if type(ps) is not int or not 0 <= ps < len(src):
+    price_refs = [ps, *rev.get('pricing_sources', [])]
+    if any(type(i) is not int or not 0 <= i < len(src) for i in price_refs):
         raise ValueError(f"{rev['slug']}: invalid pricing citation")
     pf = performance(rev)
     toc = [('answer', 'Short answer'), ('verdict', 'Strengths and concerns'), ('performance', 'Performance'), ('record', 'Track record'), ('prices', 'Prices'),
@@ -544,10 +545,13 @@ def render(rev, st, names, document, ctx=None):
     answer = '<section class="panel edcard essay answer2" id="answer"><h2>Is %s legit?</h2><p class="sak">%sShort answer</p><div class="prose">%s%s</div></section>' % (
         E(rev['name']), icon('shield'), top, paras(rev['short_answer'][1:]))
     rows = ''.join('<tr><th scope="row">%s</th><td data-k="Price and access">%s</td><td data-k="Refunds and conditions">%s</td></tr>' % tuple(E(x) for x in r) for r in rev['pricing'])
+    price_links = ''.join(
+        '<li><a href="%s" rel="nofollow noopener">%s</a> · checked %s</li>' %
+        (E(src[i]['url']), E(src[i]['title']), E(src[i]['accessed'])) for i in price_refs)
     prices = ('<section class="panel edcard" id="prices"><h2>What it costs</h2><p class="lede tight">%s %s</p>'
-              '<div class="tw"><table class="ptab"><thead><tr><th class="l">Plan</th><th class="l">Price and access</th><th class="l">Refunds and conditions</th></tr></thead>'
-              '<tbody>%s</tbody></table></div><p class="muted small">Source: <a href="%s" rel="nofollow noopener">%s</a>, checked %s.</p></section>') % (
-        tag('Price source'), E(rev['pricing_intro']), rows, E(src[ps]['url']), E(src[ps]['title']), E(src[ps]['accessed']))
+              '<div class="tw"><table class="ptab"><thead><tr><th class="l">Plan</th><th class="l">Price and access</th><th class="l">Terms and coverage</th></tr></thead>'
+              '<tbody>%s</tbody></table></div><ul class="muted small">%s</ul></section>') % (
+        tag('Price source checked ' + src[ps]['accessed']), E(rev['pricing_intro']), rows, price_links)
     guar = '<section class="panel edcard essay" id="guarantee"><h2>Refunds and guarantees</h2><div class="prose">%s</div></section>' % paras(rev['guarantee'])
     crow = ''.join('<li><div>%s%s</div><span class="muted small">%s</span></li>' % (tag(c['status']), ('<q>%s</q>' % E(c['claim'][1:-1])) if c['claim'].count('"') == 2 and c['claim'].startswith('"') and c['claim'].endswith('"') else '<p class="cq">%s</p>' % E(c['claim']), E(c['where'])) for c in rev['claims'])
     claims = ('<section class="panel edcard" id="claims"><h2>What they advertise</h2><p class="lede tight">We checked the claims below against the pages cited for %s on %s unless another date is shown. '
@@ -574,8 +578,20 @@ def render(rev, st, names, document, ctx=None):
     rel = '<section class="edsec relsec"><h2>Related reviews</h2><div class="relrow">%s</div></section>' % ''.join(
         '<a class="rel" href="%s.html">%s<div><span>Review</span><b>%s</b><em>%s</em></div></a>' % (
             s, logo(s, names.get(s, s), logos, True), E(names.get(s, s)), E(labels.get(s) or '')) for s in rev['related'])
-    sources = ('<section class="panel edcard srcpanel" id="sources"><h2>Sources</h2><ol class="src">%s</ol></section>') % ''.join(
-        '<li><a href="%s" rel="nofollow noopener">%s</a> <span class="muted small">accessed %s</span></li>' % (E(s['url']), E(s['title']), E(s['accessed'])) for s in src)
+    report_refs = {c['source'] for c in rev['customers'] if c.get('source') is not None}
+    source_rows = []
+    for i, s in enumerate(src):
+        uses = []
+        if i in price_refs:
+            uses.append('<a href="#prices">Prices</a>')
+        if i in report_refs:
+            uses.append('<a href="#customers">Feedback</a>')
+        source_rows.append('<li id="source-%d"><a href="%s" rel="nofollow noopener">%s</a> '
+                           '<span class="muted small">accessed %s%s</span></li>' % (
+                               i + 1, E(s['url']), E(s['title']), E(s['accessed']),
+                               ''.join(' · ' + use for use in uses)))
+    sources = ('<section class="panel edcard srcpanel" id="sources"><h2>Sources</h2>'
+               '<ol class="src">%s</ol></section>') % ''.join(source_rows)
     standards = ('<section class="panel edcard" id="standards"><h2 id="corrections">How we review, corrections and right of reply</h2><div class="prose">'
                  '<p>This review of %s includes %d citations. We reviewed the service on %s. %s can reply or send a correction through our '
                  '<a href="../contact.html">contact page</a>; changes are dated here. <a href="how-we-rate.html">How we rate a service</a> · <a href="../about.html">Our standards</a>.</p>'

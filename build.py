@@ -3298,7 +3298,7 @@ def _write_editorial(site, cappers=None):
     v2_stats = reviewv2.board_stats(cappers or [])
     logo_path = root / 'review_logos.json'
     v2_ctx = {'logos': json.loads(logo_path.read_text(encoding='utf-8')) if logo_path.is_file() else {}, 'cappers': cappers or [], 'who': _who,
-              'labels': {r['slug']: r.get('verdict') for r in reviews['reviews']}, 'v': '?v=1207'}
+              'labels': {r['slug']: r.get('verdict') for r in reviews['reviews']}, 'v': '?v=1221b'}
     if os.path.isdir(os.path.join(HERE, 'logos')):   # seller logos shown on the review pages
         shutil.copytree(os.path.join(HERE, 'logos'), os.path.join(site, 'logos'), dirs_exist_ok=True)
     book = json.loads(book_path.read_text(encoding='utf-8'))
@@ -3384,12 +3384,28 @@ def _write_editorial(site, cappers=None):
             ]
             ld['@graph'].append({'@type': 'FAQPage', 'mainEntity': [
                 {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in rev_faq]})
+        detail = v2.get(rev['slug'])
+        search = [rev['name'], rev['slug']]
+        flags, evidence = [], []
+        if detail:
+            search.append(reviewv2.host(detail['sources'][detail['pricing_source']]['url']))
+            kinds = [entry['type'] for entry in detail['customers']]
+            buyers = kinds.count('Customer report')
+            if buyers:
+                flags.append('buyers')
+            if any(kind in ('Forum post', 'Forum allegation') for kind in kinds):
+                flags.append('forum')
+            pf = reviewv2.performance(detail)
+            flags.append(pf['basis'] if pf else 'none')
+            evidence.append('%d customer report%s' % (buyers, '' if buyers == 1 else 's') if buyers else 'No separate customer report')
+            evidence.append(('%d graded plays' if pf['basis'] == 'tracked' else '%d reconstructed plays') % pf['n'] if pf else 'No Watchdog play log')
+            evidence.append('Reviewed ' + detail['checked'])
         cards.append(
-            '<a class="rev" data-name="%s" href="%s.html">'
+            '<a class="rev" data-name="%s" href="%s.html" data-evidence="%s">'
             '<span class="badge %s">%s</span><span class="muted small">%s</span><b>%s</b>'
-            '<span class="dekline">%s</span></a>' % (
-                _esc(rev['name'].lower()), rev['slug'], badge_class, _esc(verdict),
-                _esc(rev['kind']), _esc(rev['name']), _esc(rev['dek'])))
+            '<span class="dekline">%s</span><span class="revproof small">%s</span></a>' % (
+                _esc(' '.join(search).lower()), rev['slug'], ' '.join(flags), badge_class, _esc(verdict),
+                _esc(rev['kind']), _esc(rev['name']), _esc(rev['dek']), _esc(' · '.join(evidence))))
         if verdict == 'Scam':
             plate = (
                 '<aside class="plate scam"><div class="seal" aria-hidden="true"><b>!</b><span>Scam</span></div>'
@@ -3536,23 +3552,48 @@ def _write_editorial(site, cappers=None):
 <div class="seal" aria-hidden="true"><b>NR</b><span>Not rated</span></div>
 <p class="plate-k">This edition</p>
 <p class="plate-v">No scores</p>
-<p class="muted small">Checked %s. <a href="how-we-rate.html">How the 100 point rating works</a>.</p>
+<p class="muted small">%s reviews. <a href="how-we-rate.html">How the 100 point rating works</a>.</p>
 </aside>
 </header>
 <div class="disclosure"><b>No score on this edition</b><p class="muted">%s</p></div>
-<div class="fld revsearch"><label for="revq">Search reviews</label><input id="revq" placeholder="Search a name or a site" aria-label="Search reviews"></div>
+<div class="revtools">
+<div class="fld"><label for="revq">Search reviews</label><input type="search" id="revq" placeholder="Name, site or keyword"></div>
+<div class="fld"><label for="revfilter">Evidence in the review</label>
+<select id="revfilter"><option value="">All services</option><option value="buyers">Customer reports</option><option value="forum">Forum discussion</option><option value="tracked">Watchdog graded plays</option><option value="reconstructed">Reconstructed records</option><option value="none">No Watchdog play log</option></select></div>
+<button class="btn" type="button" id="revreset">Clear filters</button></div>
+<p class="muted small">Customer reports describe first-hand experiences. We count entries, and cannot independently confirm every purchase. A graded sample may cover only public picks.</p>
 <p class="muted"><a href="../learn/what-bettors-say-about-handicappers.html">What bettors say about online handicappers</a>: our report on 165 customer reviews of 11 services.</p>
 <p class="muted"><a href="compare-paid-pick-services.html">Paid pick services compared</a>: price, refund terms and public record, side by side.</p>
+<p id="revcount" role="status"></p>
 <div class="revgrid" id="revgrid">%s</div>
 <p class="muted small revfoot"><a href="../how-we-grade.html">How a record is graded</a> · <a href="../cappers.html">Established rankings</a> · <a href="../the-board.html">The board</a> · <a href="../sportsbooks/">Sportsbook research</a>.</p>
 <script>
-document.getElementById('revq').addEventListener('input', function () {
-  var q = this.value.trim().toLowerCase();
-  document.querySelectorAll('#revgrid .rev').forEach(function (el) {
-    el.style.display = !q || el.getAttribute('data-name').indexOf(q) >= 0 || el.textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none';
+(function () {
+  const query = document.getElementById('revq'), filter = document.getElementById('revfilter');
+  const cards = document.querySelectorAll('#revgrid .rev');
+  Array.from(filter.options).forEach(function (option) {
+    if (option.value && !Array.from(cards).some(el => el.dataset.evidence.split(' ').includes(option.value))) option.remove();
   });
-});
-</script>''' % (_esc(reviews['intro']), _esc(reviews['checked']), _esc(reviews['unrated_note']), ''.join(cards))
+  function refresh() {
+    const q = query.value.trim().toLowerCase();
+    let shown = 0;
+    cards.forEach(function (el) {
+      const matches = el.dataset.name.includes(q) || el.textContent.toLowerCase().includes(q);
+      el.hidden = !matches || (filter.value !== '' && !el.dataset.evidence.split(' ').includes(filter.value));
+      if (!el.hidden) shown++;
+    });
+    document.getElementById('revcount').textContent = shown ? shown + ' of ' + cards.length + ' services' : 'No matches. Try another name or clear the filters.';
+  }
+  query.addEventListener('input', refresh);
+  filter.addEventListener('change', refresh);
+  document.getElementById('revreset').addEventListener('click', function () {
+    query.value = filter.value = '';
+    refresh();
+    query.focus();
+  });
+  refresh();
+})();
+</script>''' % ('Find paid picks, newsletters and marketplaces by name or website. Filter by the evidence available for each service.', len(cards), _esc(reviews['unrated_note']), ''.join(cards))
     communities = json.loads((root / 'communities.json').read_text(encoding='utf-8'))
     community_html = research_ui.community_comparison(communities)
     if community_html:
