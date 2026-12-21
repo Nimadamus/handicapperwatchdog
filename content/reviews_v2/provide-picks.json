@@ -1,0 +1,147 @@
+{
+  "slug": "provide-picks",
+  "name": "Provide Picks",
+  "legal_name": "Whop storefront: Provide Picks",
+  "kind": "VIP Discord with sports tips and analysis",
+  "checked": "21 Dec 2026",
+  "checked_iso": "2026-12-21",
+  "updated_iso": "2026-12-21",
+  "title": "Provide Picks review 2026 | Paid picks and buyer reports",
+  "description": "Provide Picks buyers praised detailed explanations. One buyer described a discounted two-week pass and said they quit following before it ended.",
+  "h1": "Provide Picks review",
+  "dek": "Provide Picks buyers praised detailed explanations. One buyer described a discounted two-week pass and said they quit following before it ended.",
+  "status": {
+    "label": "Not verified",
+    "note": "Buyer reports are public. We have no verified record for the full paid service."
+  },
+  "glance": [
+    [
+      "Package",
+      "Provide Picks Sports Tips"
+    ],
+    [
+      "Price seen",
+      "$19.99 every two weeks"
+    ],
+    [
+      "Guarantee",
+      "Support tickets available"
+    ],
+    [
+      "Full public record",
+      "No complete ledger in the linked offer"
+    ],
+    [
+      "Source",
+      "Whop customer reviews"
+    ]
+  ],
+  "short_answer": [
+    "Two members liked the reasoning behind the selections. A third described a rough second week and questioned the soccer advice. All three posts are old enough that a recent sample matters.",
+    "The VIP listing includes daily tips and giveaways. Its FAQ also describes guides to bankroll management and unit sizes. The displayed price would cover 14 days, with two periods costing $39.98."
+  ],
+  "pricing_intro": "This is the option displayed on Whop on 21 December 2026. Older buyers may have paid different rates.",
+  "pricing": [
+    [
+      "Provide Picks Sports Tips",
+      "$19.99 every two weeks",
+      "Support tickets available"
+    ]
+  ],
+  "pricing_source": 0,
+  "guarantee": [
+    "The seller directs refund requests to support tickets in Discord. The FAQ gives no approval criteria or deadline. Ask how to reach billing support if you lose access to the group."
+  ],
+  "claims": [
+    {
+      "claim": "\"Join our VIP Discord for expert analysis, daily tips, exclusive giveaways\"",
+      "where": "Provide Picks Sports Tips on Whop",
+      "status": "Seller claim"
+    }
+  ],
+  "claims_note": [
+    "The listing describes giveaways but gives no dollar value a subscriber can count against the membership fee."
+  ],
+  "record": [
+    "The dissatisfied subscriber says they skipped some soccer picks. Their personal outcome and the results they estimated for the entire chat are two different figures. Neither can be reconstructed from this post."
+  ],
+  "our_data": {
+    "matched": false,
+    "text": "We have no independently graded record for the full Provide Picks Sports Tips package. The customer reports below do not count as graded picks."
+  },
+  "customers_intro": "Whop displayed 26 ratings, including one one-star review. We left out two posts tagged Free Membership. Both favorable Sports Tips comments below appeared on the same date. We paraphrased selected posts. Featured reviews use UTC dates. For relative dates, open See all reviews and select 1 star. The filter may include other plans. We could not check receipts or account statements.",
+  "customers": [
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "27 Aug 2024",
+      "text": "A member who had joined about two months earlier liked the range of sports and esports, the explanations and the activity in the group.",
+      "source": 1
+    },
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "27 Aug 2024",
+      "text": "Four days after purchase, another member recommended the premium Discord for the level of detail in its picks.",
+      "source": 2
+    },
+    {
+      "type": "Customer report",
+      "tone": "Negative",
+      "date": "2 years ago as of 21 Dec 2026",
+      "text": "A buyer drawn by Reddit results and a discount reported breaking even in the first week. They described a much weaker second week, skipped some soccer plays and stopped following with time left on the pass.",
+      "source": 3
+    }
+  ],
+  "conflicts": [
+    "Whop hosts both the checkout and the ratings. We checked critical posts separately because the featured selection can leave them out. We could not establish whether any reviewer received an incentive."
+  ],
+  "strengths": [
+    "Buyers at two different stages of membership both singled out the explanations accompanying picks."
+  ],
+  "concerns": [
+    "The detailed feedback comes from an older group of buyers. The current listing does not show a full recent card that a reader could compare with those accounts."
+  ],
+  "checklist": [
+    "Request a sample of the current analysis for the sport you follow.",
+    "Get a contact address for billing issues outside Discord."
+  ],
+  "faq": [
+    [
+      "Is there a free trial?",
+      "The discounted two-week purchase described by one reviewer was paid. The current Sports Tips listing shows a price of $19.99 for two weeks."
+    ],
+    [
+      "How quickly should access start?",
+      "The FAQ promises immediate Discord access after purchase. Save the order confirmation in case the role fails to appear."
+    ]
+  ],
+  "related": [
+    "purdyspicks",
+    "parlayscience",
+    "michael-fiddle"
+  ],
+  "sources": [
+    {
+      "title": "Provide Picks Sports Tips on Whop",
+      "url": "https://whop.com/providepicks/providepicks/",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop review rev_7cTNg7AgB9yy2D",
+      "url": "https://whop.com/providepicks/providepicks/#:~:text=Top%20notch%20capper.%20Fantastic%2C%20thriving",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop review rev_vdRUsjHS09vHa8",
+      "url": "https://whop.com/providepicks/providepicks/#:~:text=Hands%20down%20one%20of%20the",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop one-star reviews, @karanjotsb11",
+      "url": "https://whop.com/providepicks/providepicks/",
+      "accessed": "21 Dec 2026"
+    }
+  ],
+  "record_table": {}
+}

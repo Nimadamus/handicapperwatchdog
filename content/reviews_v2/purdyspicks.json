@@ -1,0 +1,147 @@
+{
+  "slug": "purdyspicks",
+  "name": "PurdysPicks",
+  "legal_name": "Whop storefront: PurdysPicks",
+  "kind": "Multisport picks and private chat",
+  "checked": "21 Dec 2026",
+  "checked_iso": "2026-12-21",
+  "updated_iso": "2026-12-21",
+  "title": "PurdysPicks review 2026 | Paid picks and buyer reports",
+  "description": "PurdysPicks buyers disagree on the value of VIP. One described learning from Discord, while another preferred the free picks and criticized the player props.",
+  "h1": "PurdysPicks review",
+  "dek": "PurdysPicks buyers disagree on the value of VIP. One described learning from Discord, while another preferred the free picks and criticized the player props.",
+  "status": {
+    "label": "Not verified",
+    "note": "Buyer reports are public. We have no verified record for the full paid service."
+  },
+  "glance": [
+    [
+      "Package",
+      "Monthly Pass"
+    ],
+    [
+      "Price seen",
+      "$49.99 per month on sale"
+    ],
+    [
+      "Guarantee",
+      "No refunds stated"
+    ],
+    [
+      "Full public record",
+      "No complete ledger in the linked offer"
+    ],
+    [
+      "Source",
+      "Whop customer reviews"
+    ]
+  ],
+  "short_answer": [
+    "The case for upgrading depends on what you want from the private chat. One longtime member valued what they learned there. A buyer who compared the free and VIP selections came away disappointed.",
+    "The monthly option showed $49.99 against a regular $62.49. The seller describes daily cards across pro and college sports, with a typical range of two to twelve plays a day."
+  ],
+  "pricing_intro": "This is the option displayed on Whop on 21 December 2026. Older buyers may have paid different rates.",
+  "pricing": [
+    [
+      "Monthly Pass",
+      "$49.99 per month on sale",
+      "No refunds stated"
+    ]
+  ],
+  "pricing_source": 0,
+  "guarantee": [
+    "The FAQ rules out refunds. The listing says passes renew automatically and members can cancel. Check when cancellation takes effect and keep a copy of the confirmation."
+  ],
+  "claims": [
+    {
+      "claim": "\"Daily premium pick cards\"",
+      "where": "Monthly Pass on Whop",
+      "status": "Seller claim"
+    }
+  ],
+  "claims_note": [
+    "A daily card can vary in length. The FAQ ties the number of plays to the schedule and the opportunities Purdy sees."
+  ],
+  "record": [
+    "A comparison of the free and paid services needs both cards from the same dates, with the odds available at release. Separating props from straight bets would also help test the specific criticism a buyer raised."
+  ],
+  "our_data": {
+    "matched": false,
+    "text": "We have no independently graded record for the full Monthly Pass package. The customer reports below do not count as graded picks."
+  },
+  "customers_intro": "Whop displayed 60 ratings, including five one-star ratings. We excluded two featured comments tagged Free Discord. The remaining featured posts carry the PurdysPicks name without identifying a pass length. We paraphrased selected posts. Featured reviews use UTC dates. For relative dates, open See all reviews and select 1 star. The filter may include other plans. We could not check receipts or account statements.",
+  "customers": [
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "8 Aug 2026",
+      "text": "About nine months after purchase, a member said they had learned from the Discord and considered the cost worthwhile.",
+      "source": 1
+    },
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "4 Aug 2026",
+      "text": "One buyer reported an encouraging start after three days. The post supplies no odds, amounts or full card.",
+      "source": 2
+    },
+    {
+      "type": "Customer report",
+      "tone": "Negative",
+      "date": "2 months ago as of 21 Dec 2026",
+      "text": "After about a month, a reviewer said the free picks had raised expectations. They disliked the VIP player props and described uneven results on straight bets.",
+      "source": 3
+    }
+  ],
+  "conflicts": [
+    "Whop hosts both the checkout and the ratings. We checked critical posts separately because the featured selection can leave them out. We could not establish whether any reviewer received an incentive."
+  ],
+  "strengths": [
+    "The FAQ gives a typical daily volume, which helps buyers estimate how many alerts to expect."
+  ],
+  "concerns": [
+    "The two favorable accounts give no matched comparison of free and paid plays. The one direct comparison we found was unfavorable."
+  ],
+  "checklist": [
+    "Ask for an example of a VIP card alongside that day’s free release.",
+    "Confirm whether the 20% discount repeats when the month ends."
+  ],
+  "faq": [
+    [
+      "What does the monthly pass include?",
+      "The listing names daily picks, suggested units and private chat. It lists NFL, NBA, MLB, NHL, college football, college basketball and UFC."
+    ],
+    [
+      "Do the ratings cover the monthly pass alone?",
+      "The same page features comments associated with free access. The overall score cannot isolate the monthly pass."
+    ]
+  ],
+  "related": [
+    "provide-picks",
+    "clvprophets",
+    "your-best-handicapper"
+  ],
+  "sources": [
+    {
+      "title": "Monthly Pass on Whop",
+      "url": "https://whop.com/purdyspicks/monthly-pass-04/",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop review rev_HH4J68wQdDtEyP",
+      "url": "https://whop.com/purdyspicks/monthly-pass-04/#:~:text=I%20trust%20in%20Purdy%21%21%21%20The",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop review rev_F8LB8vsYvgFtVf",
+      "url": "https://whop.com/purdyspicks/monthly-pass-04/#:~:text=Crazy%20work%20dawg%20ngl%20thot",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop one-star reviews, @silverfoxxxx",
+      "url": "https://whop.com/purdyspicks/monthly-pass-04/",
+      "accessed": "21 Dec 2026"
+    }
+  ],
+  "record_table": {}
+}

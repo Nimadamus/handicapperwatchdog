@@ -1,0 +1,147 @@
+{
+  "slug": "clvprophets",
+  "name": "CLVProphets",
+  "legal_name": "Whop storefront: CLVProphets",
+  "kind": "Straight picks and group chat",
+  "checked": "21 Dec 2026",
+  "checked_iso": "2026-12-21",
+  "updated_iso": "2026-12-21",
+  "title": "CLVProphets review 2026 | Paid picks and buyer reports",
+  "description": "CLVProphets lists a three-day Straights option at $49.99. Buyers described sharply different opening days, and one featured review covers a separate product.",
+  "h1": "CLVProphets review",
+  "dek": "CLVProphets lists a three-day Straights option at $49.99. Buyers described sharply different opening days, and one featured review covers a separate product.",
+  "status": {
+    "label": "Not verified",
+    "note": "Buyer reports are public. We have no verified record for the full paid service."
+  },
+  "glance": [
+    [
+      "Package",
+      "CLVProphets Straights"
+    ],
+    [
+      "Price seen",
+      "$49.99 every three days"
+    ],
+    [
+      "Guarantee",
+      "No loss reimbursement shown"
+    ],
+    [
+      "Full public record",
+      "No complete ledger in the linked offer"
+    ],
+    [
+      "Source",
+      "Whop customer reviews"
+    ]
+  ],
+  "short_answer": [
+    "Check the length of the pass first. The listing displays a three-day price. Ten consecutive periods at that rate would cost $499.90 for 30 days, though Whop also lists other options.",
+    "The seller describes data-based straight plays. We excluded a featured review tagged Lottos because that buyer was evaluating a different package."
+  ],
+  "pricing_intro": "This is the option displayed on Whop on 21 December 2026. Older buyers may have paid different rates.",
+  "pricing": [
+    [
+      "CLVProphets Straights",
+      "$49.99 every three days",
+      "No loss reimbursement shown"
+    ]
+  ],
+  "pricing_source": 0,
+  "guarantee": [
+    "The listing does not say that a losing run earns a refund or an extension. Confirm whether the three-day option renews and when the next charge would fall."
+  ],
+  "claims": [
+    {
+      "claim": "\"+EV straight plays powered by data\"",
+      "where": "CLVProphets Straights on Whop",
+      "status": "Seller claim"
+    }
+  ],
+  "claims_note": [
+    "A positive expected value is a forecast. The quoted line gives no model inputs or historical sample size."
+  ],
+  "record": [
+    "Expected value depends on the probability estimate and the odds a member can obtain. The offer gives no sequence of opening prices, closing lines and settled results to test that estimate."
+  ],
+  "our_data": {
+    "matched": false,
+    "text": "We have no independently graded record for the full CLVProphets Straights package. The customer reports below do not count as graded picks."
+  },
+  "customers_intro": "Whop showed 151 ratings. Five were one-star ratings. The reviews below include two tagged Straights and a complaint whose tier is unclear. We paraphrased selected posts. Featured reviews use UTC dates. For relative dates, open See all reviews and select 1 star. The filter may include other plans. We could not check receipts or account statements.",
+  "customers": [
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "27 Sep 2026",
+      "text": "A new member liked the chat and claimed a large gain on joining day. The post supplies no tickets or longer history.",
+      "source": 1
+    },
+    {
+      "type": "Customer report",
+      "tone": "Positive",
+      "date": "9 Dec 2025",
+      "text": "Three days after purchase, a buyer highlighted specific calls in chat and described more good stretches than bad ones.",
+      "source": 2
+    },
+    {
+      "type": "Customer report",
+      "tone": "Negative",
+      "date": "3 months ago as of 21 Dec 2026",
+      "text": "One buyer reported losing ten units in the first day and mentioned consecutive losses on promoted selections. The post gives no price or stake breakdown.",
+      "source": 3
+    }
+  ],
+  "conflicts": [
+    "Whop hosts both the checkout and the ratings. We checked critical posts separately because the featured selection can leave them out. We could not establish whether any reviewer received an incentive."
+  ],
+  "strengths": [
+    "Two buyers described the chat as useful and gave a sense of what they followed there."
+  ],
+  "concerns": [
+    "Both the most enthusiastic and the most critical short-term accounts cover very little time. Neither establishes a typical month."
+  ],
+  "checklist": [
+    "Verify the package name and charge interval at checkout.",
+    "Request a dated list of straight plays that excludes lottery slips."
+  ],
+  "faq": [
+    [
+      "Did the longer featured review cover Straights?",
+      "The review posted about three months after purchase was tagged Lottos. We left it out of the Straights assessment."
+    ],
+    [
+      "How many three-day charges cover a week?",
+      "Two cover six days. A third period would take coverage to nine days and the total to $149.97 at the displayed rate."
+    ]
+  ],
+  "related": [
+    "parlayscience",
+    "purdyspicks",
+    "road-to-millions"
+  ],
+  "sources": [
+    {
+      "title": "CLVProphets Straights on Whop",
+      "url": "https://whop.com/clv-prophets/products/clvprophets-vip/",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop review rev_Regw4XNm5CFY8A",
+      "url": "https://whop.com/clv-prophets/products/clvprophets-vip/#:~:text=The%20best%20chat%20in%20the",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop review rev_ewE5GvkngiyC2O",
+      "url": "https://whop.com/clv-prophets/products/clvprophets-vip/#:~:text=Honestly%2C%20some%20great%20call%20outs",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Whop one-star reviews, @user3c3c1779034",
+      "url": "https://whop.com/clv-prophets/products/clvprophets-vip/",
+      "accessed": "21 Dec 2026"
+    }
+  ],
+  "record_table": {}
+}
