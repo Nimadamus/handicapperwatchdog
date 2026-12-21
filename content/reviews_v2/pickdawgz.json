@@ -5,7 +5,7 @@
   "kind": "Pick marketplace with about 30 handicappers, a large YouTube channel and daily paid packages",
   "checked": "20 Nov 2026",
   "checked_iso": "2026-11-20",
-  "updated_iso": "2026-11-22",
+  "updated_iso": "2026-12-21",
   "title": "PickDawgz Review 2026: Pricing, Record, Is It Worth It?",
   "description": "PickDawgz review, checked 20 Nov 2026: picks from $24.99, passes to $1,400, a credit only guarantee, and 1,102 house picks recounted.",
   "h1": "PickDawgz review",
@@ -56,7 +56,7 @@
     "PickDawgz is a real and large business. Its terms name Dawn Patrol LLC as the owner, its domain dates to 2019, and its YouTube channel had 287K subscribers on 20 Nov 2026. It sells picks from many handicappers, not one person, and most of its audience comes for free daily videos. Mitch Wilson, the longtime host whose note still signs the About page, died in late 2024, according to a fan tribute thread; fans still mention him in comments.",
     "Whether the paid picks make money is a different question. Each handicapper page has a pick history with lines and odds, which is more than many sellers show, but it is kept and graded by the same site that sells the picks. The package titles lean on short hot runs such as \"21-8 Run\" and \"6-0 BANK SHOT RUN\".",
     "We tested one claim ourselves. The house handicapper, PickDawgz TopDawgz, is sold as \"#1 Overall Profit last 365 days\" with \"+2548\" for 12 months. Paging through its history, we counted 1,102 graded picks from 20 Nov 2025 to 19 Nov 2026: 548 wins, 539 losses and 15 pushes. At $100 a pick that is about $2,444 profit, close to the site's number, or roughly 2% on money risked. Nearly all of it came from WNBA and NHL; NBA and NFL picks lost money.",
-    "Independent buyer reports of paid results are few: one Reddit poster in 2020 bought computer picks for months and learned to fade them, and one in 2026 said paid picks from two handicappers brought the worst losses of his life. Treat PickDawgz as a busy store with free content and paid upsells, not a proven winner."
+    "One 2020 commenter preferred making their own bets after trying the computer picks. A 2026 commenter reported losses following two individual handicappers. Those accounts cover different products and give no basis for estimating returns across the marketplace."
   ],
   "pricing_intro": "Prices below were on pickdawgz.com on 20 Nov 2026, a Friday. Daily packages change every day, so single play prices are a snapshot of one card; the site lists about 30 handicappers. New buyers are offered code WELCOME30 for a first premium pick on the house.",
   "pricing": [
@@ -145,7 +145,7 @@
     "text": "In this edition no PickDawgz pick history is matched to a Watchdog graded record, so we make no claim about how its handicappers perform beyond our count of the history the site itself posts.",
     "context": "For scale: PickDawgz says its top 7 cappers average 62% winners, while its house handicapper won 50.4% of its picks over the last 12 months by our count."
   },
-  "customers_intro": "Independent buyer posts about PickDawgz are few. Most online talk is about its free YouTube shows, not its paid packages.",
+  "customers_intro": "Two Reddit commenters described purchases six years apart. One tried computer picks and the other followed two individual handicappers. Neither provided a complete betting log. We list free audience reactions separately.",
   "customers": [
     {
       "type": "Our summary",
@@ -162,11 +162,11 @@
       "source": 5
     },
     {
-      "type": "Forum allegation",
+      "type": "Customer report",
       "tone": "Negative",
       "date": "14 Oct 2026",
-      "text": "A Reddit poster said they paid for the picks of two PickDawgz handicappers and lost more money than ever before, with five day losing streaks of about 14 units. They claimed the site must be working with sportsbooks. They gave no proof and we could not verify any of it.",
-      "source": 7
+      "text": "SadRecommendation134 said they paid for selections from two handicappers and described losing about 14 units over a five-day stretch. The comment contains no bet slips, odds or list of plays to check. We found no supporting evidence for the writer’s speculation about the cause.",
+      "source": 21
     },
     {
       "type": "Forum post",
@@ -190,11 +190,18 @@
       "source": 10
     },
     {
-      "type": "Forum post",
+      "type": "Customer report",
       "tone": "Mixed",
       "date": "30 Aug 2020",
-      "text": "Asked about the PickDawgz YouTube channel, one bettor said they watched daily and bought the computer picks for a few months, then got better at knowing when to fade them and enjoyed betting more on their own picks. Another liked the free articles, and a third called them \"dart board analysts\".",
-      "source": 6
+      "text": "Phillyb69 said they bought computer picks for a few months. They described learning when to bet against the picks and enjoying their own selections more. They gave no win rate or dollar result.",
+      "source": 22
+    },
+    {
+      "type": "Forum post",
+      "tone": "Mixed",
+      "date": "Aug 2020",
+      "source": 6,
+      "text": "In the same thread, one viewer preferred the free articles to the videos. Another dismissed the analysis. Neither described a paid subscription."
     },
     {
       "type": "Forum post",
@@ -387,6 +394,16 @@
       "title": "PickDawgz TopDawgz pick history, pages 1 to 118 (30 Oct 2025 to 19 Nov 2026)",
       "url": "https://pickdawgz.com/handicapper/pickdawgz-topdawgz/?ph_page=2#pick_history",
       "accessed": "20 Nov 2026"
+    },
+    {
+      "title": "Reddit · SadRecommendation134 on picks from two handicappers",
+      "url": "https://www.reddit.com/r/sportsbetting/comments/1l70xo3/comment/pgnkffe/",
+      "accessed": "21 Dec 2026"
+    },
+    {
+      "title": "Reddit · Phillyb69 on computer picks",
+      "url": "https://www.reddit.com/r/sportsbook/comments/ijbrdu/comment/g3cml1t/",
+      "accessed": "21 Dec 2026"
     }
   ],
   "pricing_source": 2
