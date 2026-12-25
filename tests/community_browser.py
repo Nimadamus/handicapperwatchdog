@@ -11,7 +11,7 @@ def exercise(browser, base, width):
     page = browser.new_page(viewport={'width': width, 'height': 930}, has_touch=width < 600)
     page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
     page.set_default_timeout(4000)
-    path = base + 'reviews/index.html#'
+    path = base + 'reviews/#'
     page.goto(path + 'communities')
     assert page.locator('.community-owner').first.is_visible()
     assert not page.locator('#revgrid').is_visible()
@@ -87,7 +87,7 @@ if __name__ == '__main__':
                     exercise(b,base,width)
                 p=b.new_page(java_script_enabled=False)
                 p.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) else r.abort())
-                p.goto(base+'reviews/index.html#communities')
+                p.goto(base+'reviews/#communities')
                 assert p.locator('.community-review:visible').count()==4
                 assert p.locator('.community-topic:visible').count()==7
                 print('Static content PASS')

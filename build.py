@@ -31,6 +31,7 @@ from urllib.parse import quote
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 
+import publisher
 import review_framework as research_ui
 
 BASE = 'https://trustmyrecord.com/around-the-web/'
@@ -39,7 +40,7 @@ KEY = (os.environ.get('HWD_MASK_KEY') or secrets.token_hex(16)).encode()
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.cache', 'profiles')
 SITE = os.path.join(HERE, '_site')
-STATIC = ('research_math.js', 'research_tools.js', 'research_tools.css', 'community-review.js', 'sportsbook-comparison.js', 'site-search.js', 'index.html', 'home.css', 'arena.css', 'arena.js', 'watchdog-gold.png', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'ranked-pending.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
+STATIC = ('research_math.js', 'research_tools.js', 'research_tools.css', 'community-review.js', 'sportsbook-comparison.js', 'site-search.js', 'directory.js', 'index.html', 'home.css', 'arena.css', 'arena.js', 'watchdog-gold.png', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'ranked-pending.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
           'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'favicon.ico', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'review2.js', 'review-stadium.webp', 'CNAME', 'robots.txt', 'llms.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
 PROFILE_TTL = int(os.environ.get('HWD_PROFILE_TTL', str(6 * 3600)))
 MAX_FETCH = int(os.environ.get('HWD_MAX_FETCH', '400'))
@@ -1454,7 +1455,10 @@ def _save_lastmods(seen):
 def _hashed_lastmod(seen, filename, path, today):
     """lastmod for a page with no dateModified of its own: the date its content last really changed (30 Nov 2026)."""
     with open(path, 'rb') as f:
-        digest = hashlib.sha1(_VOLATILE.sub('', f.read().decode('utf-8', 'replace')).encode('utf-8')).hexdigest()
+        text = f.read().decode('utf-8', 'replace')
+    # The menu and the footer are the same on every page: a new link there does not make a page newer.
+    text = re.sub(r'<header class="top.*?</header>|<footer class="foot".*?</footer>', '', text, flags=re.S)
+    digest = hashlib.sha1(_VOLATILE.sub('', text).encode('utf-8')).hexdigest()
     old = seen.get(filename)
     if old and old[0] == digest and old[1] <= today:
         return old[1]
@@ -1481,7 +1485,7 @@ def _write_sitemap(site, lastmod):
                 if folder == 'handicappers' and name != 'index.html' and not SEO_PREVIEW:  # HWD_PREVIEW_SEO lists the gated profiles (noindex ones are skipped below)
                     continue  # profile pages are templated records; only the directory goes in the sitemap
                 loc ='https://handicapperwatchdog.com/' + folder + '/' + name
-                if folder in ('sportsbooks', 'learn', 'research', 'handicappers') and name == 'index.html':
+                if folder in ('reviews', 'sportsbooks', 'learn', 'research', 'handicappers') and name == 'index.html':
                     loc = 'https://handicapperwatchdog.com/%s/' % folder
                 entries.append((folder + '/' + name, loc, freq, priority))
             elif folder == 'sportsbooks' and os.path.isdir(path) and os.path.isfile(os.path.join(path, 'index.html')):
@@ -1556,7 +1560,7 @@ _CARET = ('<svg class="car" width="10" height="6" viewBox="0 0 10 6" aria-hidden
 NAV_ITEMS = (
     ('cappers.html', 'Rankings', (('handicappers/', 'Handicapper directory'), ('compare.html', 'Compare records'),
                                   ('the-board.html', 'The board'), ('how-we-grade.html', 'How we grade'))),
-    ('reviews/index.html', 'Reviews', (('reviews/index.html#communities', 'Betting communities'),
+    ('reviews/', 'Reviews', (('reviews/#communities', 'Betting communities'),
                                        ('reviews/compare-paid-pick-services.html', 'Compare pick services'),
                                        ('reviews/how-we-rate.html', 'How we rate'),
                                        ('learn/what-bettors-say-about-handicappers.html', 'What bettors say'))),
@@ -1680,7 +1684,7 @@ def _footer(depth):
     prefix = '../' * depth
     links = (
         ('cappers.html', 'Rankings'),
-        ('reviews/index.html', 'Reviews'),
+        ('reviews/', 'Reviews'),
         ('sportsbooks/', 'Sportsbooks'),
         ('news/', 'News and alerts'),
         ('sportsbooks/justbet.html', 'JustBet'),
@@ -1812,7 +1816,7 @@ def _write_guides(site, meta, cappers):
 <p>People looking for a verified handicapper record are looking for a timestamp and a sample, not a badge. On this site a pick counts only when it was posted in public before the start, and the free board opens at 100 graded picks. A directory can still print the word verified and show the pick after the start. The <a href="reviews/cappertek.html">CapperTek review</a> is that case. CapperTek says the public reveal is 30 minutes after the event starts.</p>
 <p>Pending picks are not mixed into a record. %s</p>
 <p class="muted small">%s handicappers have a graded record. %s picks have been graded. Of the established records, %s of %s are up money.</p>
-<p><a href="cappers.html">Established rankings</a> · <a href="the-board.html">The board</a> · <a href="pricing.html">Watchdog Pro</a> · <a href="reviews/index.html">Handicapper reviews</a> · <a href="sportsbooks/">Sportsbook research</a></p>
+<p><a href="cappers.html">Established rankings</a> · <a href="the-board.html">The board</a> · <a href="pricing.html">Watchdog Pro</a> · <a href="reviews/">Handicapper reviews</a> · <a href="sportsbooks/">Sportsbook research</a></p>
 </div></section>
 <section class="panel" style="margin-bottom:18px" id="integrity"><div class="pb">
 <h2>Integrity log: what we hold out and why</h2>
@@ -1838,7 +1842,7 @@ def _write_guides(site, meta, cappers):
 </div>
 <section class="panel" style="margin-bottom:18px"><div class="pb">
 <p>Established means 100 or more graded picks. The median ROI on those records is %s. A record with 20 picks can still be a hot streak, which is why the free rankings open on the established list.</p>
-<p>These are past results, not predictions. Records show a public name when available, otherwise a Watchdog ID. <a href="how-we-grade.html">How a record is graded</a>. Named services are reviewed apart from this board: <a href="reviews/index.html">handicapper reviews</a>.</p>
+<p>These are past results, not predictions. Records show a public name when available, otherwise a Watchdog ID. <a href="how-we-grade.html">How a record is graded</a>. Named services are reviewed apart from this board: <a href="reviews/">handicapper reviews</a>.</p>
 <p><a class="btn" href="cappers.html">See the established rankings</a></p>
 </div></section>
 %s
@@ -1904,7 +1908,7 @@ def _write_guides(site, meta, cappers):
 <p>Watchdog Pro is not a verified badge. A handicapper cannot pay to be ranked higher, to be featured, or to receive a label that the record is legitimate.</p>
 <p class="billnote"><b>Who bills you:</b> Handicapper Watchdog is operated by TrustMyRecord. Your card statement shows HANDICAPPER WATCHDOG. Stripe receipts and the billing portal show the TrustMyRecord business name.</p>
 <p class="muted small">Prices are in US dollars. Subscriptions are covered by the <a href="pro-terms.html">Watchdog Pro subscription terms</a> and the <a href="pro-privacy.html">Watchdog Pro privacy notice</a>. Records are past results, not predictions or a guarantee. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
-<p><a href="cappers.html">Look at the free board first</a> · <a href="how-we-grade.html">How a record is graded</a> · <a href="reviews/index.html">Handicapper reviews</a></p>
+<p><a href="cappers.html">Look at the free board first</a> · <a href="how-we-grade.html">How a record is graded</a> · <a href="reviews/">Handicapper reviews</a></p>
 </div></section>
 <script src="pro.js"></script>
 <script src="pricing.js"></script>''' % pending)
@@ -2933,7 +2937,7 @@ def _write_research(site, meta, cappers):
     nice = time.strftime('%B %d, %Y', time.strptime(built, '%Y-%m-%d')).replace(' 0', ' ')
     pct = lambda v: '' if v is None else '%d%%' % round(v * 100)
     sg = lambda v: '' if v is None else ('%+.1f%%' % v)
-    org = {'@type': 'Organization', 'name': 'Handicapper Watchdog', 'url': 'https://handicapperwatchdog.com/'}
+    org = publisher.ref()
     url = 'https://handicapperwatchdog.com/research/roi-and-sample-size.html'
     b = st['bands']
     lk = _luck_study(cappers)
@@ -3098,7 +3102,7 @@ def _write_learn(site, meta, cappers):
         return '<script type="application/ld+json">%s</script>' % json.dumps(data, ensure_ascii=True).replace('<', '\\u003c')
 
     base = 'https://handicapperwatchdog.com/learn/'
-    org = {'@type': 'Organization', 'name': 'Handicapper Watchdog', 'url': 'https://handicapperwatchdog.com/'}
+    org = publisher.ref()
     from field_guides import extend
     arts = learn['articles']
     tasks = extend(arts)
@@ -3156,7 +3160,7 @@ def _write_learn(site, meta, cappers):
 <div class="pagehead"><div><div class="eyebrow">Guides</div><h1>%s</h1>
 <p class="muted">%s</p></div></div>
 <section class="featgrid" style="margin-bottom:18px">%s</section>
-<p class="muted small">Also read: <a href="../how-we-grade.html">How we grade</a> · <a href="../the-board.html">How many handicappers are up</a> · <a href="../reviews/index.html">Handicapper reviews</a> · <a href="../sportsbooks/">Sportsbook research</a></p>
+<p class="muted small">Also read: <a href="../how-we-grade.html">How we grade</a> · <a href="../the-board.html">How many handicappers are up</a> · <a href="../reviews/">Handicapper reviews</a> · <a href="../sportsbooks/">Sportsbook research</a></p>
 %s''' % (_esc(hub['h1']), _esc(fill(hub['dek'])), cards, ld({
         '@context': 'https://schema.org', '@type': 'CollectionPage', 'name': 'Handicapper Watchdog guides', 'url': base,
         'hasPart': [{'@type': 'Article', 'headline': fill(a['h1']), 'url': base + a['slug'] + '.html'} for a in arts]}))
@@ -3164,35 +3168,6 @@ def _write_learn(site, meta, cappers):
     html = _document(1, 'learn/', hub['title'], fill(hub['description']), base, body)
     with open(os.path.join(folder, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)
-
-
-REVIEW_MIN_INBOUND = 3  # every review gets at least this many "Related reviews" links from other reviews
-REVIEW_MAX_RELATED = 6
-
-
-def _balance_related(v2, slugs):
-    """Curated related lists stay first. Reviews nobody links to (GSC 2026-11-09: 10 reviews had 0 inbound
-    related links) are appended to the reviews with spare room, least linked first, deterministic order."""
-    from collections import Counter
-    slugs = sorted(slugs)
-    inbound = Counter()
-    for s in sorted(v2):
-        v2[s]['related'] = [x for x in dict.fromkeys(v2[s].get('related') or []) if x != s and x in slugs]
-        inbound.update(v2[s]['related'])
-    changed = True
-    while changed:
-        changed = False
-        for s in sorted(v2):
-            rel = v2[s]['related']
-            if len(rel) >= REVIEW_MAX_RELATED:
-                continue
-            need = [t for t in slugs if t != s and t not in rel and inbound[t] < REVIEW_MIN_INBOUND]
-            if need:
-                t = min(need, key=lambda x: (inbound[x], x))
-                rel.append(t)
-                inbound[t] += 1
-                changed = True
-    return inbound
 
 
 def _compare_rows(v2):
@@ -3230,25 +3205,25 @@ def _write_compare(out_reviews, v2):
         '<td class="l" data-l="Public record found">%s</td><td class="l" data-l="Plays we graded">%s</td><td class="l" data-l="Checked">%s</td></tr>' % (
             _esc(r['name'].lower()), r['slug'], _esc(r['name']), _esc(r['kind']), _esc(r['price']), _esc(r['terms']), _esc(r['record']),
             r['graded'] or 'None', _esc(r['checked'])) for r in rows)
-    org = {'@type': 'Organization', 'name': 'Handicapper Watchdog', 'url': 'https://handicapperwatchdog.com/'}
+    org = publisher.ref()
     ld = json.dumps({'@context': 'https://schema.org', '@graph': [
         {'@type': 'Article', 'headline': 'Paid pick services compared', 'description': desc, 'mainEntityOfPage': url,
          'dateModified': max(r['iso'] for r in rows), 'author': org, 'publisher': org},
         {'@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://handicapperwatchdog.com/'},
-            {'@type': 'ListItem', 'position': 2, 'name': 'Reviews', 'item': 'https://handicapperwatchdog.com/reviews/index.html'},
+            {'@type': 'ListItem', 'position': 2, 'name': 'Reviews', 'item': 'https://handicapperwatchdog.com/reviews/'},
             {'@type': 'ListItem', 'position': 3, 'name': 'Paid pick services compared', 'item': url}]},
         {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}]},
         ensure_ascii=True).replace('<', '\\u003c')
-    body = """<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="index.html">Reviews</a><span aria-hidden="true">/</span><span aria-current="page">Paid services compared</span></nav>
+    body = """<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="./">Reviews</a><span aria-hidden="true">/</span><span aria-current="page">Paid services compared</span></nav>
 <div class="pagehead"><div><div class="eyebrow">Compare</div><h1>Paid pick services compared</h1>
 <p class="sportanswer">%s</p>
 <p class="muted">Listed by name, not ranked. Each row comes from our review, where the sources are linked. Prices and terms were read on the date shown and can change.</p></div></div>
 <aside class="sportoffer" aria-label="Free rankings"><p><b>Want records you can check?</b> Our free rankings grade picks from public posts made before the game.</p><a class="btn" href="../cappers.html">Open the free rankings</a></aside>
 <div class="fld revsearch"><label for="cmpq">Find a service</label><input id="cmpq" placeholder="Search a name"></div>
-<section class="panel" style="margin-bottom:18px"><div class="tw"><table class="cmp"><thead><tr><th class="l">Service</th><th class="l">Price seen</th><th class="l">Guarantee or refunds</th><th class="l">Public record found</th><th class="l">Plays we graded</th><th class="l">Checked</th></tr></thead><tbody id="cmprows">%s</tbody></table></div><p class="muted pb" id="cmpnone" hidden>No service by that name in this table. <a href="index.html">Search all reviews</a>.</p></section>
+<section class="panel" style="margin-bottom:18px"><div class="tw"><table class="cmp"><thead><tr><th class="l">Service</th><th class="l">Price seen</th><th class="l">Guarantee or refunds</th><th class="l">Public record found</th><th class="l">Plays we graded</th><th class="l">Checked</th></tr></thead><tbody id="cmprows">%s</tbody></table></div><p class="muted pb" id="cmpnone" hidden>No service by that name in this table. <a href="./">Search all reviews</a>.</p></section>
 <section class="panel edcard"><h2>Before you pay</h2><div class="faqs">%s</div></section>
-<p class="muted small">A service is listed when our review has a price, its refund or guarantee terms, and what we found of its record. <a href="index.html">All reviews</a> · <a href="../how-we-grade.html">How a record is graded</a> · <a href="../learn/">Guides</a> · <a href="../pricing.html">Watchdog Pro</a>. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
+<p class="muted small">A service is listed when our review has a price, its refund or guarantee terms, and what we found of its record. <a href="./">All reviews</a> · <a href="../how-we-grade.html">How a record is graded</a> · <a href="../learn/">Guides</a> · <a href="../pricing.html">Watchdog Pro</a>. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
 <script>
 document.getElementById('cmpq').addEventListener('input', function () {
   var q = this.value.trim().toLowerCase(), n = 0;
@@ -3261,7 +3236,7 @@ document.getElementById('cmpq').addEventListener('input', function () {
 </script>
 <script type="application/ld+json">%s</script>""" % (_esc(answer), body_rows, ''.join(
         '<details class="faq"><summary>%s</summary><p>%s</p></details>' % (_esc(q), _esc(a)) for q, a in faq), ld)
-    html = _document(1, 'reviews/index.html', title, desc, url, body)
+    html = _document(1, 'reviews/', title, desc, url, body)
     with open(os.path.join(out_reviews, 'compare-paid-pick-services.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)
     return html
@@ -3276,12 +3251,14 @@ def _write_editorial(site, cappers=None):
     if not reviews_path.is_file() or not book_path.is_file():
         return
     reviews = json.loads(reviews_path.read_text(encoding='utf-8'))
+    import review_links
     import reviewv2
     v2 = {}
     v2_dir = root / 'reviews_v2'
     if v2_dir.is_dir():
         for fp in sorted(v2_dir.glob('*.json')):
             r2 = json.loads(fp.read_text(encoding='utf-8'))
+            r2['title'] = review_links.review_title(r2)
             v2[r2['slug']] = r2
     have = {r['slug'] for r in reviews['reviews']}
     for slug, r2 in v2.items():  # a v2 only review still needs a directory card and services entry
@@ -3294,11 +3271,12 @@ def _write_editorial(site, cappers=None):
         if r['slug'] in v2:
             r['verdict'] = v2[r['slug']]['status']['label']
             r['dek'] = v2[r['slug']]['dek']
-    _balance_related(v2, {r['slug'] for r in reviews['reviews']})
+    review_links.match_peers(v2, {r['slug'] for r in reviews['reviews']})
     v2_stats = reviewv2.board_stats(cappers or [])
     logo_path = root / 'review_logos.json'
     v2_ctx = {'logos': json.loads(logo_path.read_text(encoding='utf-8')) if logo_path.is_file() else {}, 'cappers': cappers or [], 'who': _who,
-              'labels': {r['slug']: r.get('verdict') for r in reviews['reviews']}, 'v': '?v=1221b'}
+              'labels': {r['slug']: r.get('verdict') for r in reviews['reviews']}, 'v': '?v=1224a',
+              'heads': review_links.page_heads(site)}  # guides and research pages are already written
     if os.path.isdir(os.path.join(HERE, 'logos')):   # seller logos shown on the review pages
         shutil.copytree(os.path.join(HERE, 'logos'), os.path.join(site, 'logos'), dirs_exist_ok=True)
     book = json.loads(book_path.read_text(encoding='utf-8'))
@@ -3359,13 +3337,13 @@ def _write_editorial(site, cappers=None):
             '@graph': [
                 {'@type': 'BreadcrumbList', 'itemListElement': [
                     {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://handicapperwatchdog.com/'},
-                    {'@type': 'ListItem', 'position': 2, 'name': 'Reviews', 'item': 'https://handicapperwatchdog.com/reviews/index.html'},
+                    {'@type': 'ListItem', 'position': 2, 'name': 'Reviews', 'item': 'https://handicapperwatchdog.com/reviews/'},
                     {'@type': 'ListItem', 'position': 3, 'name': rev['name'], 'item': canonical},
                 ]},
                 {'@type': 'Article', 'headline': rev['title'], 'description': rev['description'],
                  'dateModified': rev.get('checked_iso') or reviews.get('checked_iso') or '',
-                 'author': {'@type': 'Organization', 'name': 'Handicapper Watchdog'},
-                 'publisher': {'@type': 'Organization', 'name': 'Handicapper Watchdog'},
+                 'author': publisher.ref(),
+                 'publisher': publisher.ref(),
                  'mainEntityOfPage': canonical},
             ],
         }
@@ -3454,7 +3432,7 @@ def _write_editorial(site, cappers=None):
             '<section class="panel edcard"><h2>Where this sits</h2><div class="prose">'
             '<p>A named service review is not a Watchdog grade. A pick counts here only when it was posted in public before the start, '
             'and the free board opens at 100 graded picks. <a href="../how-we-grade.html">How a record is graded</a>.</p>'
-            '<p><a href="index.html">All handicapper reviews</a> · <a href="../learn/what-bettors-say-about-handicappers.html">What bettors say about handicappers</a> · '
+            '<p><a href="./">All handicapper reviews</a> · <a href="../learn/what-bettors-say-about-handicappers.html">What bettors say about handicappers</a> · '
             '<a href="../learn/scam-handicapper-red-flags.html">Scam red flags</a> · <a href="how-we-rate.html">How a rating would be built</a> · '
             '<a href="../cappers.html">Established rankings</a> · <a href="../the-board.html">How many are up</a> · '
             '<a href="../sportsbooks/">Sportsbook research</a></p></div></section>'
@@ -3475,7 +3453,7 @@ def _write_editorial(site, cappers=None):
                           '<p>%s</p>' % _esc(t['other']) if t.get('other') else '', _esc(rev['customers']))
         else:
             voices = '<section class="panel edcard"><h2>Customer experience</h2><div class="prose"><p>%s</p></div></section>' % _esc(rev['customers'])
-        body = '''<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="index.html">Reviews</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>
+        body = '''<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="./">Reviews</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>
 <header class="edhero">
 <div>
 <div class="eyebrow">%s</div>
@@ -3513,7 +3491,7 @@ def _write_editorial(site, cappers=None):
             related(rev), tail, bridge,
             _esc(rev.get('checked') or reviews['checked']), sources(rev['sources']),
             json.dumps(ld, ensure_ascii=True).replace('<', '\\u003c'))
-        html = _document(1, 'reviews/index.html', rev['title'], rev['description'],
+        html = _document(1, 'reviews/', rev['title'], rev['description'],
                          'https://handicapperwatchdog.com/reviews/%s.html' % rev['slug'], body)
         if rev['slug'] in v2:
             html = reviewv2.render(v2[rev['slug']], v2_stats, names, _document, v2_ctx)
@@ -3524,7 +3502,7 @@ def _write_editorial(site, cappers=None):
     rubric_rows = ''.join(
         '<tr><td class="l">%s</td><td>%d</td><td class="l">%s</td></tr>' % (_esc(r['label']), r['max'], _esc(r['needs']))
         for r in reviews['rubric'])
-    rate_body = '''<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="index.html">Reviews</a><span aria-hidden="true">/</span><span aria-current="page">How we rate</span></nav>
+    rate_body = '''<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="./">Reviews</a><span aria-hidden="true">/</span><span aria-current="page">How we rate</span></nav>
 <div class="pagehead"><div><div class="eyebrow">Ratings</div><h1>The 100 point Watchdog rating</h1>
 <p class="muted">%s</p></div></div>
 <section class="panel" style="margin-bottom:18px"><div class="tw"><table class="mini"><thead><tr><th class="l">Part</th><th>Points</th><th class="l">What has to be in the file first</th></tr></thead><tbody>%s</tbody></table></div></section>
@@ -3599,10 +3577,10 @@ def _write_editorial(site, cappers=None):
     if community_html:
         index_body = ('<div id="pick-services"><a class="community-jump" href="#communities">'
                       'Compare betting forums and communities &darr;</a>' + index_body + '</div>' + community_html)
-    index_html = _document(1, 'reviews/index.html',
+    index_html = _document(1, 'reviews/',
                            'Handicapper Reviews and Investigations | Handicapper Watchdog',
                            reviews['description'],
-                           'https://handicapperwatchdog.com/reviews/index.html', index_body)
+                           'https://handicapperwatchdog.com/reviews/', index_body)
     written.append(index_html)
     with open(os.path.join(out_reviews, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(index_html)
@@ -3736,8 +3714,8 @@ def _write_sportsbook_pages(site, written):
                 ]},
                 {'@type': 'Article', 'headline': title, 'description': description,
                  'dateModified': doc.get('checked_iso') or '',
-                 'author': {'@type': 'Organization', 'name': 'Handicapper Watchdog'},
-                 'publisher': {'@type': 'Organization', 'name': 'Handicapper Watchdog'},
+                 'author': publisher.ref(),
+                 'publisher': publisher.ref(),
                  'mainEntityOfPage': canonical},
             ],
         }
@@ -3807,7 +3785,7 @@ def _write_sportsbook_pages(site, written):
             '<section class="panel srcpanel" id="evidence"><div class="pb prose"><h2>Sources checked %s</h2>%s'
             '<p class="muted small">Operator names belong to the operators. Watchdog did not copy logo artwork. '
             '<a href="../">All sportsbook research</a> · <a href="../comparison/">Compare</a> · <a href="../how-we-score/">Scoring method</a> · '
-            '<a href="../justbet.html">JustBet</a> · <a href="../../reviews/index.html">Handicapper reviews</a> · '
+            '<a href="../justbet.html">JustBet</a> · <a href="../../reviews/">Handicapper reviews</a> · '
             '<a href="../../how-we-grade.html">How records are graded</a>. 21+. Gambling problem? Call 1 800 GAMBLER.</p></div></section>%s%s'
         ) % (
             _esc(book['name']),
@@ -3829,7 +3807,7 @@ def _write_sportsbook_pages(site, written):
         '<p>Source numbers open the corresponding entry in each review. Regulatory lists establish only the named jurisdiction. A published processing window is a policy statement. Consumer checkpoints are Watchdog advice.</p>'
         '<p>No operator pays for a higher score. A later sponsorship would be labeled on the page and would not move these weights. There is no referral link in this edition. Promotions are quoted only when the operator\'s own terms were read on the check date, and they are the operator\'s offer, not Watchdog\'s.</p>'
         '<p>This is separate from the <a href="../../reviews/how-we-rate.html">handicapper rating</a>, and from <a href="../../how-we-grade.html">how a handicapper record is graded</a>. A book is not a handicapper. The handicapper pages stay unrated for their own reasons.</p>'
-        '<p><a href="../">Sportsbook research</a> · <a href="../comparison/">Compare the books</a> · <a href="../../reviews/index.html">Handicapper reviews</a> · <a href="../../cappers.html">Rankings</a></p>'
+        '<p><a href="../">Sportsbook research</a> · <a href="../comparison/">Compare the books</a> · <a href="../../reviews/">Handicapper reviews</a> · <a href="../../cappers.html">Rankings</a></p>'
         '</div></section>'
     ) % (_esc(checked), weight_rows)
     save('how-we-score',
@@ -3913,7 +3891,7 @@ def _write_sportsbook_pages(site, written):
         '<p class="muted small" id="sbstatehelp">Only documented matches are shown. Coverage is partial. An omitted book may still be available.</p></div>'
         '<p id="bookcount" role="status"></p><div class="sbgrid" id="sbgrid">%s</div>'
         '<section class="panel" style="margin-bottom:18px"><div class="pb prose"><h2>Outside the comparison</h2><ul>%s</ul>'
-        '<p><a href="comparison/">Compare the six reviews</a> · <a href="how-we-score/">Scoring method</a> · <a href="justbet.html">JustBet</a> · <a href="../reviews/index.html">Handicapper reviews</a> · <a href="../how-we-grade.html">How handicapper records are graded</a> · <a href="../cappers.html">Rankings</a></p>'
+        '<p><a href="comparison/">Compare the six reviews</a> · <a href="how-we-score/">Scoring method</a> · <a href="justbet.html">JustBet</a> · <a href="../reviews/">Handicapper reviews</a> · <a href="../how-we-grade.html">How handicapper records are graded</a> · <a href="../cappers.html">Rankings</a></p>'
         '</div></section>'
         '<script>'
         '(function () {'
@@ -3992,7 +3970,7 @@ def _write_legal(site, meta=None):
 <h3>1. We keep records of handicappers who post picks for free</h3>
 <p>We watch public posts on X, Reddit and betting forums and grade every pick that was posted before the game started. Today that covers {MONITORED} accounts and {GRADED} graded picks. Nobody sends us a record, and nobody can edit one. <a href="how-we-grade.html">How a record is graded</a> · <a href="cappers.html">See the rankings</a></p>
 <h3>2. We review the people and services who sell picks</h3>
-<p>For each pick seller we read their own pages (prices, guarantees, claims about past results) and then collect what bettors have posted about them: forum threads, Reddit posts, review sites and news reports. Each review lists every source with a link and the date we read it. There are {REVIEWS} reviews on the site now. <a href="reviews/index.html">All handicapper reviews</a></p>
+<p>For each pick seller we read their own pages (prices, guarantees, claims about past results) and then collect what bettors have posted about them: forum threads, Reddit posts, review sites and news reports. Each review lists every source with a link and the date we read it. There are {REVIEWS} reviews on the site now. <a href="reviews/">All handicapper reviews</a></p>
 <h3>3. We keep watching</h3>
 <p>New posts about pick sellers are collected every week, and the free records update through the day. When new evidence comes in, the review is updated and its date changes, so you can see how fresh it is.</p>
 <h2>What we cannot tell you</h2>
@@ -4011,7 +3989,7 @@ def _write_legal(site, meta=None):
 </ul>
 <h2>How to use this site</h2>
 <ol>
-<li>Look the seller up in our <a href="reviews/index.html">reviews</a> and read the sources, not only our summary.</li>
+<li>Look the seller up in our <a href="reviews/">reviews</a> and read the sources, not only our summary.</li>
 <li>Ask the seller for every pick from the last 12 months with the line, the odds and the time it was sent. A list of hot streaks is not a record.</li>
 <li>Compare their win rate with the win rate their prices need. At standard odds you need about 52.4% just to break even.</li>
 <li>Read the guarantee closely. Most pay back in more picks, not money.</li>
@@ -4029,7 +4007,7 @@ def _write_legal(site, meta=None):
 <h3>Do you sell picks?</h3>
 <p>No. Watchdog Pro sells research: full graded pick logs and breakdowns. We make no picks of our own.</p>
 <p class="muted small">Past results are not predictions. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
-<p><a href="how-we-grade.html">How we grade</a> · <a href="reviews/index.html">Reviews</a> · <a href="cappers.html">Rankings</a> · <a href="pricing.html">Watchdog Pro</a> · <a href="contact.html">Corrections</a></p>
+<p><a href="how-we-grade.html">How we grade</a> · <a href="reviews/">Reviews</a> · <a href="cappers.html">Rankings</a> · <a href="pricing.html">Watchdog Pro</a> · <a href="contact.html">Corrections</a></p>
 </div></section>'''),
         ('privacy.html',
          'Privacy Policy | Handicapper Watchdog',
@@ -4208,8 +4186,21 @@ def stamp_public_pages(site):
     newsroom.write(site, _document)
     _write_pro_legal(site)
     _write_retired_rating(site)
+    _link_reviews_back(site)
     _seo_pass(site)
     _write_sitemap(site, lastmod)
+
+
+def _link_reviews_back(site):
+    """Guides, research and sport pages point back to the reviews they are about."""
+    import review_links
+    v2 = {}
+    for name in sorted(os.listdir(os.path.join(HERE, 'content', 'reviews_v2'))):
+        if name.endswith('.json'):
+            with open(os.path.join(HERE, 'content', 'reviews_v2', name), encoding='utf-8') as f:
+                rev = json.load(f)
+            v2[rev['slug']] = rev
+    review_links.link_back(site, v2)
 
 
 def _publish_light_data(site):
@@ -4485,7 +4476,11 @@ def _write_profile_pages(site, index):
     if not ranked:
         return
     board = _board_stats(index)
-    indexable = [r for r in ranked if r['picks'] >= PROFILE_INDEX_MIN] or ranked
+    seo_plan, seo_gen = _seo_plan(site, index) if SEO_PREVIEW else ({}, None)  # HWD_PREVIEW_SEO
+    if SEO_PREVIEW:  # the gate's own set, so no page sends its crawl links to noindexed profiles
+        indexable = [r for r in ranked if seo_plan.get(r['id'], {}).get('index')] or ranked
+    else:
+        indexable = [r for r in ranked if r['picks'] >= PROFILE_INDEX_MIN] or ranked
     iplace = {r['id']: i for i, r in enumerate(indexable)}
     place = {r['id']: i for i, r in enumerate(ranked)}
     try:
@@ -4506,7 +4501,6 @@ def _write_profile_pages(site, index):
         return 'n/a' if r.get('roi') is None else '%+.1f%%' % r['roi']
 
     names = collections.Counter(_who_long(r) for r in index if r['picks'] >= PROFILE_INDEX_MIN)
-    seo_plan, seo_gen = _seo_plan(site, index) if SEO_PREVIEW else ({}, None)  # HWD_PREVIEW_SEO
     for n, r in enumerate(index):
         cid, c = r['id'], code(r)
         w, wl = _who(r), _who_long(r)  # public name, or the Watchdog ID while the name is not on file
@@ -4582,7 +4576,9 @@ def _write_profile_pages(site, index):
         page = re.sub(r'(<meta property="og:description" content=")[^"]*', lambda m: m.group(1) + _esc(desc), page, count=1)
         page = page.replace('<meta property="og:type" content="website">', '<meta property="og:type" content="profile">\n<meta property="og:url" content="%s">\n<link rel="canonical" href="%s">' % (url, url), 1)
         page = page.replace('</head>', ld + '\n</head>', 1)
-        if SHARE_CARDS and graded and not robots:  # HWD_SHARE_CARDS: an indexed profile shares its own record card
+        # HWD_SHARE_CARDS: an established profile shares its own record card. The set is wider than the indexed one on purpose:
+        # a profile that turns noindex keeps the card address it already shared (no new 404).
+        if SHARE_CARDS and graded and (not robots or (r['picks'] >= PROFILE_INDEX_MIN and not w.startswith('#'))):
             try:
                 share_cards.card(r, w, os.path.join(site, 'og', cid + '.png'))
                 page = page.replace('https://handicapperwatchdog.com/og-card.png', root + 'og/%s.png' % cid)
@@ -4596,16 +4592,32 @@ def _write_profile_pages(site, index):
         with open(os.path.join(folder, cid + '.html'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(page)
 
+    # Directory: the indexed records are in the HTML. Every other account is reached through search and paging, which read
+    # data/directory.json only when asked for, so the page never ships a thousand links again.
+    listed = [[r['id'], _who(r), record(r), r['picks'], units(r), roi(r)] for r in sorted(index, key=lambda r: -r['picks'])]
+    with open(os.path.join(site, 'data', 'directory.json'), 'w', encoding='utf-8') as f:
+        json.dump(listed, f, separators=(',', ':'))
     trs = ''.join('<tr><td class="l">%d</td><td class="l"><a href="%s.html">%s</a></td><td>%s</td><td>%s</td><td>%s</td><td class="hm">%s</td></tr>' % (
-        i + 1, r['id'], _esc(_who(r)), record(r), f"{r['picks']:,}", units(r), roi(r)) for i, r in enumerate(ranked))
+        i + 1, r['id'], _esc(_who(r)), record(r), f"{r['picks']:,}", units(r), roi(r)) for i, r in enumerate(indexable))
+    floor = min(r['picks'] for r in indexable) // 50 * 50 or DIRECTORY_MIN
     body = ('<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span aria-current="page">Handicappers</span></nav>'
             '<div class="pagehead"><div><div class="eyebrow">Directory</div><h1>Handicapper directory</h1>'
-            '<p class="muted">Every account here has %s or more graded picks, listed by sample size, not by results. %s accounts qualify. '
-            'All %s monitored accounts have a profile, and you can find the rest in <a href="../cappers.html?min=0">the rankings</a>.</p></div></div>'
-            '<div class="tw"><table class="recordDirectory"><thead><tr><th class="l">#</th><th class="l">Handicapper</th><th>Record</th><th>Picks</th><th>Units</th><th class="hm">ROI</th></tr></thead><tbody>%s</tbody></table></div>') % (
-                DIRECTORY_MIN, f'{len(ranked):,}', f'{len(index):,}', trs)
+            '<p class="muted">The %s handicappers with the deepest graded records, %s or more picks each, listed by sample size and not by results. '
+            'Search below reaches all %s tracked accounts, or open <a href="../cappers.html?min=0">the rankings</a>.</p></div></div>'
+            '<div class="dirtools" id="dirTools" hidden><label class="dirsearch"><span>Find a handicapper</span>'
+            '<input id="dirQ" type="search" autocomplete="off" placeholder="Name or Watchdog ID"></label>'
+            '<div class="dirsets" role="group" aria-label="Which accounts to list">'
+            '<button type="button" data-min="-1" aria-pressed="true">Deepest records</button>'
+            '<button type="button" data-min="%d" aria-pressed="false">%d+ picks</button>'
+            '<button type="button" data-min="0" aria-pressed="false">All accounts</button></div></div>'
+            '<div class="tw"><table class="recordDirectory" id="dirTable"><thead><tr><th class="l">#</th><th class="l">Handicapper</th><th>Record</th><th>Picks</th><th>Units</th><th class="hm">ROI</th></tr></thead><tbody>%s</tbody></table></div>'
+            '<div class="dirpager" id="dirPager" hidden><button type="button" id="dirPrev">Previous</button><span id="dirInfo" aria-live="polite"></span><button type="button" id="dirNext">Next</button></div>'
+            '<p class="muted small dirmore">Not sure how to read a record? Start with <a href="../how-we-grade.html">how we grade</a>, '
+            '<a href="../learn/sample-size.html">how many picks prove anything</a> and our <a href="../reviews/">pick service reviews</a>.</p>'
+            '<script src="../directory.js?v=1224a" defer></script>') % (
+                f'{len(indexable):,}', f'{floor:,}', f'{len(index):,}', DIRECTORY_MIN, DIRECTORY_MIN, trs)
     html = _document(1, 'cappers.html', 'Handicapper Directory: Graded Records | Watchdog',
-                     'Directory of sports handicappers with 20 or more graded picks. Open any record for its profile, sport splits and recent results.',
+                     'Sports handicappers with the deepest graded records, sorted by sample size. Search every tracked account and open its record, sport splits and results.',
                      root + 'handicappers/', body)
     with open(os.path.join(folder, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)
@@ -4646,7 +4658,7 @@ SEO_SECTIONS = {'reviews': 'Reviews', 'learn': 'Guides', 'research': 'Research',
 def _seo_finish(site):
     """Last pass over every indexable page: length limits on titles and descriptions, article og type, and schema where a page has none."""
     root = 'https://handicapperwatchdog.com/'
-    org = {'@type': 'Organization', 'name': 'Handicapper Watchdog', 'url': root}
+    org = publisher.ref()
     for folder, _dirs, names in os.walk(site):
         for name in names:
             path = os.path.join(folder, name)
@@ -4677,8 +4689,10 @@ def _seo_finish(site):
                         page['description'] = unescape(d.group(1))
                     crumbs = [('Home', root)]
                     if parts[0] in SEO_SECTIONS and rel != parts[0] + '/index.html':
-                        crumbs.append((SEO_SECTIONS[parts[0]], root + parts[0] + ('/index.html' if parts[0] == 'reviews' else '/')))
+                        crumbs.append((SEO_SECTIONS[parts[0]], root + parts[0] + '/'))
                     crumbs.append((name_, c.group(1)))
+                    if rel == 'about.html':
+                        page['mainEntity'] = publisher.full()
                     graph = [page, {'@type': 'BreadcrumbList', 'itemListElement': [
                         {'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': u} for i, (n, u) in enumerate(crumbs)]}]
                     if rel == 'reviews/index.html':

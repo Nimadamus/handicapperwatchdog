@@ -1,8 +1,17 @@
 {
   "enabled": true,
-  "note": "Staged rollout of the profile index gate. Off by default: while enabled is false the gate uses HWD_SEO_MIN_PICKS or 75. Set enabled true and move current from 0 to 1 to 2 by hand, one step per build cycle, after the exit checks below hold. The env var HWD_SEO_MIN_PICKS always wins. Nothing here changes the default build, which never imports the gate.",
+  "note": "Profile index gate. A profile is indexable only when it has at least min_picks graded picks AND passes the quality gate in tools/profile_quality.py. Stage 'focus' (200) is the 24 Dec 2026 index cleanup: current 0. Moving current up widens the index by one step (100, then 75, then 50); do it by hand after the exit checks hold. The env var HWD_SEO_MIN_PICKS always wins.",
   "current": 0,
   "stages": [
+    {
+      "name": "focus",
+      "min_picks": 200,
+      "exit_checks": [
+        "at least 60 days elapsed",
+        "Search Console: crawled not indexed count is falling and most stage profiles are indexed",
+        "seo_validate failures = 0"
+      ]
+    },
     {
       "name": "stage 1",
       "min_picks": 100,

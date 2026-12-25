@@ -27,7 +27,7 @@ def _stage_min():
         return None
 
 
-MIN_PICKS = int(os.environ.get('HWD_SEO_MIN_PICKS') or _stage_min() or 75)  # hard gate: graded picks (staged 100, 75, 50 via seo_rollout.json, off by default)
+MIN_PICKS = int(os.environ.get('HWD_SEO_MIN_PICKS') or _stage_min() or 75)  # hard gate: graded picks (stage set in seo_rollout.json: 200 now, then 100, 75, 50)
 STALE_DAYS = 45         # hard gate: last graded pick no older than this
 PROMOTE, DEMOTE = 70, 60
 WEIGHTS = {'sample': 35, 'breadth': 15, 'fresh': 20, 'name': 10, 'prose': 10, 'accuracy': 10}

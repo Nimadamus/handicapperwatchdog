@@ -7,8 +7,14 @@ import argparse, json, os, shutil, sys
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--root', required=True); ap.add_argument('--live', required=True); ap.add_argument('--out', required=True)
+ap.add_argument('--prod', action='store_true', help='mirror the tail of build.main() with the production flags')
 ap.add_argument('--flag', action='store_true'); ap.add_argument('--today', default='2026-12-05')
 a = ap.parse_args()
+if a.prod:  # the same switches .github/workflows/refresh.yml sets (no secrets needed)
+    for k in ('SEO', 'EMBED'):
+        os.environ['HWD_PREVIEW_' + k] = '1'
+    for k in ('CONV', 'LIFETIME', 'SHARE_CARDS', 'DISCLOSE_OPERATOR', 'CSP'):
+        os.environ['HWD_' + k] = '1'
 if a.flag:
     os.environ['HWD_PREVIEW_SEO'] = '1'
 os.environ['HWD_SEO_TODAY'] = a.today
@@ -42,10 +48,20 @@ for r in rows:
 with open(os.path.join(site, 'data', 'index.json'), 'w', encoding='utf-8') as f:
     json.dump({'meta': doc['meta'], 'cappers': rows}, f, separators=(',', ':'))
 build.SITE = site
+if a.prod and os.path.isdir(os.path.join(a.root, 'embed')):
+    import subprocess
+    shutil.copytree(os.path.join(a.root, 'embed'), os.path.join(site, 'embed'), dirs_exist_ok=True)
+    subprocess.run([sys.executable, os.path.join(a.root, 'tools', 'embed_gen.py'), site], check=True)
 build._write_profile_pages(site, rows)
 build.stamp_public_pages(site)
 build._seo_finish(site)
-if getattr(build, "SEO_PREVIEW", False):
+if a.prod:  # production never calls _seo_links, so a production like build does not either
+    build._lifetime_copy(site)
+    from tools.offer_availability import apply_availability
+    apply_availability(site, False)
+    build._security_meta(site)
+    build._publish_light_data(site)
+elif getattr(build, "SEO_PREVIEW", False):
     build._seo_links(site, rows)
 n = sum(len(fs) for _, _, fs in os.walk(site))
 print('built', site, n, 'files')

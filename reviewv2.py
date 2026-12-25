@@ -7,6 +7,9 @@ from collections import Counter
 from html import escape
 from urllib.parse import urlsplit
 
+import publisher
+import review_links
+
 
 def E(s):
     return escape(str(s), quote=True)
@@ -525,14 +528,14 @@ def render(rev, st, names, document, ctx=None):
     pf = performance(rev)
     toc = [('answer', 'Short answer'), ('verdict', 'Strengths and concerns'), ('performance', 'Performance'), ('record', 'Track record'), ('prices', 'Prices'),
            ('guarantee', 'Guarantee'), ('claims', 'Their claims'), ('customers', 'Customer and forum reports'), ('conflicts', 'Conflicts of interest'),
-           ('before', 'Before you pay'), ('faq', 'FAQ'), ('sources', 'Sources'), ('standards', 'Right of reply')]
+           ('before', 'Before you pay'), ('faq', 'FAQ'), ('related', 'Related reviews and research'), ('sources', 'Sources'), ('standards', 'Right of reply')]
     legend = ('<ul class="evkey" aria-label="How to read the labels">'
               '<li class="ver">%s<div><b>Verified</b><span>we checked it ourselves</span></div></li><li class="seller">%s<div><b>Seller claim</b><span>the company says it</span></div></li>'
               '<li class="cust">%s<div><b>Customer report</b><span>a buyer says it</span></div></li><li class="alleg">%s<div><b>Allegation</b><span>an unproven accusation by someone else</span></div></li></ul>') % (
         icon('check'), icon('layers'), icon('people'), icon('alert'))
     graded = rev['status']['label'] != 'Not verified'
     hero = ('<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span>'
-            '<a href="index.html">Reviews</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>'
+            '<a href="./">Reviews</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>'
             '<div class="rhero"><div class="rhl"><header class="rhead">%s<div class="rht"><p class="eyebrow">%s</p><h1>%s</h1></div>'
             '<p class="dek">%s</p><p class="byline">By the Handicapper Watchdog review team · Checked %s · <a href="#standards">How we review</a> · <a href="../about.html">Who runs this site</a> · <a href="../contact.html">Right of reply</a></p></header>'
             '%s%s</div><aside class="rhr"><div class="stat%s"><p class="plate-k">Watchdog status</p><p class="plate-v">%s%s</p><p class="note">%s</p></div>'
@@ -575,9 +578,20 @@ def render(rev, st, names, document, ctx=None):
         ''.join('<li>%s</li>' % E(x) for x in rev['checklist']), E(rev['name']), cards)
     faq = '<section class="panel edcard" id="faq"><h2>Common questions</h2><div class="faqs">%s</div></section>' % ''.join(
         '<details class="faq" open><summary>%s</summary><p>%s</p></details>' % (E(q), E(a)) for q, a in rev['faq'])
-    rel = '<section class="edsec relsec"><h2>Related reviews</h2><div class="relrow">%s</div></section>' % ''.join(
+    reading = review_links.reading_for(rev, ctx.get('heads') or {})
+    rel = '<section class="edsec relsec" id="related"><h2>Related Reviews &amp; Research</h2><div class="relrow">%s</div>%s</section>' % (''.join(
         '<a class="rel" href="%s.html">%s<div><span>Review</span><b>%s</b><em>%s</em></div></a>' % (
-            s, logo(s, names.get(s, s), logos, True), E(names.get(s, s)), E(labels.get(s) or '')) for s in rev['related'])
+            s, logo(s, names.get(s, s), logos, True), E(names.get(s, s)), E(labels.get(s) or '')) for s in rev['related']),
+        '<div class="relrow relread">%s</div>' % ''.join(
+            '<a class="rel" href="../%s"><div><span>%s</span><b>%s</b></div></a>' % (p, 'Research' if p.startswith('research/') else 'Guide', E(t))
+            for p, t in reading) if reading else '')
+    # Only what this page can show: the date, the number of linked sources and the status printed in the header.
+    checkbox = ('<section class="vbox" aria-labelledby="vboxH"><h2 id="vboxH">%sHow this review was checked</h2>'
+                '<ul><li><b>%s</b><span>last checked</span></li><li><b><a href="#sources">%d</a></b><span>cited sources, linked and dated</span></li>'
+                '<li><b><a href="#record">%s</a></b><span>pick record status</span></li></ul>'
+                '<p>Nobody can buy a ranking, favorable coverage or the removal of a finding. Seller claims, customer reports and our own checks are labeled separately.</p>'
+                '<p class="vlinks"><a href="../how-we-grade.html">How we grade picks</a><a href="../about.html#standards">Editorial standards</a><a href="../contact.html">Send a correction</a></p></section>') % (
+        icon('shield'), E(rev['checked']), len(src), E(rev['status']['label']))
     report_refs = {c['source'] for c in rev['customers'] if c.get('source') is not None}
     source_rows = []
     for i, s in enumerate(src):
@@ -599,8 +613,8 @@ def render(rev, st, names, document, ctx=None):
     side = ('<aside class="rside"><nav class="rtoc" aria-label="On this page"><p class="plate-k">On this page</p>%s</nav>'
             '<div class="sidepro"><p class="plate-k">Watchdog Pro</p><p>Is a hot streak typical? Compare recent form against the full history of a tracked account.</p>'
             '<a class="btn pro" data-pro-entry data-offer="review_side" href="../pricing.html">Pro from $49.99/month</a></div></aside>') % ''.join('<a href="#%s">%s</a>' % (a, E(b)) for a, b in toc)
-    body = hero + '<div class="rlayout">' + side + '<article class="rmain">' + answer + verdict + perf_section(rev, pf) + record + prices + guar + claims + customers + conf + check + ALERTS + faq + rel + sources + standards + '</article></div>'
-    org = {'@type': 'Organization', 'name': 'Handicapper Watchdog', 'url': 'https://handicapperwatchdog.com/'}
+    body = hero + '<div class="rlayout">' + side + '<article class="rmain">' + checkbox + answer + verdict + perf_section(rev, pf) + record + prices + guar + claims + customers + conf + check + ALERTS + faq + rel + sources + standards + '</article></div>'
+    org = publisher.ref()
     ld = {'@context': 'https://schema.org', '@graph': [
         {'@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://handicapperwatchdog.com/'},
@@ -614,7 +628,7 @@ def render(rev, st, names, document, ctx=None):
     if rev.get('faq'):   # the same questions and answers shown in the "Common questions" section, word for word
         ld['@graph'].append({'@type': 'FAQPage', 'mainEntity': [
             {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in rev['faq']]})
-    html = document(1, 'reviews/index.html', rev['title'], rev['description'], url, body)
+    html = document(1, 'reviews/', rev['title'], rev['description'], url, body)
     html = html.replace('</head>', '<link rel="stylesheet" href="../review2.css%s">\n<script src="../review2.js%s" defer></script>\n<script type="application/ld+json">%s</script>\n</head>' % (
         ctx.get('v', ''), ctx.get('v', ''), json.dumps(ld, ensure_ascii=True).replace('<', '\\u003c')), 1)
     return html

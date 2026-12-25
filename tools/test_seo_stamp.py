@@ -81,7 +81,7 @@ def check(label, extra):
             'https://handicapperwatchdog.com/how-we-grade.html',
             'https://handicapperwatchdog.com/the-board.html',
             'https://handicapperwatchdog.com/pricing.html',
-            'https://handicapperwatchdog.com/reviews/index.html',
+            'https://handicapperwatchdog.com/reviews/',
             'https://handicapperwatchdog.com/reviews/how-we-rate.html',
             'https://handicapperwatchdog.com/reviews/docs-sports.html',
             'https://handicapperwatchdog.com/sportsbooks/justbet.html',
@@ -369,7 +369,7 @@ def check_live():
             'https://handicapperwatchdog.com/how-we-grade.html',
             'https://handicapperwatchdog.com/the-board.html',
             'https://handicapperwatchdog.com/pricing.html',
-            'https://handicapperwatchdog.com/reviews/index.html',
+            'https://handicapperwatchdog.com/reviews/',
             'https://handicapperwatchdog.com/sportsbooks/justbet.html',
         ):
             assert url in found, url

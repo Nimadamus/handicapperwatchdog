@@ -184,3 +184,12 @@ body[data-page=home]{background:#020f1f}
   .offer .ice{min-height:44px}
   .offer .inside{font-size:1em;padding:.4em}
 }
+
+/* Hero heading: the old headline is the kicker, the H1 says what the site is. The hero height is tied to the artwork, so the text has to fit in it. */
+.stadium .kicker{font:italic 700 1.3em/1.1 Arial,sans-serif;letter-spacing:-.01em;text-transform:uppercase;color:#fff;margin:0 0 .25em}
+.stadium h1{font-size:1.85em;line-height:1.08;letter-spacing:-.02em;max-width:22em;-webkit-text-stroke:.015em;text-wrap:balance}
+.stadium h1+p{margin:.3em 0 .5em;line-height:1.25}
+.arena .stadium #vsearch{margin-top:.75em}
+@media(min-width:801px){.stadium{padding-top:.7em}}
+@media(max-width:1100px){.stadium .kicker{font-size:1.25em;max-width:56%}.stadium .kicker em{display:inline;width:auto}}
+@media(max-width:800px){.stadium h1{font-size:min(5.6vw,1.9em);max-width:62%;line-height:1.1}.stadium h1+p{margin:.5em 0 .9em}}
