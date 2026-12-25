@@ -1,0 +1,812 @@
+{
+ "action-network-pro": {
+  "policy": "no_refunds",
+  "terms": "None. Terms say payments are nonrefundable",
+  "price": "$14.99 a week to $119.99 a year on the web; App Store items from $14.99 to $119.99",
+  "year": "119.99"
+ },
+ "all-the-picks": {
+  "policy": "no_refunds",
+  "terms": "All sales final under section 8",
+  "price": "Premium, $79 per month displayed",
+  "month": "79"
+ },
+ "andy-iskoe": {
+  "policy": "no_refunds",
+  "terms": "None on the 2026 order form; data files are sold \"on a non-returnable basis\"",
+  "price": "$75 for one football newsletter to $425 for premium selections plus all 3 newsletters, balance of the 2026 season"
+ },
+ "asa-sports": {
+  "policy": "pay_after_win",
+  "terms": "ASAwins.com: \"pay only when you win\", terms not written down. SportsCapping: a free equal length term after a losing paid term, no cash refunds, nothing on season passes",
+  "price": "$19.95 daily basketball package to $995 basketball season combo on ASAwins.com; $35 single pick to $899.99 season pass on SportsCapping sites"
+ },
+ "ats-consultants": {
+  "policy": "no_refunds",
+  "terms": "Non refundable unless the receipt says otherwise; packages cannot be cancelled once the first pick is out (terms)",
+  "price": "$500 a week, $1500 a month, $5000 a full season, per sport | $75 a week, $199 a month, $599 a full season, per sport",
+  "month": "199"
+ },
+ "ben-burns": {
+  "policy": "credit",
+  "terms": "Credit for the pick price if a guaranteed daily package loses. No cash refund",
+  "price": "$25 single play ($38 guaranteed); passes $39 a day to $1,999 a year",
+  "year": "1,999"
+ },
+ "bender-wins": {
+  "policy": "no_refunds",
+  "terms": "None. Winible says all sales are final and non refundable",
+  "price": "Free plan, then $129.99 a month to $2,999.99 a year; football passes $548 and $749.95",
+  "month": "129.99",
+  "year": "2,999.99"
+ },
+ "betfirm": {
+  "policy": "credit",
+  "terms": "Most passes: the next day or period free if they lose. No cash refunds stated",
+  "price": "$29.99 for one pick to $1,999.95 for 365 days",
+  "year": "1,999.95"
+ },
+ "betql": {
+  "policy": "none_found",
+  "terms": "None found. Refunds case by case at the company's discretion",
+  "price": "$12.99 a week to $300 a year on the web",
+  "year": "300"
+ },
+ "bettingpros": {
+  "policy": "none_found",
+  "terms": "None stated. Cancel any time; access runs to the end of the billing period",
+  "price": "$119.99 a year (Plus) to $199.99 a year (Elite); $29.99 or $49.99 month to month",
+  "month": "29.99",
+  "year": "119.99"
+ },
+ "betvisors": {
+  "policy": "pay_after_win",
+  "terms": "No tip captured if the pick does not win",
+  "price": "Bettor access, $0 upfront"
+ },
+ "big-al": {
+  "policy": "no_refunds",
+  "terms": "None on performance. Refunds only for cancelled games and similar cases. FAQ: a discount on a new subscription after a losing week or month",
+  "price": "$30 a pick to $2,395 a year on BigAl.com. SportsWatchMonitor sells his packages for $149 a day to $4,999 a year",
+  "year": "2,395"
+ },
+ "bill-krackomberger": {
+  "policy": "credit",
+  "terms": "WagerTalk guaranteed picks pay account credit, not cash; all sales final. No guarantee in the app",
+  "price": "$39 for one day to $1,999 for a year on WagerTalk (a year on sale at $1,188); app plans $99 to $499 a month",
+  "month": "99",
+  "year": "1,999"
+ },
+ "brandon-lang": {
+  "policy": "no_refunds",
+  "terms": "None in general. All sales final, no refunds, no exchanges",
+  "price": "$219 for 7 days to $1,995 for 365 days; all handicappers $99 a day to $999 a month",
+  "month": "999",
+  "year": "1,995"
+ },
+ "bryan-leonard": {
+  "policy": "credit",
+  "terms": "Optional, paid as store credit only. All sales final",
+  "price": "$39 for one day to $1,999 for one year (one year special $1,188)",
+  "year": "1,999"
+ },
+ "bryan-power": {
+  "policy": "credit",
+  "terms": "Costs extra and pays back site credit only, never cash. All sales final",
+  "price": "From $5.00 a single play (list $25.00) up to $1,999.00 for a year of all access",
+  "year": "1,999.00"
+ },
+ "cappertek": {
+  "policy": "no_refunds",
+  "terms": "Terms say all fees and charges are non refundable",
+  "price": "Each seller, for 1, 7, 14, 30 or 60 day access passes"
+ },
+ "chris-jordan": {
+  "policy": "no_refunds",
+  "terms": "None on performance. \"All sales are final\"",
+  "price": "$99 for a one day pass to $1,995 for 365 plays"
+ },
+ "clvprophets": {
+  "policy": "none_found",
+  "terms": "No loss reimbursement shown",
+  "price": "$49.99 every three days"
+ },
+ "covers-expert-picks": {
+  "policy": "free",
+  "terms": "",
+  "price": "Free. No paid picks tier found"
+ },
+ "dannys-vip-sports-picks": {
+  "policy": "no_refunds",
+  "terms": "None found. CapperTek terms say fees are non refundable",
+  "price": "$10 for 1 day to $220 for 60 days (unchanged since 7 Nov 2026)"
+ },
+ "dave-essler": {
+  "policy": "none_found",
+  "terms": "None found on his page, in the Pregame FAQ or in the terms",
+  "price": "$25 for a single pick to $1,995.00 for one year of all access",
+  "year": "1,995.00"
+ },
+ "dimers": {
+  "policy": "no_refunds",
+  "terms": "None. Terms say all payments are nonrefundable",
+  "price": "$9.99 a week (app) to $199.99 a year; Black Friday sale to 3 Dec 2026; Platinum $349",
+  "year": "199.99"
+ },
+ "docs-sports-ai": {
+  "policy": "no_refunds",
+  "terms": "None stated for AI-v3. Site terms: no refunds once delivered",
+  "price": "$89 for 3 days to $595 for 30 days (unchanged since at least Feb 2026)",
+  "month": "595"
+ },
+ "docs-sports": {
+  "policy": "credit",
+  "terms": "Free extension or account credit. No cash refund terms found",
+  "price": "$25 a day to $850 a season (20 Nov 2026)"
+ },
+ "dpatt-sports-picks": {
+  "policy": "none_found",
+  "terms": "We found no refund or winning guarantee in the delivery and sports FAQs.",
+  "price": "$39.99 a week"
+ },
+ "dr-bob-sports": {
+  "policy": "no_refunds",
+  "terms": "None. Refund policy says no refunds based on performance",
+  "price": "$375 for 4 NFL weeks to $825 for the rest of the NFL season (20 Nov 2026)"
+ },
+ "dubclub": {
+  "policy": "no_refunds",
+  "terms": "\"All sales are final\" (Refund Policy). Plans and trials auto renew",
+  "price": "Set by each seller. Two clubs checked: $9 a week to $500 lifetime, plus a DubClub service fee"
+ },
+ "dynamic-sports-plays": {
+  "policy": "no_refunds",
+  "terms": "None. All purchases final and non refundable (FAQ, footer and terms)",
+  "price": "$100 a day to $4,999 a year, plus $4 to $212.50 processing fees (20 Nov 2026, historical)"
+ },
+ "dynamo-vip": {
+  "policy": "none_found",
+  "terms": "The offer explains access and referrals. We found no guarantee of profit or refund for losing picks.",
+  "price": "$9.99 per week"
+ },
+ "establish-the-run": {
+  "policy": "no_refunds",
+  "terms": "No refunds on one time purchases; subscriptions can be cancelled so they do not renew",
+  "price": "$49.99 a week, weekly billing only, per the props FAQ, which carries the date 25 Aug 2025 and results through Feb 2026 | $99.99 a week or $299.99 a month | Not shown on any page we could open on 18 Dec 2026",
+  "month": "299.99"
+ },
+ "fwit-picks": {
+  "policy": "none_found",
+  "terms": "The FAQ says members can choose to renew after a two-week pass. We could not establish whether that answer applies to the weekly checkout or find a promise to reimburse losses.",
+  "price": "$50 per week"
+ },
+ "gamblers-dream": {
+  "policy": "no_refunds",
+  "terms": "No refunds, exchanges or credits",
+  "price": "Monthly VIP, $599.99 for 30 days",
+  "month": "599.99"
+ },
+ "gianni-the-greek": {
+  "policy": "credit",
+  "terms": "An optional extra; a losing daily package earns site credit, not cash. All sales final",
+  "price": "$26.00 for a UFC card pass to $1,999.00 for a one year pass",
+  "year": "1,999.00"
+ },
+ "gold-sheet": {
+  "policy": "credit",
+  "terms": "Optional guaranteed picks: a losing day comes back as WagerTalk credit, not cash. All sales final",
+  "price": "$0 for a basketball single issue to $1,999 for a one year picks pass (offered at $1,188)",
+  "year": "1,999"
+ },
+ "goldboys": {
+  "policy": "no_refunds",
+  "terms": "The Silver FAQ says all sales are final. Check the renewal date before joining.",
+  "price": "$35 every two weeks"
+ },
+ "hammering-hank": {
+  "policy": "no_refunds",
+  "terms": "None. DubClub says all sales are final, and plans renew automatically",
+  "price": "$25.00 a week (plus a $0.75 service fee) to \"Starting at\" $79.99 a week"
+ },
+ "indian-cowboy": {
+  "policy": "credit",
+  "terms": "Account credit on day packages, free extension on longer ones. No cash refund terms found",
+  "price": "$30 for a basketball day to $795 for a year of soccer"
+ },
+ "insider-sports-report": {
+  "policy": "credit",
+  "terms": "One-day 5 Star guarantee offers service credit only",
+  "price": "Unlimited Premier, $75 per month",
+  "month": "75"
+ },
+ "intpicks": {
+  "policy": "none_found",
+  "terms": "Cancellation available for subscriptions",
+  "price": "Weekly subscription, $65 every week"
+ },
+ "jack-jones": {
+  "policy": "credit",
+  "terms": "Free extra time on most day passes. No guarantee on the 3 day pass or season passes. No money back",
+  "price": "$34.95 single play to $1,999.95 for 365 days of all sports",
+  "year": "1,999.95"
+ },
+ "jesse-schule": {
+  "policy": "credit",
+  "terms": "Optional guaranteed daily picks refund in site credit only. All sales final",
+  "price": "$35 single play to $1,999 for one year (WagerTalk profile, 20 Nov 2026)",
+  "year": "1,999"
+ },
+ "jim-feist": {
+  "policy": "credit",
+  "terms": "Network: free extra time if a guaranteed package does not profit. No guarantee on season passes. No money back. jimfeist.com: none stated",
+  "price": "$149.00 for 30 days on jimfeist.com; $30.00 single play to $1,999.95 for 365 days on the network",
+  "month": "149.00",
+  "year": "1,999.95"
+ },
+ "jimmy-boyd": {
+  "policy": "credit",
+  "terms": "Next day of picks free, or an equal length extension, if a guaranteed purchase does not profit. Season passes not covered. Refunds reviewed case by case",
+  "price": "$29.99 for one pick to $1,999.95 for 365 days",
+  "year": "1,999.95"
+ },
+ "joe-damico": {
+  "policy": "credit",
+  "terms": "Extra free time on some packages. No guarantee on season passes. No money back",
+  "price": "$25.00 for one pick to $1,999.95 for 365 days",
+  "year": "1,999.95"
+ },
+ "joe-duffy-offshoreinsiders": {
+  "policy": "no_refunds",
+  "terms": "None on OffshoreInsiders. FAQ: no refunds for losing days. Sister site PicksDepot advertises guaranteed packages",
+  "price": "$21 a day to $1,249 a year on OffshoreInsiders. $25 single plays and $49 passes on StatsAlt",
+  "year": "1,249"
+ },
+ "juice-reel": {
+  "policy": "no_refunds",
+  "terms": "None. Terms say payments already made are non refundable",
+  "price": "Tracker free. Seller subscriptions from $0.77 to $38.46 a week on the marketplace page"
+ },
+ "kelso-sturgeon": {
+  "policy": "no_refunds",
+  "terms": "No refunds once picks are delivered; an \"alternative service\" if dissatisfied",
+  "price": "No current seller price. A third party review lists $25 to $75 daily picks and $499 a month"
+ },
+ "kevin-thomas": {
+  "policy": "credit",
+  "terms": "Credit or free time on some packages, depending on the store; no cash back; season passes not guaranteed",
+  "price": "$4.99 single pick on Wizard Sports Picks to $1,999.95 for a year on SportsCapping",
+  "year": "1,999.95"
+ },
+ "king-creole": {
+  "policy": "none_found",
+  "terms": "None shown on the King Creole offers we read. Pregame's terms say its service is provided \"AS IS\"",
+  "price": "$11 for one Tipsheet issue to $449 for 90 days of all picks on Pregame"
+ },
+ "kingcap-sports": {
+  "policy": "none_found",
+  "terms": "None found. kingcapsports.com says \"Cancel anytime\"; refunds go through Whop's Resolution Center",
+  "price": "$50 for one day on Whop; $150 a week and $400 a month listed on kingcapsports.com",
+  "month": "400"
+ },
+ "kyle-hunter": {
+  "policy": "credit",
+  "terms": "Credit or free extra time on some packages. No cash back; no guarantee on SportsCapping season passes",
+  "price": "$29.99 single play to $1,799.00 for one year",
+  "year": "1,799.00"
+ },
+ "larry-ness": {
+  "policy": "none_found",
+  "terms": "",
+  "price": "None today. Past: $29.95 for 30 days (2000); $399 for a month of college hoops (2006)"
+ },
+ "leans-ai": {
+  "policy": "no_refunds",
+  "terms": "None. All sales final, no refunds of any kind",
+  "price": "$49 a month (Intel) to $27,500 a year (Vault V5)",
+  "month": "49",
+  "year": "27,500"
+ },
+ "linemate": {
+  "policy": "none_found",
+  "terms": "None found. The terms we read contain no refund, subscription or cancellation section; the pricing page says the plan renews automatically and can be cancelled anytime",
+  "price": "Free tier; Linemate+ in app purchases of $9.99, $14.99 and $19.99 a month and $59.99 a year on the Apple App Store. The pricing page did not show plan prices without starting checkout, apart from a newsletter offer of US$44.99 for the first year",
+  "month": "9.99",
+  "year": "59.99"
+ },
+ "lizard-locks": {
+  "policy": "none_found",
+  "terms": "The FAQ rules out guaranteed wins and a free Premium trial. The daily free pick is available separately.",
+  "price": "$18.95 a week"
+ },
+ "marc-lawrence-playbook": {
+  "policy": "pay_after_win",
+  "terms": "Pay after you win on single guaranteed picks, makeup tokens on prepaid ones. Not on weekly or monthly subscriptions",
+  "price": "$11 for one newsletter issue to $199 for the November special (30 day package $399 when last shown on 7 Nov 2026)"
+ },
+ "marco-dangelo": {
+  "policy": "credit",
+  "terms": "Optional on daily packages, pays account credit, not cash",
+  "price": "$39 for a 1 day pass to $1,999 for one year ($1,188 on special)",
+  "year": "1,999"
+ },
+ "matt-fargo": {
+  "policy": "credit",
+  "terms": "Store credit (PickDawgz), free time (SportsCapping network) or the next pick free (WinningCappers network). Big Al: no refunds, no performance guarantee. No money back anywhere",
+  "price": "$29.99 single play to $1,299 a year on his own site, or $1,999.95 a year on the SportsCapping storefronts",
+  "year": "1,299"
+ },
+ "mazi-vs": {
+  "policy": "none_found",
+  "terms": "None found. No refund terms on the store; refunds go through Whop's Resolution Center",
+  "price": "$200.00 for a VIP day to $20,000.00 for a month of Exclusive plays (Whop, 18 Dec 2026)",
+  "month": "20,000.00"
+ },
+ "michael-fiddle": {
+  "policy": "credit",
+  "terms": "Extra month after a losing month",
+  "price": "$99 per month",
+  "month": "99"
+ },
+ "mike-barner": {
+  "policy": "no_refunds",
+  "terms": "None. SportsLine terms say no refund of fees paid",
+  "price": "$13.99 a month, $39.99 for 3 months or $139.99 a year for all SportsLine experts"
+ },
+ "mike-lundin": {
+  "policy": "no_refunds",
+  "terms": "None on passes. All sales final, no refunds",
+  "price": "$5 single play to $299 for 30 days (StatSalt profile)",
+  "month": "299"
+ },
+ "money-maverick-sports": {
+  "policy": "none_found",
+  "terms": "No outcome promised on the package page",
+  "price": "One day, $129"
+ },
+ "nellys-sports": {
+  "policy": "pay_after_win",
+  "terms": "Playbook: pay after you win on guaranteed picks. BigAl.com: no performance guarantee",
+  "price": "$20 a pick (Playbook) to $2,395 for a one year BigAl.com all sports subscription",
+  "year": "2,395"
+ },
+ "nick-parsons": {
+  "policy": "no_refunds",
+  "terms": "None on his passes. Picks and Parlays: \"All Sales are Final\"; its FAQ says \"No picks or predictions are guaranteed\"",
+  "price": "$25 single plays to $1,999 for a 1 year all sports pass; $49 three day and weekend specials",
+  "year": "1,999"
+ },
+ "nobrainerwagers": {
+  "policy": "no_refunds",
+  "terms": "None. Whop FAQ: \"all purchases are final.\" Site refund policy link returns not found",
+  "price": "Free daily play, then $299 a week to $9,999 lifetime"
+ },
+ "northcoast-sports": {
+  "policy": "credit",
+  "terms": "Only on the Monday Night Magic play: pay $30, get a $40 credit if it loses",
+  "price": "$10 per issue or $49 for the 2026 newsletter season. Week 4 phone rates reached $4,500."
+ },
+ "oddsjam": {
+  "policy": "no_refunds",
+  "terms": "None. Terms: paid subscription fees are non refundable except when required by law. 7 day free trial that charges automatically if not cancelled",
+  "price": "$1.90 a day for Fantasy Optimizer to $8.30 a day for the first month of the top plan, all billed monthly; App Store purchases run from $19.99 to $499.99"
+ },
+ "oddsshark-picks": {
+  "policy": "free",
+  "terms": "None. The picks are free content",
+  "price": "Free. No paid OddsShark picks product found"
+ },
+ "official-picks": {
+  "policy": "none_found",
+  "terms": "The listing explains Discord access. We found no promise of a refund for betting losses in the displayed FAQs.",
+  "price": "$39.99 per week"
+ },
+ "oskeim-sports": {
+  "policy": "credit",
+  "terms": "Optional paid guarantee on daily picks, repaid in site credit only. StatSalt says all sales are final",
+  "price": "$29 for a two play Friday pack to $1,999 for one year ($1,188 on sale)",
+  "year": "1,999"
+ },
+ "otl-sports": {
+  "policy": "none_found",
+  "terms": "No refund commitment found in the two offers",
+  "price": "Football Lock Club, 7, 14 or 30 days. Price not displayed in the article"
+ },
+ "outlier": {
+  "policy": "no_refunds",
+  "terms": "None. Terms: payments are nonrefundable, with no refunds or credits for partly used billing periods. 7 day free trial that converts to a paid plan",
+  "price": "$19.99 a month for Premium to $79.99 a month for Pro + React Live; annual plans $199.99 to $359.99, billed upfront",
+  "month": "19.99",
+  "year": "199.99"
+ },
+ "parlay-p": {
+  "policy": "credit",
+  "terms": "Free day if no pick wins, subject to the offer",
+  "price": "Standard weekly, $150"
+ },
+ "parlayscience": {
+  "policy": "none_found",
+  "terms": "No loss cover shown",
+  "price": "$30 every two weeks on sale"
+ },
+ "paul-bovi": {
+  "policy": "no_refunds",
+  "terms": "None. No refunds on monthly or annual plans, and plans renew automatically",
+  "price": "$4.99 for a 3 day pass, then $19.99 a month; or $119.99 a year. Covers all VegasInsider experts, not only Bovi"
+ },
+ "paul-leiner": {
+  "policy": "credit",
+  "terms": "Losing daily play earns three free days. All sales final; multi day packages carry no guarantee",
+  "price": "$29 or $39 for a daily play to $1,599 for 180 days"
+ },
+ "payne-insider": {
+  "policy": "no_refunds",
+  "terms": "None. Terms say all sales are final, no refunds",
+  "price": "30 Day NFL + College Football: $579.99 (PayPal checkout behind the Football Picks page)",
+  "month": "579.99"
+ },
+ "phil-steele": {
+  "policy": "none_found",
+  "terms": "None found on the pages we read",
+  "price": "$20 per weekly issue or $30 combined. The 2027 bundle lists at $289."
+ },
+ "pickdawgz": {
+  "policy": "credit",
+  "terms": "Full site credit if a guaranteed daily package does not profit. Credits expire in 9 months. No cash refund",
+  "price": "$24.99 to $59.99 per daily package; passes $80 to $1,400"
+ },
+ "picksharks": {
+  "policy": "no_refunds",
+  "terms": "No refund on cancellation under quarterly terms",
+  "price": "VIP monthly, $99",
+  "month": "99"
+ },
+ "pickswise": {
+  "policy": "free",
+  "terms": "",
+  "price": "Free. No paid tier found"
+ },
+ "platinum-vip-sports-picks": {
+  "policy": "none_found",
+  "terms": "The page lists a three-day trial. We could not establish the first charge time or a refund promise from the displayed terms.",
+  "price": "$99.99 per month with a three-day trial",
+  "month": "99.99"
+ },
+ "porter-picks": {
+  "policy": "no_refunds",
+  "terms": "None. LaunchPass page: \"There are no guarantees in betting.\" DubClub: all sales final and non refundable",
+  "price": "DubClub: $75 a month, $210 for 3 months, $390 for 6 months, $750 a year (20 Nov 2026)",
+  "month": "75",
+  "year": "750"
+ },
+ "pregame": {
+  "policy": "none_found",
+  "terms": "None. Credit only if two bought top plays land on opposite sides",
+  "price": "$6 a play to $1,995 for one pro for a year",
+  "year": "1,995"
+ },
+ "pro-sports-advice": {
+  "policy": "none_found",
+  "terms": "No loss protection shown on the plan page",
+  "price": "Premium, €19 monthly plus VAT"
+ },
+ "props-cash": {
+  "policy": "no_refunds",
+  "terms": "None. The terms say there is absolutely no guarantee of profit, and prepaid fees are refunded only if the subscriber ends the agreement for cause",
+  "price": "$19.99 a month, $199.99 a year for all sports, or $99.99 for an NBA Pass, as shown on props.cash on 18 Dec 2026",
+  "month": "19.99",
+  "year": "199.99"
+ },
+ "provide-picks": {
+  "policy": "none_found",
+  "terms": "Support tickets available",
+  "price": "$19.99 every two weeks"
+ },
+ "purdyspicks": {
+  "policy": "no_refunds",
+  "terms": "No refunds stated",
+  "price": "$49.99 per month on sale",
+  "month": "49.99"
+ },
+ "ralph-michaels": {
+  "policy": "credit",
+  "terms": "Site credit on guaranteed daily packages only. No cash back",
+  "price": "$29.00 for a Friday two pick college football card, or $44.00 with the credit guarantee"
+ },
+ "raphael-esparza": {
+  "policy": "credit",
+  "terms": "Next day $30 credit on one day packages; free extension on losing weekly and monthly packages. No refunds once delivered",
+  "price": "$25 for a daily prop or racing play to $850 for a full NBA season ($950 regular)"
+ },
+ "rb-picks": {
+  "policy": "cash_if_lose",
+  "terms": "First-month profit promise",
+  "price": "$50 per week"
+ },
+ "right-angle-sports": {
+  "policy": "refund_other",
+  "terms": "None, prorated refunds",
+  "price": "$145 NFL, $375 bowls"
+ },
+ "rithmm": {
+  "policy": "no_refunds",
+  "terms": "None. FAQ and terms say payments are not refunded",
+  "price": "$29.99 to $99.99 a month, or $239.99 to $999.99 a year",
+  "month": "29.99",
+  "year": "239.99"
+ },
+ "road-to-millions": {
+  "policy": "none_found",
+  "terms": "No automatic refund stated",
+  "price": "$40 per month",
+  "month": "40"
+ },
+ "rob-veno": {
+  "policy": "credit",
+  "terms": "Site credit on guaranteed daily packages only. No cash back. All sales final",
+  "price": "$39.00 for a one day pass; three day sport passes on sale at $49"
+ },
+ "rob-vinciletti": {
+  "policy": "credit",
+  "terms": "SportsCapping: site credit equal to the price on a losing subscription, no cash. Winners and Whiners: \"All Sales are Final\"",
+  "price": "$25 single play to $1,699.99 for a year; $49 three day passes; $299 All Access through 2026",
+  "year": "1,699.99"
+ },
+ "robert-ferringo": {
+  "policy": "credit",
+  "terms": "Free extension or account credit. Terms: no refunds once delivered",
+  "price": "$25 a day to $850 a season (unchanged since 7 Nov 2026)"
+ },
+ "ross-benjamin": {
+  "policy": "credit",
+  "terms": "Daily picks can carry an optional guarantee, paid back as WagerTalk store credit rather than cash. Refund policy: \"All Sales are Final\"",
+  "price": "$15 for a single NFL pick ($23 with the guarantee) to $1,999 for a year ($1,188 on a WagerTalk special)",
+  "year": "1,999"
+ },
+ "scott-rickenbach": {
+  "policy": "credit",
+  "terms": "Account credit on one day packages, free extension (\"self extend\") on weekly and monthly packages. No cash refund terms found",
+  "price": "$25.00 one day other sports to $849.00 college basketball season (early bird, regular $950) on Doc's Sports"
+ },
+ "scott-spreitzer": {
+  "policy": "credit",
+  "terms": "Free extension or account credit. Doc's terms: no refunds once a product is delivered or viewed",
+  "price": "$25 a day (props) to $850 a season (NBA)"
+ },
+ "sean-higgs": {
+  "policy": "credit",
+  "terms": "StatSalt and Picks and Parlays: \"All Sales are Final\"; CappersPicks: site credit on losing subscriptions",
+  "price": "$15 single play and $39 for 1 day on StatSalt; $99.99 for 1 day on CappersPicks"
+ },
+ "sean-murphy": {
+  "policy": "credit",
+  "terms": "Store credit on PickDawgz plays marked Credit Guaranteed; free extra time on SportsCapping. No money back",
+  "price": "$40 single play to $1,899.95 (PickDawgz) or $1,999.95 (Capper Reviews) for one year",
+  "year": "1,899.95"
+ },
+ "sean-perry-wins": {
+  "policy": "no_refunds",
+  "terms": "None. Terms say all sales are final and refunds are at the seller's sole discretion through Winible",
+  "price": "$999 a day to $4,999 a week; mentorship listed at $99,999 a year (seanperrywins.net, 18 Dec 2026)"
+ },
+ "sharp-football-analysis": {
+  "policy": "no_refunds",
+  "terms": "None. Refund policy says no refunds",
+  "price": "$9.99 (one week fantasy draft kit) to $899 (All Access season)"
+ },
+ "sharpline-sports": {
+  "policy": "cash_if_lose",
+  "terms": "Conditional 90-day fee refund",
+  "price": "VIP All-Access, $49.99 weekly after trial"
+ },
+ "smartedge-picks": {
+  "policy": "credit",
+  "terms": "Eligible VIP members can receive month two free",
+  "price": "Monthly VIP, $29.99 displayed",
+  "month": "29.99"
+ },
+ "spartan-sports": {
+  "policy": "none_found",
+  "terms": "None on picks. Account credit only if two bought top plays land on opposite sides",
+  "price": "$25 single play to $1,995 for one year (20 Nov 2026)",
+  "year": "1,995"
+ },
+ "sports-information-traders": {
+  "policy": "no_refunds",
+  "terms": "\"ALL SALES ARE FINAL, AND NO REFUNDS ARE PROVIDED\" (terms)",
+  "price": "None published. Sales by phone at 1-866-704-2001 (the terms list 866-356-1232)"
+ },
+ "sportscapping": {
+  "policy": "credit",
+  "terms": "On guaranteed packages a losing day earns a free replacement package or extra time. No cash back. Refunds \"reviewed individually\"",
+  "price": "$25 to $50 for picks on the 20 Nov 2026 board. Monthly Club $199. Weekend football pass $99",
+  "month": "199"
+ },
+ "sportscappro": {
+  "policy": "credit",
+  "terms": "Archived site: an extra year free if a yearly or season package shows no profit. No cash refund seen",
+  "price": "$15 for 1 day to $325 for 60 days (CapperTek, current). $10 a day to $699 a year (archived site, May 2025)"
+ },
+ "sportsline": {
+  "policy": "no_refunds",
+  "terms": "None on cancellation. Plans renew automatically at the then current rate",
+  "price": "$13.99 a month, $39.99 for 3 months, $139.99 a year; taxes may apply",
+  "month": "13.99",
+  "year": "139.99"
+ },
+ "sportsmemo": {
+  "policy": "no_refunds",
+  "terms": "None. \"No picks or predictions are guaranteed\" and \"All Sales are Final\"",
+  "price": "$7.00 per single play (one listed against a $25.00 regular price)"
+ },
+ "stephen-nover": {
+  "policy": "credit",
+  "terms": "Varies by site: PickDawgz credit on applicable packages; SportsCapping network a free equal length term after a losing one, no cash refunds, nothing on season passes",
+  "price": "$25.00 single pick to $1,990.00 (SportsCapping network) or $1,999.00 (PickDawgz) for a year of all sports",
+  "year": "1,990.00"
+ },
+ "steve-fezzik": {
+  "policy": "no_refunds",
+  "terms": "Non refundable unless a promotion, guarantee or written policy says otherwise (SIC FAQ). No guarantee found on his packages",
+  "price": "$79 a week to $1,199 a season"
+ },
+ "steve-merril": {
+  "policy": "no_refunds",
+  "terms": "None on his passes. WagerTalk offers store credit on some guaranteed daily packages; all sales final",
+  "price": "$39 one day pass to $1,999 one year pass on WagerTalk; $49 specials on both sites",
+  "year": "1,999"
+ },
+ "stokastic": {
+  "policy": "none_found",
+  "terms": "The word refund does not appear in the Terms of Service; cancel through the account dashboard to stop renewal",
+  "price": "$39.95 a week or $149.95 a month | $79.95 a week, $299.95 a month or $2,999.95 a season",
+  "month": "149.95"
+ },
+ "stu-feiner": {
+  "policy": "none_found",
+  "terms": "None found. No refund terms on any page we opened",
+  "price": "$55 to $50,000"
+ },
+ "tbv-picks": {
+  "policy": "no_refunds",
+  "terms": "TBV describes sales as final and says access continues through the subscription end. Check when the trial converts to paid access.",
+  "price": "$25 per month",
+  "month": "25"
+ },
+ "teddy-covers": {
+  "policy": "credit",
+  "terms": "Optional on some daily picks, costs about 51% more, pays store credit. All sales final",
+  "price": "$35 a pick to $1,999 a year (a $1,188 or $99 a month annual promotion was also shown)",
+  "year": "1,999"
+ },
+ "the-cashman-wins": {
+  "policy": "no_refunds",
+  "terms": "None. \"There are no refunds once picks are sent.\"",
+  "price": "$10 a month to $179 lifetime; $45 to $95 on a Previous Members page",
+  "month": "10"
+ },
+ "the-jewish-sharp": {
+  "policy": "no_refunds",
+  "terms": "Terms on 20 Nov 2026: \"refunds are not available for any reason\"",
+  "price": "$39.95 for a day to $19,995 for a hockey season"
+ },
+ "the-machines-picks": {
+  "policy": "no_refunds",
+  "terms": "None on performance. \"All sales are final except where required by applicable law or as expressly provided in our Terms of Service\"",
+  "price": "$99 for one day to $5,895 for two years; season passes $1,099 to $1,999"
+ },
+ "the-prez-wagertalk": {
+  "policy": "credit",
+  "terms": "Site credit on guaranteed daily packages only. No cash back; all sales final",
+  "price": "$25.00 for a single play, or $38.00 with the credit guarantee (20 Nov 2026)"
+ },
+ "the-sports-reporter": {
+  "policy": "none_found",
+  "terms": "None found. Cancel by phone",
+  "price": "$10.95 for one day of online access to $1,195 for 6 months of VIP picks"
+ },
+ "tipstrr": {
+  "policy": "none_found",
+  "terms": "Manage each subscription separately",
+  "price": "PickRay777 Premium example, £79 monthly renewal"
+ },
+ "tom-stryker": {
+  "policy": "no_refunds",
+  "terms": "None found. The terms say all sales of digital goods are final",
+  "price": "$125 for one week of football to $2,295 for one year; $49 one day pass on Playbook",
+  "year": "2,295"
+ },
+ "tony-george": {
+  "policy": "credit",
+  "terms": "Account credit on one day packages, free extension on week and month packages, nothing stated on season packages. No cash refund terms found",
+  "price": "$25 (one day of props) to $850 (NBA season, early bird)"
+ },
+ "tony-t": {
+  "policy": "credit",
+  "terms": "Site credit on \"Credit Guaranteed\" packages only. \"All sales are final\" per PickDawgz terms",
+  "price": "$50.00 for a three pick package; passes $99.95 (3 days) to $1,299.99 (1 year) on PickDawgz",
+  "year": "1,299.99"
+ },
+ "tony-tiger-sports": {
+  "policy": "none_found",
+  "terms": "Refund rules referred to separate terms",
+  "price": "Day access, $19.99 one time"
+ },
+ "unabated": {
+  "policy": "refund_other",
+  "terms": "Full refund of the first payment within 14 days for new monthly Props+ or Premium members, once per person. No refund on annual, Concierge, renewals or add ons",
+  "price": "$99 a month for Props+ to $799 a month for Concierge; annual plans billed yearly at a lower monthly rate",
+  "month": "99"
+ },
+ "vegas-dave": {
+  "policy": "credit",
+  "terms": "Reported in 2024: next year's same package free if it loses. No cash refund terms found",
+  "price": "No current price page. $199 to $1,495 as reported in Dec 2024"
+ },
+ "vegas-winners": {
+  "policy": "no_refunds",
+  "terms": "None. \"No refunds, but credit applied in specific individual cases\"",
+  "price": "$30 a pick. Month and season deals by email only"
+ },
+ "vegasinsider-expert-picks": {
+  "policy": "no_refunds",
+  "terms": "None. Refund policy says no refunds on monthly or annual plans",
+  "price": "$4.99 for 3 days, then $19.99 a month, or $119.99 a year (unchanged since 7 Nov 2026)",
+  "month": "19.99",
+  "year": "119.99"
+ },
+ "vsin-picks": {
+  "policy": "none_found",
+  "terms": "None stated. No refund policy found; the FAQ says VSiN will credit you if charged after asking to cancel",
+  "price": "Not shown on the subscribe page on 20 Nov 2026; VSiN's own Circa page offered annual renewal at $240 for a January 2025 promotion"
+ },
+ "wagertalk": {
+  "policy": "credit",
+  "terms": "Optional and costs extra. Pays account credit, not cash",
+  "price": "$15 for one pick to $1,999 for a year. Every handicapper: $199 a day",
+  "year": "1,999"
+ },
+ "wayne-allyn-root-winningedge": {
+  "policy": "no_refunds",
+  "terms": "None. \"No refunds, but credit applied in specific individual cases\"",
+  "price": "$30 a pick. VIP email packages by request, price not shown"
+ },
+ "will-rogers": {
+  "policy": "credit",
+  "terms": "Costs extra and repays only in WagerTalk credit, not cash. All sales final",
+  "price": "From $5.00 a single play (list $25.00) up to $1,999.00 for a full year of all access",
+  "year": "1,999.00"
+ },
+ "winners-and-whiners": {
+  "policy": "credit",
+  "terms": "Optional, costs about 50% extra, pays in Capper Credits. All sales final",
+  "price": "$15 a play to $1,188 for 365 days of Flex Picks",
+  "year": "1,188"
+ },
+ "winning-points": {
+  "policy": "none_found",
+  "terms": "None found",
+  "price": "None. The signup page said \"There are no products available for purchase\""
+ },
+ "wise-guy-team": {
+  "policy": "no_refunds",
+  "terms": "No refund after a normal subscription charge",
+  "price": "Platinum monthly, $398 per month",
+  "month": "398"
+ },
+ "wunderdog": {
+  "policy": "credit",
+  "terms": "Free equivalent package if a package ends with a net unit loss. No cash refunds once delivered",
+  "price": "$15 office pool week to $5,499 for all sports for one year (20 Nov 2026)",
+  "year": "5,499"
+ },
+ "your-best-handicapper": {
+  "policy": "no_refunds",
+  "terms": "Final sales with billing exceptions",
+  "price": "$70 every two weeks"
+ },
+ "zack-cimini": {
+  "policy": "credit",
+  "terms": "None on SportsLine or VegasInsider; CappersPicks gives site credit, not cash, on losing subscriptions",
+  "price": "SportsLine $13.99 a month; VegasInsider $19.99 a month or $119.99 a year; CappersPicks $99.00 for 3 days to $1,999.95 for a year"
+ }
+}

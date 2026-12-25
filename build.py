@@ -32,6 +32,7 @@ from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 
 import comparisons
+import guide_facts
 import publisher
 import study_share
 import review_framework as research_ui
@@ -42,7 +43,7 @@ KEY = (os.environ.get('HWD_MASK_KEY') or secrets.token_hex(16)).encode()
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.cache', 'profiles')
 SITE = os.path.join(HERE, '_site')
-STATIC = ('research_math.js', 'research_tools.js', 'research_tools.css', 'community-review.js', 'sportsbook-comparison.js', 'site-search.js', 'directory.js', 'index.html', 'home.css', 'arena.css', 'arena.js', 'watchdog-gold.png', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'ranked-pending.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
+STATIC = ('research_math.js', 'research_tools.js', 'research_tools.css', 'community-review.js', 'sportsbook-comparison.js', 'site-search.js', 'directory.js', 'index.html', 'home.css', 'arena.css', 'arena.js', 'watchdog-gold.png', 'watchdog-gold.webp', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'ranked-pending.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
           'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'favicon.ico', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'review2.js', 'review-stadium.webp', 'CNAME', 'robots.txt', 'llms.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
 PROFILE_TTL = int(os.environ.get('HWD_PROFILE_TTL', str(6 * 3600)))
 MAX_FETCH = int(os.environ.get('HWD_MAX_FETCH', '400'))
@@ -3100,6 +3101,7 @@ def _write_learn(site, meta, cappers):
         'est_pct': str(round(100 * up / est) if est else 0), 'qual_pct': str(round(100 * prof / qual) if qual else 0),
         'med_est': 'n/a' if med is None else '%+.1f%%' % med,
     }
+    stats.update(guide_facts.compute(cappers, _research_stats(cappers)['bands']))
 
     def fill(s):
         return re.sub(r'\{\{(\w+)\}\}', lambda m: stats[m.group(1)], s)

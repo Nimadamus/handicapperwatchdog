@@ -80,6 +80,7 @@
         }
       ],
       "related": [
+        "how-to-verify-a-handicapper-record",
         "verified-handicapper-records",
         "sample-size",
         "break-even-win-rate"
@@ -158,6 +159,7 @@
         }
       ],
       "related": [
+        "sports-handicapper-guarantees-explained",
         "scam-handicapper-red-flags",
         "should-you-pay-for-sports-picks",
         "verified-handicapper-records"
@@ -241,10 +243,10 @@
         }
       ],
       "related": [
+        "sports-handicapper-guarantees-explained",
+        "how-to-verify-a-handicapper-record",
         "what-bettors-say-about-handicappers",
-        "verified-handicapper-records",
-        "should-you-pay-for-sports-picks",
-        "units-and-roi"
+        "verified-handicapper-records"
       ],
       "updated": "2026-12-07"
     },
@@ -321,6 +323,7 @@
         }
       ],
       "related": [
+        "free-sports-picks-vs-paid-picks",
         "units-and-roi",
         "sample-size",
         "closing-line-value"
@@ -477,6 +480,7 @@
         }
       ],
       "related": [
+        "how-to-verify-a-handicapper-record",
         "units-and-roi",
         "closing-line-value",
         "are-sports-handicappers-legit"
@@ -595,7 +599,7 @@
         },
         {
           "h": "Verify a record yourself in four weeks",
-          "html": "<p>You do not need anyone's badge to test a seller. You need a spreadsheet and some patience.</p><ol><li><b>Set up columns.</b> Date and time you saw the pick, game start time, the pick, the price, the stated unit size, the result, and units won or lost.</li><li><b>Log before the game.</b> Write each pick down the moment you see it, with the price you could actually get at that moment. Never fill in a pick after the game starts.</li><li><b>Grade to risk.</b> A win at minus 110 with 1 unit risked is plus 0.909 units. A loss is minus 1. A win at plus 150 is plus 1.5 units.</li><li><b>Compare weekly.</b> Put your log next to the seller's published results. Missing losers, changed prices or resized units show up fast.</li><li><b>Compute ROI.</b> Units won divided by units risked. That is the number to compare with other records, not the win rate.</li></ol><p>Recounts are possible even on big platforms. When Watchdog hand counted one seller's 263 picks on CapperTek, the total matched CapperTek's own figure to the hundredth of a unit: 118 wins, 143 losses, 2 pushes, minus 93.01 units. That match shows the platform's math was right. It also shows why a correct record and a profitable record are different things.</p>"
+          "html": "<p>You do not need anyone's badge to test a seller. You need a spreadsheet and some patience.</p><ol><li><b>Set up columns.</b> Date and time you saw the pick, game start time, the pick, the price, the stated unit size, the result, and units won or lost.</li><li><b>Log before the game.</b> Write each pick down the moment you see it, with the price you could actually get at that moment. Never fill in a pick after the game starts.</li><li><b>Grade to risk.</b> A win at minus 110 with 1 unit risked is plus 0.909 units. A loss is minus 1. A win at plus 150 is plus 1.5 units.</li><li><b>Compare weekly.</b> Put your log next to the seller's published results. Missing losers, changed prices or resized units show up fast.</li><li><b>Compute ROI.</b> Units won divided by units risked. That is the number to compare with other records, not the win rate.</li></ol><p>Recounts are possible even on big platforms. When Watchdog hand counted one seller's 263 picks on CapperTek, the total matched CapperTek's own figure to the hundredth of a unit: 118 wins, 143 losses, 2 pushes, minus 93.01 units. That match shows the platform's math was right. It also shows why a correct record and a profitable record are different things.</p><p>Short on time? The <a href='../learn/how-to-verify-a-handicapper-record.html'>seven step record check</a> covers what you can do in one evening before you pay.</p>"
         },
         {
           "h": "Verified still does not mean profitable",
@@ -633,6 +637,7 @@
         }
       ],
       "related": [
+        "how-to-verify-a-handicapper-record",
         "scam-handicapper-red-flags",
         "are-sports-handicappers-legit",
         "units-and-roi"
@@ -649,7 +654,7 @@
       "sections": [
         {
           "h": "What picks actually cost",
-          "html": "<p>Before asking whether picks are worth it, look at what they cost. Prices are set by each seller and vary wildly. A few real examples, all read by Watchdog on 20 Nov 2026:</p><ul><li><b>WagerTalk</b>, a Las Vegas marketplace of about 30 handicappers, charges from $15 for one pick to $1,999 for a year. All sales are final, and its optional guarantee pays store credit. See our <a href='../reviews/wagertalk.html'>WagerTalk review</a>.</li><li><b>CapperTek</b> sellers set their own access passes. One listed seller charged $24.88 for a day and $149.88 for 30 days. Another charged $15 for a day and $210 for 30 days. CapperTek's terms say all fees are non refundable. See our <a href='../reviews/cappertek.html'>CapperTek review</a>.</li><li><b>DubClub</b> clubs we checked ran from $9 a week to $500 lifetime, plus a DubClub service fee, with plans that auto renew. See our <a href='../reviews/dubclub.html'>DubClub review</a>.</li></ul><p>So a realistic monthly cost for a serious service sits somewhere between $50 and $250. That fee is a loss you take on day one. Every dollar of it has to be won back from the sportsbook before the picks make you anything.</p><p>Notice also what the price buys. A marketplace sells access to many sellers under one roof, so the roster always contains someone on a hot run to feature. A single seller sells one record. In both cases the guarantees we found pay in more picks or store credit, never in a refund of your betting losses. The fee is the one number on the page you can be sure of, so it deserves the most attention.</p>"
+          "html": "<p>Before asking whether picks are worth it, look at what they cost. Prices are set by each seller and vary wildly. A few real examples, all read by Watchdog on 20 Nov 2026:</p><ul><li><b>WagerTalk</b>, a Las Vegas marketplace of about 30 handicappers, charges from $15 for one pick to $1,999 for a year. All sales are final, and its optional guarantee pays store credit. See our <a href='../reviews/wagertalk.html'>WagerTalk review</a>.</li><li><b>CapperTek</b> sellers set their own access passes. One listed seller charged $24.88 for a day and $149.88 for 30 days. Another charged $15 for a day and $210 for 30 days. CapperTek's terms say all fees are non refundable. See our <a href='../reviews/cappertek.html'>CapperTek review</a>.</li><li><b>DubClub</b> clubs we checked ran from $9 a week to $500 lifetime, plus a DubClub service fee, with plans that auto renew. See our <a href='../reviews/dubclub.html'>DubClub review</a>.</li></ul><p>So a realistic monthly cost for a serious service sits somewhere between $50 and $250. That fee is a loss you take on day one. Every dollar of it has to be won back from the sportsbook before the picks make you anything.</p><p>Notice also what the price buys. A marketplace sells access to many sellers under one roof, so the roster always contains someone on a hot run to feature. A single seller sells one record. In both cases the guarantees we found pay in more picks or store credit, never in a refund of your betting losses. The fee is the one number on the page you can be sure of, so it deserves the most attention.</p><p>For prices and refund terms counted across all {{g_reviews}} reviewed services, see <a href='../learn/free-sports-picks-vs-paid-picks.html'>free picks vs paid picks</a> and <a href='../learn/sports-handicapper-guarantees-explained.html'>handicapper guarantees explained</a>.</p>"
         },
         {
           "h": "The one formula that decides it",
@@ -711,10 +716,215 @@
         }
       ],
       "related": [
+        "free-sports-picks-vs-paid-picks",
         "verified-handicapper-records",
         "scam-handicapper-red-flags",
         "closing-line-value"
       ]
+    },
+    {
+      "slug": "free-sports-picks-vs-paid-picks",
+      "title": "Free Sports Picks vs Paid Picks: What the Data Shows",
+      "description": "Prices and refund terms counted across {{g_reviews}} reviewed services, set beside {{graded}} graded free public picks. What the numbers can and cannot tell you.",
+      "eyebrow": "The evidence",
+      "h1": "Free sports picks vs paid picks: what the data shows",
+      "dek": "We counted what {{g_reviews}} reviewed services charge and refund, then set it beside the results of {{graded}} public picks we graded.",
+      "answer": "Our data does not show that paying gets you better picks. {{g_unverified}} of the {{g_reviews}} services we reviewed are marked Not verified, because their paid plays cannot be checked in full. The free public picks we graded returned {{p_roi}} per unit risked overall, so free is not a shortcut to profit either. The difference you can be sure of is the fee.",
+      "sections": [
+        {
+          "h": "What paid picks cost",
+          "html": "<p>Prices below are counted from our <a href='../reviews/'>service reviews</a>. We read the pages between {{g_from}} and {{g_to}}, and each review shows its own date. Some of these services sell betting tools or data as well as picks, so read the middle price as a guide to the market and not as the price of one product.</p><table class='gtab'><tr><th>Price</th><th>Services that list one</th><th>Lowest</th><th>Middle price</th><th>Highest</th></tr><tr><td><b>One month</b></td><td data-l='Services that list one'>{{g_month_n}}</td><td data-l='Lowest'>{{g_month_lo}}</td><td data-l='Middle price'>{{g_month_med}}</td><td data-l='Highest'>{{g_month_hi}}</td></tr><tr><td><b>One year</b></td><td data-l='Services that list one'>{{g_year_n}}</td><td data-l='Lowest'>{{g_year_lo}}</td><td data-l='Middle price'>{{g_year_med}}</td><td data-l='Highest'>{{g_year_hi}}</td></tr></table><p>Yearly prices bunch together. {{g_year_2k}} of the {{g_year_n}} yearly prices sit between $1,900 and $2,000.</p>"
+        },
+        {
+          "h": "What you get back if the picks lose",
+          "html": "<p>A fee is easier to accept when you think you can get it back. In most cases you cannot. Of {{g_reviews}} services, {{g_no_refunds}} ({{g_no_refunds_pct}}%) give no refunds or leave them to the seller, {{g_credit}} ({{g_credit_pct}}%) offer credit, more picks or free time, and for {{g_none_found}} ({{g_none_found_pct}}%) we found no guarantee or refund term at all. Only {{g_cash_if_lose}} advertise money back when the picks lose, with conditions.</p><p>The full count, with every service named, is in <a href='../learn/sports-handicapper-guarantees-explained.html'>handicapper guarantees explained</a>.</p>"
+        },
+        {
+          "h": "What free public picks returned",
+          "html": "<p>We grade picks that people post in public before the game. These are free picks. Across {{p_accounts}} accounts the combined record is {{p_record}}, a {{p_win}} win rate, for {{p_units}} units and {{p_roi}} ROI with one unit risked on every pick.</p><p>At minus 110 you need to win about 52.4% to break even. That line moves with the price: favorites need more and underdogs need less. It is why a win rate near 52% can still lose money, and why ROI is the number to compare. The <a href='../learn/break-even-win-rate.html'>break even guide</a> has the table for every price.</p>{{p_bands}}<p>The middle account sits close to zero, and the extremes shrink as the number of picks grows. Of {{p_est}} accounts with 100 or more graded picks, {{p_two}} ({{p_two_pct}}%) show an ROI of 2% or better. That is a past result. Our <a href='../research/do-hot-handicappers-stay-hot.html'>study of hot handicappers</a> shows how poorly one stretch predicts the next, and the <a href='../research/roi-and-sample-size.html'>ROI and sample size study</a> shows why short records swing so far.</p>"
+        },
+        {
+          "h": "What this comparison cannot prove",
+          "html": "<p>We cannot tell you that paid picks do worse than free ones. Nobody outside the seller sees every paid play at the time it is sent, so there is no complete paid record to set beside the free one. Of the {{g_reviews}} services, {{g_unverified}} carry the label Not verified and {{g_partly}} carry Partly graded, which means we graded some plays they posted in public.</p><p>There is a second limit. The accounts on our board are ones we found and could grade. They are not a random sample of everyone who posts picks.</p><p>What the data does support is simple. Paying is certain, better results are not shown, and the burden of proof is on the person charging you. How to ask for that proof is in <a href='../learn/how-to-verify-a-handicapper-record.html'>how to verify a handicapper record</a>.</p>"
+        },
+        {
+          "h": "How much you must bet to cover the fee",
+          "html": "<p>Divide the fee by the ROI you expect. The answer is the total you must bet before the picks have paid for themselves.</p><table class='gtab'><tr><th>Fee</th><th>Total bets needed at 2% ROI</th><th>Total bets needed at 5% ROI</th></tr><tr><td><b>{{g_month_med}} for one month</b></td><td data-l='Total bets needed at 2% ROI'>{{g_month_need2}}</td><td data-l='Total bets needed at 5% ROI'>{{g_month_need5}}</td></tr><tr><td><b>{{g_year_med}} for one year</b></td><td data-l='Total bets needed at 2% ROI'>{{g_year_need2}}</td><td data-l='Total bets needed at 5% ROI'>{{g_year_need5}}</td></tr></table><p>Those totals only bring you back to zero. They also assume you get the same price the seller recorded. Free picks skip this step completely, so a small edge stays yours. More worked examples are in <a href='../learn/should-you-pay-for-sports-picks.html'>should you pay for sports picks</a>.</p>"
+        },
+        {
+          "h": "Free and paid side by side",
+          "html": "<table class='gtab'><tr><th>Question</th><th>Free public picks</th><th>Paid picks</th></tr><tr><td><b>What does it cost?</b></td><td data-l='Free public picks'>Nothing for the pick. You still pay the sportsbook margin.</td><td data-l='Paid picks'>A middle price of {{g_month_med}} a month or {{g_year_med}} a year among services that list one</td></tr><tr><td><b>Can you check the record?</b></td><td data-l='Free public picks'>Yes, when the post is public and has a time before the start</td><td data-l='Paid picks'>Rarely in full. {{g_unverified}} of {{g_reviews}} services are Not verified</td></tr><tr><td><b>Do you get money back?</b></td><td data-l='Free public picks'>No fee to return</td><td data-l='Paid picks'>Seldom in cash. Credit or more picks is the common promise</td></tr><tr><td><b>What is the catch?</b></td><td data-l='Free public picks'>Some free picks are there to sell a paid plan or a sportsbook account</td><td data-l='Paid picks'>The fee is owed whether the picks win or lose</td></tr><tr><td><b>Who carries the risk?</b></td><td data-l='Free public picks'>You risk the bet</td><td data-l='Paid picks'>You risk the bet and the fee</td></tr></table><p>Free does not mean neutral. <a href='../reviews/covers-expert-picks.html'>Covers</a>, <a href='../reviews/pickswise.html'>Pickswise</a> and <a href='../reviews/oddsshark-picks.html'>OddsShark</a> publish picks without charging for them, and our reviews show what record each one offers for them.</p>"
+        },
+        {
+          "h": "When free is enough, and when paying can make sense",
+          "html": "<p><b>Free is enough</b> if you bet for fun, if your monthly bets are small beside the fee, or if you want to learn how someone thinks before trusting them. Follow accounts on the <a href='../cappers.html'>graded board</a> and read the full log, losing weeks included.</p><p><b>Paying can make sense</b> if all of these are true:</p><ul><li>The seller has a long public record, with prices and with times before the start.</li><li>You bet enough for a modest ROI to cover the fee.</li><li>You can get the same price after the pick arrives.</li><li>You have read the refund terms and would accept losing the fee.</li></ul><p>Tools are a separate question. An odds screen or a tracker can be worth paying for without any claim about picks. Judge it on whether you will use it.</p>"
+        }
+      ],
+      "faq": [
+        {
+          "q": "Are paid sports picks better than free picks?",
+          "a": "Our data does not show it. {{g_unverified}} of the {{g_reviews}} services we reviewed are marked Not verified because their paid plays cannot be checked in full, so a fair comparison of results is not possible."
+        },
+        {
+          "q": "Do free sports picks make money?",
+          "a": "Taken together, the free public picks we graded returned {{p_roi}} ROI across {{p_accounts}} accounts. Some accounts are ahead, but a past result does not promise the next one."
+        },
+        {
+          "q": "How much do sports picks cost?",
+          "a": "Among the services we reviewed that list a price, the middle price is {{g_month_med}} for a month and {{g_year_med}} for a year. Some of those plans include betting tools."
+        },
+        {
+          "q": "Can I get a refund if paid picks lose?",
+          "a": "Seldom in cash. {{g_cash_if_lose}} of {{g_reviews}} reviewed services advertise money back when the picks lose, with conditions. Credit or more picks is far more common."
+        }
+      ],
+      "related": [
+        "should-you-pay-for-sports-picks",
+        "sports-handicapper-guarantees-explained",
+        "how-to-verify-a-handicapper-record",
+        "break-even-win-rate"
+      ],
+      "updated": "2026-12-24"
+    },
+    {
+      "slug": "sports-handicapper-guarantees-explained",
+      "title": "Sports Handicapper Guarantees Explained: Credits vs Cash Refunds",
+      "description": "We sorted the guarantee and refund terms of {{g_reviews}} reviewed pick services. {{g_credit}} pay credit or more picks. {{g_cash_if_lose}} advertise money back if you lose.",
+      "eyebrow": "Buyer beware",
+      "h1": "Sports handicapper guarantees explained: credits vs cash refunds",
+      "dek": "Guaranteed usually means more picks, not your money back. Here is what the terms of {{g_reviews}} services say, counted and named.",
+      "answer": "A guaranteed pick is usually a promise of store credit or another pick if it loses. Of the {{g_reviews}} services we reviewed, {{g_credit}} offer credit, more picks or free time, {{g_cash_if_lose}} advertise money back if you lose, and {{g_no_refunds}} give no refunds or leave them to the seller. No guarantee we read repays the bet you lost.",
+      "sections": [
+        {
+          "h": "What {{g_reviews}} services promise",
+          "html": "<p>We read the published terms, checkout notes and help pages of every service we review and put each one in a single group. Pages were read between {{g_from}} and {{g_to}}.</p>{{g_table}}<p>This is a count of what the terms say. We did not file claims to see who pays. Where a service has more than one rule, it is placed by what happens when a covered pick or package loses. Terms change, so read the live page before you buy.</p>"
+        },
+        {
+          "h": "How a credit guarantee works",
+          "html": "<p>You buy a pick or package marked guaranteed. It loses. The seller adds credit to your account or sends more picks. The seller keeps the cash, and you can only spend the credit with the seller whose picks just lost.</p><p>Three details decide what the credit is worth:</p><ul><li><b>You may pay extra for it.</b> At <a href='../reviews/ben-burns.html'>Ben Burns</a> the same pick was $25 without the guarantee or $38 with it. At <a href='../reviews/teddy-covers.html'>Teddy Covers</a> a $35 pick was $53 guaranteed. Both pay credit and not cash.</li><li><b>It may expire.</b> <a href='../reviews/pickdawgz.html'>PickDawgz</a> gives full site credit when a guaranteed daily package does not profit, and says credits expire 9 months after they are added to your account.</li><li><b>It may cover one product only.</b> <a href='../reviews/pickdawgz.html'>PickDawgz</a> passes carry no guarantee. <a href='../reviews/northcoast-sports.html'>Northcoast Sports</a> ties its guarantee to one Monday night play: pay $30 and get a $40 credit if it loses.</li></ul><p><a href='../reviews/wagertalk.html'>WagerTalk</a>, <a href='../reviews/winners-and-whiners.html'>Winners and Whiners</a>, <a href='../reviews/docs-sports.html'>Doc's Sports</a> and <a href='../reviews/wunderdog.html'>Wunderdog</a> are other examples of guarantees that pay in credit, picks or time.</p>"
+        },
+        {
+          "h": "The guarantee never covers the losing bet",
+          "html": "<p>The fee is the small part of the risk. Here is an example using the $38 guaranteed pick above and a normal $110 bet to win $100:</p><table class='gtab'><tr><th>Result</th><th>Bet</th><th>Pick fee</th><th>Cash after the game</th><th>What the guarantee adds</th></tr><tr><td><b>Pick wins</b></td><td data-l='Bet'>Plus $100</td><td data-l='Pick fee'>Minus $38</td><td data-l='Cash after the game'>Plus $62</td><td data-l='What the guarantee adds'>Nothing</td></tr><tr><td><b>Pick loses</b></td><td data-l='Bet'>Minus $110</td><td data-l='Pick fee'>Minus $38</td><td data-l='Cash after the game'>Minus $148</td><td data-l='What the guarantee adds'>$38 of credit</td></tr></table><p>The credit does not reduce the $148 that left your pocket. It only becomes useful if you place another bet with the same seller, and that bet can lose too. With the $25 version of the pick, a loss costs $135 in cash and a win makes $75.</p><p>To see what you need to win once fees are counted, use the <a href='../learn/break-even-win-rate.html'>break even win rate guide</a>.</p>"
+        },
+        {
+          "h": "Services that advertise money back if you lose",
+          "html": "<p>We found {{g_cash_if_lose}} among {{g_reviews}}. Read the conditions first.</p><ul><li><a href='../reviews/sharpline-sports.html'>SharpLine Sports</a> ties its refund to at least 90 days of active membership and a combined return of zero or below. You must apply within seven days and show proof of your stakes.</li><li><a href='../reviews/rb-picks.html'>RB Picks</a> advertises profit or your money back on the first month. A reviewer mentioned the offer after a month without profit but did not say a refund was paid, so we cannot confirm how it works in practice.</li></ul><p>A cash promise is only as good as the process behind it. Save a copy of the terms on the day you buy.</p>"
+        },
+        {
+          "h": "Pay only after a win",
+          "html": "<p>This model moves the fee to after the result. We found it at {{g_pay_after_win}} services, and it often covers only some products.</p><ul><li><a href='../reviews/marc-lawrence-playbook.html'>Marc Lawrence</a> offers pay after you win on single guaranteed picks, not on weekly or monthly plans.</li><li><a href='../reviews/nellys-sports.html'>Nelly's Sports</a> says the card is not charged until the game finishes and you show a net profit. The same picks sold through another store can have different terms.</li><li><a href='../reviews/betvisors.html'>Betvisors</a> takes a tip on winning picks only. Two $5 tips on winners and three losing picks still cost you $10, and the losing bets are yours.</li><li><a href='../reviews/asa-sports.html'>ASA Sports</a> uses the phrase pay only when you win, but we found no written terms that explain it.</li></ul><p>It sounds fairer, but the seller gets paid on every winner and loses nothing on the losers. Someone picking coin flips would still collect on about half of them.</p>"
+        },
+        {
+          "h": "Refunds that have nothing to do with winning",
+          "html": "<p>Some services treat refunds the way other subscriptions do. <a href='../reviews/unabated.html'>Unabated</a>, which sells tools and not picks, refunds the first payment on certain new monthly plans when you ask within 14 days. <a href='../reviews/right-angle-sports.html'>Right Angle Sports</a> makes no promise about results but describes prorated refunds. A clear rule like this can be worth more than a loud guarantee, because you know what you will get.</p>"
+        },
+        {
+          "h": "No refunds, or nothing written down",
+          "html": "<p>{{g_no_refunds}} services say sales are final, or leave refunds to the seller or to billing errors. <a href='../reviews/sports-information-traders.html'>Sports Information Traders</a> and <a href='../reviews/brandon-lang.html'>Brandon Lang</a> both say all sales are final. For {{g_none_found}} more we found nothing written either way, <a href='../reviews/stu-feiner.html'>Stu Feiner</a> among them.</p><p>No guarantee is not proof of a scam. A plain no refund rule is at least honest about the deal. The warning sign is a sales page that shouts guaranteed while the terms say final sale. The other signs are in <a href='../learn/scam-handicapper-red-flags.html'>scam handicapper red flags</a>.</p>"
+        },
+        {
+          "h": "Six questions to ask before you buy a guaranteed pick",
+          "html": "<ol><li>Do I get cash, credit or more picks?</li><li>Does the guarantee cover this exact product, and does it cost extra?</li><li>What counts as a loss: one pick, the day, or the whole package at what price?</li><li>Is the credit automatic, or do I have to claim it, and by when?</li><li>When does the credit expire?</li><li>Will the plan renew before I know the result?</li></ol><p>Then ask the bigger question: what does the full record show? A guarantee tells you what happens after a loss. It says nothing about how often the seller loses. Start with <a href='../learn/how-to-verify-a-handicapper-record.html'>how to verify a handicapper record</a>, and see how much results swing in the <a href='../research/roi-and-sample-size.html'>ROI and sample size study</a>.</p>"
+        },
+        {
+          "h": "Every service by type of guarantee",
+          "html": "<p>Each name links to the review with the exact terms, the price and the date we read them.</p>{{g_lists}}"
+        }
+      ],
+      "faq": [
+        {
+          "q": "What does a guaranteed pick mean?",
+          "a": "It usually means you get store credit or another pick if the covered pick loses. It does not mean the pick will win, and it does not repay your losing bet."
+        },
+        {
+          "q": "Do handicappers give cash refunds?",
+          "a": "Seldom. {{g_cash_if_lose}} of the {{g_reviews}} services we reviewed advertise money back if you lose, with conditions. {{g_refund_other}} more describe refunds that do not depend on results."
+        },
+        {
+          "q": "Is a no refund policy a sign of a scam?",
+          "a": "Not by itself. {{g_no_refunds}} of {{g_reviews}} reviewed services give no refunds or leave them to the seller. It is a warning when the sales page promises a guarantee that the terms do not support."
+        },
+        {
+          "q": "Is it worth paying extra for a guaranteed pick?",
+          "a": "The extra money buys credit with the same seller. If the pick loses you are still out the cash fee and the bet, so compare the higher price with the chance you would want to buy from that seller again."
+        }
+      ],
+      "related": [
+        "free-sports-picks-vs-paid-picks",
+        "how-to-verify-a-handicapper-record",
+        "scam-handicapper-red-flags",
+        "should-you-pay-for-sports-picks"
+      ],
+      "updated": "2026-12-24"
+    },
+    {
+      "slug": "how-to-verify-a-handicapper-record",
+      "title": "How to Verify a Sports Handicapper Record Before Paying",
+      "description": "A seven step check to run before you pay for picks: times, full logs, prices, sample size and who did the grading, with real examples from our reviews.",
+      "eyebrow": "Buyer beware",
+      "h1": "How to verify a sports handicapper record before paying",
+      "dek": "A practical check you can run in an evening. If the seller cannot supply what a step needs, you have your answer.",
+      "answer": "Ask for the full pick log, not a streak. Every pick needs a time before the start, the odds and the stake. Recount the wins, losses and units yourself, look for at least 100 picks and preferably 250 or more, and find out who graded them. If any of that is missing, treat the record as a claim and not as proof.",
+      "sections": [
+        {
+          "h": "The seven step check",
+          "html": "<table class='gtab'><tr><th>Step</th><th>What to ask for</th><th>Walk away if</th></tr><tr><td><b>1. Times</b></td><td data-l='What to ask for'>A public time on each pick, before the game started</td><td data-l='Walk away if'>Picks appear after the start, or only as edited images</td></tr><tr><td><b>2. Full log</b></td><td data-l='What to ask for'>Every pick since the first one, losers included</td><td data-l='Walk away if'>You get a hot streak, a best month or selected plays</td></tr><tr><td><b>3. Odds</b></td><td data-l='What to ask for'>The price and the sportsbook for each pick</td><td data-l='Walk away if'>The record is wins and losses only</td></tr><tr><td><b>4. Stake</b></td><td data-l='What to ask for'>The unit size set before each result</td><td data-l='Walk away if'>Winners are big plays and losers are small ones</td></tr><tr><td><b>5. Recount</b></td><td data-l='What to ask for'>Enough data to add it up yourself</td><td data-l='Walk away if'>Your total does not match the claim</td></tr><tr><td><b>6. Sample</b></td><td data-l='What to ask for'>100 graded picks at the least, 250 or more is better</td><td data-l='Walk away if'>The claim rests on a few weeks</td></tr><tr><td><b>7. Grader</b></td><td data-l='What to ask for'>Who kept the record and who pays them</td><td data-l='Walk away if'>The seller is the only witness</td></tr></table><p>For what the word verified should mean, and where real platforms fall short of it, read <a href='../learn/verified-handicapper-records.html'>what a verified handicapper record should mean</a>. This page is the working checklist.</p>"
+        },
+        {
+          "h": "Steps 1 and 2: times and the full log",
+          "html": "<p>Open the place where the picks were first posted. The post time must be before the start. A screenshot is weak proof because it can be cropped, edited or picked from many.</p><p>Then ask for everything. A last 20 record and a season record can tell opposite stories. When we checked <a href='../reviews/teddy-covers.html'>Teddy Covers</a> on 20 Nov 2026, the last 20 stood at 7-13 while recent titles led with 75% YTD on a sample of four games. Both numbers can be true. Only one of them was in the headline.</p><p>Things to look for in the log:</p><ul><li>Days with no entries during a busy season. Ask what happened.</li><li>Deleted posts. Compare the log with the public feed for a week or two.</li><li>A start date that happens to be the beginning of a hot run.</li></ul>"
+        },
+        {
+          "h": "Steps 3 and 4: odds and units beat win rate",
+          "html": "<p>A win rate means nothing without prices. A 60% record at minus 200 loses money, because you need 66.7% to break even there. On our board, {{p_win_down}} accounts with 100 or more graded picks have won at least 52.4% of them and are still down units.</p><p>Units need the same care. Ask what one unit is and whether the size was posted with the pick. Then add up the record twice, once with the seller's stakes and once with one unit on every pick. If the profit disappears in the second version, it came from a few big plays. The <a href='../learn/units-and-roi.html'>units and ROI guide</a> shows the arithmetic.</p>"
+        },
+        {
+          "h": "Step 5: recount it yourself",
+          "html": "<ol><li>Copy the last 50 picks into a sheet: date, game, pick, odds, stake and result.</li><li>Check ten of them against final scores and the original post.</li><li>For a win at minus odds, profit is the stake times 100 divided by the odds number. At minus 110, one unit wins 0.91.</li><li>For a win at plus odds, profit is the stake times the odds divided by 100. At plus 150, one unit wins 1.50.</li><li>Every loss is minus the stake. A push is zero.</li><li>Divide total profit by total staked. That is the ROI.</li></ol><p>Compare your ROI with the one on the sales page. A small gap can come from rounding or voided bets. A large one needs an explanation in writing.</p>"
+        },
+        {
+          "h": "Step 6: is the sample big enough?",
+          "html": "<p>Short records swing wildly for everyone. This is how ROI spreads out on our own board of graded public picks:</p>{{p_bands}}<p>Read the last two columns. With 20 to 49 picks, a very high ROI is ordinary luck for one account in ten. With 250 or more, the same place in the table is a much smaller number. If a seller shows a huge ROI, ask how many picks are behind it before you ask anything else.</p><p>More detail is in <a href='../learn/sample-size.html'>the sample size guide</a> and the <a href='../research/roi-and-sample-size.html'>ROI and sample size study</a>. Then read <a href='../research/do-hot-handicappers-stay-hot.html'>do hot handicappers stay hot</a> before you pay for a streak.</p>"
+        },
+        {
+          "h": "Step 7: who graded it?",
+          "html": "<p>Third party tracking is better than a seller's own page, but ask three things: does the tracker see picks before the start, can the seller remove a pick, and who pays the tracker?</p><p>On <a href='../reviews/cappertek.html'>CapperTek</a> pending picks stay hidden until 30 minutes after the game starts, so the public cannot confirm the timing. <a href='../reviews/wagertalk.html'>WagerTalk</a> keeps the records of the handicappers it sells. Neither fact proves a record is wrong. It tells you how much rests on trust.</p><p><b>Our own position.</b> Handicapper Watchdog is operated by TrustMyRecord, a site where people post picks and have them graded, so we have an interest in you using it. Treat us like any other source and check the work. On Handicapper Watchdog, a handicapper cannot pay for a rank. We read public posts with their times, leave out picks posted after the start, and grade every pick at one unit. The rules are on <a href='../how-we-grade.html'>how we grade</a>. We cannot see private paid plays, which is why {{g_unverified}} of the {{g_reviews}} services we reviewed are marked Not verified.</p>"
+        },
+        {
+          "h": "What sellers say, and what to ask",
+          "html": "<table class='gtab'><tr><th>The claim</th><th>What to ask</th></tr><tr><td><b>On a 12-2 run</b></td><td data-l='What to ask'>What is the record over the last 250 picks?</td></tr><tr><td><b>Hitting 68% this season</b></td><td data-l='What to ask'>At what average odds, and how many picks?</td></tr><tr><td><b>Up 80 units</b></td><td data-l='What to ask'>How big is a unit, and what is the total with one unit on every pick?</td></tr><tr><td><b>Documented record</b></td><td data-l='What to ask'>Where can I read every pick without paying?</td></tr><tr><td><b>Verified</b></td><td data-l='What to ask'>Who verified it, when, and who paid them?</td></tr><tr><td><b>Guaranteed</b></td><td data-l='What to ask'>Is it cash or credit?</td></tr></table><p>The claims are typical wording, not quotes from one seller. For the last question, <a href='../learn/sports-handicapper-guarantees-explained.html'>handicapper guarantees explained</a> sorts the terms of {{g_reviews}} services.</p>"
+        },
+        {
+          "h": "If the record passes",
+          "html": "<p>Passing means the past is real. It does not mean the future is paid for. Follow the picks for a few weeks without betting, note the price you could really get, and compare. Start with the shortest plan, turn off renewal, and work out how much you must bet to cover the fee in <a href='../learn/free-sports-picks-vs-paid-picks.html'>free picks vs paid picks</a>.</p><p>You can look up a name on the <a href='../cappers.html'>graded board</a> or in our <a href='../reviews/'>service reviews</a> first.</p>"
+        }
+      ],
+      "faq": [
+        {
+          "q": "How can I tell if a handicapper record is real?",
+          "a": "Read the full log at its source, check that each post time is before the start, and recount the wins, losses and units with the listed odds. If you cannot see every pick, you cannot confirm the record."
+        },
+        {
+          "q": "How many picks prove a handicapper is good?",
+          "a": "No number proves it. Under 100 picks is mostly noise, and 250 or more is a fairer test. Even then, a past result does not promise the next one."
+        },
+        {
+          "q": "Are screenshots of winning bets proof?",
+          "a": "No. They can be edited or chosen from many bets, and they never show the losers. Ask for the complete list of picks with times and odds."
+        },
+        {
+          "q": "Does Handicapper Watchdog verify paid picks?",
+          "a": "No. We grade picks posted in public before the start. Private paid plays cannot be checked in full, so most reviewed services are marked Not verified. Handicapper Watchdog is operated by TrustMyRecord."
+        }
+      ],
+      "related": [
+        "verified-handicapper-records",
+        "sports-handicapper-guarantees-explained",
+        "units-and-roi",
+        "sample-size"
+      ],
+      "updated": "2026-12-24"
     }
   ]
 }

@@ -1,5 +1,5 @@
 body[data-page=home]{background:#020f1f}
-.arena,.arenaNav.top{--u:min(.063052vw,1.18px);--art:url(watchdog-gold.png);--edge:1px solid #164665;--cyan:linear-gradient(#47edff,#00cafa 50%,#00a8ee);--night:linear-gradient(175deg,#0a263f,#011326 65%);font-family:Arial,sans-serif;color:#f7fbff}
+.arena,.arenaNav.top{--u:min(.063052vw,1.18px);--art:url(watchdog-gold.webp);--edge:1px solid #164665;--cyan:linear-gradient(#47edff,#00cafa 50%,#00a8ee);--night:linear-gradient(175deg,#0a263f,#011326 65%);font-family:Arial,sans-serif;color:#f7fbff}
 .arenaNav.top{position:relative;background:#021326;border-bottom:1px solid #064367;z-index:22}
 .arenaNav.top .wrap{width:88%;max-width:1646px;height:calc(58 * var(--u));min-height:0;padding:0 0 0 1%;gap:1.4%;display:flex;align-items:center}
 .arenaNav.top .brand{width:18%;gap:5%;border-right:1px solid #27d5ff}

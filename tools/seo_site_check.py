@@ -20,7 +20,8 @@ FULL_DATA_ONLY = {'research/odds-and-profit.html'}
 # Ids that research_tools.js adds in the browser.
 STUDIES = {'learn/are-sports-handicappers-legit.html': 'study-legit', 'research/do-hot-handicappers-stay-hot.html': 'study-hot-hand',
            'research/state-of-records.html': 'study-state-of-records'}
-VERSUS_PAGES = 8
+VERSUS_PAGES = 16
+BUYER_GUIDES = ('learn/free-sports-picks-vs-paid-picks.html', 'learn/sports-handicapper-guarantees-explained.html', 'learn/how-to-verify-a-handicapper-record.html')
 SCRIPT_ANCHORS = {('research/tools.html', 'fees')}
 
 
@@ -192,6 +193,21 @@ def check(site, before=None):
         for r in linked_from:
             if r not in pages or name not in pages[r].links:
                 bad['head to head pages'].append('%s is not linked from %s' % (rel, r))
+    linked = {}
+    for rel in BUYER_GUIDES:
+        if rel not in pages:
+            bad['buyer guide'].append('%s is missing' % rel)
+            continue
+        p = pages[rel]
+        types = {n.get('@type') for raw in p.ld for n in json.loads(raw).get('@graph', [])}
+        out = {resolve(urljoin(address(rel), h), files) for h in p.links}
+        into = {r for r, q in pages.items() if any(resolve(urljoin(address(r), h), files) == rel for h in q.links if rel.split('/')[1] in h)}
+        linked[rel] = [sum(r.startswith(f) and r != f + 'index.html' for r in into) for f in ('reviews/', 'research/', 'learn/')]
+        for ok, what in (({'Article', 'FAQPage', 'BreadcrumbList'} <= types, 'schema missing'), (address(rel) in set(locs), 'not in the sitemap'),
+                         ('learn/index.html' in into, 'not on the guides page'), (min(linked[rel]) > 0, 'not linked from reviews, research and guides: %s' % linked[rel]),
+                         (any(str(x).startswith('reviews/') for x in out) and any(str(x).startswith('research/') for x in out), 'does not link to reviews and research')):
+            if not ok:
+                bad['buyer guide'].append('%s: %s' % (rel, what))
     for rel, card in STUDIES.items():
         png, url = os.path.join(site, 'og', card + '.png'), '%sog/%s.png' % (ROOT, card)
         with open(os.path.join(site, rel), encoding='utf-8') as f:
@@ -212,6 +228,7 @@ def check(site, before=None):
     print('pages %d (noindex %d), reviews %d, internal links and assets %d, JSON-LD blocks %d' % (
         len(pages), sum(p.noindex for p in pages.values()), reviews, n_links, n_ld))
     print('head to head pages %d, study cards %d' % (len(versus), len(STUDIES)))
+    print('buyer guides, linked from [reviews, research, guides]: %s' % {k.split('/')[1][:-5]: v for k, v in linked.items()})
     print('sitemap %d URLs %s, lastmod on %d, newest %s, distinct dates %d' % (len(locs), dict(kind), len(mods), max(mods or ['none']), len(set(mods))))
     print('indexable but not in the sitemap: %s' % (left or 'none'))
     if notes:

@@ -1196,3 +1196,15 @@ table.ranktbl .cap .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowr
 .citebtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}
 .vsgrid{margin:28px 0 20px}.vsgrid h2{margin:0 0 4px;font-size:22px}.vsgrid>p{margin:0 0 14px}
 .vsgrid .featcard{text-decoration:none;color:inherit}.vsgrid .featcard:hover{border-color:var(--blue)}
+/* Text tables inside the buyer guides: wrap on wide screens, stack into cards on phones. */
+table.gtab{width:100%;min-width:0;margin:16px 0;border-collapse:collapse}
+table.gtab th,table.gtab td{text-align:left;white-space:normal;vertical-align:top;line-height:1.5}
+table.gtab td{font-family:inherit;font-size:14.5px;color:var(--ink)}
+@media(max-width:700px){
+table.gtab,table.gtab tbody,table.gtab tr,table.gtab td{display:block}
+table.gtab tr:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+table.gtab tr{padding:12px 0;border-bottom:1px solid var(--line)}
+table.gtab td{padding:3px 0;border:0}
+table.gtab td[data-l]{display:flow-root;padding-left:128px}
+table.gtab td[data-l]::before{content:attr(data-l);float:left;width:116px;margin-left:-128px;color:var(--muted);font-size:13px}
+}

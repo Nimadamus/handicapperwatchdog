@@ -9,8 +9,11 @@ import re
 import publisher
 
 PAIRS = (('docs-sports', 'wagertalk'), ('pickswise', 'betql'), ('stu-feiner', 'brandon-lang'), ('dubclub', 'juice-reel'),
-         ('juice-reel', 'rithmm'), ('covers-expert-picks', 'pickswise'), ('wunderdog', 'docs-sports'), ('vegasinsider-expert-picks', 'pregame'))
-SHORT = {'covers-expert-picks': 'Covers', 'vegasinsider-expert-picks': 'VegasInsider', 'pregame': 'Pregame', 'wunderdog': 'Wunderdog'}
+         ('juice-reel', 'rithmm'), ('covers-expert-picks', 'pickswise'), ('wunderdog', 'docs-sports'), ('vegasinsider-expert-picks', 'pregame'),
+         ('action-network-pro', 'betql'), ('action-network-pro', 'pickswise'), ('covers-expert-picks', 'vegasinsider-expert-picks'), ('wagertalk', 'pregame'),
+         ('vegas-dave', 'stu-feiner'), ('docs-sports', 'big-al'), ('wunderdog', 'brandon-lang'), ('rithmm', 'betql'))
+SHORT = {'covers-expert-picks': 'Covers', 'vegasinsider-expert-picks': 'VegasInsider', 'pregame': 'Pregame', 'wunderdog': 'Wunderdog',
+         'action-network-pro': 'Action Network', 'vegas-dave': 'Vegas Dave', 'big-al': 'Big Al'}
 PUBLISHED = '2026-12-24'
 TITLE_MAX = 62
 ROOT = 'https://handicapperwatchdog.com/'
@@ -77,9 +80,13 @@ def facts(r):
     for key, lead in (('NBA best bets we graded', 'NBA best bets'), ('Free picks we graded', 'Free picks')):
         if g.get(key):
             graded.append(lead + ', ' + re.sub(r'(\d+) wins, (\d+) losses', r'\1-\2', g[key]))
+    # Vegas Dave has no price page today. The review gives the range reported at an earlier date, and that date has to stay with it.
+    old = re.match(r'No current price page\. \$[\d,]+ to \$[\d,]+ as reported in (\w+ \d{4})', price)
+    if price.startswith('No current') and not old:
+        raise ValueError('price line not understood on ' + r['slug'])
     amounts = [float(x.replace(',', '')) for x in re.findall(r'\$(\d[\d,]*(?:\.\d+)?)', price)]
     return {'r': r, 'slug': r['slug'], 'name': name(r), 'kind': r['kind'], 'price': price, 'terms': terms, 'record': record, 'status': label,
-            'graded': graded, 'sample': s, 'free': price.startswith('Free.'), 'lo': min(amounts or [0]), 'hi': max(amounts or [0]),
+            'graded': graded, 'sample': s, 'free': price.startswith('Free.'), 'reported': old.group(1) if old else None, 'lo': min(amounts or [0]), 'hi': max(amounts or [0]),
             'checked': r['checked'], 'iso': r.get('updated_iso') or r['checked_iso']}
 
 
@@ -93,6 +100,10 @@ def _cost(a, b):
     if a['free'] or b['free']:
         f, p = (a, b) if a['free'] else (b, a)
         return '%s is free to read. Prices we saw for %s ran from %s to %s.' % (f['name'], p['name'], _usd(p['lo']), _usd(p['hi']))
+    if a['reported'] or b['reported']:
+        old, now = (a, b) if a['reported'] else (b, a)
+        return 'We found no current price page for %s. The range reported in %s was %s to %s. Prices we saw for %s ran from %s to %s.' % (
+            old['name'], old['reported'], _usd(old['lo']), _usd(old['hi']), now['name'], _usd(now['lo']), _usd(now['hi']))
     return ('Prices we saw ran from %s to %s for %s, and from %s to %s for %s. The plans differ in length, so compare what each price buys.' % (
         _usd(a['lo']), _usd(a['hi']), a['name'], _usd(b['lo']), _usd(b['hi']), b['name']))
 
@@ -125,7 +136,7 @@ def grid(v2, heading='Head-to-Head Comparisons'):
     cards = ''
     for ra, rb in built(v2):
         a, b = facts(ra), facts(rb)
-        line = ('Both free' if a['free'] and b['free'] else ' · '.join('%s %s' % (x['name'], 'free' if x['free'] else 'from ' + _usd(x['lo'])) for x in (a, b)))
+        line = ('Both free' if a['free'] and b['free'] else ' · '.join('%s %s' % (x['name'], 'free' if x['free'] else 'no current price page' if x['reported'] else 'from ' + _usd(x['lo'])) for x in (a, b)))
         cards += ('<a class="featcard" href="%s"><span class="arr" aria-hidden="true">&rarr;</span><p><b>%s vs %s</b><br>%s</p></a>' % (
             filename(a['slug'], b['slug']), E(a['name']), E(b['name']), E(line)))
     return ('<section class="vsgrid" id="head-to-head" aria-labelledby="vsgridH"><h2 id="vsgridH">%s</h2><p class="muted">Two services, one table: price, refund terms, public record and the plays we graded.</p>'

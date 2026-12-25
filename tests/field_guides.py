@@ -27,7 +27,7 @@ with sync_playwright() as pw:
         page.goto(base + 'learn/')
         links = page.locator('.fieldmenu a').evaluate_all('a=>a.map(x=>x.href)')
         assert len(set(links)) == 7
-        assert page.locator('.featcard').count() == 12
+        assert page.locator('.featcard').count() == 15
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         page.screenshot(path=f'guides-{width}.png')
         for url in links:

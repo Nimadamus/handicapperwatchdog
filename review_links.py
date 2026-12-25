@@ -8,6 +8,8 @@ import os
 import re
 from html import escape, unescape
 
+import guide_facts
+
 MIN_PEERS, MAX_PEERS, MIN_INBOUND = 4, 6, 3
 TITLE_MAX = 62
 
@@ -117,6 +119,16 @@ def match_peers(v2, slugs):
 
 
 # ---------- review page: guides and research ----------
+_policy = {}
+
+
+def policy(rev):
+    # How the service handles a losing package: the group it has in content/guarantee_terms.json.
+    if not _policy:
+        _policy.update({s: e['policy'] for s, e in guide_facts.load()[0].items()})
+    return _policy.get(rev['slug'])
+
+
 def page_heads(site):
     """{'learn/x.html': its h1} for every guide and research page this build wrote and lets into search."""
     out = {}
@@ -136,8 +148,13 @@ def page_heads(site):
 def reading_for(rev, heads):
     """Two guides and one research page that answer the next question this review raises."""
     have, feat = evidence(rev), _features(rev)
-    picks = ['learn/are-sports-handicappers-legit.html']
-    if have['graded']:
+    first = int(_h('b', rev['slug']), 16) % 2  # half the reviews keep the older guide, so both stay linked
+    picks = ['learn/how-to-verify-a-handicapper-record.html' if first and have['sells_picks'] else 'learn/are-sports-handicappers-legit.html']
+    if policy(rev) == 'free':
+        picks.append('learn/free-sports-picks-vs-paid-picks.html')
+    elif policy(rev) == 'credit' and int(_h('c', rev['slug']), 16) % 3:
+        picks.append('learn/sports-handicapper-guarantees-explained.html')
+    elif have['graded']:
         picks.append('learn/sample-size.html')
     elif feat['type'] in ('tools', 'model'):
         picks.append(('learn/closing-line-value.html', 'learn/units-and-roi.html')[int(_h('g', rev['slug']), 16) % 2])
@@ -147,7 +164,7 @@ def reading_for(rev, heads):
         picks.append(('learn/scam-handicapper-red-flags.html', 'learn/what-bettors-say-about-handicappers.html',
                       'learn/break-even-win-rate.html')[int(_h('g', rev['slug']), 16) % 3])
     else:
-        picks.append(('learn/break-even-win-rate.html', 'learn/should-you-pay-for-sports-picks.html')[int(_h('g', rev['slug']), 16) % 2])
+        picks.append(('learn/break-even-win-rate.html', 'learn/should-you-pay-for-sports-picks.html', 'learn/free-sports-picks-vs-paid-picks.html')[int(_h('g', rev['slug']), 16) % 3])
     picks.append(('research/do-hot-handicappers-stay-hot.html', 'research/roi-and-sample-size.html', 'research/state-of-records.html')[int(_h('r', rev['slug']), 16) % 3])
     return [(p, heads[p]) for p in picks if p in heads]
 
@@ -157,10 +174,14 @@ _MARK = '<!-- review-links -->'
 _SPORT_WORDS = {'nfl': r'\bNFL\b', 'ncaaf': r'college football|\bNCAAF\b|\bCFB\b', 'nba': r'\bNBA\b', 'ncaab': r'college basketball|\bNCAAB\b|\bCBB\b',
                 'mlb': r'\bMLB\b|baseball', 'nhl': r'\bNHL\b|hockey', 'champions-league': r'soccer|Champions League'}
 _SPORT_NAMES = {'nfl': 'NFL', 'nba': 'NBA', 'mlb': 'MLB', 'nhl': 'NHL', 'ncaaf': 'College football', 'ncaab': 'College basketball', 'champions-league': 'Champions League'}
+_BUYER_GUIDES = ('learn/free-sports-picks-vs-paid-picks.html', 'learn/sports-handicapper-guarantees-explained.html', 'learn/how-to-verify-a-handicapper-record.html')
 _TOPICS = {  # page: (which reviews fit, one line saying why they are listed)
     'learn/scam-handicapper-red-flags.html': ('reports', 'These reviews have the most sourced buyer and forum reports, good and bad.'),
     'learn/what-bettors-say-about-handicappers.html': ('reports', 'These reviews have the most sourced buyer and forum reports, good and bad.'),
     'learn/consumer-disputes.html': ('reports', 'These reviews have the most sourced buyer and forum reports, good and bad.'),
+    'learn/sports-handicapper-guarantees-explained.html': ('terms', 'Services whose guarantee pays credit, more picks or free time. Read the exact terms on each review.'),
+    'learn/free-sports-picks-vs-paid-picks.html': ('free', 'Services that publish picks free to read.'),
+    'learn/how-to-verify-a-handicapper-record.html': ('graded', 'Services where we graded some of the plays they posted in public.'),
     'learn/closing-line-value.html': ('tools', 'Reviews of betting data, model and odds tools.'),
     'learn/units-and-roi.html': ('graded', 'Services where we graded some of the plays they posted in public.'),
     'learn/sample-size.html': ('graded', 'Services where we graded some of the plays they posted in public.'),
@@ -188,6 +209,10 @@ def _reviews_for(page, v2):
         return rank(lambda r: sum(c['type'] in ('Customer report', 'Forum post', 'Forum allegation') for c in r['customers']) // 3), why
     if want == 'tools':
         return rank(lambda r: 1 if _features(r)['type'] in ('tools', 'model') else 0), why
+    if want == 'terms':
+        return rank(lambda r: 1 if policy(r) == 'credit' else 0), why
+    if want == 'free':
+        return rank(lambda r: 1 if policy(r) == 'free' else 0), why
     if want == 'graded':
         return rank(lambda r: 1 if evidence(r)['graded'] else 0), why
     return rank(lambda r: 1 + evidence(r)['reports']), why
@@ -196,6 +221,7 @@ def _reviews_for(page, v2):
 def link_back(site, v2):
     """Adds one short block of review and sport links to every guide, research and sport page. Safe to run twice."""
     n = 0
+    guides = [(p, h) for p, h in page_heads(site).items() if p in _BUYER_GUIDES]
     sports = [s for s in _SPORT_NAMES if os.path.isfile(os.path.join(site, 'sports', s + '.html'))]
     live = {s: r for s, r in v2.items() if os.path.isfile(os.path.join(site, 'reviews', s + '.html'))}
     if not live:
@@ -217,9 +243,10 @@ def link_back(site, v2):
             cards = ''.join('<a class="rel" href="../reviews/%s.html"><div><span>Review</span><b>%s</b><em>%s</em></div></a>' % (
                 s, escape(live[s]['name']), escape(live[s]['status']['label'])) for s in slugs[:6 if folder == 'sports' or name == 'index.html' else 3])
             other = ' · '.join('<a href="../sports/%s.html">%s</a>' % (s, _SPORT_NAMES[s]) for s in sports if page != 'sports/%s.html' % s)
+            buyer = '<p class="small">Buyer guides: %s</p>' % ' · '.join('<a href="../%s">%s</a>' % (p, escape(h)) for p, h in guides) if folder == 'research' and guides else ''
             block = ('%s<section class="wrap reviewlinks" aria-labelledby="reviewLinks"><h2 id="reviewLinks">Related pick service reviews</h2><p class="muted">%s</p>'
-                     '<div class="relrow">%s</div><p class="small"><a href="../reviews/">All pick service reviews</a>%s</p></section>%s') % (
-                _MARK, escape(why), cards, ' · Graded records by sport: ' + other if other else '', _MARK)
+                     '<div class="relrow">%s</div><p class="small"><a href="../reviews/">All pick service reviews</a>%s</p>%s</section>%s') % (
+                _MARK, escape(why), cards, ' · Graded records by sport: ' + other if other else '', buyer, _MARK)
             html = html.replace('</main>', block + '</main>', 1)
             with open(path, 'w', encoding='utf-8', newline='') as f:
                 f.write(html)
