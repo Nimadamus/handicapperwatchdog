@@ -1,11 +1,13 @@
 """Whole site check for a built folder.  python tools/seo_site_check.py <site> [--before <older build>]
 Fails on: a noindex or missing URL in the sitemap, a broken internal link, anchor or asset, invalid or missing JSON-LD on a template page,
 a canonical that is not the page itself, an old /reviews/index.html address, a review without its verification box or its 4 to 6 related
-reviews plus 2 to 3 guides, a duplicate title, or (with --before) an address that existed before and is gone."""
+reviews plus 2 to 3 guides, a head to head page without its table, schema, sitemap entry or links both ways, a data study without its
+1200x630 share card and cite box, a duplicate title, or (with --before) an address that existed before and is gone."""
 import collections
 import json
 import os
 import re
+import struct
 import sys
 from html import unescape
 from html.parser import HTMLParser
@@ -16,6 +18,9 @@ HOST = 'handicapperwatchdog.com'
 # Written only when the build has the full grading archive, which a local preview does not. Listed in the output, never hidden.
 FULL_DATA_ONLY = {'research/odds-and-profit.html'}
 # Ids that research_tools.js adds in the browser.
+STUDIES = {'learn/are-sports-handicappers-legit.html': 'study-legit', 'research/do-hot-handicappers-stay-hot.html': 'study-hot-hand',
+           'research/state-of-records.html': 'study-state-of-records'}
+VERSUS_PAGES = 8
 SCRIPT_ANCHORS = {('research/tools.html', 'fees')}
 
 
@@ -156,7 +161,7 @@ def check(site, before=None):
     bad['duplicate title'] += ['%s: %s' % (t, ', '.join(r)) for t, r in seen.items() if len(r) > 1]
     reviews = 0
     for rel in pages:
-        if not rel.startswith('reviews/') or rel in ('reviews/index.html', 'reviews/compare-paid-pick-services.html', 'reviews/how-we-rate.html'):
+        if not rel.startswith('reviews/') or rel in ('reviews/index.html', 'reviews/compare-paid-pick-services.html', 'reviews/how-we-rate.html') or '-vs-' in rel:
             continue
         reviews += 1
         with open(os.path.join(site, rel), encoding='utf-8') as f:
@@ -170,11 +175,43 @@ def check(site, before=None):
         guides = len(set(re.findall(r'<a class="rel" href="\.\./(?:learn|research)/([^"]+)"', got)))
         if not 4 <= peers <= 6 or not 2 <= guides <= 3:
             bad['review related section'].append('%s has %d reviews and %d guides' % (rel, peers, guides))
+    versus = [r for r in pages if r.startswith('reviews/') and '-vs-' in r]
+    if len(versus) != VERSUS_PAGES:
+        bad['head to head pages'].append('%d, expected %d' % (len(versus), VERSUS_PAGES))
+    for rel in versus:
+        p, name = pages[rel], rel.split('/')[1]
+        pair = [x + '.html' for x in name[:-5].split('-vs-')]
+        types = {n.get('@type') for raw in p.ld for n in json.loads(raw).get('@graph', [])}
+        linked_from = ['reviews/index.html', 'reviews/compare-paid-pick-services.html'] + ['reviews/' + x for x in pair]
+        with open(os.path.join(site, rel), encoding='utf-8') as f:
+            table = '<table class="vs">' in f.read()
+        for ok, what in ((len(p.title) <= 62, 'title over 62'), (table, 'no table'), (set(pair) <= set(p.links), 'review not linked'),
+                         ({'Article', 'FAQPage', 'BreadcrumbList'} <= types, 'schema missing'), (address(rel) in set(locs), 'not in the sitemap')):
+            if not ok:
+                bad['head to head pages'].append('%s: %s' % (rel, what))
+        for r in linked_from:
+            if r not in pages or name not in pages[r].links:
+                bad['head to head pages'].append('%s is not linked from %s' % (rel, r))
+    for rel, card in STUDIES.items():
+        png, url = os.path.join(site, 'og', card + '.png'), '%sog/%s.png' % (ROOT, card)
+        with open(os.path.join(site, rel), encoding='utf-8') as f:
+            html = f.read()
+        head = b''
+        if os.path.isfile(png):
+            with open(png, 'rb') as f:
+                head = f.read(24)
+        if head[:8] != b'\x89PNG\r\n\x1a\n' or struct.unpack('>II', head[16:24]) != (1200, 630):
+            bad['study card'].append('%s is not a 1200x630 PNG' % card)
+        if any(re.findall(r'<meta (?:property|name)="%s" content="([^"]*)"' % k, html) != [url] for k in ('og:image', 'twitter:image')):
+            bad['study card'].append('%s does not use its card' % rel)
+        if html.count('class="citebox"') != 1 or 'https://x.com/intent/post?' not in html:
+            bad['study card'].append('%s has no cite box' % rel)
     if before:
         bad['address removed'] += sorted(f for f in files_of(before) - files if not f.startswith('data/'))
     kind = collections.Counter(loc[len(ROOT):].split('/')[0] if '/' in loc[len(ROOT):] else 'root' for loc in locs)
     print('pages %d (noindex %d), reviews %d, internal links and assets %d, JSON-LD blocks %d' % (
         len(pages), sum(p.noindex for p in pages.values()), reviews, n_links, n_ld))
+    print('head to head pages %d, study cards %d' % (len(versus), len(STUDIES)))
     print('sitemap %d URLs %s, lastmod on %d, newest %s, distinct dates %d' % (len(locs), dict(kind), len(mods), max(mods or ['none']), len(set(mods))))
     print('indexable but not in the sitemap: %s' % (left or 'none'))
     if notes:

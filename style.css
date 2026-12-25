@@ -1188,3 +1188,11 @@ table.ranktbl .cap .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowr
 .reviewlinks{margin-top:34px;margin-bottom:10px}.reviewlinks h2{margin:0 0 4px}.reviewlinks .relrow{margin:14px 0}
 .reviewlinks .rel{flex:1 1 220px;text-decoration:none;color:var(--ink)}.reviewlinks .rel div{display:grid;gap:3px}.reviewlinks .rel em{font-style:normal;font-size:13px;color:var(--muted)}
 @media(max-width:600px){.dirsets{width:100%}.dirsets button{flex:1 1 auto;padding:0 10px}.dirsearch{max-width:none;flex-basis:100%}}
+/* cite box on the data studies, head to head link grid on the reviews hub and the paid services table */
+.citebox{padding:16px 20px;border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:14px;background:var(--s1)}
+.citebox h2{margin:0 0 8px;font-size:16px}
+.citebox blockquote{margin:0;color:var(--ink);line-height:1.6}.citebox blockquote p{margin:0 0 6px}
+.citebox footer{color:var(--muted);font-size:13.5px;overflow-wrap:anywhere}
+.citebtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}
+.vsgrid{margin:28px 0 20px}.vsgrid h2{margin:0 0 4px;font-size:22px}.vsgrid>p{margin:0 0 14px}
+.vsgrid .featcard{text-decoration:none;color:inherit}.vsgrid .featcard:hover{border-color:var(--blue)}

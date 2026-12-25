@@ -31,7 +31,9 @@ from urllib.parse import quote
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 
+import comparisons
 import publisher
+import study_share
 import review_framework as research_ui
 
 BASE = 'https://trustmyrecord.com/around-the-web/'
@@ -2272,10 +2274,12 @@ def _write_persist(site, meta, nice, org, cappers):
         '<section class="ctaband"><div><h2>See the long record, not the hot week</h2><p class="muted">The free rankings sort by sample size, units and ROI.</p></div><p><a class="btn" href="../cappers.html">Open the rankings</a> <a class="btn pro" href="../pricing.html">Watchdog Pro</a></p></section>\n'
         '</div>\n<p class="muted small">Updated ' + nice + '. 21+. Gambling problem? Call 1 800 GAMBLER.</p>\n'
         '<script type="application/ld+json">' + ldj + '</script>')
+    page = _document(1, 'research/', 'Do Hot Handicappers Stay Hot? | Handicapper Watchdog',
+                     'We split %s established handicapper records in half and compared the halves. The first half is %s to the second. Updated from live data.' % ('{:,}'.format(len(pairs)), verdict),
+                     url, body)
+    page = study_share.hot_hand(page, site, share_cards if SHARE_CARDS else None, hot, cold, len(pairs), nice, url)
     with open(os.path.join(site, 'research', 'do-hot-handicappers-stay-hot.html'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write(_document(1, 'research/', 'Do Hot Handicappers Stay Hot? | Handicapper Watchdog',
-                          'We split %s established handicapper records in half and compared the halves. The first half is %s to the second. Updated from live data.' % ('{:,}'.format(len(pairs)), verdict),
-                          url, body))
+        f.write(page)
     return True
 
 
@@ -3012,6 +3016,8 @@ def _write_research(site, meta, cappers):
             if _n.endswith('.html'):
                 with open(src, encoding='utf-8') as report:
                     html = _chrome_refresh(_research_navigation(report.read()))
+                if _n == 'state-of-records.html':
+                    html = study_share.state_of_records(html, site, share_cards if SHARE_CARDS else None)
                 with open(dst, 'w', encoding='utf-8', newline='\n') as out:
                     out.write(html)
             else:
@@ -3151,6 +3157,8 @@ def _write_learn(site, meta, cappers):
 %s''' % (_esc(h1), _esc(a['eyebrow']), _esc(h1), _esc(fill(a['dek'])), _esc(answer), a.get('case', '') + sections, faq_html,
          cta, rel_html, time.strftime('%B %d, %Y', time.strptime(a.get('updated', learn['updated']), '%Y-%m-%d')).replace(' 0', ' '), ld({'@context': 'https://schema.org', '@graph': graph}))
         html = _document(1, 'learn/', fill(a['title']), fill(a['description']), url, body)
+        if a['slug'] == 'are-sports-handicappers-legit' and est and str(meta.get('built_at') or ''):
+            html = study_share.legit(html, site, share_cards if SHARE_CARDS else None, stats, up, est, h1, meta['built_at'], url)
         with open(os.path.join(folder, a['slug'] + '.html'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(html)
     hub = learn['hub']
@@ -3222,6 +3230,7 @@ def _write_compare(out_reviews, v2):
 <aside class="sportoffer" aria-label="Free rankings"><p><b>Want records you can check?</b> Our free rankings grade picks from public posts made before the game.</p><a class="btn" href="../cappers.html">Open the free rankings</a></aside>
 <div class="fld revsearch"><label for="cmpq">Find a service</label><input id="cmpq" placeholder="Search a name"></div>
 <section class="panel" style="margin-bottom:18px"><div class="tw"><table class="cmp"><thead><tr><th class="l">Service</th><th class="l">Price seen</th><th class="l">Guarantee or refunds</th><th class="l">Public record found</th><th class="l">Plays we graded</th><th class="l">Checked</th></tr></thead><tbody id="cmprows">%s</tbody></table></div><p class="muted pb" id="cmpnone" hidden>No service by that name in this table. <a href="./">Search all reviews</a>.</p></section>
+%s
 <section class="panel edcard"><h2>Before you pay</h2><div class="faqs">%s</div></section>
 <p class="muted small">A service is listed when our review has a price, its refund or guarantee terms, and what we found of its record. <a href="./">All reviews</a> · <a href="../how-we-grade.html">How a record is graded</a> · <a href="../learn/">Guides</a> · <a href="../pricing.html">Watchdog Pro</a>. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
 <script>
@@ -3234,7 +3243,7 @@ document.getElementById('cmpq').addEventListener('input', function () {
   document.getElementById('cmpnone').hidden = n > 0;
 });
 </script>
-<script type="application/ld+json">%s</script>""" % (_esc(answer), body_rows, ''.join(
+<script type="application/ld+json">%s</script>""" % (_esc(answer), body_rows, comparisons.grid(v2), ''.join(
         '<details class="faq"><summary>%s</summary><p>%s</p></details>' % (_esc(q), _esc(a)) for q, a in faq), ld)
     html = _document(1, 'reviews/', title, desc, url, body)
     with open(os.path.join(out_reviews, 'compare-paid-pick-services.html'), 'w', encoding='utf-8', newline='\n') as f:
@@ -3275,8 +3284,8 @@ def _write_editorial(site, cappers=None):
     v2_stats = reviewv2.board_stats(cappers or [])
     logo_path = root / 'review_logos.json'
     v2_ctx = {'logos': json.loads(logo_path.read_text(encoding='utf-8')) if logo_path.is_file() else {}, 'cappers': cappers or [], 'who': _who,
-              'labels': {r['slug']: r.get('verdict') for r in reviews['reviews']}, 'v': '?v=1224a',
-              'heads': review_links.page_heads(site)}  # guides and research pages are already written
+              'labels': {r['slug']: r.get('verdict') for r in reviews['reviews']}, 'v': '?v=1224b',
+              'v2': v2, 'heads': review_links.page_heads(site)}  # guides and research pages are already written
     if os.path.isdir(os.path.join(HERE, 'logos')):   # seller logos shown on the review pages
         shutil.copytree(os.path.join(HERE, 'logos'), os.path.join(site, 'logos'), dirs_exist_ok=True)
     book = json.loads(book_path.read_text(encoding='utf-8'))
@@ -3519,6 +3528,7 @@ def _write_editorial(site, cappers=None):
     compare_html = _write_compare(out_reviews, v2)
     if compare_html:
         written.append(compare_html)
+    written.extend(comparisons.write(out_reviews, v2, _document, reviewv2.logo, v2_ctx['logos'], v2_ctx['v']))
     index_body = '''<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span aria-current="page">Reviews</span></nav>
 <header class="edhero">
 <div>
@@ -3544,6 +3554,7 @@ def _write_editorial(site, cappers=None):
 <p class="muted"><a href="compare-paid-pick-services.html">Paid pick services compared</a>: price, refund terms and public record, side by side.</p>
 <p id="revcount" role="status"></p>
 <div class="revgrid" id="revgrid">%s</div>
+%s
 <p class="muted small revfoot"><a href="../how-we-grade.html">How a record is graded</a> · <a href="../cappers.html">Established rankings</a> · <a href="../the-board.html">The board</a> · <a href="../sportsbooks/">Sportsbook research</a>.</p>
 <script>
 (function () {
@@ -3571,7 +3582,7 @@ def _write_editorial(site, cappers=None):
   });
   refresh();
 })();
-</script>''' % ('Find paid picks, newsletters and marketplaces by name or website. Filter by the evidence available for each service.', len(cards), _esc(reviews['unrated_note']), ''.join(cards))
+</script>''' % ('Find paid picks, newsletters and marketplaces by name or website. Filter by the evidence available for each service.', len(cards), _esc(reviews['unrated_note']), ''.join(cards), comparisons.grid(v2))
     communities = json.loads((root / 'communities.json').read_text(encoding='utf-8'))
     community_html = research_ui.community_comparison(communities)
     if community_html:

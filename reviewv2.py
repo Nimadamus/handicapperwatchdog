@@ -7,6 +7,7 @@ from collections import Counter
 from html import escape
 from urllib.parse import urlsplit
 
+import comparisons
 import publisher
 import review_links
 
@@ -585,6 +586,10 @@ def render(rev, st, names, document, ctx=None):
         '<div class="relrow relread">%s</div>' % ''.join(
             '<a class="rel" href="../%s"><div><span>%s</span><b>%s</b></div></a>' % (p, 'Research' if p.startswith('research/') else 'Guide', E(t))
             for p, t in reading) if reading else '')
+    versus = comparisons.links_for(rev['slug'], ctx.get('v2') or {})
+    if versus:
+        rel = rel.replace('</section>', '<div class="relrow relvs">%s</div></section>' % ''.join(
+            '<a class="rel vs" href="%s"><div><span>Compare</span><b>%s</b></div></a>' % (f, E(t)) for f, t in versus))
     # Only what this page can show: the date, the number of linked sources and the status printed in the header.
     checkbox = ('<section class="vbox" aria-labelledby="vboxH"><h2 id="vboxH">%sHow this review was checked</h2>'
                 '<ul><li><b>%s</b><span>last checked</span></li><li><b><a href="#sources">%d</a></b><span>cited sources, linked and dated</span></li>'
