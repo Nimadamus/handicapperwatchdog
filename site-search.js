@@ -26,6 +26,7 @@
     ['Compare handicapper records', 'compare.html', 'Tool', 'compare records cappers'],
     ['Compare sportsbooks', 'sportsbooks/comparison/', 'Tool', 'sportsbook comparison withdrawal policies'],
     ['Subscription calculator', '#calculator', 'Tool', 'cost fees picks profit'],
+    ['Is your capper lucky or good?', 'luck-calculator.html', 'Tool', 'luck calculator probability binomial coin flip skill'],
     ['Expected value calculator', 'research/tools.html#value', 'Tool', 'EV probability research tools'],
     ['Watchdog Pro', 'pricing.html', 'Membership', 'price pricing subscription'],
     ['Bankroll risk', 'research/tools.html#exposure', 'Tool', 'exposure stakes loss'],

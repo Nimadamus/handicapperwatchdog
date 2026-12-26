@@ -44,7 +44,7 @@ KEY = (os.environ.get('HWD_MASK_KEY') or secrets.token_hex(16)).encode()
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.cache', 'profiles')
 SITE = os.path.join(HERE, '_site')
-STATIC = ('research_math.js', 'research_tools.js', 'research_tools.css', 'community-review.js', 'sportsbook-comparison.js', 'site-search.js', 'directory.js', 'index.html', 'home.css', 'arena.css', 'arena.js', 'watchdog-gold.png', 'watchdog-gold.webp', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'ranked-pending.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
+STATIC = ('research_math.js', 'luck_calculator.js', 'luck_calculator.css', 'research_tools.js', 'research_tools.css', 'community-review.js', 'sportsbook-comparison.js', 'site-search.js', 'directory.js', 'index.html', 'home.css', 'arena.css', 'arena.js', 'watchdog-gold.png', 'watchdog-gold.webp', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'ranked-pending.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
           'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'favicon.ico', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'review2.js', 'review-stadium.webp', 'CNAME', 'robots.txt', 'llms.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
 PROFILE_TTL = int(os.environ.get('HWD_PROFILE_TTL', str(6 * 3600)))
 MAX_FETCH = int(os.environ.get('HWD_MAX_FETCH', '400'))
@@ -818,6 +818,7 @@ _SITEMAP = (
     ('cappers.html', 'https://handicapperwatchdog.com/cappers.html', 'daily', '0.8'),
     ('the-board.html', 'https://handicapperwatchdog.com/the-board.html', 'daily', '0.8'),
     ('how-we-grade.html', 'https://handicapperwatchdog.com/how-we-grade.html', 'monthly', '0.6'),
+    ('luck-calculator.html', 'https://handicapperwatchdog.com/luck-calculator.html', 'monthly', '0.6'),
     ('pricing.html', 'https://handicapperwatchdog.com/pricing.html', 'monthly', '0.5'),
     ('pending-picks.html', 'https://handicapperwatchdog.com/pending-picks.html', 'daily', '0.5'),
     ('picks.html', 'https://handicapperwatchdog.com/picks.html', 'daily', '0.6'),
@@ -1557,7 +1558,7 @@ NAV_ITEMS = (
                                        ('reviews/how-we-rate.html', 'How we rate'),
                                        ('learn/what-bettors-say-about-handicappers.html', 'What bettors say'))),
     ('sportsbooks/', 'Sportsbooks', (('sportsbooks/comparison/', 'Compare sportsbooks'), ('sportsbooks/how-we-score/', 'How we score'))),
-    ('learn/', 'Guides', (('research/tools.html', 'Research tools'), ('#calculator', 'Subscription calculator'),
+    ('learn/', 'Guides', (('luck-calculator.html', 'Lucky or good calculator'), ('research/tools.html', 'Research tools'), ('#calculator', 'Subscription calculator'),
                           ('learn/break-even-win-rate.html', 'Break even win rate'), ('learn/sample-size.html', 'Sample size'),
                           ('learn/scam-handicapper-red-flags.html', 'Scam red flags'))),
     ('research/', 'Research', ()),
@@ -1683,6 +1684,7 @@ def _footer(depth):
         ('learn/what-bettors-say-about-handicappers.html', 'What bettors say'),
         ('handicappers/', 'Handicapper directory'),
         ('research/', 'Research'),
+        ('luck-calculator.html', 'Lucky or good calculator'),
         ('the-board.html', 'The board'),
         ('how-we-grade.html', 'How we grade'),
         ('pending-picks.html', 'Pending picks'),
@@ -4300,6 +4302,8 @@ def stamp_public_pages(site):
     FOOTER_SPORTS[:] = [(_sport_slug(s), s) for s in _sport_pages(cappers)]  # only sport pages this build writes
     _write_guides(site, meta, cappers)
     _write_404(site)
+    from tools import luck_page
+    luck_page.write(site, _document, publisher.ref())
     _write_pending(site, meta)
     _write_learn(site, meta, cappers)
     _write_research(site, meta, cappers)
@@ -4313,6 +4317,9 @@ def stamp_public_pages(site):
     _link_reviews_back(site)
     _seo_pass(site)
     _write_sitemap(site, lastmod)
+    if SHARE_CARDS:  # after the sitemap: a new picture never makes a page look newly edited
+        import article_cards
+        article_cards.apply(site)
 
 
 def _link_reviews_back(site):
@@ -4933,7 +4940,8 @@ def _security_meta(site):
 
 def finish_retention(site, index, counts, baked_at, slugs, meta):
     """After the sitemap is written, so a changing count never makes a page look newly edited."""
-    from tools import capper_slugs, llms
+    from tools import capper_slugs, llms, luck_page
+    luck_page.finish(site, len(_established(index)), meta)
     if counts and baked_at:
         n = apply_badges(site, index, counts, baked_at, capper_slugs.file_of)
         m = review_badges(site, counts, baked_at)

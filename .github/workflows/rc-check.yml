@@ -23,7 +23,7 @@ jobs:
       - run: pip install --quiet cryptography
       - name: Page and email tests
         run: |
-          for t in picks_page contest email_typo; do node tests/$t.test.js; done
+          for t in picks_page contest email_typo luck_calculator; do node tests/$t.test.js; done
           python tests/test_contest_top.py
           python tests/test_send_daily.py
           node backend/test.mjs

@@ -1,0 +1,41 @@
+.luck{max-width:1100px;margin:0 auto}
+.luck h1{font:800 clamp(34px,5.4vw,58px)/1.04 var(--display);letter-spacing:-.025em;margin:8px 0 10px;text-wrap:balance}
+.luck .dek{color:var(--ink2);font-size:17px;max-width:62ch;margin:0 0 22px}
+.luckbox{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);border:1px solid var(--line2);border-radius:18px;overflow:hidden;background:var(--s1)}
+.luckbox form{padding:24px;display:grid;gap:16px;align-content:space-between;border-right:1px solid var(--line)}
+.luck .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.luck label{display:block;font-size:14px;font-weight:700;color:var(--ink2);min-width:0}
+.luck input{box-sizing:border-box;width:100%;margin-top:6px;min-height:48px;padding:10px 12px;font:600 18px var(--font);font-variant-numeric:tabular-nums;color:var(--ink);background:var(--bg);border:1px solid var(--line2);border-radius:10px}
+.luck input[aria-invalid=true]{border-color:var(--loss)}
+.luck input[type=range]{padding:0;min-height:44px;margin:2px 0 0;background:none;border:0;accent-color:var(--pro)}
+.luck :focus-visible{outline:2px solid var(--pro);outline-offset:2px}
+.luck .try{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.luck .try button{min-height:44px;padding:0 14px;font:700 14px var(--font);font-variant-numeric:tabular-nums;color:var(--ink);background:var(--s2);border:1px solid var(--line2);border-radius:999px;cursor:pointer}
+.luck .try button:hover{border-color:var(--pro)}
+#luckErr{color:var(--loss);font-size:14px;font-weight:700;margin:0;min-height:21px}
+#luckForm .private{margin:0;font-size:13px;color:var(--muted)}
+.luck .crumbs{margin-bottom:18px}
+.luckfaq .next{margin:22px 0 40px}.luckfaq a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}.luckfaq a:hover{color:var(--pro)}
+#luckOut{padding:24px 28px;min-width:0;--tone:var(--warn)}
+#luckOut[data-tone=good]{--tone:var(--win)}#luckOut[data-tone=bad]{--tone:var(--loss)}
+#luckOut.stale{opacity:.4}
+#lkHead{font:800 clamp(28px,3.6vw,40px)/1.08 var(--display);letter-spacing:-.02em;margin:0;padding-left:16px;border-left:6px solid var(--tone)}
+#lkWhy{margin:10px 0 14px;color:var(--ink2)}
+.luckplot svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.luckplot .rest{fill:#48607c}.luckplot .tail{fill:var(--pro)}
+.luckplot .mark{stroke:var(--ink);stroke-width:2}.luckplot .base{stroke:var(--line2);stroke-width:1}
+.luckplot text{fill:var(--muted);font:600 14px var(--font)}.luckplot .now{fill:var(--ink);font-weight:800}
+#luckTip{font-size:13px;color:var(--muted);margin:6px 0 18px;min-height:20px}
+.luckout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:0;border-top:1px solid var(--line);padding-top:18px}
+.luckout dt{font-size:13px;font-weight:700;color:var(--muted);line-height:1.35}
+.luckout dd{margin:0}.luckout .v{font-size:23px;font-weight:800;letter-spacing:-.02em;line-height:1.2;margin:6px 0;font-variant-numeric:tabular-nums}
+.luckout .n{font-size:13px;line-height:1.5;color:var(--ink2)}
+#lkRate{margin:16px 0 0;font-size:13px;color:var(--muted)}
+.luckcta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 28px;align-items:center;margin:20px 0 34px;padding:24px 28px;border-radius:18px;background:var(--s2);border:1px solid var(--line2)}
+.luckcta h2{font:800 28px/1.1 var(--display);margin:0 0 6px}.luckcta p{margin:0;color:var(--ink2)}
+.luckcta .go{display:flex;flex-wrap:wrap;gap:10px}.luckcta .btn{height:48px}
+.luckfaq{max-width:760px}.luckfaq h2{font:800 28px/1.1 var(--display);margin:0 0 6px}
+.luckfaq h3{font-size:17px;margin:20px 0 4px}.luckfaq p{margin:0;color:var(--ink2)}
+@media(max-width:860px){.luckbox{grid-template-columns:minmax(0,1fr)}.luckbox form{border-right:0;border-bottom:1px solid var(--line)}.luckcta{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.luck .dek{font-size:16px}.luckbox form,#luckOut,.luckcta{padding:18px 16px}.luckout{grid-template-columns:minmax(0,1fr);gap:16px}.luckout>div+div{border-top:1px solid var(--line);padding-top:14px}.luckout .v{font-size:27px}.luckplot text{font-size:21px}.luckcta .btn{width:100%}}
+@media(prefers-reduced-motion:no-preference){#luckOut{transition:opacity .15s}}

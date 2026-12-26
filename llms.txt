@@ -34,6 +34,7 @@ Records are past results and never a promise of future results. Small samples ar
 
 ## Research
 
+- [Is your capper lucky or good](https://handicapperwatchdog.com/luck-calculator.html): free calculator for how often luck alone matches a record, its 95% ROI range and the bet size needed to cover a monthly fee
 - [Research](https://handicapperwatchdog.com/research/): studies built from the graded pick database
 
 ## Optional
