@@ -613,25 +613,25 @@ async function onWebhook(req, env, deps) {
 }
 
 // ---------- email ----------
-async function sendMail(env, deps, to, subject, text, replyTo, headers) {
+async function sendMail(env, deps, to, subject, text, replyTo, headers, html) {
   if (!validEmail(to) || !subject || !text) return false;
   // QA accounts never send real mail (owner asked 2026-11-02: no test emails to his inbox).
   if (env.DEV_MAIL_ECHO !== '1' && /\+hwdqa|qa-hwd-probe/i.test(to + ' ' + text + ' ' + (replyTo || ''))) return true;
   if (env.DEV_MAIL_ECHO === '1') {
     const log = (await kvGet(env, 'dev:mails')) || [];
-    log.push({ to, subject, text, replyTo });
+    log.push({ to, subject, text, replyTo, ...(html ? { html } : {}) });
     await kvPut(env, 'dev:mails', log);
   }
   if (env.BREVO_API_KEY && env.MAIL_FROM) {
     const r = await deps.fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ sender: { email: env.MAIL_FROM, name: 'Handicapper Watchdog' }, to: [{ email: to }], subject, textContent: text, ...(headers ? { headers } : {}), ...(replyTo && validEmail(replyTo) ? { replyTo: { email: replyTo } } : {}) }) });
+      body: JSON.stringify({ sender: { email: env.MAIL_FROM, name: 'Handicapper Watchdog' }, to: [{ email: to }], subject, textContent: text, ...(html ? { htmlContent: html } : {}), ...(headers ? { headers } : {}), ...(replyTo && validEmail(replyTo) ? { replyTo: { email: replyTo } } : {}) }) });
     return r.ok;
   }
   if (env.RESEND_API_KEY && env.MAIL_FROM) {
     const r = await deps.fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, text, ...(headers ? { headers } : {}), ...(replyTo && validEmail(replyTo) ? { reply_to: replyTo } : {}) }) });
+      body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, text, ...(html ? { html } : {}), ...(headers ? { headers } : {}), ...(replyTo && validEmail(replyTo) ? { reply_to: replyTo } : {}) }) });
     return r.ok;
   }
   return env.DEV_MAIL_ECHO === '1';
@@ -659,7 +659,7 @@ async function sendPurchaseNotices(env, deps, a) {
     signIn = `${site}/account.html?login=${tok}&next=dashboard`;
   }
   await sendOnce(env, deps, sentKey, a.email, 'Your Watchdog Pro dashboard is ready',
-    `Your Watchdog Pro dashboard is ready. Open it and sign in with one tap:\n${signIn}\n\nThat link works once, for 7 days. After that, or on any other device, go to ${site}/account.html, enter this email address and we send you a new sign in link. No password needed.\n\nDashboard: ${site}/dashboard.html\n\nThree things to do first:\n\n1. See where the top contest players agree today: ${site}/top-picks.html\n   Open picks from the 100 best records in each public Covers King of Covers contest.\n\n2. Follow a few handicappers: ${site}/cappers.html\n   Their new graded results collect on your dashboard.\n\n3. Turn on the daily summary from your dashboard to get those results by email.\n\nPlan: ${plan}. Billing and cancellation: ${site}/account.html (update your card, see invoices, switch plan or cancel in Manage billing). Stripe emails the receipt separately.`);
+    `Your Watchdog Pro dashboard is ready. Open it and sign in with one tap:\n${signIn}\n\nThat link works once, for 7 days. After that, or on any other device, go to ${site}/account.html, enter this email address and we send you a new sign in link. No password needed.\n\nDashboard: ${site}/dashboard.html\n\nThree things to do first:\n\n1. See where the top contest players agree today: ${site}/top-picks.html\n   Open picks from the 100 best records in each public Covers King of Covers contest.\n\n2. Follow a few handicappers: ${site}/cappers.html\n   Their new graded results collect on your dashboard.\n\n3. ${env.PRO_MORNING === 'default' ? 'Look for the daily summary each morning: how many picks are pending, and new results. Turn it off on your dashboard at any time.' : 'Turn on the daily summary from your dashboard to get those results by email.'}\n\nPlan: ${plan}. Billing and cancellation: ${site}/account.html (update your card, see invoices, switch plan or cancel in Manage billing). Stripe emails the receipt separately.`);
   const owner = (env.PURCHASE_NOTIFY_EMAIL || '').trim().toLowerCase();
   if (owner && owner !== a.email.toLowerCase()) {
     await sendOnce(env, deps, 'mail:owner:' + a.subscription, owner, 'New Watchdog Pro subscription',
@@ -759,10 +759,33 @@ export function cleanPrefs(p) {
     for (const k of SCREEN_KEYS) if (v[k] !== undefined && v[k] !== '') f[k] = words(v[k], k === 'q' ? 60 : 24);
     return { ...f, n: words(v.n, 40) };
   }).filter((v) => v.n);
-  return { screens, daily: p.daily === true, sports: PREF_SPORTS.filter((s) => Array.isArray(p.sports) && p.sports.includes(s)),
+  // daily_by: 'member' once the member chose on or off, '' while nobody has.
+  return { screens, daily: p.daily === true, daily_by: p.daily === true || p.daily_by === 'member' ? 'member' : '', sports: PREF_SPORTS.filter((s) => Array.isArray(p.sports) && p.sports.includes(s)),
     min_agree: clampInt(p.min_agree, 3, 50, 5), rules, views, seen: clampInt(p.seen, 0, 4e9, 0), prev: clampInt(p.prev, 0, 4e9, 0) };
 }
-const loadPrefs = async (env, id) => cleanPrefs(await kvGet(env, 'prefs:' + id));
+const loadPrefs = async (env, id) => {
+  const p = await kvGet(env, 'prefs:' + id);
+  // A record saved before daily_by existed cannot tell "never asked" from "turned off", so it counts as turned off.
+  return cleanPrefs(p && !('daily_by' in obj(p)) ? { ...p, daily_by: 'member' } : p);
+};
+// The Pro morning email. PRO_MORNING=off stops it for everybody. PRO_MORNING=default sends it to every Pro member who has
+// not said no: not on the dashboard, not with an email's stop link, and not by turning the weekly email off.
+// Unset, only members who turned it on get it.
+const dailyOn = (env, a, p) => env.PRO_MORNING !== 'off' && !!a && entitlement(a).pro &&
+  (p.daily || (env.PRO_MORNING === 'default' && p.daily_by !== 'member' && a.digest !== false));
+async function dailyIds(env) {
+  if (env.PRO_MORNING === 'off') return [];
+  const ids = new Set((await kvGet(env, 'dailyset')) || []);
+  if (env.PRO_MORNING === 'default') {
+    let cursor;
+    do {
+      const page = await env.KV.list({ prefix: 'acct:', cursor });
+      for (const { name } of page.keys) ids.add(name.slice(5));
+      cursor = page.list_complete ? null : page.cursor;
+    } while (cursor);
+  }
+  return ids;
+}
 async function setDaily(env, id, on) {
   const cur = (await kvGet(env, 'dailyset')) || [], set = new Set(cur);
   if (on) set.add(id); else set.delete(id);
@@ -770,7 +793,7 @@ async function setDaily(env, id, on) {
 }
 async function dailyOff(env, id) {
   const p = await loadPrefs(env, id);
-  if (p.daily) await kvPut(env, 'prefs:' + id, { ...p, daily: false });
+  await kvPut(env, 'prefs:' + id, { ...p, daily: false, daily_by: 'member' });
   await setDaily(env, id, false);
 }
 async function loadPending(env, deps) {
@@ -941,15 +964,16 @@ async function route(req, env, deps) {
         const b = await req.json().catch(() => ({}));
         const text = typeof b.text === 'string' ? b.text.trim() : '';
         if (b.day !== pacificDay() || !/^[A-Za-z0-9_-]{8,40}$/.test(String(b.id || '')) || !text || text.length > 60000) return err(400, 'bad');
+        const html = typeof b.html === 'string' && b.html.length <= 200000 ? b.html : '';
         const a = await kvGet(env, 'acct:' + b.id), p = await loadPrefs(env, b.id), key = 'dy:' + b.day + ':' + b.id;
-        if (!a || !p.daily || !entitlement(a).pro) return json({ ok: true, sent: false });   // switched off since the list was read
+        if (!dailyOn(env, a, p)) return json({ ok: true, sent: false });   // switched off since the list was read
         if (await env.KV.get(key)) return json({ ok: true, sent: false });
         // Claim first. A clear refusal by the mail provider gives the claim back so the next run retries. If the
         // answer never arrived the claim stays: one missed email is better than the same email twice.
         await env.KV.put(key, '1', { expirationTtl: 4 * DAY });
         const unsub = `${env.API_URL || 'https://api.handicapperwatchdog.com'}/api/alerts/off?a=${b.id}&s=${await unsubSig(env, b.id)}&k=daily`;
         let ok = false;
-        try { ok = await sendMail(env, deps, a.email, 'Your Watchdog Pro daily summary', text, null, { 'List-Unsubscribe': `<${unsub}>` }); }
+        try { ok = await sendMail(env, deps, a.email, 'Your Watchdog Pro daily summary', text, null, { 'List-Unsubscribe': `<${unsub}>` }, html); }
         catch { return err(502, 'no answer from the mail provider'); }
         if (!ok) { await env.KV.delete(key); return err(502, 'not sent'); }
         return json({ ok: true, sent: true });
@@ -957,9 +981,9 @@ async function route(req, env, deps) {
       const day = url.searchParams.get('day');
       if (!dayOk(day)) return err(400, 'day like 2026-12-07');
       const out = [];
-      for (const id of (await kvGet(env, 'dailyset')) || []) {
+      for (const id of await dailyIds(env)) {
         const a = await kvGet(env, 'acct:' + id), p = await loadPrefs(env, id);
-        if (!a || !p.daily || !entitlement(a).pro || await env.KV.get('dy:' + day + ':' + id)) continue;
+        if (!dailyOn(env, a, p) || await env.KV.get('dy:' + day + ':' + id)) continue;
         out.push({ id, follows: a.follows || [], sports: p.sports, min_agree: p.min_agree, rules: p.rules,
           unsub: `${env.API_URL || 'https://api.handicapperwatchdog.com'}/api/alerts/off?a=${id}&s=${await unsubSig(env, id)}&k=daily` });
       }
@@ -1362,17 +1386,19 @@ If you did not write to us, ignore this email.`);  // never echo the visitor's t
       if (!acct) return err(401, 'Sign in to Watchdog Pro.');
       if (!entitlement(acct).pro) return err(402, 'Watchdog Pro is required.');
       const cur = await loadPrefs(env, acct.id);
-      if (req.method === 'GET') return json(cur);
+      const shown = (p) => ({ ...p, daily: dailyOn(env, acct, p) });   // what the member really gets, default included
+      if (req.method === 'GET') return json(shown(cur));
       const text = await req.text();
       if (text.length > 20000) return err(413, 'Too much to save.');
       let b; try { b = obj(JSON.parse(text)); } catch { return err(400, 'Bad request.'); }
       const next = { ...cur };
       for (const k of ['daily', 'sports', 'min_agree', 'rules', 'views', 'screens']) if (k in b) next[k] = b[k];
+      if ('daily' in b) next.daily_by = 'member';
       if (b.visit && now() - cur.seen > AWAY) { next.prev = cur.seen; next.seen = now(); }
       const clean = cleanPrefs(next);
       if (JSON.stringify(clean) !== JSON.stringify(cur)) await kvPut(env, 'prefs:' + acct.id, clean);
       if (clean.daily !== cur.daily) await setDaily(env, acct.id, clean.daily);
-      return json(clean);
+      return json(shown(clean));
     }
 
     return err(404, 'Not found.');

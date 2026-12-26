@@ -72,7 +72,7 @@ def verify(browser, width, files, case):
         else:
             page.select_option('#rankedPending select', 'NBA')
             page.evaluate('ranked.pop()')
-            page.click('#rankedPending button')
+            page.click('#rankedPending [data-refresh]')
             page.wait_for_timeout(100)
             assert not page.locator('#rankedPending article').count(), 'silently switched to other leagues'
             assert page.input_value('#rankedPending select') == 'NBA'

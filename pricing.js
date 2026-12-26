@@ -237,7 +237,7 @@
       '<li>Put up to four records side by side: record, units, ROI, sample size and form.</li></ul>' +
       '<h3 style="font-size:14px;margin:18px 0 8px">4. Pending picks and your dashboard</h3><ul class="small">' +
       '<li>Eligible pending picks from tracked accounts, before the scheduled start. What is listed varies by sport and time.</li>' +
-      '<li>New graded results from the accounts you follow, saved views, and an optional daily email.</li></ul>' +
+      '<li>New graded results from the accounts you follow, saved views, and a daily morning email you can turn off.</li></ul>' +
       '<p class="small muted">Pro shows the information and does not tell you what to bet.</p>';
     box.innerHTML = html;
   }

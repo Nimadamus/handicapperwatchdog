@@ -3,6 +3,7 @@ Usage: HWD_PRO_KEY=<key the folder was built with> python tests/retention_sprint
 
 Files first (leaks, index gate, slugs, stubs, sitemap, llms.txt), then a browser pass in Chromium and WebKit against
 backend/dev.mjs: the real API handler with a fake Stripe. Nothing outside this computer is contacted."""
+import datetime
 import glob
 import json
 import os
@@ -118,7 +119,7 @@ def files():
         check(thin == (rel not in listed), 'sitemap and robots disagree on ' + rel)
         if not thin:
             check(c['picks'] >= 200, '%s indexed on %s picks' % (rel, c['picks']))
-        elif c['picks'] >= 200:
+        elif c['picks'] >= 200 and (datetime.date.today() - datetime.date.fromisoformat(c['last_pick'][:10])).days < 45:  # older than that is the quiet account gate
             check(False, '%s has %s picks and is not indexed' % (rel, c['picks']))
     print('profiles', len(ROWS), 'readable', len(slugs), 'indexed', indexed, 'sitemap', len(sitemap))
 
@@ -167,7 +168,8 @@ def browser_pass(badged, pending):
                 api.kill()
 
 
-def run(b, engine, width, base, main, hot, behind, chosen, pending):
+def session(b, engine, width, base):
+    """One visitor's browser on the test server, with the checks every page gets. Shared with sprint 3."""
     phone, tag = width < 700, '%s %d ' % (engine, width)
     ctx = b.new_context(viewport={'width': width, 'height': 844 if phone else 900}, is_mobile=phone, has_touch=phone,
                         device_scale_factor=2 if phone else 1)
@@ -232,6 +234,23 @@ def run(b, engine, width, base, main, hot, behind, chosen, pending):
         page.locator(sel).first.evaluate("e=>window.scrollTo({top:e.getBoundingClientRect().top+scrollY-90,behavior:'instant'})")
         page.wait_for_timeout(350)
 
+    def buy():
+        """The real checkout handler with the fake Stripe. Ends on the new member's dashboard."""
+        page = visit('pricing.html')
+        page.fill('#buyerEmail', 'member%d@example.com' % width)
+        page.click('[data-plan=monthly]')
+        page.wait_for_url('**/__stripe/**')
+        page.click('form button')
+        page.wait_for_url('**/dashboard.html*', timeout=15000)
+        page.wait_for_timeout(1500)
+        return page
+    return ctx, asked, visit, sane, shot, to, buy
+
+
+def run(b, engine, width, base, main, hot, behind, chosen, pending):
+    phone, tag = width < 700, '%s %d ' % (engine, width)
+    ctx, asked, visit, sane, shot, to, buy = session(b, engine, width, base)
+
     # Signed out: records are open, splits and pending picks are not.
     for path in ['', 'pricing.html', 'account.html', 'cappers.html', 'top-picks.html', 'reviews/', 'reviews/wagertalk.html', 'pending-picks.html', 'handicappers/'] + [page_of(c) for c in chosen]:
         page = visit(path)
@@ -288,13 +307,7 @@ def run(b, engine, width, base, main, hot, behind, chosen, pending):
     page.close()
 
     # A buyer: real checkout handler, fake Stripe, then the pages a member sees first.
-    page = visit('pricing.html')
-    page.fill('#buyerEmail', 'member%d@example.com' % width)
-    page.click('[data-plan=monthly]')
-    page.wait_for_url('**/__stripe/**')
-    page.click('form button')
-    page.wait_for_url('**/dashboard.html*', timeout=15000)
-    page.wait_for_timeout(1500)
+    page = buy()
     check(page.locator('a[href*="rankedPending"]').count() >= 1, tag + 'dashboard does not point a new member to pending picks')
     lead = page.locator('.pendlead')
     check(lead.count() == 1 and str(len(pending)) in lead.inner_text() and lead.bounding_box()['y'] < 500, tag + 'pending picks do not lead the dashboard')

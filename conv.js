@@ -57,7 +57,7 @@
       '<li><b>Every split</b>: sport, bet type, price, side, team, month and season, with the picks behind each row</li>' +
       '<li><b>Filters and compare</b>: sport, bet type, price, date, four records at once</li>' +
       '<li><b>Open contest picks</b> from the top 100 of each Covers leaderboard, with consensus</li>' +
-      '<li><b>Daily dashboard</b>: new results from the accounts you follow, saved views, optional daily email</li></ul></div></div>' +
+      '<li><b>Daily dashboard</b>: new results from the accounts you follow, saved views, a daily morning email you can turn off</li></ul></div></div>' +
       '<p class="muted small" style="margin:10px 0 0">Contestants are separate from the accounts we grade. Pro does not tell you what to bet. Past results, not predictions. Same features on both plans.</p></div>';
     anchor.parentNode.insertBefore(sec, anchor);
   }

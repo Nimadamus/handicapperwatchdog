@@ -821,6 +821,45 @@ test('daily summary is mailed by the API: once a day, never empty, never after o
   assert.deepEqual(await send(), [200, false]); assert.equal(mails().length, 1);
 });
 
+test('Pro morning email switch: off stops everybody, default reaches members who never said no, unset stays opt in', async () => {
+  const t = setup({ ALERTS_TOKEN: 'tok' }); await subscribe(t);
+  const list = async () => (await (await script(t, 'GET', '/api/daily/list?day=2026-12-08')).json()).accounts;
+  const daily = async () => (await t.call('GET', '/api/prefs')).body.daily;
+  assert.equal((await list()).length, 0); assert.equal(await daily(), false);        // unset: opt in, as before
+  t.env.PRO_MORNING = 'default';
+  const [a] = await list(); assert.ok(a); assert.equal(await daily(), true);          // never chose: on, and the dashboard says so
+  assert.equal('email' in a, false);
+  await t.call('POST', '/api/prefs', { visit: 1 }); assert.equal((await list()).length, 1);   // another setting is not a choice
+  const key = 'acct:' + a.id, rec = JSON.parse(await t.env.KV.get(key));
+  for (const over of [{ status: 'canceled' }, { digest: false }]) {                   // not Pro any more, or stopped all our email
+    await t.env.KV.put(key, JSON.stringify({ ...rec, ...over })); assert.equal((await list()).length, 0, JSON.stringify(over));
+  }
+  await t.env.KV.put(key, JSON.stringify(rec)); assert.equal((await list()).length, 1);
+  const u = new URL(a.unsub), hit = () => handle(new Request(SITE + u.pathname + u.search), t.env, { fetch: t.S.fetch });
+  await t.env.KV.delete('prefs:' + a.id); await hit();                                // the email's own link, with no settings saved yet
+  assert.equal((await list()).length, 0); assert.equal(await daily(), false);
+  await t.call('POST', '/api/prefs', { daily: true }); assert.equal((await list()).length, 1);
+  t.env.PRO_MORNING = 'off'; assert.equal((await list()).length, 0); assert.equal(await daily(), false);
+  t.env.PRO_MORNING = 'default'; await t.call('POST', '/api/prefs', { daily: false });
+  assert.equal((await list()).length, 0);                                            // turned off on the dashboard: stays off
+  await t.call('POST', '/api/prefs', { sports: ['NBA'] }); assert.equal((await list()).length, 0);
+  await t.env.KV.put('prefs:' + a.id, JSON.stringify({ daily: false, sports: ['NBA'] }));   // saved before this switch existed
+  assert.equal((await list()).length, 0);
+});
+
+test('Pro morning email: html goes beside the text, once a day, and the switch also stops the sender', async () => {
+  const t = setup({ ALERTS_TOKEN: 'tok', PRO_MORNING: 'default' }); await subscribe(t);
+  Object.assign(t.env, { DEV_MAIL_ECHO: '', BREVO_API_KEY: 'k', MAIL_FROM: 'contact@example.com' });
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const [a] = (await (await script(t, 'GET', '/api/daily/list?day=' + day)).json()).accounts;
+  const mails = () => (t.S.mails || []).filter((m) => /daily summary/.test(m.body.subject));
+  const send = async () => (await (await script(t, 'POST', '/api/daily/send', { day, id: a.id, text: 'Words', html: '<p>Words</p>' })).json()).sent;
+  t.env.PRO_MORNING = 'off'; assert.equal(await send(), false); assert.equal(mails().length, 0);
+  t.env.PRO_MORNING = 'default';
+  assert.equal(await send(), true); assert.equal(await send(), false); assert.equal(mails().length, 1);
+  assert.equal(mails()[0].body.textContent, 'Words'); assert.equal(mails()[0].body.htmlContent, '<p>Words</p>');
+});
+
 test('crawler visits to pages that do not exist never reach the funnel and are counted as bots', async () => {
   for (const l of ['/handicappers/reviews/learn/sportsbooks/research/sportsbooks', '/handicappers/handicappers/pricing', '/handicappers/research/sports/mlb', '/learn/cappers']) assert.equal(phantomPath(l), true, l);
   for (const l of ['/index', '/cappers', '/pricing', '/sports/nfl', '/reviews/stu-feiner', '/reviews/index', '/handicappers/fb5fa6ab1f', '/sportsbooks/draftkings-review/index', '/learn/units-and-roi', '/research/sports', '/sportsbooks/reviews/how-we-rate', undefined]) assert.equal(phantomPath(l), false, String(l));

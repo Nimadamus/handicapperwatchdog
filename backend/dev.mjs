@@ -21,12 +21,14 @@ const SITE = 'http://' + (BIND === '127.0.0.1' ? 'localhost' : BIND) + ':' + POR
 const kv = new Map();
 const env = {
   KV: { get: async (k) => { const v = kv.get(k); return v && (!v.exp || v.exp > Date.now()) ? v.val : null; },
-        put: async (k, val, o) => kv.set(k, { val, exp: o && o.expirationTtl ? Date.now() + o.expirationTtl * 1000 : 0 }), delete: async (k) => kv.delete(k) },
+        put: async (k, val, o) => kv.set(k, { val, exp: o && o.expirationTtl ? Date.now() + o.expirationTtl * 1000 : 0 }), delete: async (k) => kv.delete(k),
+        list: async ({ prefix }) => ({ list_complete: true, keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }) },
   SITE_URL: SITE, SESSION_SECRET: 'dev_session_secret', HWD_PRO_KEY: process.env.HWD_PRO_KEY || '',
   STRIPE_SECRET_KEY: 'sk_test_dev', STRIPE_WEBHOOK_SECRET: 'whsec_dev', STRIPE_PRICE_MONTHLY: 'price_month_4999', STRIPE_PRICE_ANNUAL: 'price_year_49900',
   DEV_MAIL_ECHO: '1', ALERTS_TOKEN: 'dev_alerts_token', PURCHASE_NOTIFY_EMAIL: 'owner@example.com',
 };
 if (process.env.HWD_DEV_LIFETIME === '1') env.STRIPE_PRICE_LIFETIME = 'price_life_49900'; // local only: opens the one time lifetime offer
+if (process.env.HWD_DEV_MORNING) env.PRO_MORNING = process.env.HWD_DEV_MORNING; // the Pro morning email switch: off, default
 const DAY = 86400, T = () => Math.floor(Date.now() / 1000);
 const S = { sessions: {}, subs: {}, customers: {} };
 const ok = (d) => new Response(JSON.stringify(d), { status: 200, headers: { 'content-type': 'application/json' } });

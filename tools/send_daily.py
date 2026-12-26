@@ -1,6 +1,8 @@
-"""Watchdog Pro daily summary email. Opt in, off by default, switched on from the dashboard (7 Dec 2026).
+"""Watchdog Pro morning email (7 Dec 2026, pending picks added in Sprint 3). Pro members only.
 
-What a subscriber gets: yesterday's graded results from the accounts they follow, the streak alerts they set, and the open
+Who gets it is the API's decision (PRO_MORNING in backend/core.mjs: off, default on, or opt in when unset).
+What a subscriber gets: how many pending picks are live from the accounts they follow and from the top profitable accounts
+(counts only, never a side, price or game, so a forwarded email gives nothing away), yesterday's graded results from the accounts they follow, the streak alerts they set, and the open
 contest sides (Covers King of Covers top 100 per sport) that reach their agreement level in the sports they chose.
 Nothing new means no email. The API lists who is due today, claims each one before mailing and sends the email itself, so a
 rerun never mails twice and no address or mail key is needed here.
@@ -10,15 +12,18 @@ Scheduled by .github/workflows/daily.yml (8 AM Pacific, on GitHub's servers). Dr
 Needs ALERTS_TOKEN and HWD_PRO_KEY (opens the sealed logs).
 HWD_API and HWD_SITE point it at a local dev server; mail is only ever sent when both are production.
 """
-import argparse, base64, datetime, hashlib, hmac, json, os, sys, time, urllib.request
+import argparse, base64, datetime, hashlib, hmac, html, json, os, sys, time, urllib.request
 from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import send_digest as D
+import retention as R
 
 API = os.environ.get('HWD_API', D.API)
 SITE = os.environ.get('HWD_SITE', D.SITE)
 LOCAL = (API, SITE) != (D.API, D.SITE)
 MAX_SIDES, MAX_ROWS = 5, 8
+MAX_FOLLOWED, MAX_LEADERS = 10, 5
+PENDING_MAX_AGE = 90 * 60   # seconds, the same limit the board on the site uses
 
 
 def unseal(secret, label, blob):
@@ -42,12 +47,47 @@ def odds(o):
     return '' if o is None else f' ({o:+d})' if isinstance(o, int) else f' ({o})'
 
 
+def label(c):
+    return (c.get('name') or '#' + c['id'][:6].upper()) + (f" ({c['src']})" if c.get('src') else '')
+
+
+def pending_feed(feed, now):
+    """The sealed board when it is fresh, else an error: an old copy would count games that already started or changed."""
+    age = now - R.stamp(feed['baked_at'])
+    if not -300 <= age <= PENDING_MAX_AGE:
+        raise ValueError('copy is too old')
+    return {'at': R.stamp(feed['baked_at']), 'counts': R.pending_counts([p for p in feed['picks'] if R.stamp(p['start']) > now], now)}
+
+
+def tally(n, tonight):
+    return f"{n} live pending pick{'' if n == 1 else 's'}, {tonight} starting today"
+
+
+def pending_part(pend, follows, by_id):
+    """Blocks of counts for the accounts this member follows and for the top profitable established accounts, or []."""
+    if not pend:
+        return []
+    out = []
+    groups = (('Accounts you follow', [i for i in dict.fromkeys(follows) if i in by_id], MAX_FOLLOWED),
+              ('Top profitable accounts, 100 or more graded picks each', R.badge_ids(by_id.values()), MAX_LEADERS))
+    for title, ids, limit in groups:
+        live = sorted((i for i in ids if pend['counts'].get(i)), key=lambda i: (-pend['counts'][i][1], -pend['counts'][i][0], i))
+        if not live:
+            continue
+        lines = [f"{title}: {tally(*(sum(pend['counts'][i][k] for i in live) for k in (0, 1)))}"]
+        lines += [f"  {label(by_id[i])}: {pend['counts'][i][0]} pending, {pend['counts'][i][1]} today" for i in live[:limit]]
+        if len(live) > limit:
+            lines.append(f'  and {len(live) - limit} more account{"" if len(live) == limit + 1 else "s"}')
+        out.append('\n'.join(lines))
+    return out
+
+
 def account_part(c, rows, rule, yday):
     """Text for one followed account, or None when there is nothing the subscriber asked for."""
     new = [x for x in rows if x.get('d') == yday and x.get('r') in ('W', 'L', 'P')]
     if not new:
         return None
-    name = (c.get('name') or '#' + c['id'][:6].upper()) + (f" ({c['src']})" if c.get('src') else '')
+    name = label(c)
     streak, need, out = int(c.get('streak') or 0), int(rule.get('streak') or 0), []
     if need and abs(streak) >= need:
         out.append(f"  Streak alert: {abs(streak)} {'wins' if streak > 0 else 'losses'} in a row")
@@ -99,7 +139,8 @@ def contest_part(cons, sports, need, today):
     return '\n\n'.join(out)
 
 
-def body_for(acct, by_id, rows_of, cons, today, yday):
+def mail_for(acct, by_id, rows_of, cons, today, yday, pend=None):
+    """(text, html) of one email from the same sections, or None when there is nothing to say."""
     accounts = []
     for i in acct['follows']:
         if i in by_id:
@@ -107,18 +148,60 @@ def body_for(acct, by_id, rows_of, cons, today, yday):
             if t:
                 accounts.append(t)
     contest = contest_part(cons, acct.get('sports') or [], acct.get('min_agree') or 5, today)
-    if not accounts and not contest:
+    pending = pending_part(pend, acct['follows'], by_id)
+    if not accounts and not contest and not pending:
         return None
-    parts = ['Your Watchdog Pro daily summary']
+    board = f'{SITE}/pending-picks.html?show=profitable'
+    sections = []   # heading, note, blocks (first line is the block's title), (button text, link)
+    if pending:
+        at = datetime.datetime.fromtimestamp(pend['at'], ZoneInfo('America/Los_Angeles'))
+        sections.append((f"PENDING PICKS, AS OF {at.hour % 12 or 12}:{at:%M} {at:%p} PACIFIC",
+                         'Games that had not started when we checked. The picks and the prices are on your board.', pending, ('Open your pending picks', board)))
     if accounts:
-        parts.append(f'GRADED RESULTS FROM YOUR WATCHLIST, GAMES ON {yday}\n\n' + '\n\n'.join(accounts))
+        sections.append((f'GRADED RESULTS FROM YOUR WATCHLIST, GAMES ON {yday}', '', accounts, None))
     if contest:
-        parts.append('OPEN CONTEST PICKS\nSides that contestants in the top 100 of the public Covers King of Covers leaderboards have open. '
-                     'They are separate from the accounts we grade.\n\n' + contest)
-    parts += [f'Open your dashboard: {SITE}/dashboard.html',
-              'Records are past results, not predictions or a guarantee. 21+. Gambling problem? Call 1 800 GAMBLER.',
+        sections.append(('OPEN CONTEST PICKS', 'Sides that contestants in the top 100 of the public Covers King of Covers leaderboards have open. '
+                         'They are separate from the accounts we grade.', contest.split('\n\n'), None))
+    legal = 'Records are past results, not predictions or a guarantee. 21+. Gambling problem? Call 1 800 GAMBLER.'
+    parts = ['Your Watchdog Pro daily summary']
+    for head, note, blocks, link in sections:
+        parts.append('\n\n'.join([head + ('\n' + note if note else '')] + blocks + ([f'{link[0]}: {link[1]}'] if link else [])))
+    parts += [f'Open your dashboard: {SITE}/dashboard.html', legal, 'Handicapper Watchdog',
               f"Change what is in this email on your dashboard. Stop it: {acct['unsub']}"]
-    return '\n\n'.join(parts)
+    return '\n\n'.join(parts), html_of(sections, legal, acct['unsub'])
+
+
+def html_of(sections, legal, unsub):
+    """The same words as the text version in a plain, table based layout. Everything that is not markup is escaped."""
+    e = lambda s: html.escape(str(s), quote=True)
+    font = 'font-family:Arial,Helvetica,sans-serif'
+    row = lambda inner, pad='0 28px 20px': f'<tr><td style="padding:{pad};{font}">{inner}</td></tr>'
+    def line(s):
+        s = s.strip()
+        if s.startswith(SITE + '/'):
+            return f'<a href="{e(s)}" style="color:#0b7a55">See the full record</a>'
+        return e(s)
+    out = [row('<div style="font-size:13px;font-weight:bold;color:#3dcca0">HANDICAPPER WATCHDOG</div>'
+               '<div style="font-size:22px;line-height:28px;font-weight:bold;color:#ffffff;padding-top:6px">Your Watchdog Pro daily summary</div>', '24px 28px')
+           .replace('<td style="', '<td bgcolor="#020f22" style="background:#020f22;')]
+    for i, (head, note, blocks, link) in enumerate(sections):
+        out.append(row(f'<div style="font-size:13px;line-height:18px;font-weight:bold;color:#0b7a55">{e(head)}</div>' +
+                       (f'<div style="font-size:14px;line-height:20px;color:#55606f;padding-top:4px">{e(note)}</div>' if note else ''), '24px 28px 12px'))
+        for b in blocks:
+            title, *rest = b.split('\n')
+            out.append(row(f'<div style="font-size:16px;line-height:23px;font-weight:bold;color:#14202f">{e(title)}</div>' +
+                           ''.join(f'<div style="font-size:15px;line-height:23px;color:#2c3a4b">{line(x)}</div>' for x in rest), '0 28px 16px'))
+        if link:
+            out.append(row(f'<a href="{e(link[1])}" style="display:inline-block;background:#0b7a55;color:#ffffff;text-decoration:none;'
+                           f'font-size:16px;font-weight:bold;padding:14px 22px;border-radius:8px">{e(link[0])}</a>', '4px 28px 20px'))
+    out.append(row(f'<div style="border-top:1px solid #dde3ea;padding-top:16px;font-size:13px;line-height:20px;color:#55606f">'
+                   f'<a href="{e(SITE)}/dashboard.html" style="color:#0b7a55">Open your dashboard</a><br>{e(legal)}<br>Handicapper Watchdog<br>'
+                   f'Change what is in this email on your dashboard. <a href="{e(unsub)}" style="color:#55606f">Stop this email</a></div>', '8px 28px 28px'))
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>Your Watchdog Pro daily summary</title></head><body style="margin:0;padding:0;background:#eef2f6">'
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eef2f6"><tr><td align="center" style="padding:16px 8px">'
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;background:#ffffff;text-align:left">'
+            + ''.join(out) + '</table></td></tr></table></body></html>')
 
 
 def wait_for(now):
@@ -165,6 +248,11 @@ def main():
     except Exception as e:
         print('contest picks left out:', str(e)[:120], flush=True)
         cons = None
+    try:
+        pend = pending_feed(sealed(secret, 'pending', 'pending', f'{today}-{int(time.time())}'), time.time())
+    except Exception as e:   # the rest of the email still goes out; the message names no account and no pick
+        print('pending pick counts left out:', type(e).__name__, flush=True)
+        pend = None
     logs = {}
 
     def rows_of(i):
@@ -178,15 +266,15 @@ def main():
 
     sent = skipped = failed = 0
     for acct in due:
-        text = body_for(acct, by_id, rows_of, cons, today, yday)
+        mail = mail_for(acct, by_id, rows_of, cons, today, yday, pend)
         if a.dry_run:
-            print('---', acct['id'], '\n' + (text or '(nothing to send)'))
+            print('---', acct['id'], '\n' + (mail[0] if mail else '(nothing to send)'))
             continue
-        if not text:
+        if not mail:
             skipped += 1   # not claimed: a later run this morning may have something
             continue
         try:
-            D.post(f'{API}/api/daily/send', {'day': today, 'id': acct['id'], 'text': text}, auth)
+            D.post(f'{API}/api/daily/send', {'day': today, 'id': acct['id'], 'text': mail[0], 'html': mail[1]}, auth)
             sent += 1
         except Exception as e:   # the API keeps or gives back the claim, so the next run knows what to do
             failed += 1

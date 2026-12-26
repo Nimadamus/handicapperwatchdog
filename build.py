@@ -1863,6 +1863,7 @@ def _write_pending(site, meta):
 <div class="pagehead buyhead"><div><div class="eyebrow">Pending picks</div><h1>Picks waiting on a result</h1>
 <p class="muted">Picks posted in public by accounts we grade, on games that are not settled yet. The counts are free. The picks are in Watchdog Pro.</p></div></div>
 <div class="kvgrid pendkv">%s</div>
+<section class="panel pb" id="rankedPending" hidden></section>
 <section class="panel lockpanel" aria-labelledby="lockedHeading"><div class="ph"><h2 id="lockedHeading" style="font-size:15px">Upcoming picks from tracked accounts</h2><span class="lock">Watchdog Pro</span></div>
 <div class="pb"><p>%s</p><div class="lockrows" aria-hidden="true">%s</div>
 <p class="lockcta"><a class="btn pro" id="pendingCta" href="pricing.html">Unlock Watchdog Pro</a> <span class="muted small">$49.99 a month, or $499 a year. Already a member? <a href="account.html">Sign in</a></span></p>
@@ -1871,7 +1872,8 @@ def _write_pending(site, meta):
 <p>A pick counts only when it was posted before the game started. It stays out of the record until the final score is in, then it is graded as a win, a loss or a push. Losses stay in the record.</p>
 <p><a href="cappers.html">See the graded rankings</a> · <a href="how-we-grade.html">How a record is graded</a> · <a href="pricing.html">What Pro includes</a></p></div></section>
 <script src="pro.js"></script>
-<script>window.HWD&&HWD.ready.then(function(s){if(!s.pro||!s.signed_in)return;var a=document.getElementById('pendingCta');a.href='top-picks.html#rankedPending';a.textContent='Open pending picks';});</script>""" % (
+<script src="ranked-pending.js"></script>
+<script>window.HWD&&HWD.ready.then(function(s){if(!s.pro||!s.signed_in)return;var a=document.getElementById('pendingCta');a.href='top-picks.html#rankedPending';a.textContent='Open pending picks';if(document.querySelector('script[src="ranked-pending.js"]')){a.href='#rankedPending';document.querySelector('.lockpanel').hidden=true;}});</script>""" % (
         ''.join('<div class="kv"><b>%s</b><span>%s</span></div>' % t for t in tiles), _esc(status), rows, _esc(when))
     html = _document(0, 'pending-picks.html', 'Pending Picks From Tracked Handicappers | Watchdog',
                      'How many tracked handicapper picks are waiting on a result right now. Counts are free, and the picks open in Watchdog Pro.',
@@ -1986,7 +1988,7 @@ def _write_guides(site, meta, cappers):
 <tr><td class="l">Eligible pending picks from tracked accounts, before the scheduled start</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Splits by sport, bet type, price, side, team, month and season, with trend charts</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Daily dashboard: new results from the accounts you follow, saved views, CSV download</td><td>No</td><td>Yes</td></tr>
-<tr><td class="l">Optional daily email with your watchlist results</td><td>No</td><td>Yes</td></tr>
+<tr><td class="l">Daily morning email with your watchlist results and pending pick counts</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Follow accounts, with an optional weekly results email</td><td>Yes</td><td>Yes</td></tr>
 <tr><td class="l">Click any stat row to see the exact graded picks behind it</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Complete graded pick log: game, pick, odds, result, units, time before game</td><td>No</td><td>Yes</td></tr>
@@ -1996,7 +1998,7 @@ def _write_guides(site, meta, cappers):
 <section class="panel" style="margin:0 0 18px"><div class="ph"><h2 style="font-size:15px">Your first ten minutes of Pro</h2></div><div class="pb"><ol style="margin:0 0 0 18px;padding:0">
 <li style="margin:4px 0"><b>Open your dashboard.</b> After checkout, compare recent results with the full record and save an account to follow.</li>
 <li style="margin:4px 0"><b>Check the pending picks.</b> Eligible picks from tracked accounts are listed before the scheduled start. What is there varies by sport and time.</li>
-<li style="margin:4px 0"><b>Follow a few accounts.</b> Their new graded results collect on your dashboard, and you can turn on a daily email.</li>
+<li style="margin:4px 0"><b>Follow a few accounts.</b> Their new graded results collect on your dashboard, and a daily morning email can bring them to you. Turn it on or off on your dashboard.</li>
 <li style="margin:4px 0"><b>Open a complete pick log.</b> Every established record (100 or more graded picks) opens to its full graded history: game, pick, odds, result, units and post time.</li>
 <li style="margin:4px 0"><b>Click any stat row.</b> A row such as NBA spreads opens the exact picks behind it, so you can see whether it was a few long shots or a steady run.</li>
 <li style="margin:4px 0"><b>Filter and compare.</b> Sport, bet type and dates, and up to four records side by side.</li></ol>

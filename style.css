@@ -1273,3 +1273,11 @@ table.gtab td[data-l]::before{content:attr(data-l);float:left;width:116px;margin
 @media(max-width:760px){.gradedbox{grid-template-columns:1fr;padding:16px}
   .gradedbox .btn,.prolock .btn,.splitlock .btn,#rankedPending button,#rankedPending select{min-height:44px;box-sizing:border-box}}
 #rankedPending select{height:44px;padding-top:0;padding-bottom:0}
+.rpShow{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.rpShow button{min-height:46px;padding:0 15px;border:1px solid var(--line2);border-radius:10px;background:var(--s1);color:var(--ink2);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+.rpShow button b{margin-left:4px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rpShow button[aria-pressed=true]{border-color:var(--accent2);background:var(--accent-bg);color:var(--ink)}.rpShow button[aria-pressed=true] b{color:var(--accent2)}
+.rpShow button:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
+.rpBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 12px}#rankedPending .rpBar select{margin:0;width:auto;flex:0 1 220px}#rankedPending .rpBar .btn{min-height:44px}
+#rankedPending article small:last-child{grid-column:1/-1}
+@media(max-width:720px){.rpShow button{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between}#rankedPending .rpBar select{flex:1 1 120px;min-width:0;padding-left:10px;padding-right:4px}#rankedPending .rpBar select[data-sort]{flex:1 0 176px}.rpBar button{flex:1 1 100%}}

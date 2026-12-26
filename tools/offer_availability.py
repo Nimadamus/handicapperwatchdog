@@ -4,7 +4,7 @@ from pathlib import Path
 def apply_availability(site,ranked):
     site=Path(site)
     contest=(site/'data/x/consensus.bin').is_file()
-    for name in ('index.html','pricing.html','top-picks.html','top-picks.js','account.js','pricing.js','track.js','conv.js','pro.js'):
+    for name in ('index.html','pricing.html','top-picks.html','pending-picks.html','top-picks.js','account.js','pricing.js','track.js','conv.js','pro.js'):
         path=site/name
         if not path.is_file():continue
         s=path.read_text(encoding='utf8')
@@ -12,7 +12,7 @@ def apply_availability(site,ranked):
             s=s.replace('on every profile','on profiles with enough graded results')
             s=s.replace('Click any stat row','Click supported stat rows')
             s=s.replace('Handicapper names and links to their public accounts','Handicapper names and public links where available')
-        if name=='top-picks.html' and not ranked:
+        if name in ('top-picks.html','pending-picks.html') and not ranked:
             s=s.replace('<script src="ranked-pending.js"></script>','')
         if not contest:
             for old,new in (
