@@ -1,14 +1,19 @@
 """Readable profile addresses: /handicappers/<name>/ with a stub at every old /handicappers/<hex>.html.
 
 GitHub Pages has no server redirects, so the stub is a canonical plus an instant refresh, and a script that keeps the query and hash.
-assign() is stable: an account keeps the address it was given (.cache/slugs.json) even if a better record later claims the same name.
+assign() is stable: an account keeps the address it was given even if a better record later claims the same name.
+Addresses are tracked in tools/capper_slugs.json. Refresh it with: python tools/capper_slugs.py
 """
 import json
 import os
 import re
+import time
 import unicodedata
+import urllib.error
+import urllib.request
 
 ROOT = 'https://handicapperwatchdog.com/'
+BOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'capper_slugs.json')
 STUB = '<meta name="hwd-stub"'
 RESERVED = {'index', 'reviews', 'learn', 'research', 'sports', 'sportsbooks', 'handicappers', 'pricing', 'cappers', 'about', 'privacy',
             'terms', 'account', 'the-board', 'top-picks', 'how-we-grade', 'data', 'embed', 'og', 'api', 'admin', 'login'}
@@ -23,15 +28,57 @@ def slugify(name):
     return re.sub(r'[^a-z0-9]+', '-', s).strip('-')[:60].strip('-')
 
 
-def assign(index, cache_path=None):
-    """Set r['u'] on every named row. Returns ({id: slug}, {old slug: id}) where old slugs are earlier addresses that need a stub."""
-    past = {}
-    if cache_path and os.path.exists(cache_path):
+def clean(book):
+    return {k: [x for x in v if isinstance(x, str)] for k, v in book.items() if isinstance(v, list) and v} if isinstance(book, dict) else {}
+
+
+def load(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return clean(json.load(f))
+    except (OSError, ValueError):
+        return {}
+
+
+def merge(*books):
+    """Join address books, most trusted first. A slug belongs to the first book's account; the last book has the newest current address."""
+    owner, out = {}, {}
+    for book in books:
+        for cid, hist in book.items():
+            for s in hist:
+                owner.setdefault(s, cid)
+    for book in books:
+        for cid, hist in book.items():
+            new = [s for s in hist if owner[s] == cid]
+            out[cid] = [s for s in out.get(cid, []) if s not in new] + new
+    return {k: v for k, v in out.items() if v}
+
+
+def published_book(get=None, tries=3):
+    """The address book the live site was last deployed with. 404 means none yet; any other failure stops the build,
+    because guessing addresses could hand one account's page to another."""
+    get = get or (lambda: urllib.request.urlopen(urllib.request.Request(ROOT + 'data/slugs.json', headers={'User-Agent': 'hwd-build'}), timeout=30).read())
+    for n in range(tries):
         try:
-            with open(cache_path, encoding='utf-8') as f:
-                past = {k: [x for x in v if isinstance(x, str)] for k, v in json.load(f).items() if isinstance(v, list)}
-        except (OSError, ValueError, AttributeError):
-            past = {}
+            return clean(json.loads(get()))
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return {}
+            last = e
+        except (OSError, ValueError) as e:
+            last = e
+        if n + 1 < tries:
+            time.sleep(3)
+    raise RuntimeError('address cache is missing and the published address book could not be read: %s' % last)
+
+
+def assign(index, cache_path=None, published=published_book, book=BOOK):
+    """Set r['u'] on every named row. Returns ({id: slug}, {old slug: id}) where old slugs are earlier addresses that need a stub.
+    The tracked book (tools/capper_slugs.json) outranks the build cache. If the cache is gone, the live site's book fills in newer accounts."""
+    past, tracked = load(cache_path) if cache_path else {}, load(book) if book else {}
+    if cache_path and not past:
+        past = published()
+    past = merge(tracked, past)
     live = {r['id'] for r in index}
     owner = {}  # every slug ever used stays with its account, so an old link never lands on somebody else
     for cid, hist in past.items():
@@ -61,6 +108,13 @@ def assign(index, cache_path=None):
             json.dump(past, f, separators=(',', ':'), sort_keys=True)
     old = {s: cid for cid, hist in past.items() if cid in live and cid in out for s in hist[:-1]}
     return out, old
+
+
+def publish(site, slugs, cache_path):
+    """data/slugs.json: the addresses of the accounts on the site, so a lost build cache can be refilled from the live site."""
+    book = {k: v for k, v in load(cache_path).items() if k in slugs}
+    with open(os.path.join(site, 'data', 'slugs.json'), 'w', encoding='utf-8') as f:
+        json.dump(book, f, separators=(',', ':'), sort_keys=True)
 
 
 def path_of(r):
@@ -132,3 +186,19 @@ def link_pages(site, slugs):
                     f.write(new)
                 done += 1
     return done
+
+
+if __name__ == '__main__':  # add the live site's new accounts to the tracked book; an address already in it never changes owner
+    req = urllib.request.Request(ROOT + 'data/index.json', headers={'User-Agent': 'hwd-build'})
+    rows = json.loads(urllib.request.urlopen(req, timeout=60).read())['cappers']
+    full = merge(load(BOOK), published_book())
+    tmp = BOOK + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(full, f)
+    slugs, old = assign(rows, book=tmp)
+    os.remove(tmp)
+    for cid, slug in slugs.items():
+        full[cid] = [s for s in full.get(cid, []) if s != slug] + [slug]
+    with open(BOOK, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('{\n%s\n}\n' % ',\n'.join('%s: %s' % (json.dumps(k), json.dumps(v)) for k, v in sorted(full.items())))
+    print('%d accounts tracked' % len(full))

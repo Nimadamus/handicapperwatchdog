@@ -5261,6 +5261,7 @@ def main():
     stamp_public_pages(SITE)
     _seo_finish(SITE)
     finish_retention(SITE, index, counts, pend and pend['board_baked_at'], slugs, meta)
+    capper_slugs.publish(SITE, slugs, os.path.join(HERE, '.cache', 'slugs.json'))
     _lifetime_copy(SITE)
     from tools.offer_availability import apply_availability
     apply_availability(SITE, bool(pend and meta['pro']['pending_count']))
