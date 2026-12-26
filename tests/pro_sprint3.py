@@ -147,6 +147,7 @@ def email(base, pending):
         check(first.get('sent') is True and second.get('sent') is False, 'dedupe: %s %s' % (first, second))
     mails = [m for m in json.load(urllib.request.urlopen(base + 'api/dev/mails'))['mails'] if 'daily summary' in m['subject']]
     check(len(mails) == len({m['to'] for m in mails}) == len(due) and all(m.get('html') for m in mails), 'mails sent: %d' % len(mails))
+    check(all(m['text'].count('Handicapper Watchdog\n1 Test Street, PO Box 0') == 1 and m['html'].count('Handicapper Watchdog<br>1 Test Street, PO Box 0') == 1 for m in mails), 'mailing address in every footer')
     check(not S.D.get(base + 'api/daily/list?day=' + day, head)['accounts'], 'listed again after sending')
 
 

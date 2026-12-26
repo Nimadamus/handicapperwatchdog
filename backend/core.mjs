@@ -636,6 +636,16 @@ async function sendMail(env, deps, to, subject, text, replyTo, headers, html) {
   }
   return env.DEV_MAIL_ECHO === '1';
 }
+// The mailing address of the morning email is a secret on the API project (MAIL_POSTAL), never in this public repo or
+// its logs. It goes right under our name in the footer, or last when a body has no such line.
+export function withPostal(env, body, html) {
+  const raw = String(env.MAIL_POSTAL || '').trim();
+  if (!raw || !body) return body;
+  const addr = html ? raw.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) : raw;
+  const mark = html ? '<br>Handicapper Watchdog<br>' : '\n\nHandicapper Watchdog\n\n', i = body.lastIndexOf(mark);
+  if (i >= 0) return body.slice(0, i + mark.length - (html ? 0 : 1)) + addr + (html ? '<br>' : '\n\n') + body.slice(i + mark.length);
+  return html ? body.replace(/(<\/body>|$)/, () => '<p>' + addr + '</p>' + (/<\/body>/.test(body) ? '</body>' : '')) : body + '\n\n' + addr;
+}
 async function sendOnce(env, deps, key, to, subject, text) {
   if (!to || await env.KV.get(key)) return;
   const ok = await sendMail(env, deps, to, subject, text);
@@ -973,7 +983,7 @@ async function route(req, env, deps) {
         await env.KV.put(key, '1', { expirationTtl: 4 * DAY });
         const unsub = `${env.API_URL || 'https://api.handicapperwatchdog.com'}/api/alerts/off?a=${b.id}&s=${await unsubSig(env, b.id)}&k=daily`;
         let ok = false;
-        try { ok = await sendMail(env, deps, a.email, 'Your Watchdog Pro daily summary', text, null, { 'List-Unsubscribe': `<${unsub}>` }, html); }
+        try { ok = await sendMail(env, deps, a.email, 'Your Watchdog Pro daily summary', withPostal(env, text), null, { 'List-Unsubscribe': `<${unsub}>` }, withPostal(env, html, true)); }
         catch { return err(502, 'no answer from the mail provider'); }
         if (!ok) { await env.KV.delete(key); return err(502, 'not sent'); }
         return json({ ok: true, sent: true });

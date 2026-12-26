@@ -9,7 +9,7 @@ import { readFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handle, entitlement, verifyStripeSignature, phantomPath, cleanPrefs, useSummary, memberUse } from './core.mjs';
+import { handle, entitlement, verifyStripeSignature, phantomPath, cleanPrefs, useSummary, memberUse, withPostal } from './core.mjs';
 
 const SITE = 'https://handicapperwatchdog.com';
 const enc = new TextEncoder();
@@ -858,6 +858,20 @@ test('Pro morning email: html goes beside the text, once a day, and the switch a
   t.env.PRO_MORNING = 'default';
   assert.equal(await send(), true); assert.equal(await send(), false); assert.equal(mails().length, 1);
   assert.equal(mails()[0].body.textContent, 'Words'); assert.equal(mails()[0].body.htmlContent, '<p>Words</p>');
+});
+
+test('Pro morning email footer: the mailing address comes from the environment, under our name, in text and html', async () => {
+  const t = setup({ ALERTS_TOKEN: 'tok', PRO_MORNING: 'default', MAIL_POSTAL: '1 Test St, PO Box 0 & Co, Town, CA 00000' }); await subscribe(t);
+  Object.assign(t.env, { DEV_MAIL_ECHO: '', BREVO_API_KEY: 'k', MAIL_FROM: 'contact@example.com' });
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const [a] = (await (await script(t, 'GET', '/api/daily/list?day=' + day)).json()).accounts;
+  const r = await script(t, 'POST', '/api/daily/send', { day, id: a.id, text: 'Words\n\nHandicapper Watchdog\n\nStop it: x', html: '<body><p>Words<br>Handicapper Watchdog<br>Stop</p></body>' });
+  assert.equal((await r.json()).sent, true);
+  const m = t.S.mails.filter((x) => /daily summary/.test(x.body.subject))[0].body;
+  assert.equal(m.textContent, 'Words\n\nHandicapper Watchdog\n1 Test St, PO Box 0 & Co, Town, CA 00000\n\nStop it: x');
+  assert.equal(m.htmlContent, '<body><p>Words<br>Handicapper Watchdog<br>1 Test St, PO Box 0 &amp; Co, Town, CA 00000<br>Stop</p></body>');
+  assert.equal(withPostal({ MAIL_POSTAL: 'A' }, 'x'), 'x\n\nA'); assert.equal(withPostal({ MAIL_POSTAL: 'A' }, '<body>x</body>', true), '<body>x<p>A</p></body>');
+  assert.equal(withPostal({}, 'x'), 'x'); assert.equal(withPostal({ MAIL_POSTAL: 'A' }, '', true), '');
 });
 
 test('crawler visits to pages that do not exist never reach the funnel and are counted as bots', async () => {

@@ -11,3 +11,4 @@ kv_namespaces = [
 [vars]
 SITE_URL = "https://handicapperwatchdog.com"
 STRIPE_API_VERSION = "2025-03-31.basil"
+PRO_MORNING = "default"   # Pro morning email: "off" stops it for everybody, "default" = Pro members who never said no

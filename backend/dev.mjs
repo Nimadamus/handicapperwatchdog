@@ -29,6 +29,7 @@ const env = {
 };
 if (process.env.HWD_DEV_LIFETIME === '1') env.STRIPE_PRICE_LIFETIME = 'price_life_49900'; // local only: opens the one time lifetime offer
 if (process.env.HWD_DEV_MORNING) env.PRO_MORNING = process.env.HWD_DEV_MORNING; // the Pro morning email switch: off, default
+env.MAIL_POSTAL = '1 Test Street, PO Box 0, Testville, CA 00000'; // made up; the real one is a secret on the API project
 const DAY = 86400, T = () => Math.floor(Date.now() / 1000);
 const S = { sessions: {}, subs: {}, customers: {} };
 const ok = (d) => new Response(JSON.stringify(d), { status: 200, headers: { 'content-type': 'application/json' } });
