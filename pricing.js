@@ -56,6 +56,34 @@
       email.focus({preventScroll:true});
       note.scrollIntoView({block:'center', behavior:'instant'});
     }
+    // Say so while the address is being typed: a receipt sent to gmail.con is lost.
+    var hint = document.getElementById('emailHint'), hintTimer;
+    function typo() {
+      if (!email || !hint || !HWD.emailTypo) return;
+      var typed = email.value.trim(), better = HWD.emailTypo(typed);
+      if (!better || email.getAttribute('data-typo-ok') === typed) { hint.hidden = true; hint.textContent = ''; return; }
+      if (hint.getAttribute('data-for') === typed && !hint.hidden) return;
+      hint.setAttribute('data-for', typed);
+      hint.textContent = 'Did you mean ';
+      var fix = document.createElement('button');
+      fix.type = 'button'; fix.textContent = better;
+      fix.addEventListener('click', function () {
+        email.value = better; email.setAttribute('data-typo-ok', better);
+        email.removeAttribute('aria-invalid');
+        hint.hidden = true; note.hidden = true; email.focus({preventScroll:true});
+      });
+      hint.appendChild(fix); hint.appendChild(document.createTextNode('?'));
+      hint.hidden = false;
+    }
+    if (email) {
+      email.addEventListener('change', typo);
+      email.addEventListener('blur', typo);
+      email.addEventListener('input', function () {
+        clearTimeout(hintTimer);
+        if (hint && !hint.hidden) typo();
+        if (/@[^@\s]+\.[a-z]{3,}$/i.test(email.value.trim())) hintTimer = setTimeout(typo, 700);
+      });
+    }
     if (email) email.addEventListener('input', function () {
       if (email.getAttribute('aria-describedby') !== 'notice') return;
       email.removeAttribute('aria-invalid');
@@ -132,26 +160,57 @@
   function stamp(iso) {
     return new Date(iso).toLocaleString('en-US', {timeZone:'America/Los_Angeles',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) + ' PT';
   }
-  fetch('data/sample.json', {cache:'no-cache'}).then(function (r) { return r.json(); }).then(function (p) {
+  // Arriving from a profile shows that account. Its public file has no game start times, so those lines are left out.
+  function chosen() {
+    var q = new URLSearchParams(location.search), id = q.get('profile');
+    if (q.get('canceled') === '1') {
+      try {
+        var last = JSON.parse(sessionStorage.getItem('hwd_checkout_choice') || '{}');
+        if (Date.now() - last.at < 1800000) id = last.profile;
+      } catch (_) {}
+    }
+    return /^[a-f0-9]{10}$/.test(id || '') ? id : null;
+  }
+  var picked = chosen();
+  function example() {
+    return fetch('data/sample.json', {cache:'no-cache'}).then(function (r) { return r.json(); }).then(function (p) { draw(p, false); });
+  }
+  if (!picked) example().catch(unavailable);
+  else fetch('data/p/' + picked + '.json').then(function (r) {
+    if (!r.ok) throw Error('No public profile');
+    return r.json();
+  }).then(function (p) {
+    var s = p.summary || {}, led = p.ledger || [];
+    if (s.id !== picked || !s.name || !s.src || !(s.picks > 0) || !led.length) throw Error('Incomplete profile');
+    p.built_at = p.generated_at;
+    p.examples = led.slice(0, 4);
+    draw(p, true);
+  }).catch(function () { example().catch(unavailable); });
+  function draw(p, own) {
     var s = p.summary || {}, led = p.ledger || [], examples = p.examples;
-    if (!s.src || !s.name || !/^[a-f0-9]{10}$/.test(s.id) || !Number.isFinite(Date.parse(p.built_at)) ||
+    if (!own && (!s.src || !s.name || !/^[a-f0-9]{10}$/.test(s.id) || !Number.isFinite(Date.parse(p.built_at)) ||
         !Array.isArray(examples) || examples.length !== 4 || !['W','L'].every(function (v) { return examples.some(function (x) { return x.r === v; }); }) ||
         !examples.every(function (x,i) {
           var original = led[i];
           return original && ['W','L','P'].includes(x.r) && x.m && x.pk && x.f && Number.isInteger(x.o) &&
-            Math.abs(x.o) >= 100 && Date.parse(x.game_at) <= Date.parse(p.built_at) &&
+            Math.abs(x.o) >= 100 && (!x.game_at || Date.parse(x.game_at) <= Date.parse(p.built_at)) &&
             ['pk','m','d','o','f','r','lead'].every(function (key) { return original[key] === x[key]; });
-        })) return unavailable();
+        }))) return unavailable();
+    var record = s.w + '-' + s.l + (s.p ? '-' + s.p : '');
     if (preview) {
       preview.innerHTML = '<p><a href="handicappers/' + s.id + '.html">' + esc(s.name) + ' · ' + esc(s.src) +
-        '</a> · ' + fmt(s.picks) + ' graded picks · ' + esc(stamp(p.built_at)) + ' snapshot</p>' +
+        '</a> · ' + fmt(s.picks) + ' graded picks</p><div class="settledRecord"><span><b>' + esc(record) + '</b>Record</span><span><b>' + sgn(s.units, 2) + '</b>Units</span><span><b>' + sgn(s.roi, 1, '%') +
+        '</b>ROI</span></div><p class="small muted">' + (own ? 'Its latest graded picks' : 'Its latest four graded picks') + ', from the ' + esc(stamp(p.built_at)) + ' snapshot.</p>' +
         '<div class="settled-grid">' + examples.map(function (x) {
-          return '<article><strong>' + res[x.r] + ' · Final ' + esc(x.f) + '</strong><div>' + esc(x.sp) + ' · ' + esc(x.m) +
-            '</div><b>' + esc(x.pk) + '</b><div>Posted odds ' + odds(x.o) + '</div><small>Game start ' +
-            esc(stamp(x.game_at)) + '<br>Posted ' + (x.lead === 0 ? 'under 1 minute' : fmt(x.lead) + ' min') +
-            ' before play</small></article>';
-        }).join('') + '</div><p class="small muted">Four consecutive grades. We choose by ID hash among accounts with 100+ grades whose latest four have posted odds, final scores and both wins and losses. This example cannot estimate a win rate.</p>' +
-        '<p>Compare prices and drawdowns on the free profile. Pro lets you follow this account, save filters and inspect the full history behind each split.</p>';
+          return '<article><strong>' + (res[x.r] || esc(x.r)) + (x.f ? ' · Final ' + esc(x.f) : '') + '</strong><div>' + esc(x.sp) + ' · ' + esc(x.m) +
+            '</div><b>' + esc(x.pk) + '</b><div>' + (x.o == null ? 'No price in the post' : 'Posted odds ' + odds(x.o)) + '</div><small>' +
+            (x.game_at ? 'Game start ' + esc(stamp(x.game_at)) : esc(x.d)) + (x.lead == null ? '' : '<br>Posted ' + (x.lead === 0 ? 'under 1 minute' : lead(x.lead)) +
+            ' before play') + '</small></article>';
+        }).join('') + '</div><p class="small muted">' + (own ? 'This is the account you came from. ' :
+          'This account has the most graded units among established accounts (100 or more grades) whose latest four picks have posted odds, final scores, and both a win and a loss. We show it because it is winning, so it is not a typical record. ') +
+        'Past results do not predict future ones, and ' + (examples.length === 1 ? 'one pick' : 'a handful of picks') + ' cannot show a win rate.</p>' +
+        (s.picks > led.length ? '<p>The free profile lists the latest ' + led.length + '. Pro opens all ' + fmt(s.picks) + ' graded picks from ' + esc(s.name) + ', with filters and the picks behind each split.</p>' :
+          '<p>Every graded pick from this account is already free on its profile. Pro opens the full log of accounts with longer records.</p>');
     }
     var who = s.name || ('tracked account #' + String(s.id || '').slice(0, 6).toUpperCase());
     var rec = s.w + '-' + s.l + (s.p ? '-' + s.p : '');
@@ -159,12 +218,12 @@
     var more = Math.max(0, s.picks - led.length);
     var sports = (p.sports || []).slice().sort(function (a, b) { return b.picks - a.picks; });
     var sp = sports[0], spRows = sp ? led.filter(function (x) { return x.sp === sp.key; }).slice(0, 3) : [];
-    var html = '<p class="muted">A real example: ' + esc(who) + ', ' + fmt(s.picks) + ' graded picks, ' + esc(rec) + ', ' + sgn(s.units, 2, 'u') + ', ' + sgn(s.roi, 1, '%') +
+    var html = '<p class="muted">' + (own ? 'The account you came from: ' : 'A real example: ') + esc(who) + ', ' + fmt(s.picks) + ' graded picks, ' + esc(rec) + ', ' + sgn(s.units, 2, 'u') + ', ' + sgn(s.roi, 1, '%') +
       ' ROI. This example is graded history from a tracked account. Past results, not predictions.</p>' +
       '<h3 style="font-size:14px;margin:16px 0 8px">1. The complete graded pick log</h3>' +
-      '<p class="small muted">Free profiles show the latest ' + led.length + '. Pro opens every one of the ' + fmt(s.picks) + ', with the price, the final score and how long before the start it was posted.</p>' +
+      '<p class="small muted">Free profiles show the latest ' + led.length + '. Pro opens ' + (more ? 'every one of the ' + fmt(s.picks) : 'the complete log') + ', with the price, the final score and how long before the start it was posted.</p>' +
       '<div class="tw"><table class="mini pvt">' + head + '<tbody>' + led.slice(0, showing).map(row).join('') +
-      '<tr><td class="l" colspan="8"><span class="lock">Watchdog Pro</span> ' + fmt(more) + ' grades beyond the free profile</td></tr></tbody></table></div>';
+      (more ? '<tr><td class="l" colspan="8"><span class="lock">Watchdog Pro</span> ' + fmt(more) + ' grades beyond the free profile</td></tr>' : '') + '</tbody></table></div>';
     if (sp && spRows.length) {
       html += '<h3 style="font-size:14px;margin:18px 0 8px">2. The picks behind any stat</h3>' +
         '<p class="small muted">Every profile shows rows like this for free. In Pro, clicking the row lists the exact graded picks that make it up.</p>' +
@@ -176,10 +235,10 @@
     html += '<h3 style="font-size:14px;margin:18px 0 8px">3. Filters and compare</h3><ul class="small">' +
       '<li>Filter any record by sport, bet type, price range and date to see where the units really came from.</li>' +
       '<li>Put up to four records side by side: record, units, ROI, sample size and form.</li></ul>' +
-      '<h3 style="font-size:14px;margin:18px 0 8px">4. Open contest picks and your dashboard</h3><ul class="small">' +
-      '<li>Open picks from the top 100 of each sport&rsquo;s public Covers King of Covers leaderboard, and how many agree on each side.</li>' +
+      '<h3 style="font-size:14px;margin:18px 0 8px">4. Pending picks and your dashboard</h3><ul class="small">' +
+      '<li>Eligible pending picks from tracked accounts, before the scheduled start. What is listed varies by sport and time.</li>' +
       '<li>New graded results from the accounts you follow, saved views, and an optional daily email.</li></ul>' +
-      '<p class="small muted">Contestants are separate from the accounts we grade. Pro shows the information and does not tell you what to bet.</p>';
+      '<p class="small muted">Pro shows the information and does not tell you what to bet.</p>';
     box.innerHTML = html;
-  }).catch(unavailable);
+  }
 })();

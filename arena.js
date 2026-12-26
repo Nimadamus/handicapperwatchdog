@@ -72,11 +72,6 @@
     filters.forEach(control=>control.disabled=true);
     get('index').then(({meta,cappers})=>{
       if (!meta || !Array.isArray(cappers)) throw Error('Incomplete snapshot');
-      const pro = meta.pro;
-      if (pro?.pending_feed && Number.isFinite(pro.pending_count)) {
-        el('pendingSummary').textContent = pro.pending_count.toLocaleString('en-US') +
-          ' eligible picks from tracked accounts at the last update. Sign in with Watchdog Pro for current availability across all sports.';
-      }
       el('graded').textContent=meta.graded_picks.toLocaleString('en-US');
       el('est').textContent=meta.established.toLocaleString('en-US');
       const sports = new Set(cappers.flatMap(r=>Object.keys(r.bs||{}).filter(sp=>r.bs[sp][0]>=30)));
@@ -118,20 +113,11 @@
     });
   }
   refreshBoard();
-  const pendingLinks = document.querySelectorAll('[data-pending]');
-  pendingLinks.forEach(a=>{
-    a.onclick=e=>{
-      if (!el('pendingAccess').showModal) return;
-      e.preventDefault();
-      el('navtoggle').checked=false;
-      el('pendingAccess').showModal();
-    };
-  });
+  const pendingLinks = document.querySelectorAll('.navlinks a[href="pending-picks.html"]');
   window.HWD?.ready.then(state=>{
     if (!state.pro || !state.signed_in) return;
     pendingLinks.forEach(a=>{
       a.href='top-picks.html#rankedPending';
-      a.onclick=null;
     });
     document.querySelector('.cost').textContent='Your Pro access is active';
     document.querySelector('.offer .ice').firstChild.textContent='Open dashboard ';

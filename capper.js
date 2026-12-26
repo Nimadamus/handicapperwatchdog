@@ -42,11 +42,20 @@
     return '<div class="unl" style="display:none"><span class="lock">Watchdog Pro</span><b>' +
       (more ? 'What do the other ' + fmt(more) + ' picks show?' : 'Track this record over time') + '</b><p>' +
       (more ? 'See how ' + label + ' performed across ' + fmt(total) + ' graded picks. Search by team, filter by sport and compare time periods.' : 'The full log is free here. Follow ' + label + ' in Pro to see new results on your dashboard.') + '</p>' +
+      '<a class="btn pro full" data-offer="profile_history" href="' + PRO + '">' + (more ? 'Unlock all ' + fmt(total) + ' graded picks' : 'Explore the Pro watchlist') + '</a><p class="small">From $49.99 a month. Cancel renewal anytime.</p>' +
       compareWindows(p.summary) +
       (rows.length ? '<details class="proSample" data-sample="profile"><summary>Try filtering ' + rows.length + ' public results</summary><div class="sampleTabs"><button type="button" data-outcome="all" aria-pressed="true">All</button><button type="button" data-outcome="W" aria-pressed="false">Wins</button><button type="button" data-outcome="L" aria-pressed="false">Losses</button></div><div class="sampleRows">' +
         rows.map(function (r) { return '<div data-result="' + esc(r.r) + '"><span>' + esc(r.sp || '') + ' · ' + esc(r.pk || r.m || '') + '</span><strong>' + esc(r.r) + '</strong></div>'; }).join('') +
-        '</div><p role="status">' + rows.length + ' public results</p></details>' : '') +
-      '<a class="btn pro full" data-offer="profile_history" href="' + PRO + '">' + (more ? 'Unlock all ' + fmt(total) + ' graded picks' : 'Explore the Pro watchlist') + '</a><p class="small">From $49.99 a month. Cancel renewal anytime.</p></div>';
+        '</div><p role="status">' + rows.length + ' public results</p></details>' : '') + '</div>';
+  }
+  // The bars hold no pick data: the real rows are only ever served to a signed in Pro member.
+  function lockedRows(o, L) {
+    var total = +o.picks || 0;
+    if (!L.length || total <= L.length) return '';
+    var from = fmt(L.length + 1), bar = '';
+    for (var i = 0; i < Math.min(4, total - L.length); i++) bar += '<div class="lockrow"><i></i><i></i><i></i></div>';
+    return '<div class="lockedPicks" id="lockedPicks"><p><span class="lock">Watchdog Pro</span> <b>' +
+      (total === L.length + 1 ? 'Pick #' + from : 'Picks #' + from + ' to #' + fmt(total)) + '</b></p><div class="lockrows" aria-hidden="true">' + bar + '</div></div>';
   }
   document.addEventListener('click', function (e) {
     var button = e.target.closest('[data-outcome]'); if (!button) return;
@@ -351,10 +360,10 @@ convUnl(p, o, p.ledger || []) + '</section>';
         '<details><summary>How to read this comparison</summary><p>Windows use consecutive wins and losses in ledger order, newest first. Pushes count only in the full selection. ROI divides net units by decisions. Unpriced decisions count with zero units. Drawdown measures the fall from the highest cumulative units within each window, starting at zero.</p>' +
         '<p>Priced ROI uses one unit risked per priced decision and the actual American odds. The record ROI above includes unpriced decisions in its denominator. Both exclude pushes.</p><p>Approximate 95% ranges group related picks by Pacific game date. They require at least 20 effective dates, complete dates and variation. Uneven daily counts reduce effective dates. Correlation across days, rare longshots and selecting filters after seeing results can make these ranges too narrow. Windows are descriptive and may share dates. A difference does not establish an edge. Rates require 10 decisions and drawdowns require 20.</p></details>' +
         '<nav aria-label="TrustMyRecord research"><span>TrustMyRecord</span><a id="recordSim" rel="noreferrer" href="https://trustmyrecord.com/sports-simulators/">Simulators</a><a rel="noreferrer" href="https://trustmyrecord.com/model-builder/">Model Builder</a><a rel="noreferrer" href="https://trustmyrecord.com/sportsbook/">Sportsbook</a></nav></div>' +
-        '<div class="tw"><table class="mini ledger stk"><thead><tr><th class="l s2">Date</th><th class="l hg">Sport</th><th class="l hg">Game</th><th class="l s1">Pick</th><th class="s2">Odds</th><th class="hm">Risk</th><th class="s5">Result</th><th class="hm s2">Final</th><th class="s6">Units</th><th class="hm s2">Before start</th></tr></thead><tbody id="lrows"></tbody></table></div>' +
+        '<div class="tw"><table class="mini ledger stk"><thead><tr><th class="l s2">Date</th><th class="l hg">Sport</th><th class="l hg">Game</th><th class="l s1">Pick</th><th class="s2">Odds</th><th class="hm">Risk</th><th class="s5">Result</th><th class="hm s2">Final</th><th class="s6">Units</th><th class="hm s2">Before start</th></tr></thead><tbody id="lrows"></tbody></table></div>' + lockedRows(o, L) +
         '<div class="tfoot"><span id="lcount" class="muted small"></span><div class="pager"><button class="btn sm ghost" id="lprev" type="button">Previous</button><span id="lpg"></span><button class="btn sm ghost" id="lnext" type="button">Next</button></div></div>'
         : '<div class="empty small">No graded picks to list yet.</div>') +
-      '<div class="lockfoot" id="lockfoot"><span class="lock">Watchdog Pro</span><span>' + (CONV ? fmt(Math.max(0, (+o.picks || 0) - L.length)) + ' more graded picks and the picks behind every stat row open in Watchdog Pro.' : 'Watchdog Pro includes all ' + fmt(o.picks) + ' graded picks and saved filters on this browser.') + '</span><a class="btn sm pro" href="' + PRO + '">View Watchdog Pro</a></div></div>' +
+      '<div class="lockfoot" id="lockfoot"><span class="lock">Watchdog Pro</span><span>' + (CONV ? fmt(Math.max(0, (+o.picks || 0) - L.length)) + ' more graded picks and the picks behind every stat row open in Watchdog Pro.' : 'Watchdog Pro includes all ' + fmt(o.picks) + ' graded picks and saved filters on this browser.') + '</span><a class="btn sm pro" href="' + PRO + '">' + ((+o.picks || 0) > L.length ? 'Unlock all ' + fmt(o.picks) + ' graded picks' : 'View Watchdog Pro') + '</a></div></div>' +
       '<p class="note">Before start measures the time from the public post to the scheduled game start. Watchdog may have collected the post later. Odds are the posted price when the post had one; picks without a price count in the record but not in units.</p></section>';
 
     root.innerHTML = h;
@@ -407,7 +416,7 @@ convUnl(p, o, p.ledger || []) + '</section>';
           var hd = sec.querySelector('.sech'), h2 = hd && hd.querySelector('h2'); if (!h2 || !sec.id || hd.parentNode !== sec) return;
           var b = document.createElement('button'); b.type = 'button'; b.className = 'sectog';
           b.innerHTML = '<span class="sronly"></span><span></span>'; b.firstChild.textContent = h2.textContent + ': ';
-          hd.appendChild(b); sec.classList.add('fold'); fold(sec, true);
+          hd.appendChild(b); sec.classList.add('fold'); fold(sec, !sec.querySelector('#lockfoot'));   // the pick ledger stays open: its locked rows show how much history there is
           hd.addEventListener('click', function (e) { if (!phone.matches || e.target.closest('a')) return; fold(sec, !sec.classList.contains('shut')); });
         });
         openFor(location.hash);
@@ -604,6 +613,7 @@ convUnl(p, o, p.ledger || []) + '</section>';
       try { document.dispatchEvent(new CustomEvent('hwd:ledger', { detail: { ledger: FULL } })); } catch (e) {}  /* parity: explore.js */
       ledger(d.ledger || []);
       var hd = document.getElementById('lhead'); if (hd) hd.textContent = 'All ' + fmt((d.ledger || []).length) + ' graded picks';
+      var lp = document.getElementById('lockedPicks'); if (lp) lp.remove();
       var lf = document.getElementById('lockfoot'); if (lf) lf.innerHTML = '<span class="lock">Watchdog Pro</span><span>Full graded log unlocked for your account.</span>';
     }).catch(function () {
       HWD.stage && HWD.stage('history_error');

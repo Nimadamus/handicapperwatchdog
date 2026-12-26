@@ -127,7 +127,7 @@
             esc(g.pk) + '<br>Posted ' + (g.o > 0 ? '+' : '') + esc(g.o) + '</td><td>' + results[g.r] + '<br>' + esc(g.f) + '</td></tr>';
         }).join('');
         $('sampleSource').innerHTML = '<a href="handicappers/' + encodeURIComponent(r.id) +
-          '.html">' + esc(who(r)) + ' · ' + esc(r.src) + ' · View record</a><br>Last four grades from one established account with posted odds and both outcomes. Selected by ID hash, without ranking profit. Sample only. Built ' + esc(pt(p.built_at)) + '.';
+          '.html">' + esc(who(r)) + ' · ' + esc(r.src) + ' · View record</a><br>Last four grades from one established account with posted odds and both outcomes. Chosen because it has the most graded units of the accounts that qualify, so it is not typical. Sample only. Built ' + esc(pt(p.built_at)) + '.';
         preview.hidden = false;
       }
       var o = p.overview || {}, a = p.advanced || {}, st = p.streaks || {}, z = a.z || {}, be = a.break_even || {}, W = p.windows || {}, c = code(r.id);

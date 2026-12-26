@@ -509,6 +509,12 @@ def customer_section(rev):
                 E(rev['customers_intro']), summary, buttons, ''.join(items))
 
 
+# Shown only on reviews whose status is "Not verified": the reader came for a record this service does not have.
+RECORDS_CTA = ('<aside class="recordsCta" aria-label="Verified records"><p><b>Want verified records instead?</b> '
+               '<a href="../cappers.html">Compare against independently graded leaders <span aria-hidden="true">→</span></a></p>'
+               '<a class="recordsPro" href="../pricing.html">What Pro adds</a></aside>')
+
+
 def render(rev, st, names, document, ctx=None):
     ctx = ctx or {}
     logos, labels = ctx.get('logos') or {}, ctx.get('labels') or {}
@@ -536,12 +542,12 @@ def render(rev, st, names, document, ctx=None):
         icon('check'), icon('layers'), icon('people'), icon('alert'))
     graded = rev['status']['label'] != 'Not verified'
     hero = ('<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span>'
-            '<a href="./">Reviews</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>'
+            '<a href="./">Reviews</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>%s'
             '<div class="rhero"><div class="rhl"><header class="rhead">%s<div class="rht"><p class="eyebrow">%s</p><h1>%s</h1></div>'
             '<p class="dek">%s</p><p class="byline">By the Handicapper Watchdog review team · Checked %s · <a href="#standards">How we review</a> · <a href="../about.html">Who runs this site</a> · <a href="../contact.html">Right of reply</a></p></header>'
             '%s%s</div><aside class="rhr"><div class="stat%s"><p class="plate-k">Watchdog status</p><p class="plate-v">%s%s</p><p class="note">%s</p></div>'
             '<div class="qf"><h2>Quick facts</h2>%s</div><a class="btn pro cta" href="#%s">%s%s</a></aside></div>') % (
-        E(rev['name']), logo(rev['slug'], rev['name'], logos), E(rev['kind']), E(rev['h1']), E(rev['dek']), E(rev['checked']),
+        E(rev['name']), '' if graded else RECORDS_CTA, logo(rev['slug'], rev['name'], logos), E(rev['kind']), E(rev['h1']), E(rev['dek']), E(rev['checked']),
         stat_strip(rev, pf), legend, ' pg' if graded else '', icon('shield'), E(rev['status']['label']), E(rev['status']['note']),
         facts(rev), 'performance' if pf else 'record', 'See the full record' if pf and pf['basis'] == 'reconstructed' else 'See the graded plays' if pf else 'See what we could verify', icon('arrow'))
     first = re.match(r'(.{12,220}?(?<!Inc)(?<!St)(?<!Mr)(?<!Dr)(?<!vs)(?<! [A-Z])[.!?])( .*)?$', rev['short_answer'][0], re.S)

@@ -126,7 +126,7 @@
   else window.addEventListener('hwd-account-ready', connectAccount, {once:true});
   const feeds = [
     {file: 'services', label: 'Reviews', parse: rows => rows.map(r =>
-      entry(r.name, r.page, r.name === 'ESPN BET' ? 'Status note' : r.kind || 'Pick service',
+      entry(r.name, r.page, r.name === 'ESPN BET' ? 'Status note' : r.kind || 'Review · Pick service',
         r.name === 'ESPN BET' ? 'theScore Bet' : r.kind ? 'sportsbook review' : 'pick service review'))},
     {file: 'ids', label: 'Records', parse: data => ({
       sports: data.sports.map(s => entry(s, 'cappers.html?sport=' + encodeURIComponent(s), 'Sport rankings')),
@@ -164,8 +164,8 @@
     if (!/^(@|u\/|#)/i.test(raw.trim())) {
       const path = intents.get(q);
       if (pendingTerms.includes(q)) {
-        const target = memberAccess ? 'top-picks.html#rankedPending' : 'pricing.html';
-        add(entry('Pending picks', target, 'Watchdog Pro', '', memberAccess ? 'Open tracked picks' : 'View plans and availability'), -1);
+        const target = memberAccess ? 'top-picks.html#rankedPending' : 'pending-picks.html';
+        add(entry('Pending picks', target, 'Watchdog Pro', '', memberAccess ? 'Open tracked picks' : 'See what is waiting on a result'), -1);
       } else if (path) {
         const target = shortcuts.find(item => item.path === path);
         if (target) add(target, -1);

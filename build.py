@@ -557,21 +557,9 @@ def _series(values, points):
 
 
 def no_contest_copy(html):
-    """Pricing copy for a build with contest open picks switched off (HWD_OPEN_PICKS=0): nothing is sold that is not there."""
-    html = html.replace('<p class="muted">Ranked accounts show settled picks only. Open contest picks depend on Covers availability.</p>', '')
-    cuts = (r'<tr><td class="l">Open picks and consensus from[^\n]*\n', r'<li style="margin:4px 0"><b>See where the contest leaders agree\.</b>[^\n]*\n')
-    for pat in cuts:
-        html, n = re.subn(pat, '', html)
-        assert n == 1, pat
-    for old, new in (('open contest picks and consensus, ', ''),
-                     ('daily dashboard with open contest picks and your watchlist', 'daily dashboard with your watchlist'),
-                     ('watchlist results and contest consensus', 'watchlist results'),
-                     ('It shows today&rsquo;s open contest picks first, then the accounts you follow.', 'It shows the accounts you follow and their new results.'),
-                     ('Two kinds of data, kept apart: tracked accounts show graded results only, and open picks come only from the Covers contest leaderboards. Neither is advice on what to bet.', 'Tracked accounts show graded results only. None of it is advice on what to bet.'),
-                     ('Pro opens the dashboard, open contest picks, ', 'Pro opens the dashboard, '),
-                     (' Open contest picks are listed by contest rank and record, without usernames.', '')):
-        assert old in html, old
-        html = html.replace(old, new)
+    """Pricing copy for a build with contest open picks switched off (HWD_OPEN_PICKS=0): nothing is sold that is not there.
+    The page has one contest note, in the questions, and _pricing_faq leaves it out of the page and the schema."""
+    assert 'contest' not in html.lower(), 'pricing copy mentions contest picks'
     return html
 
 
@@ -589,9 +577,6 @@ def no_contest_js(site):
     edit('account.js', [(r' has the open contest picks, your watchlist and its results\.', ' has your watchlist and its results.'),
                         (r'<a class="btn ghost" href="top-picks\.html">Open contest picks</a>', '')])
     edit('track.js', [(r'complete pick logs, open contest picks and a daily dashboard', 'complete pick logs and a daily dashboard')])
-    edit('pricing.js', [(r'4\. Open contest picks and your dashboard', '4. Your dashboard'),
-                        (r'<li>Open picks from the top 100 of each sport[^\r\n]*?</li>', ''),
-                        (r'Contestants are separate from the accounts we grade\. ', '')])
     edit('top-picks.js', [(r"set\('<div class=\"skel\"[^\r\n]*", "root.innerHTML = '<div class=\"pagehead\"><div><h1>Open contest picks</h1><p class=\"muted\">Open contest picks are not available right now. <a href=\"./\">Back to the rankings</a></p></div></div>'; return;")])
 
 
@@ -746,8 +731,12 @@ def settled_sample(summary, history, built):
 
 
 def preview_candidate(summary, history, profile, deep, best, built):
-    # The public ID stays fixed across runs. No profit, ROI or record sorting.
-    rank = hashlib.sha256(summary['id'].encode()).digest()
+    # 25 Dec 2026 (owner): the example is the established account with the highest graded units whose latest four qualify.
+    # It is a real record picked because it is winning, so every caption says so. An account in the red is never used.
+    units = summary.get('units')
+    if type(units) not in (int, float) or units <= 0:
+        return None
+    rank = (-units, hashlib.sha256(summary['id'].encode()).digest())
     if best is not None and rank >= best:
         return None
     cards = settled_sample(summary, history, built)
@@ -833,6 +822,7 @@ _SITEMAP = (
     ('the-board.html', 'https://handicapperwatchdog.com/the-board.html', 'daily', '0.8'),
     ('how-we-grade.html', 'https://handicapperwatchdog.com/how-we-grade.html', 'monthly', '0.6'),
     ('pricing.html', 'https://handicapperwatchdog.com/pricing.html', 'monthly', '0.5'),
+    ('pending-picks.html', 'https://handicapperwatchdog.com/pending-picks.html', 'daily', '0.5'),
     ('picks.html', 'https://handicapperwatchdog.com/picks.html', 'daily', '0.6'),
     ('about.html', 'https://handicapperwatchdog.com/about.html', 'yearly', '0.3'),
     ('privacy.html', 'https://handicapperwatchdog.com/privacy.html', 'yearly', '0.2'),
@@ -1562,7 +1552,9 @@ _CARET = ('<svg class="car" width="10" height="6" viewBox="0 0 10 6" aria-hidden
 # One navigation for every page. (href, label, submenu); a submenu href starting with '#' is an anchor on the homepage.
 NAV_ITEMS = (
     ('cappers.html', 'Rankings', (('handicappers/', 'Handicapper directory'), ('compare.html', 'Compare records'),
-                                  ('the-board.html', 'The board'), ('how-we-grade.html', 'How we grade'))),
+                                  ('the-board.html', 'The board'), ('how-we-grade.html', 'How we grade'),
+                                  ('about.html#standards', 'Standards'))),
+    ('pending-picks.html', 'Pending Picks', ()),
     ('reviews/', 'Reviews', (('reviews/#communities', 'Betting communities'),
                                        ('reviews/compare-paid-pick-services.html', 'Compare pick services'),
                                        ('reviews/how-we-rate.html', 'How we rate'),
@@ -1572,7 +1564,6 @@ NAV_ITEMS = (
                           ('learn/break-even-win-rate.html', 'Break even win rate'), ('learn/sample-size.html', 'Sample size'),
                           ('learn/scam-handicapper-red-flags.html', 'Scam red flags'))),
     ('research/', 'Research', ()),
-    ('about.html#standards', 'Standards', ()),
     ('pricing.html', 'Pricing', ()),
 )
 
@@ -1697,6 +1688,7 @@ def _footer(depth):
         ('research/', 'Research'),
         ('the-board.html', 'The board'),
         ('how-we-grade.html', 'How we grade'),
+        ('pending-picks.html', 'Pending picks'),
         ('pricing.html', 'Watchdog Pro'),
         ('about.html', 'About'),
         ('privacy.html', 'Privacy'),
@@ -1788,6 +1780,112 @@ def _write_404(site):
         f.write(html)
 
 
+def _pricing_faq(pending):
+    """The questions on the pricing page. The visible text and the FAQPage schema both come from this one list."""
+    faq = [
+        ('What does Watchdog Pro include?',
+         'The complete graded pick log behind every established record, the exact picks behind any stat row, filters by sport, '
+         'bet type, price and date, side by side comparison of up to four records, a watchlist with a daily dashboard, and '
+         'eligible pending picks from tracked accounts.'),
+        ('Which pending picks do members see?',
+         'Scheduled picks from tracked accounts are available in Pro when eligible picks are published. ' + pending),
+        ('What can I see for free?',
+         'Rank, record, units, ROI, win rate and the 10 most recent graded picks on every profile, plus the sport, bet type and '
+         'price breakdowns. Pending picks and the complete logs are in Pro.'),
+        ('How much does it cost?', 'Watchdog Pro is $49.99 a month or $499 a year. Prices are in US dollars.'),
+        ('Can I cancel?', 'Yes. Turn off monthly renewal from your account page at any time.'),
+        ('Does Watchdog Pro tell me what to bet?',
+         'No. Records are past results, not predictions or a guarantee. A handicapper cannot pay for a higher rank.'),
+    ]
+    if os.environ.get('HWD_OPEN_PICKS') != '0':
+        faq.insert(2, ('Are Covers contest picks included?',
+                       'They are a separate extra. Open contest picks depend on Covers availability.'))
+    return faq
+
+
+def _ld(data):
+    return '<script type="application/ld+json">%s</script>' % json.dumps(data, ensure_ascii=True).replace('<', '\\u003c')
+
+
+def _crumb_ld(name, url):
+    return {'@type': 'BreadcrumbList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://handicapperwatchdog.com/'},
+        {'@type': 'ListItem', 'position': 2, 'name': name, 'item': url}]}
+
+
+def _pricing_schema(faq):
+    url = 'https://handicapperwatchdog.com/pricing.html'
+    lifetime = os.environ.get('HWD_LIFETIME') == '1'
+    def offer(name, price):
+        return {'@type': 'Offer', 'name': name, 'price': price, 'priceCurrency': 'USD', 'url': url,
+                'availability': 'https://schema.org/InStock', 'seller': publisher.ref()}
+    monthly = offer('Watchdog Pro monthly', '49.99')
+    monthly['priceSpecification'] = {'@type': 'UnitPriceSpecification', 'price': '49.99', 'priceCurrency': 'USD',
+                                     'billingDuration': 'P1M', 'unitText': 'MONTH'}
+    second = offer('Watchdog Pro lifetime access' if lifetime else 'Watchdog Pro yearly', '499.00')
+    if not lifetime:
+        second['priceSpecification'] = {'@type': 'UnitPriceSpecification', 'price': '499.00', 'priceCurrency': 'USD',
+                                        'billingDuration': 'P1Y', 'unitText': 'YEAR'}
+    return _ld({'@context': 'https://schema.org', '@graph': [
+        {'@type': 'WebPage', '@id': url + '#webpage', 'url': url, 'name': 'Watchdog Pro Pricing', 'publisher': publisher.ref()},
+        _crumb_ld('Pricing', url),
+        {'@type': 'Product', '@id': url + '#product', 'name': 'Watchdog Pro', 'url': url,
+         'description': 'Complete graded pick logs, eligible pending picks from tracked accounts, filters, comparisons and a watchlist.',
+         'image': 'https://handicapperwatchdog.com/og-card.png',
+         'brand': {'@type': 'Brand', 'name': 'Handicapper Watchdog'}, 'offers': [monthly, second]},
+        {'@type': 'FAQPage', '@id': url + '#faq', 'mainEntity': [
+            {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}]})
+
+
+def _write_pending(site, meta):
+    """The public Pending Picks page (25 Dec 2026). Counts only. The picks themselves are for members, so the locked rows are
+    empty bars with no pick, price, game or account behind them."""
+    live = meta.get('live') if isinstance(meta.get('live'), dict) else {}
+    pro = meta.get('pro') if isinstance(meta.get('pro'), dict) else {}
+    waiting = _num(live.get('pending_picks')) if live else None
+    ready = int(pro.get('pending_count') or 0) if pro.get('pending_feed') else 0
+    tiles = []
+    if waiting is not None:
+        tiles.append((f'{int(waiting):,}', 'Tracked picks waiting on a result'))
+    if ready:
+        tiles.append((f'{ready:,}', 'Listed for members before the start'))
+    tiles.append((f"{int(meta.get('graded_picks') or 0):,}", 'Picks already graded'))
+    built = _ts(meta.get('built_at')) if meta.get('built_at') else None
+    when = ''
+    if built and built.tzinfo:
+        t = built.astimezone(PT)
+        when = 'Counts from the update on %s %d, %d at %d:%02d %s PT.' % (
+            t.strftime('%B'), t.day, t.year, t.hour % 12 or 12, t.minute, 'AM' if t.hour < 12 else 'PM')
+    status = ('%s scheduled %s from ranked accounts %s listed for members at the last update.' % (
+        f'{ready:,}', 'pick' if ready == 1 else 'picks', 'was' if ready == 1 else 'were') if ready
+        else 'No scheduled picks from ranked accounts were listed at the last update. New ones appear when they are eligible.')
+    lock_row = ('<div class="lockrow"><i></i><i></i><i></i></div>')
+    rows = lock_row * max(3, min(5, ready))
+    url = 'https://handicapperwatchdog.com/pending-picks.html'
+    body = """<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Pending picks</span></nav>
+<div class="pagehead buyhead"><div><div class="eyebrow">Pending picks</div><h1>Picks waiting on a result</h1>
+<p class="muted">Picks posted in public by accounts we grade, on games that are not settled yet. The counts are free. The picks are in Watchdog Pro.</p></div></div>
+<div class="kvgrid pendkv">%s</div>
+<section class="panel lockpanel" aria-labelledby="lockedHeading"><div class="ph"><h2 id="lockedHeading" style="font-size:15px">Scheduled picks from ranked accounts</h2><span class="lock">Watchdog Pro</span></div>
+<div class="pb"><p>%s</p><div class="lockrows" aria-hidden="true">%s</div>
+<p class="lockcta"><a class="btn pro" id="pendingCta" href="pricing.html">Unlock Watchdog Pro</a> <span class="muted small">$49.99 a month, or $499 a year. Already a member? <a href="account.html">Sign in</a></span></p>
+<p class="muted small">The bars above are placeholders and hold no pick data. %s</p></div></section>
+<section class="panel" style="margin-bottom:28px"><div class="pb prose"><h2>What happens to a pending pick</h2>
+<p>A pick counts only when it was posted before the game started. It stays out of the record until the final score is in, then it is graded as a win, a loss or a push. Losses stay in the record.</p>
+<p><a href="cappers.html">See the graded rankings</a> · <a href="how-we-grade.html">How a record is graded</a> · <a href="pricing.html">What Pro includes</a></p></div></section>
+<script src="pro.js"></script>
+<script>window.HWD&&HWD.ready.then(function(s){if(!s.pro||!s.signed_in)return;var a=document.getElementById('pendingCta');a.href='top-picks.html#rankedPending';a.textContent='Open pending picks';});</script>""" % (
+        ''.join('<div class="kv"><b>%s</b><span>%s</span></div>' % t for t in tiles), _esc(status), rows, _esc(when))
+    html = _document(0, 'pending-picks.html', 'Pending Picks From Tracked Handicappers | Watchdog',
+                     'How many tracked handicapper picks are waiting on a result right now. Counts are free, and the picks open in Watchdog Pro.',
+                     url, body)
+    html = html.replace('</head>', _ld({'@context': 'https://schema.org', '@graph': [
+        {'@type': 'WebPage', '@id': url + '#webpage', 'url': url, 'name': 'Pending Picks From Tracked Handicappers', 'publisher': publisher.ref()},
+        _crumb_ld('Pending picks', url)]}) + '\n</head>', 1)
+    with open(os.path.join(site, 'pending-picks.html'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(html)
+
+
 def _write_guides(site, meta, cappers):
     est = int(meta.get('established') or 0)
     up = int(meta.get('established_up') or 0)
@@ -1852,21 +1950,23 @@ def _write_guides(site, meta, cappers):
 <section class="proband"><div><span class="lock">Watchdog Pro</span><h2>Act on the records that are up</h2>
 <p class="muted" style="margin:0">$49.99 a month, or $499 a year. <a href="pricing.html">See Watchdog Pro</a></p></div>
 <div class="feats"><div class="feat"><b>Complete pick logs</b><span>The full graded log behind a record: game, pick, odds, result, units and post time.</span></div>
-<div class="feat"><b>Open contest picks</b><span>What the top 100 of each sport&rsquo;s public Covers King of Covers contest leaderboard has open right now, and where they agree. These contestants are separate from the accounts ranked here.</span></div></div>
+<div class="feat"><b>Tracked pending picks</b><span>Eligible picks from the accounts ranked here, shown to members before the scheduled start. Availability varies by sport and time. <a href="pending-picks.html">See what is pending</a></span></div></div>
 </section>''' % (pending, f'{tracked:,}', f'{graded:,}', est_pct, f'{up:,}', f'{est:,}',
                  qual_pct, f'{prof:,}', f'{qual:,}', med_txt, _board_analysis(cappers)))
+    pro_meta = meta.get('pro') if isinstance(meta.get('pro'), dict) else {}
+    graded_txt = '%s+ graded picks' % f'{graded // 1000 * 1000:,}' if graded >= 1000 else 'every graded pick'
+    pending_txt = 'live tracked pending picks' if int(pro_meta.get('pending_count') or 0) else 'tracked pending picks when available'
+    faq = _pricing_faq(pending)
     price = _document(0, 'pricing.html',
                       'Watchdog Pro Pricing | Handicapper Watchdog',
-                      'Watchdog Pro is $49.99 a month or $499 a year: open contest picks and consensus, a daily dashboard and watchlist, and complete graded pick logs.',
+                      'Watchdog Pro is $49.99 a month or $499 a year: complete graded pick logs, eligible pending picks from tracked accounts, filters, comparisons and a daily watchlist.',
                       'https://handicapperwatchdog.com/pricing.html',
                       '''<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Pricing</span></nav>
-<div class="pagehead"><div><div class="eyebrow">Watchdog Pro</div><h1 id="proTitle">See what’s behind the record</h1>
-<p class="muted"><b>$49.99 monthly or $499 yearly.</b> Both plans include full pick histories, filters by sport and odds, and a personal dashboard.</p>
-<p class="muted">Ranked accounts show settled picks only. Open contest picks depend on Covers availability.</p>
-<p class="muted small">Renews automatically. Turn off renewal in <a href="account.html">your account</a> or <a href="contact.html">get billing help</a>.</p>
-<p class="pcnote" style="margin:10px 0 0"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span></p></div></div>
+<div class="pagehead buyhead"><div><div class="eyebrow">Watchdog Pro</div><h1 id="proTitle">See what’s behind the record</h1>
+<p class="muted"><b>$49.99 monthly or $499 yearly.</b> Both plans include %s, full pick logs, %s, filters and comparisons.</p></div></div>
 <p class="disclosure" id="notice" role="status" tabindex="-1" hidden></p>
-<div class="fld" id="buyerBox" style="display:none;max-width:360px;margin:0 0 14px"><label for="buyerEmail">Email for your Watchdog Pro account</label><input id="buyerEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+<div class="fld" id="buyerBox" style="display:none"><label for="buyerEmail">Email for your Watchdog Pro account</label><input id="buyerEmail" type="email" autocomplete="email" placeholder="you@example.com">
+<p class="emailhint" id="emailHint" role="status" hidden></p></div>
 <section class="plans">
 <div class="plan best"><div class="eyebrow">Monthly</div><div class="amt"><b>$49.99</b><span>a month</span></div>
 <p>Full access from day one. Cancel renewal anytime.</p>
@@ -1875,6 +1975,8 @@ def _write_guides(site, meta, cappers):
 <p>Twelve months at $49.99 is $599.88. Annual is $499, so the year costs $100.88 less. That is $41.58 a month, billed once.</p>
 <button class="btn ghost full" type="button" data-plan="annual" disabled>Subscribe yearly, $499</button></div>
 </section>
+<div class="planfoot"><p class="pcnote"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span></p>
+<p class="muted small">Renews automatically. Turn off renewal in <a href="account.html">your account</a> or <a href="contact.html">get billing help</a>.</p></div>
 <section class="panel proof-sample" aria-labelledby="settledHeading"><div class="pb">
 <h2 id="settledHeading">See the picks behind a record</h2>
 <div id="settledPreview"><p class="muted">Loading the latest graded example…</p></div>
@@ -1885,9 +1987,9 @@ def _write_guides(site, meta, cappers):
 <tr><td class="l">Every ranking list, last 7 and 30 day form, the 10 most recent graded picks</td><td>Yes</td><td>Yes</td></tr>
 <tr><td class="l">Sport and market breakdowns, advanced metrics, teams, prices, sides and calendar on every profile</td><td>Yes</td><td>Yes</td></tr>
 <tr><td class="l">Performance charts, trends and every time window on every profile</td><td>Yes</td><td>Yes</td></tr>
-<tr><td class="l">Open picks and consensus from the top 100 of each Covers contest leaderboard</td><td>No</td><td>Yes</td></tr>
+<tr><td class="l">Eligible pending picks from tracked accounts, before the scheduled start</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Daily dashboard: new results from the accounts you follow, saved views, CSV download</td><td>No</td><td>Yes</td></tr>
-<tr><td class="l">Optional daily email with your watchlist results and contest consensus</td><td>No</td><td>Yes</td></tr>
+<tr><td class="l">Optional daily email with your watchlist results</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Follow accounts, with an optional weekly results email</td><td>Yes</td><td>Yes</td></tr>
 <tr><td class="l">Click any stat row to see the exact graded picks behind it</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Complete graded pick log: game, pick, odds, result, units, time before game</td><td>No</td><td>Yes</td></tr>
@@ -1896,25 +1998,30 @@ def _write_guides(site, meta, cappers):
 </tbody></table></div></section>
 <section class="panel" style="margin:0 0 18px"><div class="ph"><h2 style="font-size:15px">Your first ten minutes of Pro</h2></div><div class="pb"><ol style="margin:0 0 0 18px;padding:0">
 <li style="margin:4px 0"><b>Open your dashboard.</b> After checkout, compare recent results with the full record and save an account to follow.</li>
-<li style="margin:4px 0"><b>When the contest feed is available, see where leaders agree.</b> Open picks from the top 100 of each sport&rsquo;s public Covers King of Covers contest leaderboard, refreshed about every 30 minutes. They are listed by rank and record, and are separate from the accounts we grade.</li>
+<li style="margin:4px 0"><b>Check the pending picks.</b> Eligible picks from tracked accounts are listed before the scheduled start. What is there varies by sport and time.</li>
 <li style="margin:4px 0"><b>Follow a few accounts.</b> Their new graded results collect on your dashboard, and you can turn on a daily email.</li>
 <li style="margin:4px 0"><b>Open a complete pick log.</b> Every established record (100 or more graded picks) opens to its full graded history: game, pick, odds, result, units and post time.</li>
 <li style="margin:4px 0"><b>Click any stat row.</b> A row such as NBA spreads opens the exact picks behind it, so you can see whether it was a few long shots or a steady run.</li>
 <li style="margin:4px 0"><b>Filter and compare.</b> Sport, bet type and dates, and up to four records side by side.</li></ol>
-<p class="muted small" style="margin:8px 0 0">Two kinds of data, kept apart: tracked accounts show graded results only, and open picks come only from the Covers contest leaderboards. Neither is advice on what to bet.</p></div></section>
+<p class="muted small" style="margin:8px 0 0">A pending pick is never counted in a record until it is graded. None of this is advice on what to bet.</p></div></section>
 <section class="panel" id="preview" style="margin:0 0 18px"><div class="ph"><h2 style="font-size:15px">Preview: what Pro opens</h2></div>
-<div class="pb" id="pvBody"><p class="muted">Pro opens the dashboard, open contest picks, the complete graded pick log, the exact picks behind every stat row, advanced filters and side by side compare. A live example from a tracked account loads here.</p></div></section>
+<div class="pb" id="pvBody"><p class="muted">Pro opens the dashboard, eligible pending picks, the complete graded pick log, the exact picks behind every stat row, advanced filters and side by side compare. A live example from a tracked account loads here.</p></div></section>
 <section class="panel" style="margin-bottom:28px"><div class="pb">
 <h2>Names are public</h2>
-<p>Public names and source links appear where available. Other accounts use a Watchdog ID. You can check the public record and recent results for free. Pro adds the complete pick logs behind them. Open contest picks are listed by contest rank and record, without usernames.</p>
+<p>Public names and source links appear where available. Other accounts use a Watchdog ID. You can check the public record and recent results for free. Pro adds the complete pick logs behind them.</p>
 <p>%s</p>
 <p>Watchdog Pro is not a verified badge. A handicapper cannot pay to be ranked higher, to be featured, or to receive a label that the record is legitimate.</p>
 <p class="billnote"><b>Who bills you:</b> Handicapper Watchdog is operated by TrustMyRecord. Your card statement shows HANDICAPPER WATCHDOG. Stripe receipts and the billing portal show the TrustMyRecord business name.</p>
 <p class="muted small">Prices are in US dollars. Subscriptions are covered by the <a href="pro-terms.html">Watchdog Pro subscription terms</a> and the <a href="pro-privacy.html">Watchdog Pro privacy notice</a>. Records are past results, not predictions or a guarantee. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
 <p><a href="cappers.html">Look at the free board first</a> · <a href="how-we-grade.html">How a record is graded</a> · <a href="reviews/">Handicapper reviews</a></p>
 </div></section>
+<section class="panel faq" id="questions"><div class="ph"><h2 style="font-size:15px">Questions before you subscribe</h2></div><div class="pb">
+%s
+</div></section>
 <script src="pro.js"></script>
-<script src="pricing.js"></script>''' % pending)
+<script src="pricing.js"></script>''' % (graded_txt, pending_txt, pending,
+                 '\n'.join('<h3>%s</h3><p>%s</p>' % (_esc(q), _esc(a)) for q, a in faq)))
+    price = price.replace('</head>', _pricing_schema(faq) + '\n</head>', 1)
     if os.environ.get('HWD_OPEN_PICKS') == '0':
         price = no_contest_copy(price)
     for name, html in (('how-we-grade.html', grade), ('the-board.html', board), ('pricing.html', price)):
@@ -4190,6 +4297,7 @@ def stamp_public_pages(site):
     FOOTER_SPORTS[:] = [(_sport_slug(s), s) for s in _sport_pages(cappers)]  # only sport pages this build writes
     _write_guides(site, meta, cappers)
     _write_404(site)
+    _write_pending(site, meta)
     _write_learn(site, meta, cappers)
     _write_research(site, meta, cappers)
     _write_sport_pages(site, cappers)
@@ -4652,7 +4760,7 @@ SEO_TITLES = {
 SEO_DESCRIPTIONS = {
     'index.html': 'Before you pay for picks, verify the record. Handicapper Watchdog captures public picks before games start, grades them and keeps the full history.',
     'cappers.html': 'Handicapper rankings by units won, ROI, win rate and recent form. Records show a public name when available, otherwise a Watchdog ID. Filter by sport, timeframe and sample size.',
-    'pricing.html': 'Watchdog Pro is $49.99 a month or $499 a year: open contest picks and consensus, a daily dashboard and watchlist, and complete graded pick logs.',
+    'pricing.html': 'Watchdog Pro is $49.99 a month or $499 a year: complete graded pick logs, eligible pending picks from tracked accounts, filters, comparisons and a daily watchlist.',
     'learn/index.html': 'Plain guides to judging a sports handicapper: break even win rates, units and ROI, sample size, closing line value, verified records and scam red flags.',
     'reviews/index.html': 'Reviews of named handicappers and pick marketplaces: what they advertise, prices we could read, what customers say, and why Watchdog has not scored them.',
     'sportsbooks/index.html': 'Original sportsbook research for DraftKings, FanDuel, bet365, Fanatics and BetMGM. Findings only where a source was checked. No scores and no signup links.',
@@ -4790,7 +4898,7 @@ def _lifetime_copy(site):
     if os.environ.get('HWD_LIFETIME') != '1':
         return 0
     changed = 0
-    for name in ('pricing.html', 'index.html', 'board.html', 'the-board.html', 'capper.js'):
+    for name in ('pricing.html', 'pending-picks.html', 'index.html', 'board.html', 'the-board.html', 'capper.js'):
         path = os.path.join(site, name)
         if not os.path.exists(path):
             continue
@@ -5154,18 +5262,6 @@ def main():
     stamp_public_pages(SITE)
     _seo_finish(SITE)
     _lifetime_copy(SITE)
-    if os.environ.get('HWD_PENDING_FEED') == '1':
-        for filename in ['pricing.html']:
-            page = os.path.join(SITE, filename)
-            if os.path.exists(page):
-                with open(page, encoding='utf8') as f:
-                    html = f.read()
-                status = 'Scheduled picks from tracked accounts are available in Pro when eligible picks are published.' if pend and meta['pro']['pending_count'] else 'No upcoming ranked picks are confirmed in this update.'
-                html = html.replace('Ranked accounts show settled picks only. Open contest picks depend on Covers availability.', status + ' Contest picks depend on Covers availability.')
-                if pend and meta['pro']['pending_count']:
-                    html = html.replace('tracked accounts show graded results only, and open picks come only from the Covers contest leaderboards.', 'scheduled picks from tracked accounts and entries from Covers contests appear separately when available.')
-                with open(page,'w',encoding='utf8') as f:
-                    f.write(html)
     from tools.offer_availability import apply_availability
     apply_availability(SITE, bool(pend and meta['pro']['pending_count']))
     _security_meta(SITE)
