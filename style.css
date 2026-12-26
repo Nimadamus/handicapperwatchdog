@@ -1262,3 +1262,14 @@ table.gtab td[data-l]::before{content:attr(data-l);float:left;width:116px;margin
   #cbtn{margin-left:0!important}
   .unl summary{padding-top:11px;padding-bottom:11px}
 }
+/* Sprint 2: pending count badge, shareable badge box */
+.pendbadge{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 10px;max-width:100%;margin:10px 0 2px;padding:8px 14px;border:1px solid rgba(92,200,255,.55);border-radius:12px;background:rgba(92,200,255,.1);color:var(--ink);font-size:14px;line-height:1.35;text-decoration:none}
+.pendbadge b::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--accent2)}
+.pendbadge span{color:#5cc8ff;font-weight:600}.pendbadge:hover{background:rgba(92,200,255,.18)}
+.pendline{margin:12px 0}.pendline .small{display:block;margin-top:4px}.splitlock{margin:10px 0}
+.gradedbox{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--s1)}
+.gradedbox>*{min-width:0}.gradedbox h2{margin:0 0 6px;font-size:22px}.gradedbox img{display:block;max-width:100%;height:auto;margin-top:12px}
+.gradedbox textarea{display:block;width:100%;box-sizing:border-box;margin:6px 0 10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+@media(max-width:760px){.gradedbox{grid-template-columns:1fr;padding:16px}
+  .gradedbox .btn,.prolock .btn,.splitlock .btn,#rankedPending button,#rankedPending select{min-height:44px;box-sizing:border-box}}
+#rankedPending select{height:44px;padding-top:0;padding-bottom:0}

@@ -36,6 +36,8 @@ for rel, h in pages.items():
 
 
 def kind(k):
+    if 'name="hwd-stub"' in pages[k][:4000]:
+        return 'moved_stub'
     if k.startswith('handicappers/') and k != 'handicappers/index.html':
         return 'profile_indexable' if 'noindex' not in pages[k] else 'profile_noindex'
     for p in ('reviews/', 'research/', 'sports/', 'learn/', 'sportsbooks/'):

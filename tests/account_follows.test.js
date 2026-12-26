@@ -14,6 +14,6 @@ ctx.window = ctx; ctx.window.HWD = HWD;
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'account.js'), 'utf8'), ctx);
 setTimeout(() => {
   const h = (els.fw || {}).innerHTML || '', n = (h.match(/border-radius:10px/g) || []).length;
-  const ok = n === 2 && h.includes('Records you follow') && h.includes(est[0].id) && !/pending/i.test(h.replace('never a pick before its game', ''));
+  const ok = n === 2 && h.includes('Records you follow') && h.includes(est[0].u || est[0].id) && !/pending/i.test(h.replace('never a pick before its game', ''));
   console.log('cards', n, ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1);
 }, 500);

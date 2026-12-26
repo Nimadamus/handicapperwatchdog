@@ -7,6 +7,7 @@ for k in ('HWD_EXPORT_TOKEN', 'HWD_PENDING_FEED', 'HWD_BOARD', 'HWD_CONV', 'HWD_
     os.environ.pop(k, None)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import build as B
+from tools.retention import GATED_KEYS
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 
@@ -79,10 +80,12 @@ def check_published(board, res):
     assert (s['w'], s['l'], s['p'], s['picks']) == rec + (want['picks'],), s
     assert abs(s['units'] - want['net']) < 0.01 and not s.get('basic'), s
     assert prof['detail'] and (prof['overview']['w'], prof['overview']['l'], prof['overview']['p']) == rec
-    for part in (prof['sports'] if prof.get('sports') else [], prof.get('markets') or []):
+    assert not set(prof) & set(GATED_KEYS), 'Pro splits must not be in the public file'
+    deep = sealed(ID + '.bin', 'capper:' + ID)['deep']                  # the splits a Pro member unlocks
+    for part in (deep.get('sports') or [], deep.get('markets') or []):
         assert not part or sum(r['w'] for r in part) == want['w'], part
-    assert sum(d['overall']['w'] for d in prof['sport_detail'].values()) == want['w']
-    assert sum(d['overall']['l'] for d in prof['sport_detail'].values()) == want['l']
+    assert sum(d['overall']['w'] for d in deep['sport_detail'].values()) == want['w']
+    assert sum(d['overall']['l'] for d in deep['sport_detail'].values()) == want['l']
     assert abs(prof['curve'][-1] - want['net']) < 0.01
     k = cube[ID]['k'].values()                                       # dashboard rankings and watchlist windows
     assert (sum(a[0] for a in k), sum(a[1] for a in k)) == (want['w'], want['l'])

@@ -73,7 +73,7 @@
       var from = Object.keys(ids).length;
       var tr = rows.map(function (x) {
         var c = x.c, g = x.g, rc = g.r === 'W' ? 'up' : g.r === 'L' ? 'dn' : '';
-        return '<tr><td class="l nowrap s2">' + esc(day(g.d)) + '</td><td class="l s3"><a href="handicappers/' + esc(c.id) + '.html">' + esc(c.name || ('#' + c.id.slice(0, 6))) + '</a><small class="muted"> ' +
+        return '<tr><td class="l nowrap s2">' + esc(day(g.d)) + '</td><td class="l s3"><a href="handicappers/' + (c.u ? esc(c.u) + '/' : esc(c.id) + '.html') + '">' + esc(c.name || ('#' + c.id.slice(0, 6))) + '</a><small class="muted"> ' +
           esc(c.w + '-' + c.l + (c.p ? '-' + c.p : '')) + ', ' + sgn(c.units, 1) + 'u</small></td><td class="l hm s2">' + esc(g.sp) + '</td><td class="l s1"><b>' + esc(g.pk) + '</b>' + (g.mk ? ' <small>' + esc(g.mk) + '</small>' : '') +
           '<small class="muted"> ' + esc(g.m) + '</small></td><td class="s2">' + (priced(g) ? esc(odds(g.o)) : 'N/A') + '</td><td class="s5 ' + rc + '">' + esc({ W: 'Win', L: 'Loss', P: 'Push' }[g.r] || g.r) + '</td><td class="s2 s4' + (g.f ? '' : ' s0') + '" data-l="final">' + esc(g.f || '') +
           '</td><td class="s6 ' + (priced(g) ? rc : 'muted') + '">' + (priced(g) ? sgn(g.pl, 2) : 'N/A') + '</td></tr>';

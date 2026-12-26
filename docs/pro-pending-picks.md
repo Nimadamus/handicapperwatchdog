@@ -1,4 +1,13 @@
-# Pro pending picks review (flagged, default OFF)
+# Pro pending picks
+
+## What ships (25 Dec 2026, owner decision)
+The live Pro board on `top-picks.html` shows every pick the Watchdog export (`/api/hwd/pending`, schema 1, the feed behind the TrustMyRecord Pro board)
+lists for a tracked account while the game has not started. No minimum record and no 36 hour limit. Prices are as posted by the handicapper and the page says so.
+Picks exist only in `data/x/pending.bin`, sealed with the daily Pro key. Public files carry counts only (`pend: {n, t, at}` on the top 50 profiles).
+Switches: `HWD_PENDING_FEED=1` and the `HWD_EXPORT_TOKEN` secret. `HWD_OPEN_PICKS` is unrelated: it controls the separate Covers contest file.
+Code: `tools/ranked_pending.py` (validation), `tools/retention.py` (board and counts), `ranked-pending.js` (the page), `tools/check_pending_build.py` (release check).
+
+# Older design: pending picks review (flagged, default OFF)
 
 Status: design plus a mock-data preview. Nothing here ships in the default build. Decision on record: pending picks were removed from the public site
 (commit 1ce4b46, PENDING_OFF 14 Nov 2026) and are shown only on the TrustMyRecord Pro board. This spec does not reverse that: it defines the one

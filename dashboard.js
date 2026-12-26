@@ -27,7 +27,7 @@
     var h = parseInt(String(c.id).slice(0, 4), 16) % 360;
     return '<span class="av' + (big ? ' lg' : '') + '" aria-hidden="true" style="background:hsl(' + h + ',38%,30%)">' + esc(t) + '</span>';
   };
-  var profileUrl = function (c) { return 'handicappers/' + encodeURIComponent(c.id) + '.html'; };
+  var profileUrl = function (c) { return 'handicappers/' + (c.u ? c.u + '/' : encodeURIComponent(c.id) + '.html'); };
   var who = function (c, sub) {
     return '<div class="who">' + avatar(c) + '<span>' + (c.profile === false ? '<a>' + esc(name(c)) + '</a>' : '<button type="button" class="nm" data-analyze="' + esc(c.id) + '" title="Open analytics for ' + esc(name(c)) + '">' + esc(name(c)) + '</button>') +
       '<small>' + (sub != null ? sub : esc(c.src || '')) + '</small></span></div>';
@@ -213,7 +213,8 @@
   var came = (function () {
     var to = welcome && HWD.returnTo(); if (!to || /dashboard/.test(to)) return null;
     HWD.clearReturn(); var m = /\/handicappers\/([0-9a-f]{10})\.html/.exec(to);
-    return { to: to, id: m ? m[1] : null };
+    var n = /\/handicappers\/([a-z0-9-]{1,80})\//.exec(to);
+    return { to: to, id: m ? m[1] : null, slug: n ? n[1] : null };
   })();
   // a mistyped address means no sign in link or receipt ever arrives, so say it while the buyer is still signed in
   function typoNote(email) {
@@ -243,7 +244,7 @@
       S.data.cube = S.data.cube || {};
       // a build with contest open picks switched off hides every mention of them
       S.contest = !(S.index.meta && S.index.meta.pro && S.index.meta.pro.contest === false);
-      (S.index.cappers || []).forEach(function (c) { S.by[c.id] = c; });
+      (S.index.cappers || []).forEach(function (c) { S.by[c.id] = c; if (came && came.slug && c.u === came.slug) came.id = c.id; });
       S.net = ProLib.buildBoard(S.index, S.data.ledgers).filter(function (r) { return r.result === 'W' || r.result === 'L' || r.result === 'P'; });
       S.net.forEach(function (r) { (S.netBy[r.id] = S.netBy[r.id] || []).push(r); });
       var f = $('fresh'), built = S.index.meta && S.index.meta.built_at;
@@ -278,7 +279,7 @@
     }).catch(function () {
       clearTimeout(wait);
       HWD.stage && HWD.stage('dashboard_error');
-      $('donb').innerHTML = '<div class="journeyNotice"><b>Your Pro access is active.</b> You can still open a record while we reconnect. <a class="btn sm pro" href="' + (came && came.id ? 'handicappers/' + came.id + '.html#picks' : 'cappers.html') + '">' + (came && came.id ? 'Open your record' : 'Browse records') + '</a></div>';
+      $('donb').innerHTML = '<div class="journeyNotice"><b>Your Pro access is active.</b> You can still open a record while we reconnect. <a class="btn sm pro" href="' + (came && came.slug ? 'handicappers/' + came.slug + '/#picks' : came && came.id ? 'handicappers/' + came.id + '.html#picks' : 'cappers.html') + '">' + (came && (came.id || came.slug) ? 'Open your record' : 'Browse records') + '</a></div>';
       $('dsum').textContent = 'Your records could not be loaded.';
       $('dview').innerHTML = '<div class="card empty2">The data did not arrive. Check your connection and try again.<br><button type="button" class="btn sm" data-reload>Try again</button></div>';
     });
@@ -350,9 +351,18 @@
   // ---------- onboarding: small, dismissible ----------
   var ONB = 'hwd_dash_onb';
   function dismissed() { try { return localStorage.getItem(ONB) === '1'; } catch (e) { return false; } }
+  // Pending picks are what most members join for, so they lead the page. The count is the one baked with the sealed feed.
+  function pendingCard() {
+    var m = S.index.meta && S.index.meta.pro, n = m && m.pending_feed ? +m.pending_count || 0 : 0;
+    if (!n) return '';
+    return '<section class="journey pendlead" aria-label="Pending picks"><div class="eyebrow">Unlocked</div><h2>' + num(n) + (n === 1 ? ' pending pick' : ' pending picks') + ' at the last update</h2>' +
+      '<p>From tracked accounts, on games that had not started. Side, price and stake are as posted.</p>' +
+      '<div class="journeyActions"><a class="btn pro" href="top-picks.html#rankedPending">See pending picks</a></div></section>';
+  }
   function onboarding() {
     var el = $('donb'), p = S.prefs;
-    if (S.view !== 'overview' || S.onbOff || (!welcome && (dismissed() || S.follows.length))) { el.innerHTML = ''; return; }
+    if (S.view !== 'overview') { el.innerHTML = ''; return; }
+    if (S.onbOff || (!welcome && (dismissed() || S.follows.length))) { el.innerHTML = pendingCard(); return; }
     var preferred = came && came.id && S.by[came.id];
     var c = preferred || S.by[defaultId()];
     if (!c || c.profile === false || !c.picks) c = S.index.cappers.find(function (x) { return x.profile !== false && x.picks; });
@@ -372,7 +382,7 @@
       preferred && c === preferred ? 'Compare recent form with the full record. Explore the picks behind the numbers or follow this account.' :
       'Start with an example or choose an account you know. Compare recent form with the full record before drawing conclusions.';
     if (contestEntry && !saved) intro = 'Open the contest board to check for new entries. You can also track graded accounts separately below.';
-    el.innerHTML = '<section class="journey" aria-label="Getting started"><button type="button" class="journeyClose" data-onbx aria-label="Dismiss getting started">&times;</button>' +
+    el.innerHTML = pendingCard() + '<section class="journey" aria-label="Getting started"><button type="button" class="journeyClose" data-onbx aria-label="Dismiss getting started">&times;</button>' +
       '<div class="eyebrow">Pro active</div><h2>' + (saved ? 'Your watchlist is ready' : welcome ? 'Welcome to Watchdog Pro' : 'Build your watchlist') + '</h2><p>' + esc(intro) + '</p>' + content +
       '<div class="journeyLinks"><a href="#rankings">Browse rankings</a>' +
       (saved && p ? (p.daily ? '<span>Daily summary on</span>' : '<button type="button" data-daily>Turn on daily email</button>') : '') +
@@ -481,8 +491,7 @@
       '<div class="grid g21">' + perfBlock('net', S.net, S.netDays, 'data-netdays', 'Established accounts performance', 'Running net units') + sportCard + '</div>' +
       (has ? '' : '<div class="grid">' + card('Recent results', 'Latest graded picks from established accounts', pickTable(ProLib.sortRows(S.net, 'date', -1).slice(0, 8), true), '<a class="link" href="#results">All results</a>') + '</div>');
 
-    $('dview').innerHTML = mineHtml + (S.index.meta && S.index.meta.pro && S.index.meta.pro.pending_feed && S.index.meta.pro.pending_count > 0 ?
-      '<div class="panel pb"><a class="btn pro" href="top-picks.html#rankedPending">Check upcoming picks</a> <span class="muted">Scheduled picks from tracked accounts, shown separately from contests.</span></div>' : '') + all + (S.contest ? '<div id="overviewContest">' + contestCard() + '</div>' : '') +
+    $('dview').innerHTML = mineHtml + all + (S.contest ? '<div id="overviewContest">' + contestCard() + '</div>' : '') +
       '<p class="dfoot">Records are past results, not predictions or a guarantee. Watchdog Pro does not tell you what to bet.</p>';
   }
   function ideas(n) {

@@ -58,7 +58,7 @@ def account_part(c, rows, rule, yday):
         out += [f"  {word[x['r']]}: {x['pk'].replace(chr(0x2212), '-')}{odds(x.get('o'))}, {x['m']}" for x in new[:MAX_ROWS]]
         if len(new) > MAX_ROWS:
             out.append(f'  and {len(new) - MAX_ROWS} more')
-    return '\n'.join([name] + out + [f"  {SITE}/handicappers/{c['id']}.html"]) if out else None
+    return '\n'.join([name] + out + [f"  {SITE}/handicappers/{c['u'] + '/' if c.get('u') else c['id'] + '.html'}"]) if out else None
 
 
 def side(e):

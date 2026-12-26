@@ -52,9 +52,11 @@ def exercise(browser, base, site, width, member):
     page.wait_for_function("() => !document.querySelector('#vlist').innerText.includes('Searching')")
     assert requests.count('/data/ids.json') == requests.count('/data/services.json') == 1
     sample = json.loads((site / 'data/ids.json').read_bytes())['ids'][0]
+    slug = {c['id']: c.get('u') for c in json.loads((site / 'data/index.json').read_bytes())['cappers']}.get(sample[0])
+    PAGE = 'handicappers/%s/' % slug if slug else 'handicappers/' + sample[0] + '.html'
     cases = [('FanDuel', 'sportsbooks/fanduel-review/'), ('draftkngs', 'sportsbooks/draftkings-review/'),
              ('Pickswise', 'reviews/pickswise.html'), ('compare sportsbook', 'sportsbooks/comparison/'),
-             ('NFL', 'cappers.html?sport=NFL'), ('#' + sample[0], 'handicappers/' + sample[0] + '.html'),
+             ('NFL', 'cappers.html?sport=NFL'), ('#' + sample[0], PAGE),
              ('calculator', '#calculator'), ('CLV', 'learn/closing-line-value.html'),
              ('scam', 'learn/scam-handicapper-red-flags.html'), ('corrections', 'about.html#corrections'),
              ('research reports', 'research/'), ('Watchdog Pro', expected)]
@@ -80,7 +82,7 @@ def exercise(browser, base, site, width, member):
     page.click('#vlist a[href$="#calculator"]')
     page.wait_for_url(base + '#calculator')
     page.wait_for_selector('#calcOut')
-    page.goto(base + 'handicappers/' + sample[0] + '.html')
+    page.goto(base + PAGE)
     page.click('.wd-open')
     page.fill('.wd-form input','Pickswise')
     page.click('#vlist a[href$="/reviews/pickswise.html"]')

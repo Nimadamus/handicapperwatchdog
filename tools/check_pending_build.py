@@ -1,6 +1,6 @@
 """Verify the encrypted build without logging individual picks, account names or keys."""
 from pathlib import Path
-import json,sys,time
+import json,re,sys,time
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import build
 from tools.ranked_pending import stamp,MAX_AGE
@@ -21,21 +21,21 @@ def check(site,strict=False):
     if len(batch['picks'])!=meta['pending_count']:
         raise ValueError('Feed count mismatch')
     for p in batch['picks']:
-        if p.get('verified') is not True or p.get('cpicks',0)<100 or p.get('tier') not in ('established','developing'):
-            raise ValueError('Missing verified ranked evidence')
-        if not p.get('selection') or not p.get('matchup') or not p.get('league') or not stamp(p['start']) or any(x in p for x in ('slug','post_text','account_id')):
+        if not re.fullmatch(r'[a-f0-9]{10}',str(p.get('id'))) or type(p.get('cpicks')) is not int:
+            raise ValueError('Pending row is not tied to a tracked account')
+        if not p.get('selection') or not p.get('matchup') or not p.get('league') or not stamp(p['start']) or any(x in p for x in ('slug','post_text','account_id','lead_min')):
             raise ValueError('Unexpected ranked row')
     if strict:
         from tools.ranked_pending import FIELDS
         source = build.fetch_pending()
         if not source or source['source']!='fresh' or time.time()-stamp(source['board_baked_at'])>900:
             raise ValueError('No current confirmation from the ranked source')
-        current = {(cid,)+tuple(row.get(k) for k in FIELDS if k!='lead_min')
+        current = {(cid,)+tuple(row.get(k) for k in FIELDS if k!='posted_at')
                    for cid,rows in source['by_id'].items() for row in rows}
         if not batch['picks']:
             raise ValueError('No active ranked rows to confirm')
         for row in batch['picks']:
-            key = (row['id'],)+tuple(row.get(k) for k in FIELDS if k!='lead_min')
+            key = (row['id'],)+tuple(row.get(k) for k in FIELDS if k!='posted_at')
             if key not in current or stamp(row['start'])<=time.time():
                 raise ValueError('Ranked row no longer matches the current source')
     print('Ranked feed verified:',batch['source'],len(batch['picks']),'eligible rows')

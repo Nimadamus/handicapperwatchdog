@@ -34,7 +34,7 @@
     if (p2) p2.innerHTML = '<div><b>Complete pick logs</b><p>Every graded pick behind a record: game, pick, odds, result, units and how early it was posted. Free shows the latest picks; Pro shows all of them.</p></div>' +
       '<div><b>The picks behind any stat</b><p>Click a row such as NBA spreads and see the exact graded picks, long shots or a steady run.</p></div>' +
       '<div><b>Filter and compare</b><p>Sport, bet type, price and date, and up to four records side by side.</p></div>' +
-      '<div><b>Open contest picks</b><p>What the top 100 of each Covers contest leaderboard has open, and where they agree. Every ranking and profile analysis stays free: ' + fmt(m.graded_picks) + ' graded picks across ' + fmt(m.tracked) + ' handicappers' + (est ? ', ' + fmt(est) + ' with 100 or more' : '') + '.</p></div>';
+      '<div><b>Pending picks</b><p>Upcoming tracked picks before the game starts, plus what the top 100 of each Covers contest leaderboard has open, and where they agree. Rankings, headline records and the 10 latest graded picks stay free: ' + fmt(m.graded_picks) + ' graded picks across ' + fmt(m.tracked) + ' handicappers' + (est ? ', ' + fmt(est) + ' with 100 or more' : '') + '.</p></div>';
   }
 
   // ---------- pricing page ----------
@@ -49,11 +49,12 @@
     sec.innerHTML = '<div class="ph"><h2 style="font-size:15px">Proof is free. Action is Pro.</h2></div><div class="pb"><div class="g2" style="gap:14px">' +
       '<div><span class="badge">Free, always</span><ul class="small" style="margin:8px 0 0 18px;padding:0">' +
       '<li>Every ranking and record: ' + fmt(m.graded_picks) + ' graded picks, ' + fmt(m.tracked) + ' handicappers</li>' +
-      '<li>Full analytics on every profile: charts, sports, bet types, teams, prices, calendar</li>' +
-      '<li>The latest graded picks of each account, and every account name</li></ul></div>' +
+      '<li>Record, units, ROI, win rate, units chart and streaks on every profile</li>' +
+      '<li>The 10 latest graded picks of each account, and every account name</li></ul></div>' +
       '<div><span class="lock">Watchdog Pro</span><ul class="small" style="margin:8px 0 0 18px;padding:0">' +
       '<li><b>Complete graded log</b> of every record' + (est ? ' (' + fmt(est) + ' have 100 or more picks)' : '') + '</li>' +
-      '<li><b>The exact picks behind any stat row</b></li>' +
+      '<li><b>Pending picks</b> from tracked accounts before the game starts</li>' +
+      '<li><b>Every split</b>: sport, bet type, price, side, team, month and season, with the picks behind each row</li>' +
       '<li><b>Filters and compare</b>: sport, bet type, price, date, four records at once</li>' +
       '<li><b>Open contest picks</b> from the top 100 of each Covers leaderboard, with consensus</li>' +
       '<li><b>Daily dashboard</b>: new results from the accounts you follow, saved views, optional daily email</li></ul></div></div>' +

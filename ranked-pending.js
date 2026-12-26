@@ -15,20 +15,18 @@
       var now=Date.now(), baked=data && Date.parse(data.baked_at), expiry=baked+5400000;
       if(!baked || !Number.isFinite(baked) || baked>now+60000 || now>=expiry)data=null;
       var rows=data ? data.picks.filter(function(p){
-        var posted=Date.parse(p.posted_at), until=Date.parse(p.start);
-        return p.verified===true && p.cpicks>=100 && ['established','developing'].includes(p.tier) &&
-          posted<=now && now-posted<129600000 && until>now;
+        return Date.parse(p.start)>now;
       }) : [];
-      rows.forEach(function(p){expiry=Math.min(expiry,Date.parse(p.posted_at)+129600000);});
       host.append(node('h2','Upcoming picks from tracked accounts'));
       var retry=node('button',refreshing?'Checking…':'Refresh picks');
       retry.type='button';retry.className='btn ghost sm';retry.disabled=refreshing;retry.onclick=load;
       if(!data){
-        host.append(node('p',refreshing?'Checking availability…':'Ranked picks are temporarily unavailable. We check again every five minutes. Your full graded history is still available.'),retry);
+        host.append(node('p',refreshing?'Checking availability…':'Tracked picks are temporarily unavailable. We check again every five minutes. Your full graded history is still available.'),retry);
         return;
       }
       var stamp=new Date(baked).toLocaleString();
-      host.append(node('p',(data.source==='cached'||stale?'Last available snapshot · ':'Updated ')+stamp+' · Scheduled starts shown in your local time.'));
+      host.append(node('p',(data.source==='cached'||stale?'Last available snapshot · ':'Updated ')+stamp+' · Scheduled starts shown in your local time.'),
+        node('p','Every tracked account with a pick on a game that has not started. Prices are as the handicapper posted them, so check your own book before you use one.'));
       var filters=node('select','');filters.setAttribute('aria-label','Filter upcoming picks by sport');
       filters.add(new Option('All sports ('+rows.length+')',''));
       Array.from(new Set(rows.map(function(p){return p.league;}))).sort().forEach(function(k){filters.add(new Option(k,k));});
@@ -40,13 +38,15 @@
       if(rows.length||selected)host.append(filters,document.createTextNode(' '));
       host.append(retry);
       if(emptySelection)host.append(node('p','No upcoming '+selected+' picks. Choose All sports to see other leagues.'));
-      else if(!rows.length)host.append(node('p','No upcoming eligible picks in this snapshot. Check back after the next update.'));
+      else if(!rows.length)host.append(node('p','No upcoming picks in this snapshot. Check back after the next update.'));
       rows.sort(function(a,b){return Date.parse(a.start)-Date.parse(b.start);});
       rows.forEach(function(p){
         if(selected&&p.league!==selected)return;
         var item=node('article',''),a=node('a',p.name||'View graded record');
-        if(/^[a-f0-9]{10}$/.test(p.id))a.href='handicappers/'+p.id+'.html';
-        item.append(node('small',p.league+' · '+new Date(p.start).toLocaleString()),node('b',p.matchup),node('span',p.selection+(p.odds!=null?' · '+(p.odds>0?'+':'')+p.odds:'')),a);
+        if(/^[a-z0-9-]{1,80}$/.test(p.u||''))a.href='handicappers/'+p.u+'/';
+        else if(/^[a-f0-9]{10}$/.test(p.id))a.href='handicappers/'+p.id+'.html';
+        var rec=p.cpicks>0?p.cw+'-'+p.cl+(p.cp?'-'+p.cp:'')+' · '+p.cpicks.toLocaleString('en-US')+' graded'+(p.cu!=null?' · '+(p.cu>0?'+':'')+p.cu.toFixed(2)+' units':''):'No graded picks yet';
+        item.append(node('small',p.league+' · '+new Date(p.start).toLocaleString()),node('b',p.matchup),node('span',p.selection+(p.odds!=null?' · '+(p.odds>0?'+':'')+p.odds:'')+(p.units!=null?' · '+p.units+(p.units===1?' unit':' units'):'')),a,node('small',rec));
         host.append(item);
       });
       expires=setTimeout(render,Math.max(1,Math.min(expiry,rows.length?Date.parse(rows[0].start):expiry)-now+5));

@@ -106,7 +106,7 @@
     '<label>' + (seller ? 'Picks received' : 'Days used') + '<input type="number" inputmode="numeric" min="1" max="100000" step="1" value="' + (seller ? 40 : 10) + '" required></label></div>' +
     '<output aria-live="polite"></output>' +
     '<details class="proSample" data-sample="fee"><summary>See a separate public record</summary><p>This example is unrelated to the service reviewed above. Compare recent ROI with the full record, then inspect the posted prices on the free sample.</p>' +
-    '<a class="btn ghost" href="../handicappers/fb5fa6ab1f.html?from=review">Compare tracked results</a></details>' +
+    '<a class="btn ghost" href="../handicappers/57chevy/?from=review">Compare tracked results</a></details>' +
     '<p>Watchdog Pro opens the full histories of tracked accounts. It does not include this service’s private picks.</p>' +
     '<a class="btn pro" style="display:none" data-offer="review_fee" data-pro-entry href="../pricing.html">See Pro plans from $49.99/month</a>';
   var inputs = box.querySelectorAll('input');

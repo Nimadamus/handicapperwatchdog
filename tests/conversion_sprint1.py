@@ -30,6 +30,10 @@ def load(path):
         return json.load(f)
 
 
+def page_of(c):
+    return 'handicappers/%s/' % c['u'] if c.get('u') else 'handicappers/%s.html' % c['id']
+
+
 def leaders():
     rows = [c for c in load('data/index.json')['cappers'] if c.get('tier') == 'established' and c.get('name')]
     rows.sort(key=lambda c: -(c.get('units') or 0))
@@ -46,7 +50,7 @@ def main():
     sample = load('data/sample.json')
     assert sample['summary']['units'] > 0 and sample['summary']['tier'] == 'established', 'preview must be a winning established account'
     pages = ['', 'pricing.html', 'pricing.html?profile=' + top['id'], 'pending-picks.html', 'the-board.html', 'reviews/wagertalk.html',
-             'cappers.html', 'handicappers/%s.html' % top['id'], 'handicappers/%s.html' % longest['id'], 'handicappers/%s.html' % rows[-1]['id']]
+             'cappers.html', page_of(top), page_of(longest), page_of(rows[-1])]
     failed = []
 
     def check(ok, label):
@@ -68,6 +72,7 @@ def main():
                     # The page policy upgrades requests to https, and WebKit applies that to 127.0.0.1 too: answer those from disk.
                     if url.startswith(base.replace('http:', 'https:', 1)) and 'track.js' not in url:
                         name = urllib.parse.unquote(urllib.parse.urlsplit(url).path).lstrip('/')
+                        name = name + 'index.html' if not name or name.endswith('/') else name
                         file = os.path.join(SITE, name)
                         return r.fulfill(path=file) if os.path.isfile(file) else r.fulfill(status=404, body='')
                     if url.startswith(base) and 'track.js' not in url:
@@ -138,7 +143,7 @@ def main():
                 check(page.locator('.recordsCta a').evaluate_all('a => a.map(x => x.getAttribute("href"))') == ['../cappers.html', '../pricing.html'], tag + 'review links')
                 page.close()
 
-                page = visit('handicappers/%s.html' % top['id'])
+                page = visit(page_of(top))
                 page.wait_for_selector('#lockedPicks', state='attached')
                 check(3 <= page.locator('#lockedPicks .lockrow').count() <= 5, tag + 'locked rows')
                 check('#11 to #{:,}'.format(top['picks']) in page.locator('#lockedPicks').text_content(), tag + 'locked rows heading')

@@ -27,7 +27,7 @@
       if (n === 5) td.className = 'hm';
       if (n === 1) {
         var a = document.createElement('a');
-        a.href = r[0] + '.html';
+        a.href = r[6] ? r[6] + '/' : r[0] + '.html';
         a.textContent = r[1];
         td.appendChild(a);
       } else td.textContent = v;
@@ -53,7 +53,7 @@
     load().then(function (rows) {
       if (mine !== turn) return;
       /* A search always covers every account, whichever list was open. */
-      show(rows.filter(function (r) { return text ? (r[1] + ' ' + r[0]).toLowerCase().indexOf(text) >= 0 : r[3] >= min; }), line);
+      show(rows.filter(function (r) { return text ? (r[1] + ' ' + r[0] + ' ' + (r[6] || '')).toLowerCase().indexOf(text) >= 0 : r[3] >= min; }), line);
     }).catch(function () {
       if (mine === turn) $('dirInfo').textContent = 'The account list did not load. Please try again.';
     });

@@ -1,6 +1,7 @@
 """Fast uniqueness check without a full build: base page text (flag off) + the generated block text. python tools/seo_quickjac.py <site_off> <live_dir>"""
 import collections, glob, json, os, re, statistics, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import capper_slugs
 import profile_seo as P
 off, live = sys.argv[1], sys.argv[2]
 idx = json.load(open(live + '/index.json', encoding='utf-8'))['cappers']
@@ -11,7 +12,8 @@ def main_text(h):
     m = re.search(r'<main.*?<footer', h, flags=re.S); t = m.group(0) if m else h
     t = re.sub(r'<script.*?</script>|<style.*?</style>', ' ', t, flags=re.S); t = re.sub(r'<[^>]+>', ' ', t)
     return re.sub(r'\s+', ' ', re.sub(r'&[a-z]+;|&#\d+;', ' ', t)).strip()
-ids = [os.path.basename(p)[:-5] for p in glob.glob(off + '/handicappers/*.html') if 'noindex' not in open(p, encoding='utf-8').read() and not p.endswith('index.html')]
+PAGES = capper_slugs.page_files(off)
+ids = [cid for cid, rel in PAGES.items() if 'noindex' not in open(off + '/' + rel, encoding='utf-8').read()]
 txt, sent = {}, {}
 for cid in ids:
     pub = json.load(open('%s/p/%s.json' % (live, cid), encoding='utf-8'))
@@ -19,7 +21,7 @@ for cid in ids:
     bh = b['html']
     if os.environ.get('NOTABLES'): bh = re.sub(r'<h3>(Key stats|By month|By bet type|Recent form)</h3><div class="tw">.*?</div>', '', bh, flags=re.S)
     if os.environ.get('NOFAQ'): bh = re.sub(r'<section class="edsec proffaq">.*?</section>', '', bh, flags=re.S)
-    t = main_text(open('%s/handicappers/%s.html' % (off, cid), encoding='utf-8').read()) + ' ' + re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', bh))
+    t = main_text(open(off + '/' + PAGES[cid], encoding='utf-8').read()) + ' ' + re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', bh))
     txt[cid] = t
     sent[cid] = [s.strip() for s in re.split(r'(?<=[.?!])\s+', t) if len(s.split()) >= 4]
 cnt = collections.Counter(mask(s) for v in sent.values() for s in set(v))

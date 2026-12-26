@@ -111,7 +111,7 @@
   function chips() {
     var h = ids.map(function (id, i) {
       var c = idx[id], n = esc(name(id));
-      return '<span class="cchip">' + dot(i) + (c.profile ? '<a href="handicappers/' + id + '.html">' + n + '</a>' : n) + '<button type="button" data-rm="' + id + '" aria-label="Remove ' + n + '">&times;</button></span>';
+      return '<span class="cchip">' + dot(i) + (c.profile ? '<a href="handicappers/' + (c.u ? c.u + '/' : id + '.html') + '">' + n + '</a>' : n) + '<button type="button" data-rm="' + id + '" aria-label="Remove ' + n + '">&times;</button></span>';
     }).join('');
     var mine = follows.filter(function (id) { return idx[id] && idx[id].picks && ids.indexOf(id) < 0; }).slice(0, 6);
     if (ids.length < 4 && mine.length) h += '<span class="dim small">From your watchlist:</span>' + mine.map(function (id) { return '<button type="button" class="chip" data-add="' + id + '">+ ' + esc(name(id)) + '</button>'; }).join('');

@@ -38,6 +38,8 @@ def apply_availability(site,ranked):
                 ('See plans from $49.99/month','See graded history plans'),
             ):
                 s=s.replace(old,new)
+        if name=='account.js' and not ranked:  # no pending feed in this build: do not offer it
+            s=s.replace(' has the pending picks, your watchlist',' has your watchlist').replace('<a class="btn ghost" href="top-picks.html">Pending picks</a>','')
         if name=='pricing.html' and ranked:
             s=s.replace('Scheduled picks from tracked accounts are available in Pro when eligible picks are published.', 'Monthly and lifetime Pro include eligible ranked picks before scheduled start. Availability varies by sport and time.')
         path.write_bytes(s.encode('utf8'))

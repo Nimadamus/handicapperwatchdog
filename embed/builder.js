@@ -12,10 +12,10 @@
   function pick(id) { cur = list.filter(function (c) { return c.id === id; })[0]; if (cur) { q.value = cur.name; render(); } }
   function render() {
     if (!cur) return; var th = document.getElementById('th').value, w = document.getElementById('wd').value;
-    var code = '<div class="hwd-record" data-id="' + cur.id + '" data-theme="' + th + '" data-max="' + w + '"><a href="' + ORIGIN + '/handicappers/' + cur.id + '.html">' + esc(cur.name) + ' graded record at Handicapper Watchdog</a></div>\n<script async src="' + ORIGIN + '/embed/record.js"><\/script>';
+    var code = '<div class="hwd-record" data-id="' + cur.id + '" data-theme="' + th + '" data-max="' + w + '"><a href="' + ORIGIN + '/handicappers/' + (cur.u ? cur.u + '/' : cur.id + '.html') + '">' + esc(cur.name) + ' graded record at Handicapper Watchdog</a></div>\n<script async src="' + ORIGIN + '/embed/record.js"><\/script>';
     document.getElementById('code').value = code;
     document.getElementById('pv').innerHTML = '<iframe title="Preview" src="w.html?id=' + cur.id + '&t=' + th + '" style="border:0;width:100%;max-width:' + w + 'px;height:168px" scrolling="no"></iframe>';
-    var bs = document.getElementById('bs').value, purl = ORIGIN + '/handicappers/' + cur.id + '.html';
+    var bs = document.getElementById('bs').value, purl = ORIGIN + '/handicappers/' + (cur.u ? cur.u + '/' : cur.id + '.html') + '';
     var img = '<img src="' + ORIGIN + '/embed/' + bs + '" alt="' + esc(cur.name) + ' record graded by Handicapper Watchdog" width="240" height="60" style="border:0;max-width:100%;height:auto">';
     document.getElementById('bcode').value = '<a href="' + purl + '" title="' + esc(cur.name) + ' graded record at Handicapper Watchdog">' + img + '</a>';
     document.getElementById('bpv').innerHTML = '<a href="' + purl + '" target="_blank" rel="noopener"><img src="' + bs + '" alt="Graded by Handicapper Watchdog" width="240" height="60"></a>';

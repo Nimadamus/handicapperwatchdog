@@ -34,6 +34,7 @@ from datetime import datetime, timezone, timedelta
 import comparisons
 import guide_facts
 import publisher
+from tools.retention import apply_badges, gate_public, pending_board, pending_counts, review_badges
 import study_share
 import review_framework as research_ui
 
@@ -80,7 +81,7 @@ def pt_day(iso):
 # The API hands a key only to a signed in Pro account. Without HWD_PRO_KEY nothing Pro is written at all.
 PRO_KEY = os.environ.get('HWD_PRO_KEY', '').encode()
 # Anonymous pending export from the Watchdog (derived token, opens only /api/hwd/pending). Without it there is no pending feed.
-EXPORT_URL = os.environ.get('HWD_EXPORT_URL', 'https://wd.trustmyrecord.com/api/hwd/pending?schema=2')
+EXPORT_URL = os.environ.get('HWD_EXPORT_URL', 'https://wd.trustmyrecord.com/api/hwd/pending')
 EXPORT_TOKEN = os.environ.get('HWD_EXPORT_TOKEN', '')
 
 
@@ -574,8 +575,6 @@ def no_contest_js(site):
             assert n == 1, (name, pat)
         with open(path, 'w', encoding='utf-8', newline='') as f:
             f.write(js)
-    edit('account.js', [(r' has the open contest picks, your watchlist and its results\.', ' has your watchlist and its results.'),
-                        (r'<a class="btn ghost" href="top-picks\.html">Open contest picks</a>', '')])
     edit('track.js', [(r'complete pick logs, open contest picks and a daily dashboard', 'complete pick logs and a daily dashboard')])
     edit('top-picks.js', [(r"set\('<div class=\"skel\"[^\r\n]*", "root.innerHTML = '<div class=\"pagehead\"><div><h1>Open contest picks</h1><p class=\"muted\">Open contest picks are not available right now. <a href=\"./\">Back to the rankings</a></p></div></div>'; return;")])
 
@@ -685,9 +684,7 @@ def describes(overview, s):
 def minimal_profile(s, reason):
     """Headline only, straight from the tracker record, for accounts whose history is not reconciled or not fetched yet."""
     keep = ('id', 'w', 'l', 'p', 'picks', 'win_pct', 'units', 'roi', 'streak', 'sports', 'last_pick', 'name', 'src', 'link')
-    return {'detail': False, 'reason': reason, 'summary': dict({k: s.get(k) for k in keep}, tier=tier(s['picks'])),
-            'by_sport': [{'key': k, 'picks': v['picks'], 'record': v['record'], 'units': v['units'], 'roi': v['roi'], 'win_pct': v['win_pct']}
-                         for k, v in (s.get('by_sport') or {}).items() if (v.get('picks') or 0) > 0]}
+    return {'detail': False, 'reason': reason, 'locked': True, 'summary': dict({k: s.get(k) for k in keep}, tier=tier(s['picks']))}
 
 
 def trim(r):
@@ -1423,7 +1420,7 @@ def _seo_pass(site):
 def _noindex(path):
     with open(path, encoding='utf-8') as f:
         head = f.read(8000).lower()
-    return 'name="robots"' in head and 'noindex' in head
+    return 'name="hwd-stub"' in head or 'name="robots"' in head and 'noindex' in head  # a moved address is never listed or decorated
 
 
 LASTMOD_CACHE = os.path.join(HERE, '.cache', 'lastmod.json')
@@ -1481,9 +1478,9 @@ def _write_sitemap(site, lastmod):
                 if folder in ('reviews', 'sportsbooks', 'learn', 'research', 'handicappers') and name == 'index.html':
                     loc = 'https://handicapperwatchdog.com/%s/' % folder
                 entries.append((folder + '/' + name, loc, freq, priority))
-            elif folder == 'sportsbooks' and os.path.isdir(path) and os.path.isfile(os.path.join(path, 'index.html')):
+            elif (folder == 'sportsbooks' or folder == 'handicappers' and SEO_PREVIEW) and os.path.isfile(os.path.join(path, 'index.html')):
                 entries.append((folder + '/' + name + '/index.html',
-                                'https://handicapperwatchdog.com/sportsbooks/' + name + '/', freq, priority))
+                                'https://handicapperwatchdog.com/%s/%s/' % (folder, name), freq, priority))
     seen = _load_lastmods()
     for filename, loc, freq, priority in entries:
         path = os.path.join(site, filename.replace('/', os.sep))
@@ -1790,8 +1787,8 @@ def _pricing_faq(pending):
         ('Which pending picks do members see?',
          'Scheduled picks from tracked accounts are available in Pro when eligible picks are published. ' + pending),
         ('What can I see for free?',
-         'Rank, record, units, ROI, win rate and the 10 most recent graded picks on every profile, plus the sport, bet type and '
-         'price breakdowns. Pending picks and the complete logs are in Pro.'),
+         'Rank, record, units, ROI, win rate and the 10 most recent graded picks on every profile, plus the units chart and '
+         'streaks. Pending picks, the sport, bet type, price and season splits, comparisons and the complete logs are in Pro.'),
         ('How much does it cost?', 'Watchdog Pro is $49.99 a month or $499 a year. Prices are in US dollars.'),
         ('Can I cancel?', 'Yes. Turn off monthly renewal from your account page at any time.'),
         ('Does Watchdog Pro tell me what to bet?',
@@ -1856,9 +1853,9 @@ def _write_pending(site, meta):
         t = built.astimezone(PT)
         when = 'Counts from the update on %s %d, %d at %d:%02d %s PT.' % (
             t.strftime('%B'), t.day, t.year, t.hour % 12 or 12, t.minute, 'AM' if t.hour < 12 else 'PM')
-    status = ('%s scheduled %s from ranked accounts %s listed for members at the last update.' % (
+    status = ('%s upcoming %s from tracked accounts %s listed for members at the last update.' % (
         f'{ready:,}', 'pick' if ready == 1 else 'picks', 'was' if ready == 1 else 'were') if ready
-        else 'No scheduled picks from ranked accounts were listed at the last update. New ones appear when they are eligible.')
+        else 'No upcoming picks from tracked accounts were listed at the last update. New ones appear as soon as they are posted for a game that has not started.')
     lock_row = ('<div class="lockrow"><i></i><i></i><i></i></div>')
     rows = lock_row * max(3, min(5, ready))
     url = 'https://handicapperwatchdog.com/pending-picks.html'
@@ -1866,7 +1863,7 @@ def _write_pending(site, meta):
 <div class="pagehead buyhead"><div><div class="eyebrow">Pending picks</div><h1>Picks waiting on a result</h1>
 <p class="muted">Picks posted in public by accounts we grade, on games that are not settled yet. The counts are free. The picks are in Watchdog Pro.</p></div></div>
 <div class="kvgrid pendkv">%s</div>
-<section class="panel lockpanel" aria-labelledby="lockedHeading"><div class="ph"><h2 id="lockedHeading" style="font-size:15px">Scheduled picks from ranked accounts</h2><span class="lock">Watchdog Pro</span></div>
+<section class="panel lockpanel" aria-labelledby="lockedHeading"><div class="ph"><h2 id="lockedHeading" style="font-size:15px">Upcoming picks from tracked accounts</h2><span class="lock">Watchdog Pro</span></div>
 <div class="pb"><p>%s</p><div class="lockrows" aria-hidden="true">%s</div>
 <p class="lockcta"><a class="btn pro" id="pendingCta" href="pricing.html">Unlock Watchdog Pro</a> <span class="muted small">$49.99 a month, or $499 a year. Already a member? <a href="account.html">Sign in</a></span></p>
 <p class="muted small">The bars above are placeholders and hold no pick data. %s</p></div></section>
@@ -1985,9 +1982,9 @@ def _write_guides(site, meta, cappers):
 <div class="tw"><table class="mini plancmp"><thead><tr><th class="l">Feature</th><th>Free</th><th>Pro</th></tr></thead><tbody>
 <tr><td class="l">Rank, record, units, ROI, win rate, streak</td><td>Yes</td><td>Yes</td></tr>
 <tr><td class="l">Every ranking list, last 7 and 30 day form, the 10 most recent graded picks</td><td>Yes</td><td>Yes</td></tr>
-<tr><td class="l">Sport and market breakdowns, advanced metrics, teams, prices, sides and calendar on every profile</td><td>Yes</td><td>Yes</td></tr>
-<tr><td class="l">Performance charts, trends and every time window on every profile</td><td>Yes</td><td>Yes</td></tr>
+<tr><td class="l">Units chart, streaks and how the record was checked</td><td>Yes</td><td>Yes</td></tr>
 <tr><td class="l">Eligible pending picks from tracked accounts, before the scheduled start</td><td>No</td><td>Yes</td></tr>
+<tr><td class="l">Splits by sport, bet type, price, side, team, month and season, with trend charts</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Daily dashboard: new results from the accounts you follow, saved views, CSV download</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Optional daily email with your watchlist results</td><td>No</td><td>Yes</td></tr>
 <tr><td class="l">Follow accounts, with an optional weekly results email</td><td>Yes</td><td>Yes</td></tr>
@@ -2006,6 +2003,10 @@ def _write_guides(site, meta, cappers):
 <p class="muted small" style="margin:8px 0 0">A pending pick is never counted in a record until it is graded. None of this is advice on what to bet.</p></div></section>
 <section class="panel" id="preview" style="margin:0 0 18px"><div class="ph"><h2 style="font-size:15px">Preview: what Pro opens</h2></div>
 <div class="pb" id="pvBody"><p class="muted">Pro opens the dashboard, eligible pending picks, the complete graded pick log, the exact picks behind every stat row, advanced filters and side by side compare. A live example from a tracked account loads here.</p></div></section>
+<section class="panel" id="tmr" style="margin:0 0 18px"><div class="pb">
+<h2>Handicapper Watchdog and TrustMyRecord</h2>
+<p><b>Watchdog Pro</b> is for checking other people: graded records of public handicappers, their full pick logs and their pending picks. <a href="https://trustmyrecord.com/"><b>TrustMyRecord</b></a> is for your own record: post a pick before the game and it is graded on the final score.</p>
+<p class="muted small">Both sites have the same operator. They are separate memberships today, each with its own sign in and its own billing, and a Watchdog Pro plan covers Handicapper Watchdog only.</p></div></section>
 <section class="panel" style="margin-bottom:28px"><div class="pb">
 <h2>Names are public</h2>
 <p>Public names and source links appear where available. Other accounts use a Watchdog ID. You can check the public record and recent results for free. Pro adds the complete pick logs behind them.</p>
@@ -4339,7 +4340,7 @@ def _publish_light_data(site):
         if top:
             sports.append(sp)
             leaders.update((r['id'], sp) for _, r, _ in top)
-    keep = ('id', 'w', 'l', 'p', 'picks', 'win_pct', 'units', 'roi', 'streak', 'last_pick', 'first_pick', 'profile', 'basic', 'tier', 'r7', 'r30', 'sports', 'name', 'src', 'link')
+    keep = ('id', 'w', 'l', 'p', 'picks', 'win_pct', 'units', 'roi', 'streak', 'last_pick', 'first_pick', 'profile', 'basic', 'tier', 'r7', 'r30', 'sports', 'name', 'src', 'link', 'u')
     slim = []
     for r in rows:
         s = {k: r[k] for k in keep if k in r}
@@ -4366,7 +4367,7 @@ def _publish_light_data(site):
     with open(os.path.join(site, 'data', 'home.json'), 'w', encoding='utf-8') as f:
         json.dump(home, f, separators=(',', ':'))
     with open(os.path.join(site, 'data', 'ids.json'), 'w', encoding='utf-8') as f:
-        json.dump({'sports': sports, 'ids': [[r['id'], r['picks'], '%d-%d%s' % (r['w'], r['l'], '-%d' % r['p'] if r['p'] else '')] + ([r['name']] if r.get('name') else []) for r in slim]}, f, separators=(',', ':'))
+        json.dump({'sports': sports, 'ids': [[r['id'], r['picks'], '%d-%d%s' % (r['w'], r['l'], '-%d' % r['p'] if r['p'] else '')] + ([r['name']] if r.get('name') else []) + ([r['u']] if r.get('name') and r.get('u') else []) for r in slim]}, f, separators=(',', ':'))
     doc['cappers'] = slim
     doc['meta'] = {k: v for k, v in meta.items() if k != 'odds_study'}
     with open(path, 'w', encoding='utf-8') as f:
@@ -4378,6 +4379,10 @@ DIRECTORY_MIN = 20  # the directory still lists every account with a real sample
 
 # --- HWD_PREVIEW_SEO (OFF unless the environment sets HWD_PREVIEW_SEO=1; the default build never touches this block) ---
 SEO_PREVIEW = os.environ.get('HWD_PREVIEW_SEO') == '1'
+
+
+FULL = {}  # {id: ungated profile} for the size of record the index gate looks at. Memory only: the splits are Pro, never written to a public file.
+FULL_MIN = 50
 
 
 def _seo_plan(site, index):
@@ -4396,7 +4401,7 @@ def _seo_plan(site, index):
             state = json.load(f)
     except (OSError, ValueError):
         state = {}
-    plan = profile_quality.plan(index, lambda cid: _public_profile(site, cid), _who, today, state)
+    plan = profile_quality.plan(index, lambda cid: FULL.get(cid) or _public_profile(site, cid), _who, today, state)
     if os.environ.get('HWD_SEO_SAVE_STATE') == '1':
         os.makedirs(os.path.dirname(state_path), exist_ok=True)
         profile_quality.save_state(plan, state_path)
@@ -4492,24 +4497,6 @@ def _profile_read(r, c, rec_s, units_s, roi_s, board=None):
             out.append('The running units total never got above break even; its low point was %+.1f.' % low)
         if dd >= 5:
             out.append('The deepest slide from a high point was %.1f units, the swing a follower would have had to sit through.' % dd)
-    bs = [(k, v) for k, v in (r.get('bs') or {}).items() if v and v[0] and v[0] >= 15 and v[1] is not None]
-    if len(bs) >= 2:
-        bs.sort(key=lambda kv: -kv[1][1])
-        (bk, bv), (wk, wv) = bs[0], bs[-1]
-        if bv[1] > 0 > wv[1]:
-            out.append('%s carried the record (%+.2f units on %d picks) while %s cost %.2f units on %d picks.' % (bk, bv[1], bv[0], wk, -wv[1], wv[0]))
-        elif bv[1] > 0:
-            out.append(('%s is the best of the sports broken out on this profile at %+.2f units on %d picks.' if SEO_PREVIEW  # HWD_PREVIEW_SEO: index bs is a subset of sports, so no universal claim
-                        else 'Every sport broken out on this profile is ahead; %s leads with %+.2f units on %d picks.') % (bk, bv[1], bv[0]))
-        else:
-            out.append(('Among the sports broken out on this profile, %s lost least (%+.2f units on %d picks) and %s lost most (%+.2f on %d).' if SEO_PREVIEW
-                        else 'No sport broken out on this profile is ahead; %s lost least (%+.2f units on %d picks) and %s lost most (%+.2f on %d).') % (
-                bk, bv[1], bv[0], wk, wv[1], wv[0]))
-        top = max(v[0] for k, v in bs)
-        if top / n >= 0.6:
-            out.append('One sport accounts for about %d%% of all graded picks, so this is mostly a specialist record.' % round(100 * top / n))
-    elif len(bs) == 1:
-        out.append('The sport breakdown on this profile covers %s only (%d picks, %+.2f units).' % (bs[0][0], bs[0][1][0], bs[0][1][1]))
     r30 = r.get('r30') or {}
     if r30.get('picks', 0) >= 15 and r30.get('roi') is not None and roi is not None:
         d = r30['roi'] - roi
@@ -4584,11 +4571,15 @@ def _profile_facts(r, pub, c, sport_slugs):
         c, ''.join('<li>%s</li>' % t for t in items))
 
 
+OLD_SLUGS = {}  # {earlier address: id}, filled by main()
+
+
 def _write_profile_pages(site, index):
-    """One real URL per account: handicappers/<id>.html. capper.js fills the page in; the headline record is in the HTML for search."""
+    """One real URL per account: handicappers/<name>/ (handicappers/<id>.html while the name is not on file). capper.js fills the page in; the headline record is in the HTML for search."""
     root = 'https://handicapperwatchdog.com/'
     folder = os.path.join(site, 'handicappers')
     os.makedirs(folder, exist_ok=True)
+    from tools import capper_slugs
     if SHARE_CARDS:
         os.makedirs(os.path.join(site, 'og'), exist_ok=True)
     with open(os.path.join(HERE, 'capper.html'), encoding='utf-8') as f:
@@ -4628,7 +4619,7 @@ def _write_profile_pages(site, index):
         if names.get(wl, 0) > 1 and r.get('src'):
             wl = '%s on %s' % (wl, r['src'])  # two established accounts share a name: keep titles and h1 unique
         graded = r['picks'] > 0
-        url = root + 'handicappers/%s.html' % cid
+        url = root + capper_slugs.path_of(r)
         sports = ', '.join((r.get('sports') or [])[:4])
         if graded:
             title = '%s Record: %s, %s Units' % (wl, record(r), units(r))
@@ -4641,9 +4632,6 @@ def _write_profile_pages(site, index):
         start = iplace.get(cid, place.get(cid, 0) % len(indexable))
         peers = [indexable[(start + k) % len(indexable)] for k in range(1, 7)]
         peers = [p for p in peers if p['id'] != cid]
-        bs = sorted((r.get('bs') or {}).items(), key=lambda kv: -(kv[1][0] or 0))
-        rows = ''.join('<tr><td class="l">%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
-            _esc(k), _esc(v[4] or ''), f'{int(v[0]):,}', 'n/a' if v[1] is None else '%+.2f' % v[1]) for k, v in bs if v and v[0])
         kpis = ''.join('<div class="kv"><b>%s</b><span>%s</span></div>' % (_esc(a), b) for a, b in (
             (record(r), 'Record'), (units(r), 'Units won'), (roi(r), 'ROI'), (f"{r['picks']:,}", 'Graded picks')))
         body = ('<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><a href="handicappers/">Handicappers</a>'
@@ -4653,7 +4641,7 @@ def _write_profile_pages(site, index):
                     _esc(w), _esc('Tracked on ' + r['src'] if r.get('src') else 'Watchdog ID'), _esc(wl), _esc(desc),
                     '<p class="muted small">Public account: <a href="%s" rel="nofollow noopener" target="_blank">%s on %s</a></p>' % (
                         _esc(r['link']), _esc(w), _esc(r['src'])) if r.get('link') and r.get('src') else '', kpis,
-                    '<table><thead><tr><th class="l">Sport</th><th>Record</th><th>Picks</th><th>Units</th></tr></thead><tbody>%s</tbody></table>' % rows if rows else '')
+                    '<p class="muted small splitlock"><a href="pricing.html">Sport, bet type, price and season splits are in Watchdog Pro</a>.</p>' if graded else '')
         pub = _public_profile(site, cid)
         body += _profile_recent(pub, _esc(w))  # inside #prof: capper.js replaces it with the same public ledger when scripts run
         facts = _profile_facts(r, pub, _esc(w), sport_slugs) + _profile_read(r, _esc(wl), record(r), units(r), roi(r), board)
@@ -4689,7 +4677,7 @@ def _write_profile_pages(site, index):
         if SEO_PREVIEW:  # HWD_PREVIEW_SEO: the quality gate decides, not the pick count alone
             robots = '' if seo_plan.get(cid, {}).get('index') else '<meta name="robots" content="noindex,follow">\n'
         page = shell
-        page = page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../">', 1)
+        page = page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="%s">' % ('../../' if r.get('u') else '../'), 1)
         page = re.sub(r'<title>.*?</title>', lambda m: '<title>%s</title>' % _esc(title), page, count=1)
         page = re.sub(r'<meta name="robots" content="noindex">\n', lambda m: robots, page, count=1)
         page = re.sub(r'(<meta name="description" content=")[^"]*', lambda m: m.group(1) + _esc(desc), page, count=1)
@@ -4710,16 +4698,20 @@ def _write_profile_pages(site, index):
         page = page.replace('<main class="wrap" id="prof"><div class="skel" style="max-width:420px;margin:60px auto"></div></main>',
                             '<main class="wrap" id="prof">%s</main>\n%s' % (body, more), 1)
         assert 'data-cid' in page and more in page
-        with open(os.path.join(folder, cid + '.html'), 'w', encoding='utf-8', newline='\n') as f:
+        out = os.path.join(site, capper_slugs.file_of(r))
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, 'w', encoding='utf-8', newline='\n') as f:
             f.write(page)
+    n = capper_slugs.write_stubs(site, {r['id']: r['u'] for r in index if r.get('u')}, OLD_SLUGS)
+    print('readable profile addresses: %d stubs at old addresses' % n)
 
     # Directory: the indexed records are in the HTML. Every other account is reached through search and paging, which read
     # data/directory.json only when asked for, so the page never ships a thousand links again.
-    listed = [[r['id'], _who(r), record(r), r['picks'], units(r), roi(r)] for r in sorted(index, key=lambda r: -r['picks'])]
+    listed = [[r['id'], _who(r), record(r), r['picks'], units(r), roi(r)] + ([r['u']] if r.get('u') else []) for r in sorted(index, key=lambda r: -r['picks'])]
     with open(os.path.join(site, 'data', 'directory.json'), 'w', encoding='utf-8') as f:
         json.dump(listed, f, separators=(',', ':'))
-    trs = ''.join('<tr><td class="l">%d</td><td class="l"><a href="%s.html">%s</a></td><td>%s</td><td>%s</td><td>%s</td><td class="hm">%s</td></tr>' % (
-        i + 1, r['id'], _esc(_who(r)), record(r), f"{r['picks']:,}", units(r), roi(r)) for i, r in enumerate(indexable))
+    trs = ''.join('<tr><td class="l">%d</td><td class="l"><a href="%s">%s</a></td><td>%s</td><td>%s</td><td>%s</td><td class="hm">%s</td></tr>' % (
+        i + 1, r['u'] + '/' if r.get('u') else r['id'] + '.html', _esc(_who(r)), record(r), f"{r['picks']:,}", units(r), roi(r)) for i, r in enumerate(indexable))
     floor = min(r['picks'] for r in indexable) // 50 * 50 or DIRECTORY_MIN
     body = ('<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span aria-current="page">Handicappers</span></nav>'
             '<div class="pagehead"><div><div class="eyebrow">Directory</div><h1>Handicapper directory</h1>'
@@ -4735,10 +4727,10 @@ def _write_profile_pages(site, index):
             '<div class="dirpager" id="dirPager" hidden><button type="button" id="dirPrev">Previous</button><span id="dirInfo" aria-live="polite"></span><button type="button" id="dirNext">Next</button></div>'
             '<p class="muted small dirmore">Not sure how to read a record? Start with <a href="../how-we-grade.html">how we grade</a>, '
             '<a href="../learn/sample-size.html">how many picks prove anything</a> and our <a href="../reviews/">pick service reviews</a>.</p>'
-            '<script src="../directory.js?v=1224a" defer></script>') % (
+            '<script src="../directory.js?v=1225r" defer></script>') % (
                 f'{len(indexable):,}', f'{floor:,}', f'{len(index):,}', DIRECTORY_MIN, DIRECTORY_MIN, trs)
     html = _document(1, 'cappers.html', 'Handicapper Directory: Graded Records | Watchdog',
-                     'Sports handicappers with the deepest graded records, sorted by sample size. Search every tracked account and open its record, sport splits and results.',
+                     'Sports handicappers with the deepest graded records, sorted by sample size. Search every tracked account and open its record and latest graded results.',
                      root + 'handicappers/', body)
     with open(os.path.join(folder, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)
@@ -4937,6 +4929,17 @@ def _security_meta(site):
     print('security meta on %d pages' % n)
 
 
+def finish_retention(site, index, counts, baked_at, slugs, meta):
+    """After the sitemap is written, so a changing count never makes a page look newly edited."""
+    from tools import capper_slugs, llms
+    if counts and baked_at:
+        n = apply_badges(site, index, counts, baked_at, capper_slugs.file_of)
+        m = review_badges(site, counts, baked_at)
+        print('pending counts shown on %d profiles and %d review pages' % (n, m))
+    llms.write(site, index, _who, meta)
+    print('readable links written into %d pages' % capper_slugs.link_pages(site, slugs))
+
+
 def main():
     raw = extract(get(BASE + '?cb=' + secrets.token_hex(4)), '__ATW_DATA')
     if raw is None:  # 30 Nov 2026: TMR moved the board data out of the page into atw-board.json
@@ -5076,8 +5079,8 @@ def main():
                     if h1['roi'] is not None and h2['roi'] is not None:
                         halves.append([h1['roi'], h2['roi']])
                 drill = prof.pop('_drill', None) or {}
-                # 24 Nov 2026 (owner): every analytic is public on every profile, as on TrustMyRecord. Pro keeps the full
-                # graded log and the drilldown (the exact picks behind any stat row).
+                # 25 Dec 2026 (owner): the record, curve, streaks and 10 latest graded picks are public. Every split, the full
+                # graded log and the drilldown are Pro: they are sealed below and gate_public() takes them out of the public file.
                 deep = {k: prof[k] for k in DEEP_KEYS if k in prof}
                 candidate = preview_candidate(s, hist, prof, deep, sample_rank, BUILD_AT)
                 if candidate:
@@ -5122,6 +5125,9 @@ def main():
                         recent = [r for r in (ledger_row(h) for h in hist[::-1]) if r['d'] and board_cut <= r['d'] <= BUILD_DAY.isoformat() and r['r'] in ('W', 'L', 'P')]
                         if recent:
                             board_pro[s['id']] = recent
+                if s['picks'] >= FULL_MIN:
+                    FULL[s['id']] = dict(prof)
+                gate_public(prof)
                 with open(os.path.join(SITE, 'data', 'p', s['id'] + '.json'), 'w', encoding='utf-8') as f:
                     json.dump(prof, f, separators=(',', ':'))
                 s['profile'] = True
@@ -5154,6 +5160,9 @@ def main():
                 bucket[1] += 1
     by_platform = [{'name': k, 'n': v[0], 'up': v[1]} for k, v in sorted(roll.items(), key=lambda kv: -kv[1][0])]
     index = [public_row(s) for s in index]
+    from tools import capper_slugs
+    slugs, old = capper_slugs.assign(index, os.path.join(HERE, '.cache', 'slugs.json'))
+    OLD_SLUGS.update(old)
     pend = fetch_pending() if PRO_KEY and os.environ.get('HWD_PENDING_FEED') == '1' else None
     meta = {'built_at': BUILD_AT.isoformat(timespec='seconds'),
             'newest_pick': max((s['last_pick'] or '' for s in index), default=None),
@@ -5170,22 +5179,12 @@ def main():
             'pro': {'ledgers': sealed, 'pending_feed': pend is not None,
                     'pending_count': sum(len(v) for v in pend['by_id'].values()) if pend else None,
                     'pending_baked_at': pend['board_baked_at'] if pend else None}}
+    counts = {}
     if PRO_KEY and pend is not None:
         meta['pro']['pending_source'] = pend['source']
-        ctx = {s['id']: s for s in index}
-        board = []
-        for cid, picks in pend['by_id'].items():
-            c = ctx.get(cid)
-            if not c or c['picks']<100 or c['tier'] not in ('established','developing'):
-                continue
-            for p in picks:
-                from tools.ranked_pending import stamp
-                if stamp(p['start'])<=time.time() or time.time()-stamp(p['posted_at'])>=36*3600:
-                    continue
-                board.append(dict(p, id=cid, name=c.get('name'), cw=c['w'], cl=c['l'], cp=c['p'], cpicks=c['picks'], cu=c['units'], croi=c['roi'],
-                                  tier=c['tier'], r30=c.get('r30'), sport=(c.get('bs') or {}).get(p.get('league'))))
-        board.sort(key=lambda r: (r.get('start') or '', -(r.get('cu') or -1e9)))
-        meta['pro']['pending_count'] = len(board)  # only picks tied to a ranked ID are published
+        board = pending_board(pend, index)  # every tracked account with a pick that has not started
+        counts = pending_counts(board)
+        meta['pro']['pending_count'] = len(board)  # only picks tied to a tracked ID are published
         with open(os.path.join(SITE, 'data', 'x', 'pending.bin'), 'w') as f:
             f.write(seal_daily('pending', {'source':pend['source'], 'baked_at': pend['board_baked_at'], 'built_at': meta['built_at'], 'picks': board}))
     meta['pro']['contest'] = os.environ.get('HWD_OPEN_PICKS') != '0'
@@ -5261,6 +5260,7 @@ def main():
         print("STALE CHECK DATE: %s checked %s, %d days ago; schedule a re-check (dates move only after a real re-check)" % (what, iso, a))
     stamp_public_pages(SITE)
     _seo_finish(SITE)
+    finish_retention(SITE, index, counts, pend and pend['board_baked_at'], slugs, meta)
     _lifetime_copy(SITE)
     from tools.offer_availability import apply_availability
     apply_availability(SITE, bool(pend and meta['pro']['pending_count']))

@@ -150,11 +150,13 @@ for c in won:
     rep['purchases_by_source_30d'][k] = rep['purchases_by_source_30d'].get(k, 0) + 1
 # do paying members use Watchdog Pro? Aggregate per-day open counts (/api/ev/summary?use=1). Absent until that API is deployed.
 try:
-    r = urllib.request.Request('https://api.handicapperwatchdog.com/api/ev/summary?days=28&use=1', headers={'x-alerts-token': S['ALERTS_TOKEN'], 'user-agent': 'hwd-metrics'})
-    use = json.load(urllib.request.urlopen(r, timeout=60)).get('pro_use')
+    r = urllib.request.Request('https://api.handicapperwatchdog.com/api/ev/summary?days=28&use=1&members=1', headers={'x-alerts-token': S['ALERTS_TOKEN'], 'user-agent': 'hwd-metrics'})
+    use = json.load(urllib.request.urlopen(r, timeout=60)); members = use.get('members'); use = use.get('pro_use')
 except Exception as e:
-    use = None; rep['pro_use_error'] = str(e)[:120]
+    use = members = None; rep['pro_use_error'] = str(e)[:120]
 if use is not None: rep['pro_use'] = use
+# Paying members who stopped coming, by random account id. No name, email, address or Stripe id is in this list.
+if members is not None: rep['idle_pro_members'] = [m for m in members if m.get('idle')]
 try:
     r = urllib.request.Request('https://api.handicapperwatchdog.com/api/ev/summary?days=30&feedback=1', headers={'x-alerts-token': S['ALERTS_TOKEN'], 'user-agent': 'hwd-metrics'})
     rep['account_exit_feedback_30d'] = json.load(urllib.request.urlopen(r, timeout=60)).get('cancel_feedback')

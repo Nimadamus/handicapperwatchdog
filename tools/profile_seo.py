@@ -296,7 +296,10 @@ def prose(r, pub, name):
         c.append('Of %d picks with a closing line on file, %.1f%% beat the close (average %+.2f points).' % (clv['n'], clv['beat_pct'], clv.get('avg_pts') or 0))
     small = min([x['picks'] for x in f['sports']] + [x['picks'] for x in f['months']] or [0])
     kw = dict(n=n, k=len(f['sports']) + len(f['months']), sm=small, big=max([x['picks'] for x in f['sports']] or [n]))
-    if n < 100:
+    if not kw['k']:  # the splits are Pro: speak about the sample alone
+        c.append(say(cid, 'c8', ['%(n)d graded picks is %(z)s sample for a public handicapper.', 'The record rests on %(n)d graded picks, %(z)s sample.',
+                                 'With %(n)d picks graded, this is %(z)s sample.'], n=n, z='a small' if n < 100 else 'a moderate' if n < 300 else 'a large'))
+    elif n < 100:
         c.append(say(cid, 'c5', ['Only %(n)d picks are graded, so the %(k)d sport and month splits above describe what happened and say little about what comes next; the thinnest has %(sm)d picks.',
                                  'With %(n)d graded picks, one hot week can move every figure here. The smallest split on this page rests on %(sm)d picks.',
                                  'A sample of %(n)d is small. Of the %(k)d splits shown, the thinnest is %(sm)d picks and the largest sport has %(big)d.'], **kw))

@@ -226,7 +226,7 @@
       (more ? '<tr><td class="l" colspan="8"><span class="lock">Watchdog Pro</span> ' + fmt(more) + ' grades beyond the free profile</td></tr>' : '') + '</tbody></table></div>';
     if (sp && spRows.length) {
       html += '<h3 style="font-size:14px;margin:18px 0 8px">2. The picks behind any stat</h3>' +
-        '<p class="small muted">Every profile shows rows like this for free. In Pro, clicking the row lists the exact graded picks that make it up.</p>' +
+        '<p class="small muted">Pro opens these rows on every established profile. Click one to list the exact graded picks that make it up.</p>' +
         '<div class="tw"><table class="mini"><thead><tr><th class="l">Sport</th><th>Picks</th><th>Record</th><th>Units</th><th>ROI</th></tr></thead><tbody><tr><td class="l"><b>' + esc(sp.key) + '</b></td><td>' + fmt(sp.picks) +
         '</td><td>' + esc(sp.w + '-' + sp.l + (sp.p ? '-' + sp.p : '')) + '</td><td>' + sgn(sp.net, 2) + '</td><td>' + sgn(sp.roi, 1, '%') + '</td></tr></tbody></table></div>' +
         '<p class="small" style="margin:8px 0 6px">Opens to:</p><div class="tw"><table class="mini pvt">' + head + '<tbody>' + spRows.map(row).join('') +

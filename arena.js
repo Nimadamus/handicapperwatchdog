@@ -58,7 +58,7 @@
     if (!ranked.length) list.append(node('p','No records with '+min+' graded picks in this view.'));
     ranked.slice(0,6).forEach(({r,x},i)=>{
       const a = node(r.profile?'a':'div',null,'line entry');
-      if (r.profile) a.href='handicappers/'+encodeURIComponent(r.id)+'.html';
+      if (r.profile) a.href='handicappers/'+(r.u?r.u+'/':encodeURIComponent(r.id)+'.html');
       const name = node('span',null,'player');
       const title = r.name || '#'+r.id.slice(0,6).toUpperCase();
       name.append(node('b',title),node('small',min===100?'Established':x.picks+' picks'));

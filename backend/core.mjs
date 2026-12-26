@@ -157,26 +157,55 @@ async function countEvent(env, body, ua, ip) {
 }
 
 // ---------- Pro usage: which subscribers opened what, by Pacific day (random account id only, kept 120 days) ----------
-// A subscriber's page asks for a decrypt key to open the picks board, a handicapper or the consensus, so that request is
-// the premium view. One KV write per account, kind and day at most (free tier: 1,000 writes a day).
-const useKind = (id) => id === 'pending' || id === 'board' ? 'board' : id.startsWith('consensus') ? 'consensus' : 'profile';
+// A subscriber's page asks for a decrypt key to open the pending picks, the board, a handicapper or the consensus, so that
+// request is the premium view. A visit is any Pro request more than 30 minutes after the last counted one. Stored per account
+// and day: {k: kinds opened, n: visits, s: sign ins, l: last seen}. Never an email, an address, a page or a pick.
+// Writes happen only for a new kind, a sign in or a new visit (free tier: 1,000 KV writes a day).
+const VISIT_GAP = 1800;
+const useKind = (id) => id === 'pending' ? 'pending' : id === 'board' ? 'board' : id.startsWith('consensus') ? 'consensus' : 'profile';
+const useRow = (v) => Array.isArray(v) ? { k: v, n: 1, s: 0, l: 0 } : { k: v?.k || [], n: v?.n || 0, s: v?.s || 0, l: v?.l || 0 };   // days before 26 Dec 2026 held a plain list
 async function countUse(env, acctId, kind) {
   try {
-    const key = 'use:' + ptDate(), day = (await kvGet(env, key)) || {}, seen = day[acctId] || [];
-    if (seen.includes(kind)) return;
-    day[acctId] = [...seen, kind];
+    const key = 'use:' + ptDate(), day = (await kvGet(env, key)) || {}, u = useRow(day[acctId]), t = now();
+    const opened = kind !== 'visit' && kind !== 'login' && !u.k.includes(kind), visit = t - u.l > VISIT_GAP;
+    if (!opened && !visit && kind !== 'login') return;
+    if (opened) u.k = [...u.k, kind];
+    if (visit) u.n += 1;
+    if (kind === 'login') u.s += 1;
+    u.l = t;
+    day[acctId] = u;
     await kvPut(env, key, day, 120 * 86400);
-  } catch { /* usage counting never blocks the key */ }
+  } catch { /* usage counting never blocks the member */ }
 }
-export function useSummary(days) {   // days: {date: {accountId: [kind]}} -> counts only, no ids
-  const kinds = { board: new Set(), profile: new Set(), consensus: new Set() }, perAcct = {};
-  for (const day of Object.values(days)) for (const [id, seen] of Object.entries(day)) {
+export function useSummary(days) {   // days: {date: {accountId: row}} -> counts only, no ids
+  const kinds = { board: new Set(), profile: new Set(), consensus: new Set(), pending: new Set() }, perAcct = {};
+  for (const day of Object.values(days)) for (const [id, v] of Object.entries(day)) {
     perAcct[id] = (perAcct[id] || 0) + 1;
-    for (const k of seen) if (kinds[k]) kinds[k].add(id);
+    for (const k of useRow(v).k) if (kinds[k]) kinds[k].add(id);
   }
   const counts = Object.values(perAcct);
   return { subscribers: counts.length, returned_2_days: counts.filter((n) => n >= 2).length, returned_5_days: counts.filter((n) => n >= 5).length,
-    board: kinds.board.size, profile: kinds.profile.size, consensus: kinds.consensus.size };
+    board: kinds.board.size, profile: kinds.profile.size, consensus: kinds.consensus.size, pending: kinds.pending.size };
+}
+const IDLE_DAYS = 7;
+export function memberUse(accts, days, t = now()) {   // one row per paying member, by random account id, idle members and nearest renewals first
+  const rows = accts.filter((a) => entitlement(a, t).pro).map((a) => {
+    const r = { id: a.id, plan: a.lifetime?.pi && !a.lifetime.revoked ? 'lifetime' : a.plan || null, renews: null, cancels_at_period_end: !!a.cancel_at_period_end,
+      days_active: 0, visits: 0, sign_ins: 0, last_seen: null, opened: [] };
+    if (r.plan !== 'lifetime' && Number.isSafeInteger(a.period_end)) r.renews = ptDate(a.period_end * 1000);
+    for (const [date, day] of Object.entries(days)) {
+      if (!day[a.id]) continue;
+      const u = useRow(day[a.id]);
+      r.days_active += 1; r.visits += u.n; r.sign_ins += u.s;
+      if (!r.last_seen || date > r.last_seen) r.last_seen = date;
+      for (const k of u.k) if (!r.opened.includes(k)) r.opened.push(k);
+    }
+    r.opened.sort();
+    r.idle = !r.last_seen || r.last_seen < ptDate((t - IDLE_DAYS * 86400) * 1000);
+    r.never_opened_pending = !r.opened.includes('pending');
+    return r;
+  });
+  return rows.sort((x, y) => y.idle - x.idle || (x.renews || '9999').localeCompare(y.renews || '9999') || x.id.localeCompare(y.id));
 }
 
 async function accountByEmail(env, email, create) {
@@ -866,8 +895,18 @@ async function route(req, env, deps) {
       const cls = {};
       if (url.searchParams.get('classes') === '1') for (let i = 0; i < n; i++) { const d = ptDate(Date.now() - i * 86400000); const v = await kvGet(env, 'evc:' + d); if (v) cls[d] = v; }
       const used = {};
-      if (url.searchParams.get('use') === '1') for (let i = 0; i < n; i++) { const d = ptDate(Date.now() - i * 86400000); const v = await kvGet(env, 'use:' + d); if (v) used[d] = v; }
+      if (url.searchParams.get('use') === '1' || url.searchParams.get('members') === '1') for (let i = 0; i < n; i++) { const d = ptDate(Date.now() - i * 86400000); const v = await kvGet(env, 'use:' + d); if (v) used[d] = v; }
       const extra = url.searchParams.get('use') === '1' ? { pro_use: useSummary(used) } : {};
+      if (url.searchParams.get('members') === '1') {
+        const accts = [];
+        let cursor;
+        do {
+          const page = await env.KV.list({ prefix: 'acct:', cursor });
+          for (const { name } of page.keys) { const a = await kvGet(env, name); if (a) accts.push(a); }
+          cursor = page.list_complete ? null : page.cursor;
+        } while (cursor);
+        extra.members = memberUse(accts, used);
+      }
       if (url.searchParams.get('feedback') === '1') extra.cancel_feedback = (await feedbackReport(env, n, false)).counts;
       return json(url.searchParams.get('classes') === '1' ? { days: out, classes: cls, ...extra } : { days: out, ...extra });
     }
@@ -958,6 +997,7 @@ async function route(req, env, deps) {
 
     if (path === '/api/me' && req.method === 'GET') {
       const e = entitlement(acct);
+      if (e.pro) await countUse(env, acct.id, 'visit');
       // 30 days from the last visit: renew at most once a day.
       const renew = acct && session.exp < now() + (SESSION_DAYS - 1) * DAY ? { 'set-cookie': await makeCookie(env, acct) } : undefined;
       // Scope the private evidence lease to the real grace boundary and session.
@@ -1244,6 +1284,7 @@ If you did not write to us, ignore this email.`);  // never echo the visitor's t
       const a = await kvGet(env, 'acct:' + rec.a);
       if (!a) return err(400, 'Account not found.');
       if ((rec.v || 0) !== (a.sv || 0)) return err(400, 'That link has expired or was already used.');
+      if (entitlement(a).pro) await countUse(env, a.id, 'login');
       return json({ ok: true, pro: entitlement(a).pro, email: a.email }, 200, { 'set-cookie': await makeCookie(env, a) });
     }
 

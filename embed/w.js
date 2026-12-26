@@ -13,7 +13,7 @@
   if (!/^[0-9a-f]{10}$/.test(id)) { box.innerHTML = '<p class="msg">Record not found.</p>'; return size(); }
   fetch('d/' + id + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
     var small = d.picks < 20, tier = d.tier === 'established' ? 'Established, ' + d.picks + ' graded' : d.tier === 'developing' ? 'Developing, ' + d.picks + ' graded' : 'Small sample, ' + d.picks + ' graded';
-    var url = 'https://handicapperwatchdog.com/handicappers/' + d.id + '.html?utm_source=embed&utm_medium=widget';
+    var url = 'https://handicapperwatchdog.com/handicappers/' + (d.u ? d.u + '/' : d.id + '.html') + '?utm_source=embed&utm_medium=widget';
     box.innerHTML = '<div class="top"><div class="nm">' + esc(d.name || 'Tracked handicapper') + '</div><span class="chip">' + esc(tier) + '</span></div>' +
       '<div class="grid"><div><b>' + d.w + '-' + d.l + (d.p ? '-' + d.p : '') + '</b><span>Record</span></div>' +
       '<div><b class="' + cls(d.units) + '">' + sg(d.units, 1) + 'u</b><span>Units</span></div>' +

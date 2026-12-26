@@ -166,7 +166,7 @@
     close(); link(id); D.open = id; lastFocus = document.activeElement; document.body.style.overflow = 'hidden';
     var el = document.createElement('div'); el.id = 'sheet';
     el.innerHTML = '<div class="shade"></div><aside role="dialog" aria-modal="true" aria-label="' + esc(nameOf(c)) + ' analytics"><header><div><h2>' + esc(nameOf(c)) + '</h2><p class="muted small">' + esc(c.src || '') + ' · ' + c.picks + ' graded picks since ' + day(c.first_pick) + '</p></div>' +
-      '<a class="btn sm ghost" href="handicappers/' + id + '.html">Full profile</a><button type="button" class="x" aria-label="Close">×</button></header><div class="sbody"><div class="skel"></div></div></aside>';
+      '<a class="btn sm ghost" href="handicappers/' + (c.u ? c.u + '/' : id + '.html') + '">Full profile</a><button type="button" class="x" aria-label="Close">×</button></header><div class="sbody"><div class="skel"></div></div></aside>';
     document.body.appendChild(el);
     el.querySelector('.shade').onclick = close; el.querySelector('.x').onclick = close; el.querySelector('.x').focus();
     var sb = el.querySelector('.sbody');

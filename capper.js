@@ -98,7 +98,7 @@
     if (!p.gated || !window.HWD) return p;
     return HWD.ready.then(function (st) {
       if (!st.pro) return p;
-      return HWD.capper(id).then(function (d) { if (!completeLedger(d, p.overview)) return p; Object.assign(p, d.deep || {}); p.unlocked = true; return p; }).catch(function () { return p; });
+      return HWD.capper(id).then(function (d) { if (!completeLedger(d, p.overview)) return p; Object.assign(p, d.deep || {}); p.unlocked = true; p.locked = false; return p; }).catch(function () { return p; });
     });
   }).then(render).catch(function (err) {
       var status = err.message === 'profile 404' ? 'Profile not found' : 'Profile temporarily unavailable';
@@ -265,16 +265,21 @@
       var a = document.querySelector('#snav a[href$="#' + k + '"]'); if (a) a.remove();
     });
     var ov = document.getElementById('overview'), W = p.windows || {}, s = p.summary || {};
-    if (ov) ov.innerHTML = '<div class="sech"><h2>Recent record</h2></div><div class="g2">' + panel('Recent form', table([W.r7, W.r30].filter(Boolean).map(function (x) { return Object.assign({}, x, { key: x.key || '' }); }), 'Window')) +
-      panel('Last 20 results', '<div class="pb">' + dots(p.last_results) + '<p class="note" style="margin:10px 0 0">Newest first. Pushes shown as P.</p></div>') + '</div>' +
-      panel('Verification', '<div class="pb"><p class="muted" style="margin:0">Every pick in this record was captured from a public post made before the game started and graded on the final score. First tracked pick ' + day(s.first_pick) + '.</p></div>');
-    var items = [['Performance charts', 'Cumulative units, ROI over time, rolling win rate'], ['Sport by sport', 'Record, streaks, markets and form in each sport'], ['Bet types', 'Spreads, totals, moneylines and props'], ['Advanced metrics', 'Z score, break even gap, drawdown, volatility'],
-      ['Teams', 'Teams backed and faded, conferences, divisions'], ['Prices and sides', 'Favorites, underdogs, odds ranges, overs, unders, home and away'], ['Calendar', 'Weekday, month and season splits'], ['Full history', 'Every graded pick and every time window']];
+    var run = (p.overview || {}).streaks || {}, adv = p.advanced || {};
+    if (ov) ov.innerHTML = '<div class="sech"><h2>Recent record</h2></div>' +
+      panel('Cumulative units', '<div class="pb">' + chart(p.curve, 'From ' + day(s.first_pick), day(p.generated_at)) + '</div>', '<span class="muted small">1 unit per pick</span>') +
+      '<div class="g2">' + panel('Recent form', table([['Last 7 days', W.r7], ['Last 30 days', W.r30]].filter(function (x) { return x[1]; }).map(function (x) { return Object.assign({}, x[1], { key: x[0] }); }), 'Window')) +
+      panel('Streaks', '<div class="pb">' + facts([['Current streak', strk(run.current)], ['Longest win run', fmt(run.longest_win)], ['Longest losing run', fmt(run.longest_loss)], ['Max drawdown', sgn(adv.max_drawdown, 2, 'u')]]) + '</div>') + '</div><div class="g2">' +
+      panel('Last 20 results', '<div class="pb">' + dots(p.last_results) + '<p class="note" style="margin:10px 0 0">Newest first. Pushes shown as P.</p></div>') +
+      panel('Verification', '<div class="pb"><p class="muted" style="margin:0">Every pick in this record was captured from a public post made before the game started and graded on the final score. First tracked pick ' + day(s.first_pick) + '.</p></div>') + '</div>';
+    var items = [['Pending picks', 'Tracked picks on games that have not started, from every account'], ['Performance charts', 'ROI over time, rolling win rate, picks per week'], ['Sport by sport', 'Record, streaks, markets and form in each sport'], ['Bet types', 'Spreads, totals, moneylines and props'], ['Advanced metrics', 'Z score, break even gap, drawdown, volatility'],
+      ['Teams', 'Teams backed and faded, conferences, divisions'], ['Prices and sides', 'Favorites, underdogs, odds ranges, overs, unders, home and away'], ['Calendar', 'Weekday, month and season splits'], ['Full history', 'Every graded pick and every time window'], ['Compare records', 'Up to four accounts side by side']];
     var box = document.createElement('section');
     box.className = 'sec prolock'; box.id = 'pro-file';
-    box.innerHTML = '<div><span class="lock">Watchdog Pro</span><h2>The rest of this file is in Watchdog Pro</h2><p class="muted">Free profiles show the record, ROI, recent form and the latest graded picks. Pro opens everything below on every tracked profile.</p></div>' +
+    box.innerHTML = '<div><span class="lock">Watchdog Pro</span><h2>The rest of this file is in Watchdog Pro</h2><p class="muted">The record, units, ROI, win rate, units chart and 10 latest graded picks are free. Pro opens everything below on every profile with enough graded results.</p></div>' +
       '<ul>' + items.map(function (i) { return '<li><b>' + i[0] + '</b><span>' + i[1] + '</span></li>'; }).join('') + '</ul><a class="btn pro" href="' + PRO + '">View Watchdog Pro</a>';
     if (ov) ov.after(box);
+    hookCharts();
   }
   function render(p) {
     if (p.detail === false) return renderBasic(p);
@@ -382,7 +387,7 @@ convUnl(p, o, p.ledger || []) + '</section>';
     });
     ledger(L);
     afterRender(p);
-    if (window.HWD) HWD.ready.then(function (st) { var card = root.querySelector('.unl'); if (card && st.api) card.style.display = ''; if (st.pro) { PRO_ON = true; memberCard('Checking your full history…'); unlock(s, o); } if (st.api) HWD.followButton(id, st.pro); compareLink(); });
+    if (window.HWD) HWD.ready.then(function (st) { var card = root.querySelector('.unl'); if (card && st.api) card.style.display = ''; if (st.pro) { PRO_ON = true; pendBadge(p, true); memberCard('Checking your full history…'); unlock(s, o); } if (st.api) HWD.followButton(id, st.pro); compareLink(); });
     root.addEventListener('keydown', function (e) { var tr = e.target.closest && e.target.closest('tr.drill'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); drillOpen(tr); } });
     root.addEventListener('click', function (e) {
       var dtr = e.target.closest && e.target.closest('tr.drill'); if (dtr) { drillOpen(dtr); return; }
@@ -440,7 +445,36 @@ convUnl(p, o, p.ledger || []) + '</section>';
     var a = document.createElement('a'); a.id = 'cbtn'; a.className = 'btn sm ghost'; a.style.margin = '10px 0 0 8px'; a.href = 'compare.html?ids=' + id; a.textContent = 'Compare with others (Pro)';
     host.appendChild(a);
   }
-  function afterRender(p) { if (p.locked) lockDeep(p); }
+  function afterRender(p) { if (p.locked) lockDeep(p); pendBadge(p, false); gradedBadge(p); }
+  // Real count of this account's tracked picks on games that have not started. The count is public, the picks are Pro.
+  function pendBadge(p, pro) {
+    var was = root.querySelector('.pendbadge'); if (was) was.remove();
+    var b = p.pend, h1 = root.querySelector('h1.idc'); if (!b || !h1 || !(b.n > 0)) return;
+    var age = Date.now() - Date.parse(b.at); if (!(age < 54e5)) return;   // an old build must not claim live picks
+    var k = b.t > 0 ? b.t : b.n, a = document.createElement('a');
+    a.className = 'pendbadge'; a.href = pro ? 'top-picks.html#rankedPending' : PRO; a.setAttribute('data-offer', 'pending_badge');
+    a.innerHTML = '<b>' + fmt(k) + ' Active Pending Pick' + (k === 1 ? '' : 's') + (b.t > 0 ? ' Tonight' : '') + '</b><span>' + (pro ? 'Open the picks' : 'Unlock with Pro') + '</span>';
+    h1.after(a);
+  }
+  // The account's own shareable badge: established records that are ahead.
+  function gradedBadge(p) {
+    var s = p.summary, o = p.overview || {}, at = document.getElementById('picks');
+    if (!s.name || !at || !(o.picks >= 100) || !(o.net > 0) || document.getElementById('graded-badge')) return;
+    var site = 'https://handicapperwatchdog.com/', canon = document.querySelector('link[rel="canonical"]'), page = canon && canon.href.indexOf('/handicappers/') > 0 ? canon.href : site + 'handicappers/' + id + '.html';
+    var code = '<a href="' + page + '" title="' + esc(s.name) + ' graded record at Handicapper Watchdog"><img src="' + site + 'embed/badge.svg" alt="' + esc(s.name) + ' record graded by Handicapper Watchdog" width="240" height="60" style="border:0;max-width:100%;height:auto"></a>';
+    var box = document.createElement('section'); box.className = 'sec gradedbox'; box.id = 'graded-badge';
+    box.innerHTML = '<div><h2>Is this your record?</h2><p class="muted">Put the badge on your site or in your bio. It links to this page, where the record updates as games are graded.</p>' +
+      '<img src="embed/badge.svg" alt="Graded by Handicapper Watchdog" width="240" height="60"></div>' +
+      '<div class="fld"><label for="gradedCode">Badge code</label><textarea id="gradedCode" readonly rows="5" spellcheck="false"></textarea><button type="button" class="btn sm" id="gradedCopy">Copy code</button> <a class="small" href="embed/?id=' + id + '">Live record card</a></div>';
+    at.after(box);
+    var ta = document.getElementById('gradedCode'); ta.value = code;
+    document.getElementById('gradedCopy').onclick = function () {
+      var btn = this, done = function () { btn.textContent = 'Copied'; };
+      ta.select();
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, function () { document.execCommand('copy'); done(); });
+      else { document.execCommand('copy'); done(); }
+    };
+  }
   function statusTag(st, long, last) {
     var idle = last ? (Date.now() - new Date(String(last).slice(0, 10) + 'T12:00:00Z').getTime()) / 864e5 : 0;
     if (idle > 60) return '<span class="badge sm">Inactive</span>' + (long ? ' <span class="dim small">no graded game in ' + Math.floor(idle) + ' days</span>' : '');
@@ -581,7 +615,7 @@ convUnl(p, o, p.ledger || []) + '</section>';
     var head = '<div class="dh"><div><span class="lock">Watchdog Pro</span><h3>' + esc(lab) + '</h3></div><button class="btn sm ghost" data-close type="button" aria-label="Close">Close</button></div>';
     var idx = DRILL && DRILL[dk];
     if (!FULL || !idx) {
-      dlg.innerHTML = head + '<div class="db"><p class="muted">' + (PRO_ON ? 'The pick list for this row is still loading. Try again in a moment.' : 'See the exact graded picks behind this row, and behind every other row on this page, with Watchdog Pro. The charts and breakdowns stay free.') + '</p>' +
+      dlg.innerHTML = head + '<div class="db"><p class="muted">' + (PRO_ON ? 'The pick list for this row is still loading. Try again in a moment.' : 'See the exact graded picks behind this row, and behind every other row on this page, with Watchdog Pro. The breakdowns are part of Pro too.') + '</p>' +
         (PRO_ON ? '' : '<a class="btn pro" href="' + PRO + '">View Watchdog Pro</a>') + '</div>';
     } else {
       var rows = idx.map(function (i) { return FULL[i]; }).filter(Boolean), w = 0, l = 0, pu = 0, net = 0;
@@ -592,6 +626,7 @@ convUnl(p, o, p.ledger || []) + '</section>';
         rows.map(function (x) { return '<tr><td class="l nowrap s2">' + esc(x.d ? (+x.d.slice(5, 7)) + '/' + (+x.d.slice(8, 10)) + '/' + x.d.slice(2, 4) : '') + '</td><td class="l s1"><b>' + esc(x.pk) + '</b> <span class="dim small">' + esc(x.mk) + '</span><span class="sg dim small" style="display:block">' + esc(x.sp) + ' &middot; ' + esc(x.m) + '</span></td><td class="s2">' + odds(x.o) + '</td><td class="s5">' + (res[x.r] || esc(x.r)) + '</td><td class="hm s2' + (x.f ? '' : ' s0') + '" data-l="final">' + esc(x.f || '') + '</td><td class="s6">' + (x.u ? sgn(x.pl, 2) : '<span class="dim">N/A</span>') + '</td></tr>'; }).join('') +
         '</tbody></table></div></div>';
     }
+    if (dlg.open) return;
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
   // On phones recordFirst moves the offer outside .phero. Update it in either location.
@@ -607,6 +642,7 @@ convUnl(p, o, p.ledger || []) + '</section>';
   function unlock(s, o) {
     HWD.capper(s.id).then(function (d) {
       if (!completeLedger(d, o)) throw Error('Incomplete ledger');
+      if (root.querySelector('#pro-file')) return loadProfile();   // it rendered locked, the sealed file is here now: draw the full profile
       memberCard('Your full history is open', '<a class="btn sm pro" href="#picks">View all ' + fmt(d.ledger.length) + ' graded picks</a>');
       HWD.stage && HWD.stage('history_ready');
       FULL = d.ledger; DRILL = d.drill || null;
@@ -634,14 +670,13 @@ convUnl(p, o, p.ledger || []) + '</section>';
       ? 'The detailed breakdown is held back because the pick history did not reproduce this record exactly at the last update. Watchdog does not publish analytics it cannot reconcile. The headline record below comes straight from the grading ledger.'
       : p.reason === 'updating' ? 'Grades on this account changed since its breakdown was last built, so the breakdown is being rebuilt from the current graded results. It returns at a coming update. The headline record below is current.'
       : 'The detailed breakdown for this account is still being built. The headline record below comes straight from the grading ledger.';
-    var bs = (p.by_sport || []).map(function (b) { var r = String(b.record || '').split('-').map(Number); return { key: b.key, picks: b.picks, w: r[0] || 0, l: r[1] || 0, p: r[2] || 0, net: b.units, roi: b.roi, win_pct: b.win_pct }; });
     root.innerHTML = '<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><a href="cappers.html">Rankings</a><span aria-hidden="true">/</span><span aria-current="page">' + esc(w) + '</span></nav>' +
       '<section class="phero"><div><div class="pid"><div class="pav">' + esc((w.replace(/^u\//, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || c.slice(0, 2)).toUpperCase()) + '</div><div><div class="eyebrow">' + (s.src ? 'Tracked on ' + esc(s.src) : 'Watchdog ID') + '</div><h1 class="idc">' + esc(w) + '</h1>' + (s.link && s.src ? '<p class="muted small" style="margin:6px 0 0">Public account: <a href="' + esc(s.link) + '" rel="nofollow noopener" target="_blank">' + esc(w) + ' on ' + esc(s.src) + '</a></p>' : '<p class="muted small">' + (s.name ? 'Public source link unavailable.' : 'Public source name and link unavailable. Use the Watchdog ID for this record.') + '</p>') +
       '<div class="pmeta"><span class="badge ' + t[0] + '" title="' + t[2] + '">' + t[1] + '</span></div><p class="muted small" style="margin:8px 0 0">' + (s.last_pick ? 'Last pick ' + day(s.last_pick) : 'No graded picks yet') + '</p></div></div></div>' +
       (none ? '' : '<div class="unl"><b>Breakdown unavailable</b><p>Upgrading will not unlock this record while it is being verified.</p><a class="btn ghost" href="cappers.html">Browse other records</a></div>') + '</section>' +
       kpis([[rec(s), 'Record'], [sgn(s.units, 2), 'Units won'], [sgn(s.roi, 1, '%'), 'ROI'], [pct(s.win_pct), 'Win %'], [fmt(s.picks), 'Graded picks'], [s.streak > 0 ? '<span class="pos">W' + s.streak + '</span>' : s.streak < 0 ? '<span class="neg">L' + (-s.streak) + '</span>' : '<span class="dim">n/a</span>', 'Current streak']]) +
       '<div class="disclosure" style="margin:16px 0"><b>' + (none ? 'No graded picks yet' : 'Detailed analytics not shown') + '</b><p class="muted">' + why + '</p></div>' +
-       (bs.length ? panel('By sport', table(bs, 'Sport', { sort: 1 })) : '') + '<div id="ppend" style="margin-top:18px"></div>';
+       '<div id="ppend" style="margin-top:18px"></div>';
     recordFirst();
   }
 })();

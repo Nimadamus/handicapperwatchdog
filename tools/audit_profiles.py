@@ -6,6 +6,7 @@ and against the tracker's own headline record. Exits 1 on any failure.
 """
 from datetime import timedelta, timezone
 from pathlib import Path
+import copy
 import glob
 import hashlib
 import json
@@ -17,6 +18,7 @@ from collections import Counter, defaultdict
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 import build  # noqa: E402
+from tools import capper_slugs, retention  # noqa: E402
 
 SITE = os.path.join(HERE, '_site')
 CACHE = os.path.join(HERE, '.cache', 'profiles')
@@ -51,15 +53,12 @@ def check_sample(sample, public, history=None):
     cards = sample.get('examples', [])
     if len(rows) != build.LEDGER_N or len(cards) != 4 or sample.get('ledger') != rows:
         return False
-    for key, value in sample.items():
-        if key in ('examples', 'built_at'):
-            continue
-        if key not in public:
-            return False
-        expected = public[key]
-        if key in ('teams_backing', 'teams_fading'):
-            expected = sorted(expected or [], key=lambda x: -x.get('picks', 0))[:6]
-        if value != expected:
+    if 'drill' in sample or '_drill' in sample or any(len(sample.get(k) or []) > 6 for k in ('teams_backing', 'teams_fading')):
+        return False
+    # The example is one full Pro report. Its free part must still be the same as that account's public file.
+    free = retention.gate_public(copy.deepcopy({k: v for k, v in sample.items() if k not in ('examples', 'built_at')}))
+    for key, value in free.items():
+        if key not in public or value != public[key]:
             return False
     built = build._ts(sample.get('built_at'))
     if not built or not built.tzinfo or not {'W', 'L'} <= {card['r'] for card in cards}:
@@ -99,12 +98,17 @@ def check_public_pages(site, by_id):
     if not ids or len(set(ids)) != len(ids) or set(ids) != set(by_id):
         bad('directory_index_mismatch', 'registry')
     for pid in by_id:
-        page = site / 'handicappers' / (pid + '.html')
+        slug = by_id[pid].get('u') if hasattr(by_id[pid], 'get') else None
+        page = site / 'handicappers' / (slug + '/index.html' if slug else pid + '.html')
+        if slug:  # the old address must still land on the same record
+            old = site / 'handicappers' / (pid + '.html')
+            if not old.is_file() or old.read_text(encoding='utf8') != capper_slugs.stub_html(slug):
+                bad('old_address_lost', pid)
         if not page.is_file() or not (site / 'data/p' / (pid + '.json')).is_file():
             bad('missing_profile_destination', pid)
             continue
         html = page.read_text(encoding='utf8')
-        canonical = 'https://handicapperwatchdog.com/handicappers/' + pid + '.html'
+        canonical = 'https://handicapperwatchdog.com/handicappers/' + (slug + '/' if slug else pid + '.html')
         if not all(marker in html for marker in (
             'data-cid="' + pid + '"', 'rel="canonical" href="' + canonical + '"',
             'id="prof"', '<h1', 'capper.js', 'name="description" content="'
@@ -293,8 +297,8 @@ def main():
 
     # privacy: names and public account links are published since 14 Nov 2026 (owner decision). Still never published:
     # the tracker's internal slug, post text, post links and post times.
-    leak = re.compile(r'th-\d{4}|Tracked Handicapper #|"url"\s*:|"text"\s*:|"username"\s*:|"slug"\s*:|"posted"\s*:|/status/\d|/comments/')
-    html_leak = re.compile(r'th-\d{4}|Tracked Handicapper #|(?:x|twitter)\.com/\w+/status/\d')
+    leak = re.compile(r'(?<![A-Za-z0-9])th-\d{4}|Tracked Handicapper #|"url"\s*:|"text"\s*:|"username"\s*:|"slug"\s*:|"posted"\s*:|/status/\d|/comments/')
+    html_leak = re.compile(r'(?<![A-Za-z0-9])th-\d{4}|Tracked Handicapper #|(?:x|twitter)\.com/\w+/status/\d')
     for path in glob.glob(os.path.join(SITE, '**', '*'), recursive=True):
         if os.path.isdir(path) or not path.endswith(('.json', '.html', '.js', '.xml', '.txt')):
             continue

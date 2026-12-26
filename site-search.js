@@ -130,8 +130,8 @@
         r.name === 'ESPN BET' ? 'theScore Bet' : r.kind ? 'sportsbook review' : 'pick service review'))},
     {file: 'ids', label: 'Records', parse: data => ({
       sports: data.sports.map(s => entry(s, 'cappers.html?sport=' + encodeURIComponent(s), 'Sport rankings')),
-      profiles: data.ids.map(([id, picks, record, name]) => ({
-        ...entry(name || '#' + id.slice(0, 6), 'handicappers/' + encodeURIComponent(id) + '.html',
+      profiles: data.ids.map(([id, picks, record, name, u]) => ({
+        ...entry(name || '#' + id.slice(0, 6), 'handicappers/' + (u ? u + '/' : encodeURIComponent(id) + '.html'),
           'Record', '', picks ? record + ' · ' + picks.toLocaleString('en-US') + ' graded picks' : 'No graded picks yet'),
         id, picks
       }))

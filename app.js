@@ -126,8 +126,8 @@
           return '<tr><td class="l">' + esc(pt(g.game_at)) + '<br>' + esc(g.m) + '</td><td class="l">' +
             esc(g.pk) + '<br>Posted ' + (g.o > 0 ? '+' : '') + esc(g.o) + '</td><td>' + results[g.r] + '<br>' + esc(g.f) + '</td></tr>';
         }).join('');
-        $('sampleSource').innerHTML = '<a href="handicappers/' + encodeURIComponent(r.id) +
-          '.html">' + esc(who(r)) + ' · ' + esc(r.src) + ' · View record</a><br>Last four grades from one established account with posted odds and both outcomes. Chosen because it has the most graded units of the accounts that qualify, so it is not typical. Sample only. Built ' + esc(pt(p.built_at)) + '.';
+        $('sampleSource').innerHTML = '<a href="handicappers/' + (r.u ? r.u + '/' : encodeURIComponent(r.id) + '.html') +
+          '">' + esc(who(r)) + ' · ' + esc(r.src) + ' · View record</a><br>Last four grades from one established account with posted odds and both outcomes. Chosen because it has the most graded units of the accounts that qualify, so it is not typical. Sample only. Built ' + esc(pt(p.built_at)) + '.';
         preview.hidden = false;
       }
       var o = p.overview || {}, a = p.advanced || {}, st = p.streaks || {}, z = a.z || {}, be = a.break_even || {}, W = p.windows || {}, c = code(r.id);
@@ -202,7 +202,7 @@
   var pacificDay = function (t) { return new Date(t).toLocaleDateString('sv-SE', { timeZone: 'America/Los_Angeles' }); };
   var todayPT = Date.parse(pacificDay(Date.now()));
   var ago = function (d) { if (!d) return 'n/a'; var n = Math.round((todayPT - Date.parse(d)) / DAY); return n <= 0 ? 'Today' : n === 1 ? 'Yesterday' : n + 'd ago'; };
-  var link = function (r) { return r.profile ? 'handicappers/' + encodeURIComponent(r.id) + '.html' : ''; };
+  var link = function (r) { return r.profile ? 'handicappers/' + (r.u ? r.u + '/' : encodeURIComponent(r.id) + '.html') : ''; };
 
   document.addEventListener('click', function (e) {
     var tr = e.target.closest && e.target.closest('tr.go');

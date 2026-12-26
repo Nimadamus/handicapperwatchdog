@@ -16,14 +16,14 @@ class Pending(unittest.TestCase):
   self.src=self.path/'origin.json'
   self.cache=self.path/'cache.bin'
   self.now=1800000000
-  self.p={'slug':'th-1003','league':'NBA','matchup':'demo','selection':'private marker','start':self.iso(900),'posted_at':self.iso(-90),'market':'spread','side':'home','line':1,'odds':-110,'verified':True,'bet_type':'Spread'}
+  self.p={'slug':'th-1003','league':'NBA','matchup':'demo','bet_type':'Spread','selection':'private marker','odds':-110,'line':1,'units':1,'start':self.iso(900),'lead_min':16.5}
  def tearDown(self):
   build.PRO_KEY=self.old
   self.temp.cleanup()
  def iso(self,seconds):
   return datetime.datetime.fromtimestamp(self.now+seconds,datetime.timezone.utc).isoformat()
  def save(self,rows,delta=0):
-  self.src.write_text(json.dumps({'schema':2,'board_baked_at':self.iso(delta),'picks':rows}))
+  self.src.write_text(json.dumps({'board_baked_at':self.iso(delta),'picks':rows}))
  def read(self,elapsed=0):
   return feed.load('file:'+str(self.src),'fixture',lambda _: '0123456789',build.seal,build.unseal,self.cache,lambda:self.now+elapsed,lambda _:None)
  def test_projection(self):
@@ -34,12 +34,12 @@ class Pending(unittest.TestCase):
   self.assertFalse(self.cache.exists())
   self.assertNotIn('th-1003',str(data))
  def test_outage_expiry_recovery(self):
-  self.cache.write_text(build.seal('ranked-pending-cache-v2',{'schema':2,'board_baked_at':self.iso(0),'picks':[self.p]}))
+  self.cache.write_text(build.seal('ranked-pending-cache-v2',{'board_baked_at':self.iso(0),'picks':[self.p]}))
   self.save([self.p]);self.assertEqual(self.read()['source'],'fresh')
   self.assertFalse(self.cache.exists())
   self.src.write_text('bad')
   self.assertIsNone(self.read(20))
-  self.cache.write_text(build.seal('ranked-pending-cache-v2',{'schema':2,'board_baked_at':self.iso(0),'picks':[self.p]}))
+  self.cache.write_text(build.seal('ranked-pending-cache-v2',{'board_baked_at':self.iso(0),'picks':[self.p]}))
   self.assertIsNone(self.read(20))
   self.save([]);self.assertEqual(self.read()['source'],'fresh')
  def test_bad_clock_or_corrupt_cache(self):
@@ -60,8 +60,9 @@ class Pending(unittest.TestCase):
   ts=now.isoformat()
   (target.parent/'index.json').write_text(json.dumps({'meta':{'pro':{'pending_feed':True,'pending_baked_at':ts,'pending_count':1}}}))
   for source in ['fresh','cached']:
-   item=dict(self.p,cpicks=101,tier='established',id='abcdef1234',start=(now+datetime.timedelta(hours=1)).isoformat())
-   del item['slug']
+   item=dict(self.p,cpicks=0,tier='untracked',id='abcdef1234',start=(now+datetime.timedelta(hours=1)).isoformat())
+   del item['slug'],item['lead_min']
+   item['posted_at']=self.iso(-90)
    payload={'source':source,'baked_at':ts,'picks':[item]}
    (target/'pending.bin').write_text(build.seal_daily('pending',payload))
    check(self.path)
@@ -74,14 +75,39 @@ class Pending(unittest.TestCase):
     with patch.object(build,'fetch_pending',return_value=dict(source='fresh',board_baked_at=ts,by_id={item['id']:[dict(item,odds=99999)]})):
      self.assertRaises(ValueError,check,self.path,True)
  def test_evidence(self):
-  for entry in [dict(verified=False),dict(line=31),dict(odds=99),dict(odds=2000),dict(posted_at=self.iso(-129601)),dict(posted_at=self.iso(10)),dict(post_url='private'),dict(side='over')]:
+  for entry in [dict(odds=99),dict(line='x'),dict(units=0),dict(lead_min='soon'),dict(start=self.iso(-1)),dict(start=self.iso(900).replace('+00:00','')),dict(post_url='private'),dict(post_text='private'),dict(selection='see https://x.test'),dict(matchup='<b>')]:
    self.save([dict(self.p,**entry)])
-   self.assertFalse(self.read()['by_id'])
-  self.save([self.p,dict(self.p,market='moneyline',line=None)])
-  self.assertEqual(len(self.read()['by_id']['0123456789']),1)
-  self.save([dict(self.p,odds=None),dict(self.p,market='moneyline',line=None,side='away',odds=None)])
-  self.assertEqual([r['odds'] for r in self.read()['by_id']['0123456789']],[None,None])
-  with self.assertRaises(ValueError):feed.normalize({'picks':[],'board_baked_at':self.iso(0)},self.now)
+   self.assertFalse(self.read()['by_id'],entry)
+  # No line check, no minimum record and no 36 hour limit: the same open picks the TMR Pro Board lists.
+  self.save([self.p,dict(self.p,selection='other',odds=None,start=self.iso(7*86400),lead_min=None)])
+  rows=self.read()['by_id']['0123456789']
+  self.assertEqual([r['odds'] for r in rows],[-110,None])
+  self.assertIsNone(rows[1]['posted_at'])
+  with self.assertRaises(ValueError):feed.normalize({'schema':2,'picks':[],'board_baked_at':self.iso(0)},self.now)
+ def test_board_counts_and_badges(self):
+  from tools import retention as rt
+  row=lambda cid,n,u:dict(id=cid,w=n,l=0,p=0,picks=n,units=u,roi=1,tier='established' if n>=100 else 'small',name='x',bs={})
+  index=[row('a'*10,120,5.0),row('b'*10,3,1.0),row('c'*10,150,-4.0)]
+  pick=lambda s:dict(league='NBA',matchup='m',selection='secret side',bet_type='Spread',odds=None,line=None,units=None,start=self.iso(s),posted_at=None)
+  board=rt.pending_board({'by_id':{'a'*10:[pick(60),pick(5*86400),pick(-5)],'b'*10:[pick(60)],'f'*10:[pick(60)]}},index,self.now)
+  self.assertEqual([r['id'][0] for r in board],['a','b','a'])
+  counts=rt.pending_counts(board,self.now)
+  self.assertEqual(counts,{'a'*10:[2,1],'b'*10:[1,1]})
+  self.assertEqual(rt.badge_ids(index),['a'*10])
+  self.assertEqual(rt.badge_text(0,0),'')
+  self.assertEqual(rt.badge_html(0,0,'x'),'')
+  self.assertEqual(rt.badge_text(2,1),'1 Active Pending Pick Tonight')
+  self.assertEqual(rt.badge_text(3,0),'3 Active Pending Picks')
+  site=self.path/'site';(site/'data/p').mkdir(parents=True);(site/'handicappers').mkdir();(site/'reviews').mkdir()
+  for r in index:
+   (site/'data/p'/(r['id']+'.json')).write_text('{}');(site/'handicappers'/(r['id']+'.html')).write_text('<h1 class="idc">x</h1>')
+  (site/'reviews/a.html').write_text('<h1>r</h1>')
+  self.assertEqual(rt.apply_badges(site,index,counts,self.iso(0),lambda r:'handicappers/%s.html'%r['id']),1)
+  self.assertEqual(rt.review_badges(site,counts,self.iso(0)),1)
+  self.assertEqual(rt.review_badges(site,{},self.iso(0)),0)
+  out=''.join(p.read_text() for p in site.rglob('*') if p.is_file())
+  for word in ('secret side','NBA','Spread'):self.assertNotIn(word,out)
+  self.assertEqual((site/'data/p'/('c'*10+'.json')).read_text(),'{}')
  def test_maintenance_after_one_sport(self):
   def sport(cid,n,names):
    if cid==ct.SPORTS[0][1]:

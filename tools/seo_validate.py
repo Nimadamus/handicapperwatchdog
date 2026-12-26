@@ -1,6 +1,9 @@
 """Validate preview profile pages + measure text uniqueness.  python tools/seo_validate.py <site_off> <site_on> [--out file]
 Indexable set = profile pages without a noindex robots tag in the ON build (same ids compared in the OFF build)."""
-import collections, glob, hashlib, itertools, json, os, re, statistics, sys
+import collections, hashlib, itertools, json, os, re, statistics, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import capper_slugs
 
 off, on = sys.argv[1], sys.argv[2]
 ROOT = 'https://handicapperwatchdog.com/'
@@ -32,12 +35,13 @@ def shingles(t, k=5):
     return {hash(tuple(w[i:i + k])) for i in range(len(w) - k + 1)}
 
 
-ids = sorted(os.path.basename(p)[:-5] for p in glob.glob(on + '/handicappers/*.html') if not p.endswith('index.html') and 'noindex' not in read(p))
+PAGES = {site: capper_slugs.page_files(site) for site in (off, on)}
+ids = sorted(cid for cid, rel in PAGES[on].items() if 'noindex' not in read(on + '/' + rel))
 fails = collections.defaultdict(list)
 titles = collections.Counter()
 res = {}
 for cid in ids:
-    h = read('%s/handicappers/%s.html' % (on, cid))
+    h = read(on + '/' + PAGES[on][cid])
     t = re.search(r'<title>(.*?)</title>', h, re.S)
     d = re.search(r'<meta name="description" content="([^"]*)"', h)
     h1 = re.findall(r'<h1[ >].*?</h1>', h, re.S)
@@ -47,7 +51,7 @@ for cid in ids:
     if not t or len(t) > 70: fails['title_missing_or_over_70'].append(cid)
     if not d or not (60 <= len(d.group(1)) <= 160): fails['description_len_not_60_160'].append(cid)
     if len(h1) != 1: fails['h1_count_%d' % len(h1)].append(cid)
-    if can != [ROOT + 'handicappers/%s.html' % cid]: fails['canonical'].append(cid)
+    if can != [ROOT + re.sub(r'index\.html$', '', PAGES[on][cid])]: fails['canonical'].append(cid)
     lds = re.findall(r'<script type="application/ld\+json">(.*?)</script>', h, re.S)
     types = []
     try:
@@ -67,7 +71,7 @@ dups = {t: c for t, c in titles.items() if c > 1}
 
 
 def measure(site, label):
-    txt = {cid: main_text(read('%s/handicappers/%s.html' % (site, cid))) for cid in ids}
+    txt = {cid: main_text(read(site + '/' + PAGES[site][cid])) for cid in ids}
     sent = {cid: sentences(t) for cid, t in txt.items()}
     cnt = collections.Counter(s for v in sent.values() for s in set(v))
     cntm = collections.Counter(mask(s) for v in sent.values() for s in set(v))

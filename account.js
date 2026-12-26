@@ -37,7 +37,7 @@
     var n = s.follows || 0, list = [
       [n >= 3, n >= 3 ? 'You follow ' + n + ' accounts.' : 'Follow 3 accounts you read. Open any profile from the <a href="cappers.html" style="text-decoration:underline">rankings</a> and press Follow.' + (n ? ' (' + n + ' so far)' : '')],
       [!!s.digest, s.digest ? 'Weekly email is on.' : 'Turn on the free weekly email above. It lands every Monday with graded results only.'],
-      s.pro ? [true, 'Pro is active: your <a href="dashboard.html" style="text-decoration:underline">dashboard</a> has the open contest picks, your watchlist and its results.']
+      s.pro ? [true, 'Pro is active: your <a href="dashboard.html" style="text-decoration:underline">dashboard</a> has the pending picks, your watchlist and its results.']
             : [false, 'Compare records before you pay anyone: <a href="compare.html" style="text-decoration:underline">compare two accounts</a>, then see what <a href="pricing.html" style="text-decoration:underline">Watchdog Pro</a> opens.']
     ];
     var done = list.filter(function (x) { return x[0]; }).length;
@@ -85,7 +85,7 @@
         var sg = function (v, dd, suf) { v = metric(v); if (v === null) return 'N/A'; return (v > 0 ? '+' : v < 0 ? '&minus;' : '') + Math.abs(v).toFixed(dd) + (suf || ''); };
         var cards = ids.map(function (id) { return by[id]; }).filter(Boolean).sort(function (a, b) { return String(b.last_pick || '').localeCompare(String(a.last_pick || '')); }).map(function (c) {
           var nm = esc(c.name || ('#' + String(c.id).slice(0, 6).toUpperCase()));
-          var head = c.profile ? '<a href="handicappers/' + encodeURIComponent(c.id) + '.html"><b>' + nm + '</b></a>' : '<b>' + nm + '</b>';
+          var head = c.profile ? '<a href="handicappers/' + (c.u ? c.u + '/' : encodeURIComponent(c.id) + '.html') + '"><b>' + nm + '</b></a>' : '<b>' + nm + '</b>';
           return '<div style="border:1px solid var(--line,#e3e6eb);border-radius:10px;padding:12px">' + head +
             '<div style="font-size:18px;font-weight:700;margin:4px 0">' + sg(c.units, 2, 'u') + '</div><span class="muted small">' +
             esc(c.w + '-' + c.l + (c.p ? '-' + c.p : '')) + ', ' + (+c.picks || 0).toLocaleString() + ' graded picks, ROI ' + sg(c.roi, 1, '%') +
@@ -147,7 +147,7 @@
       (s.status && s.status !== 'none' ? (STATUS_WORDS[s.status] || 'Not active') : 'No subscription');
     box.innerHTML = '<div class="ph"><h1>Your account</h1><span class="lock">' + (s.pro ? 'Watchdog Pro' : 'Free') + '</span></div><div class="pb">' +
       (msg ? '<div class="notice ok">' + esc(msg) + '</div>' : '') +
-      (s.pro ? '<div class="row" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px"><a class="btn pro" href="dashboard.html">Open your dashboard</a><a class="btn ghost" href="top-picks.html">Open contest picks</a></div>' : '') +
+      (s.pro ? '<div class="row" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px"><a class="btn pro" href="dashboard.html">Open your dashboard</a><a class="btn ghost" href="top-picks.html">Pending picks</a></div>' : '') +
       '<ul class="facts"><li><span>Email</span><b>' + esc(s.email) + '</b></li><li><span>Plan</span><b>' + (s.plan === 'lifetime' ? 'Lifetime, $499 once' : s.plan === 'annual' ? '$499 a year' : s.plan === 'monthly' ? '$49.99 a month' : 'None') + '</b></li>' +
       '<li><span>Status</span><b>' + status + '</b></li><li><span>Following</span><b>' + (s.follows || 0) + ' accounts</b></li></ul>' +
       '<div class="notice" style="margin-top:14px"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="dg"' + (s.digest ? ' checked' : '') + '><span><b>Free weekly email</b><br><span class="muted small">Every Monday: graded results of the accounts you follow, plus the best and worst records of the week. Never picks before a game.</span></span></label>' +
@@ -155,6 +155,7 @@
       '<form id="ef" class="row" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px"><input id="ne" type="email" required placeholder="New email address" autocomplete="email" aria-label="New email address"><button class="btn ghost" type="submit">Change email</button><p class="muted small" id="emsg" style="flex-basis:100%;margin:0"></p></form>' +
       '<div id="gs">' + steps(s) + '</div>' +
       '<div id="fw"></div>' +
+      '<p class="muted small" id="tmrnote" style="margin:14px 0 0"><b>Handicapper Watchdog and TrustMyRecord</b> have the same operator. This account and plan cover Handicapper Watchdog. To keep a graded record of your own picks, use <a href="https://trustmyrecord.com/">TrustMyRecord</a>, which has its own sign in and billing.</p>' +
       (s.pro && s.cancel_at_period_end ? '<div class="notice">Renewal is off and you will not be charged again. Pro stays open until ' + day(s.period_end) + '. To keep it after that, turn renewal back on in Manage billing.</div>' : '') +
       (s.payment_failed ? '<div class="notice">Your last payment did not go through. Update your card in billing to keep Pro.</div>' : '') +
       '<div class="row" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">' + (s.pro || s.status && s.status !== 'none' ? '' : '<a class="btn pro" href="pricing.html">Get Watchdog Pro</a>') +

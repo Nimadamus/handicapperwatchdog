@@ -302,6 +302,7 @@ a.kp:hover{border-color:var(--edge2);background:var(--card2)}
 .journeyRecord{justify-content:space-between;margin:16px 0 12px;padding:15px;background:#09192b;border-radius:12px}
 .journeyRecord b,.journeyRecord span{display:block}
 .journeyLinks{gap:18px}
+.pendlead .journeyActions{margin-top:14px}
 .journeyLinks a,.journeyLinks button,.journeyClose{color:#78d6ff;font:inherit;font-size:14px;background:none;border:0;cursor:pointer;padding:5px 0}
 .journeyClose{position:absolute;top:8px;right:8px;width:36px;font-size:22px}
 @media(max-width:540px){.journeyActions,.journeyActions .btn{width:100%}.journeyActions .btn{min-height:42px}}

@@ -21,7 +21,7 @@ class PreviewPrivacy(unittest.TestCase):
         self.summary, self.profile = summary, profile
         _, self.sample = build.preview_candidate(summary, self.history, profile, {}, None,
                                                   build._ts('2026-09-11T00:00:00Z'))
-        self.public = dict(profile, ledger=rows[:10], gated=True)
+        self.public = audit.retention.gate_public(dict(profile, ledger=rows[:10], gated=True))
 
     def candidate(self, best=None, **change):
         summary = dict(self.summary, **change)

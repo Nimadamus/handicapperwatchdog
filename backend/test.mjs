@@ -9,7 +9,7 @@ import { readFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handle, entitlement, verifyStripeSignature, phantomPath, cleanPrefs, useSummary } from './core.mjs';
+import { handle, entitlement, verifyStripeSignature, phantomPath, cleanPrefs, useSummary, memberUse } from './core.mjs';
 
 const SITE = 'https://handicapperwatchdog.com';
 const enc = new TextEncoder();
@@ -848,9 +848,25 @@ test('Pro usage is counted once per account, kind and day, and reported as count
   for (const id of ['pending', 'pending', '0123456789', 'abcdefabcd', 'consensus-' + new Date().toISOString().slice(0, 10).replace(/-/g, '')]) await t.call('GET', '/api/pro/key?id=' + id);
   const keys = [...t.env.KV.m.keys()].filter((k) => k.startsWith('use:'));
   assert.equal(keys.length, 1);
-  assert.deepEqual(Object.values(JSON.parse(t.env.KV.m.get(keys[0]).val))[0].sort(), ['board', 'consensus', 'profile']);
+  const row = Object.values(JSON.parse(t.env.KV.m.get(keys[0]).val))[0];
+  assert.deepEqual(row.k.sort(), ['consensus', 'pending', 'profile']); assert.equal(row.n, 1);
   assert.deepEqual(useSummary({ a: { x: ['board'], y: ['profile'] }, b: { x: ['board'] } }),
-    { subscribers: 2, returned_2_days: 1, returned_5_days: 0, board: 1, profile: 1, consensus: 0 });
+    { subscribers: 2, returned_2_days: 1, returned_5_days: 0, board: 1, profile: 1, consensus: 0, pending: 0 });
+});
+
+test('member usage report: token only, no personal details, idle paying members first', async () => {
+  const t = setup({ ALERTS_TOKEN: 'tok' }); await subscribe(t);
+  await t.call('GET', '/api/me'); await t.call('GET', '/api/me'); await t.call('GET', '/api/pro/key?id=pending');
+  assert.equal((await t.call('GET', '/api/ev/summary?members=1')).status, 401);
+  const r = await t.call('GET', '/api/ev/summary?members=1&days=30', undefined, { 'x-alerts-token': 'tok' });
+  const text = typeof r.text === 'string' ? r.text : JSON.stringify(r.body ?? r.json ?? r.data);
+  assert.doesNotMatch(text, /@|cus_|sub_|"email"/);
+  const m = JSON.parse(text).members;
+  assert.equal(m.length, 1); assert.equal(m[0].visits, 1); assert.equal(m[0].idle, false); assert.equal(m[0].never_opened_pending, false);
+  const T = 1782000000, pay = (id, x) => ({ id, email: id + '@x.test', status: 'active', plan: 'monthly', period_end: T + 5 * 86400, ...x });
+  const rows = memberUse([pay('busy', {}), pay('gone', {}), pay('free', { status: 'none' })], { '2026-06-20': { busy: { k: ['pending'], n: 3, s: 1, l: T } }, '2026-06-01': { gone: ['board'] } }, T);
+  assert.deepEqual(rows.map((x) => [x.id, x.idle, x.visits]), [['gone', true, 1], ['busy', false, 3]]);
+  assert.doesNotMatch(JSON.stringify(rows), /@/);
 });
 
 // ---------- customer lifecycle ----------

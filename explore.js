@@ -139,7 +139,7 @@
   function lockedBlock() {
     var items = [['Global date range', 'Every panel recomputes for the dates you pick'], ['Daily, weekly, monthly, yearly', 'Period table from the pick ledger'], ['Drawdown and underwater chart', 'Peak to trough, longest time under water'],
       ['Rolling 10 / 25 / 50 / 100', 'Win rate over each run of picks'], ['Streak history by category', 'Best, worst and current run in each sport, bet type and side'], ['Team drill-down', 'Every pick on one team, by bet type'], ['Profit factor and volatility', 'Plus biggest win, biggest loss, average odds on wins and losses']];
-    return '<section class="prolock" id="explore-lock" style="margin-top:12px"><div><span class="lock">Watchdog Pro</span><h2>Slice this record any way you like</h2><p class="muted">The record, units, ROI, 7/30/90 day form, sport and bet type splits stay free. Pro recomputes the whole profile from the full graded pick log.</p></div><ul>' +
+    return '<section class="prolock" id="explore-lock" style="margin-top:12px"><div><span class="lock">Watchdog Pro</span><h2>Slice this record any way you like</h2><p class="muted">The record, units, ROI, 7 and 30 day form and the 10 latest graded picks stay free. Pro shows every split and recomputes the whole profile from the full graded pick log.</p></div><ul>' +
       items.map(function (i) { return '<li><b>' + i[0] + '</b><span>' + i[1] + '</span></li>'; }).join('') + '</ul><a class="btn pro" href="pricing.html">View Watchdog Pro</a></section>';
   }
   function controls(asc) {

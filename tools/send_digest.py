@@ -62,7 +62,7 @@ def new_reviews(days=7):
 def line_for(c, week):
     src = f" ({c['src']})" if c.get('src') else ''
     return (f"{c.get('name') or ('#' + c['id'][:6].upper())}{src}\n  {week}\n  All time: {rec(c['w'], c['l'], c.get('p', 0))}, "
-            f"{units(c.get('units', 0))} over {c['picks']:,} graded picks\n  {SITE}/handicappers/{c['id']}.html")
+            f"{units(c.get('units', 0))} over {c['picks']:,} graded picks\n  {SITE}/handicappers/{c['u'] + '/' if c.get('u') else c['id'] + '.html'}")
 
 
 def week_of(c):
