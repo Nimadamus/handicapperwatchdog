@@ -10,6 +10,8 @@
 // key (HMAC(HWD_PRO_KEY, 'capper:' + id)) and the eligible pending picks under HMAC(HWD_PRO_KEY, 'pending'); this API
 // only hands those keys to a signed in subscriber. No plan ever receives a handicapper name, handle or account link.
 
+import { adminReports, publicReports } from './reports.mjs';
+
 const enc = new TextEncoder();
 const DAY = 86400;
 const GRACE_DAYS = 3;          // past_due keeps access this long past the period end while Stripe retries
@@ -864,6 +866,8 @@ Or turn them off from ${site}/account.html`);
 // The site is static on GitHub Pages and the API answers on api.handicapperwatchdog.com, so the site's own origin gets
 // credentialed CORS. Any other origin gets no CORS headers (and its POSTs are refused below).
 export async function handle(req, env, deps = { fetch }) {
+  const moderation = await adminReports(req, env, deps);   // before CORS: the site origin never gets to read it
+  if (moderation) return moderation;
   const origin = req.headers.get('origin');
   const site = new URL(env.SITE_URL || req.url).origin;
   const cors = origin && origin === site && origin !== new URL(req.url).origin;
@@ -887,6 +891,8 @@ async function route(req, env, deps) {
   const site = env.SITE_URL || url.origin;
   try {
     if (path === '/api/webhook' && req.method === 'POST') return await onWebhook(req, env, deps);
+    const reports = await publicReports(req, env, deps, path);
+    if (reports) return reports;
     if (path === '/api/alerts/run' && req.method === 'POST') {
       const t = req.headers.get('x-alerts-token') || '';
       if (!env.ALERTS_TOKEN || !safeEqual(t, env.ALERTS_TOKEN)) return err(401, 'no');
