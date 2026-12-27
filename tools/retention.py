@@ -121,27 +121,3 @@ def apply_badges(site, index, counts, at, page_of):
                     f.write(html)
                 done += 1
     return done
-
-
-def review_badges(site, counts, at):
-    """The same real total on the review hub and on reviews that link a tracked profile. Never written when the total is 0."""
-    n, t = sum(v[0] for v in counts.values()), sum(v[1] for v in counts.values())
-    if n <= 0:
-        return 0
-    folder, done = os.path.join(site, 'reviews'), 0
-    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else ():
-        path = os.path.join(folder, name)
-        if not name.endswith('.html'):
-            continue
-        with open(path, encoding='utf-8', newline='') as f:
-            html = f.read()
-        if 'http-equiv="refresh"' in html or 'pendbadge' in html:
-            continue
-        tag = '<p class="pendline">%s <span class="muted small">across every tracked handicapper, not a pick from this service.</span></p>' % (
-            badge_html(n, t, at, '../pricing.html?src=review_badge'))
-        html, k = re.subn(r'(</h1>(?:\s*<p[^>]*>.*?</p>)?)', lambda m: m.group(1) + tag, html, count=1, flags=re.S)
-        if k:
-            with open(path, 'w', encoding='utf-8', newline='') as f:
-                f.write(html)
-            done += 1
-    return done

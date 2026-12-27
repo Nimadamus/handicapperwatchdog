@@ -35,7 +35,7 @@ import comparisons
 import guide_facts
 import pro_card
 import publisher
-from tools.retention import apply_badges, gate_public, pending_board, pending_counts, review_badges
+from tools.retention import apply_badges, gate_public, pending_board, pending_counts
 import study_share
 import review_framework as research_ui
 
@@ -46,7 +46,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.cache', 'profiles')
 SITE = os.path.join(HERE, '_site')
 STATIC = ('research_math.js', 'luck_calculator.js', 'luck_calculator.css', 'research_tools.js', 'research_tools.css', 'community-review.js', 'sportsbook-comparison.js', 'site-search.js', 'directory.js', 'index.html', 'home.css', 'arena.css', 'arena.js', 'watchdog-gold.png', 'watchdog-gold.webp', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'ranked-pending.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
-          'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'favicon.ico', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'review2.js', 'review-stadium.webp', 'CNAME', 'robots.txt', 'llms.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
+          'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'favicon.ico', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'review2.js', 'review-live.js', 'review-stadium.webp', 'CNAME', 'robots.txt', 'llms.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
 PROFILE_TTL = int(os.environ.get('HWD_PROFILE_TTL', str(6 * 3600)))
 MAX_FETCH = int(os.environ.get('HWD_MAX_FETCH', '400'))
 try:  # Pacific time with daylight saving; the fixed offset is a fallback only
@@ -3317,7 +3317,7 @@ def _compare_rows(v2):
     return rows
 
 
-def _write_compare(out_reviews, v2, leaders=()):
+def _write_compare(out_reviews, v2):
     rows = _compare_rows(v2)
     if not rows:
         return None
@@ -3366,10 +3366,10 @@ document.getElementById('cmpq').addEventListener('input', function () {
   document.getElementById('cmpnone').hidden = n > 0;
 });
 </script>
-<script type="application/ld+json">%s</script>""" % (_esc(answer), pro_card.mid_table(len(rows), leaders), body_rows, comparisons.grid(v2), ''.join(
+<script type="application/ld+json">%s</script>""" % (_esc(answer), pro_card.mid_table(len(rows)), body_rows, comparisons.grid(v2), ''.join(
         '<details class="faq"><summary>%s</summary><p>%s</p></details>' % (_esc(q), _esc(a)) for q, a in faq),
         pro_card.end([('', False)] * 3, heading='Compare them with a tracked record', follow='#fmail'), ld)
-    html = _document(1, 'reviews/', title, desc, url, body).replace('</head>', '<link rel="stylesheet" href="../review2.css?v=1227a">\n</head>', 1)
+    html = _document(1, 'reviews/', title, desc, url, body).replace('</head>', '<link rel="stylesheet" href="../review2.css?v=1227b">\n</head>', 1)
     with open(os.path.join(out_reviews, 'compare-paid-pick-services.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)
     return html
@@ -3408,7 +3408,7 @@ def _write_editorial(site, cappers=None):
     v2_stats = reviewv2.board_stats(cappers or [])
     logo_path = root / 'review_logos.json'
     v2_ctx = {'logos': json.loads(logo_path.read_text(encoding='utf-8')) if logo_path.is_file() else {}, 'cappers': cappers or [], 'who': _who,
-              'labels': {r['slug']: r.get('verdict') for r in reviews['reviews']}, 'v': '?v=1227a',
+              'labels': {r['slug']: r.get('verdict') for r in reviews['reviews']}, 'v': '?v=1227b',
               'v2': v2, 'heads': review_links.page_heads(site)}  # guides and research pages are already written
     if os.path.isdir(os.path.join(HERE, 'logos')):   # seller logos shown on the review pages
         shutil.copytree(os.path.join(HERE, 'logos'), os.path.join(site, 'logos'), dirs_exist_ok=True)
@@ -3649,11 +3649,10 @@ def _write_editorial(site, cappers=None):
     with open(os.path.join(out_reviews, 'how-we-rate.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(rate_html)
 
-    leaders = pro_card.leaders(cappers, _who)
-    compare_html = _write_compare(out_reviews, v2, leaders)
+    compare_html = _write_compare(out_reviews, v2)
     if compare_html:
         written.append(compare_html)
-    written.extend(comparisons.write(out_reviews, v2, _document, reviewv2.logo, v2_ctx['logos'], v2_ctx['v'], leaders))
+    written.extend(comparisons.write(out_reviews, v2, _document, reviewv2.logo, v2_ctx['logos'], v2_ctx['v']))
     index_body = '''<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span aria-current="page">Reviews</span></nav>
 <header class="edhero">
 <div>
@@ -3673,7 +3672,7 @@ def _write_editorial(site, cappers=None):
 <div class="fld"><label for="revfilter">Evidence in the review</label>
 <select id="revfilter"><option value="">All services</option><option value="buyers">Customer reports</option><option value="forum">Forum discussion</option><option value="tracked">Watchdog graded plays</option><option value="reconstructed">Reconstructed records</option><option value="none">No Watchdog play log</option></select></div>
 <button class="btn" type="button" id="revreset">Clear filters</button></div>
-<p id="revcount" role="status"></p>
+<p id="revcount" role="status">%s</p>
 <details class="disclosure revwhy" id="why-no-rating"><summary>Why there is no numerical rating</summary><p class="muted">%s</p><p class="muted">Customer reports describe first-hand experiences. We count entries, and cannot independently confirm every purchase. A graded sample may cover only public picks.</p></details>
 <div class="revgrid" id="revgrid">%s</div>
 %s
@@ -3709,7 +3708,7 @@ def _write_editorial(site, cappers=None):
   });
   refresh();
 })();
-</script>''' % ('Find paid picks, newsletters and marketplaces by name or website. Filter by the evidence available for each service.', len(cards), _esc(reviews['unrated_note']), ''.join(cards), comparisons.grid(v2))
+</script>''' % ('Find paid picks, newsletters and marketplaces by name or website. Filter by the evidence available for each service.', len(cards), '%d of %d services' % (len(cards), len(cards)), _esc(reviews['unrated_note']), ''.join(cards), comparisons.grid(v2))
     communities = json.loads((root / 'communities.json').read_text(encoding='utf-8'))
     community_html = research_ui.community_comparison(communities)
     if community_html:
@@ -4953,12 +4952,12 @@ def _security_meta(site):
 
 def finish_retention(site, index, counts, baked_at, slugs, meta):
     """After the sitemap is written, so a changing count never makes a page look newly edited."""
-    from tools import capper_slugs, llms, luck_page
+    from tools import capper_slugs, llms, luck_page, review_live
     luck_page.finish(site, len(_established(index)), meta)
     if counts and baked_at:
         n = apply_badges(site, index, counts, baked_at, capper_slugs.file_of)
-        m = review_badges(site, counts, baked_at)
-        print('pending counts shown on %d profiles and %d review pages' % (n, m))
+        print('pending counts shown on %d profiles' % n)
+    print('live number boxes on %d review pages' % review_live.write(site, index, _who, counts, baked_at))
     llms.write(site, index, _who, meta)
     print('readable links written into %d pages' % capper_slugs.link_pages(site, slugs))
 

@@ -776,9 +776,9 @@ table.cmpt th{text-align:right;white-space:normal;vertical-align:bottom}table.cm
 .directory-head summary{cursor:pointer;margin-top:16px;font-weight:600}
 .directory-head .eyebrow,.research-nav a,.directory-head a{color:#80d7ff}
 .directory-head .directory-compare{display:inline-block;color:#07172c;background:#68cfff;padding:12px 16px;border-radius:9px;font-weight:750}
-body:has(.research-nav) .edhero h1{font-family:var(--font);font-weight:800}
+body:has(.research-nav) .edhero h1,#pick-services .edhero h1{font-family:var(--font);font-weight:800}
 @media(max-width:650px){
- body:has(.research-nav) .edhero{padding:16px;gap:12px}
+ body:has(.research-nav) .edhero,#pick-services .edhero{padding:16px;gap:12px}
  body:has(.research-nav) .plate{padding:12px}
  body:has(.research-nav) .plate .mono{float:right}
 }
@@ -1267,6 +1267,7 @@ table.gtab td[data-l]::before{content:attr(data-l);float:left;width:116px;margin
 .pendbadge{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 10px;max-width:100%;margin:10px 0 2px;padding:8px 14px;border:1px solid rgba(92,200,255,.55);border-radius:12px;background:rgba(92,200,255,.1);color:var(--ink);font-size:14px;line-height:1.35;text-decoration:none}
 .pendbadge b::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--accent2)}
 .pendbadge span{color:#5cc8ff;font-weight:600}.pendbadge:hover{background:rgba(92,200,255,.18)}
+.pendbadge[data-live] b{min-width:min(18em,100%)}@media(max-width:480px){.pendbadge[data-live]{display:flex}.pendbadge[data-live] b{flex:0 0 100%;white-space:nowrap;font-size:clamp(11.5px,4vw,14px)}}
 .pendline{margin:12px 0}.pendline .small{display:block;margin-top:4px}.splitlock{margin:10px 0}
 .gradedbox{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--s1)}
 .gradedbox>*{min-width:0}.gradedbox h2{margin:0 0 6px;font-size:22px}.gradedbox img{display:block;max-width:100%;height:auto;margin-top:12px}
