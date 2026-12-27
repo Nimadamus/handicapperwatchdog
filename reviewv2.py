@@ -11,6 +11,7 @@ import comparisons
 import pro_card
 import publisher
 import review_links
+from tools import review_live
 
 
 def E(s):
@@ -455,19 +456,6 @@ def facts(rev):
     return out
 
 
-def tracked_cards(slug, cappers, who):
-    """Three established board records, a different slice on each review. Board numbers only."""
-    pool = sorted((c for c in cappers or [] if (c.get('picks') or 0) >= 250 and c.get('roi') is not None and c.get('units') is not None and c.get('profile') and not c.get('basic')),
-                  key=lambda c: (-c['picks'], c['id']))[:90]
-    if len(pool) < 3:
-        return ''
-    at = zlib.crc32(slug.encode()) % len(pool)
-    pick = [pool[(at + i * (len(pool) // 3)) % len(pool)] for i in range(3)]
-    return '<div class="tcards">%s</div>' % ''.join(
-        '<a href="../handicappers/%s.html"><span>Tracked profile</span><b>%s</b><dl><div><dt>Picks</dt><dd>%s</dd></div><div><dt>Units</dt><dd class="%s">%s</dd></div><div><dt>ROI</dt><dd class="%s">%s%%</dd></div></dl></a>' % (
-            E(c['id']), E(who(c)), '{:,}'.format(c['picks']), pnl(c['units']), num(c['units'], 1), pnl(c['roi']), num(c['roi'], 1)) for c in pick)
-
-
 REPORT_GROUPS = (
     ('buyers', 'Customer reports', ('Customer report',)),
     ('forum', 'Forum discussion', ('Forum post', 'Forum allegation')),
@@ -577,11 +565,11 @@ def render(rev, st, names, document, ctx=None):
     verdict = ('<section class="split" id="verdict"><div class="edsec good"><h2>%sStrengths</h2><ul>%s</ul></div>'
                '<div class="edsec bad"><h2>%sConcerns</h2><ul>%s</ul></div></section>') % (
         icon('plus'), ''.join('<li>%s</li>' % E(x) for x in rev['strengths']), icon('minus'), ''.join('<li>%s</li>' % E(x) for x in rev['concerns']))
-    cards = tracked_cards(rev['slug'], ctx.get('cappers'), ctx.get('who'))
+    cards = review_live.cards(zlib.crc32(rev['slug'].encode()))
     check = ('<section class="panel edcard" id="before"><h2>Before you pay any handicapper</h2><ol class="chk">%s</ol>'
              '<p class="small more"><a href="../learn/scam-handicapper-red-flags.html">Scam red flags</a> · <a href="../learn/break-even-win-rate.html">Break even win rates</a></p></section>') % (
         ''.join('<li>%s</li>' % E(x) for x in rev['checklist']))
-    offer_mid = pro_card.mid(rev, pro_card.leaders(ctx.get('cappers'), ctx.get('who')))
+    offer_mid = pro_card.mid(rev)
     offer_end = pro_card.end([(rev['name'], bool(rev['our_data'].get('matched')))], cards, 'Compare %s with a tracked record' % E(rev['name']))
     faq = '<section class="panel edcard" id="faq"><h2>Common questions</h2><div class="faqs">%s</div></section>' % ''.join(
         '<details class="faq" open><summary>%s</summary><p>%s</p></details>' % (E(q), E(a)) for q, a in rev['faq'])

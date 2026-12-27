@@ -133,16 +133,16 @@
   "price": "$9.99 a week (app) to $199.99 a year; Black Friday sale to 3 Dec 2026; Platinum $349",
   "year": "199.99"
  },
+ "docs-sports": {
+  "policy": "credit",
+  "terms": "Free extension or account credit. No cash refund terms found",
+  "price": "$25 a day to $850 a season (20 Nov 2026)"
+ },
  "docs-sports-ai": {
   "policy": "no_refunds",
   "terms": "None stated for AI-v3. Site terms: no refunds once delivered",
   "price": "$89 for 3 days to $595 for 30 days (unchanged since at least Feb 2026)",
   "month": "595"
- },
- "docs-sports": {
-  "policy": "credit",
-  "terms": "Free extension or account credit. No cash refund terms found",
-  "price": "$25 a day to $850 a season (20 Nov 2026)"
  },
  "dpatt-sports-picks": {
   "policy": "none_found",
@@ -770,11 +770,21 @@
   "terms": "None. \"No refunds, but credit applied in specific individual cases\"",
   "price": "$30 a pick. VIP email packages by request, price not shown"
  },
+ "whop-sports-betting": {
+  "policy": "no_refunds",
+  "terms": "None from Whop. Refunds depend on the seller's policy; a claim can be opened in the Resolution Center within 120 days of a payment",
+  "price": "Set by each seller. One large capper store listed $50.00 for 1 day on 27 Dec 2026. Reddit buyers report $400 a month for the same kind of access, and another service was quoted at $200 a fortnight. Whop's listed processing fee to sellers is 2.7% + $0.30 on domestic cards"
+ },
  "will-rogers": {
   "policy": "credit",
   "terms": "Costs extra and repays only in WagerTalk credit, not cash. All sales final",
   "price": "From $5.00 a single play (list $25.00) up to $1,999.00 for a full year of all access",
   "year": "1,999.00"
+ },
+ "winible": {
+  "policy": "no_refunds",
+  "terms": "None. \"ALL SALES OF WINIBLE PURCHASES (AS DESCRIBED IN SECTION 1) ARE FINAL AND NON-REFUNDABLE.\"",
+  "price": "Set by each seller. On four stores we opened, from $10 a day to $4,499.99 for lifetime access. Winible keeps a 15% platform fee from the seller"
  },
  "winners-and-whiners": {
   "policy": "credit",

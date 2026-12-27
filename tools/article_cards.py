@@ -630,6 +630,25 @@ def _(p):
     return c, 'Chance that pure coin flips win 60 or more of 100 picks: %.1f%%.' % (100 * sum(q[k:]))
 
 
+def _review(p):
+    """A review with a "card" block in its content file gets its own picture: up to three facts stated on that page."""
+    with open(os.path.join(os.path.dirname(_HERE), 'content', 'reviews_v2', p.name + '.json'), encoding='utf-8') as f:
+        rev = json.load(f)
+    card = rev['card']
+    c = Card(card['headline'], 'SERVICE REVIEW', 'Checked %s. Every fact is sourced on the page.' % rev['checked'], DARK)
+    c.tiles(card['tiles'], 3, y0=c.top + 34, y1=530, big=62)
+    return c, '%s review: %s.' % (rev['name'], '; '.join(t[0] + (' ' if t[0][0].isdigit() else ': ') + ' '.join(t[1:]) for t in card['tiles']))
+
+
+def _review_cards():
+    out = []
+    for f in sorted(glob.glob(os.path.join(os.path.dirname(_HERE), 'content', 'reviews_v2', '*.json'))):
+        with open(f, encoding='utf-8') as h:
+            if json.load(h).get('card'):
+                out.append(os.path.basename(f)[:-5])
+    return out
+
+
 def _weekly(p):
     rows = p.table('League', 'Picks graded', 'Combined units')
     rows.sort(key=lambda r: -num(r['Combined units']))
@@ -643,7 +662,7 @@ def _weekly(p):
 
 def draw(path, site):
     p = Page(path, site)
-    fn = _weekly if p.name.startswith('weekly-') else _CARDS.get(p.key) or _CARDS.get('research/' + p.name)
+    fn = _review if p.key.startswith('reviews/') else _weekly if p.name.startswith('weekly-') else _CARDS.get(p.key) or _CARDS.get('research/' + p.name)
     if not fn:
         raise ValueError('no card drawn for this page yet')
     return (p,) + fn(p)
@@ -651,7 +670,8 @@ def draw(path, site):
 
 def _targets(site):
     out = sorted(glob.glob(os.path.join(site, 'research', '*.html')) + glob.glob(os.path.join(site, 'learn', '*.html')))
-    return out + [f for f in (os.path.join(site, 'luck-calculator.html'),) if os.path.isfile(f)]
+    out += [os.path.join(site, 'reviews', s + '.html') for s in _review_cards()]
+    return [f for f in out + [os.path.join(site, 'luck-calculator.html')] if os.path.isfile(f)]
 
 
 def apply(site):
