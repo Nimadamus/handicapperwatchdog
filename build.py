@@ -33,6 +33,7 @@ from datetime import datetime, timezone, timedelta
 
 import comparisons
 import guide_facts
+import pro_card
 import publisher
 from tools.retention import apply_badges, gate_public, pending_board, pending_counts, review_badges
 import study_share
@@ -829,8 +830,15 @@ _SITEMAP = (
 )
 _MARKERS = {
     'index.html': ('board', 'pending', 'jsonld', 'recent', 'stats', 'books3', 'bookchk', 'sportbar'),
-    'cappers.html': ('fresh', 'rows', 'pending', 'jsonld', 'sportnav'),
+    'cappers.html': ('fresh', 'rows', 'pending', 'jsonld', 'sportnav', 'alerts'),
 }
+def _rank_alerts():
+    """The free weekly email form review pages already carry, as the free option under the rankings."""
+    import reviewv2
+    return (reviewv2.ALERTS.replace('src="../pro.js"', 'src="pro.js"').replace('Get new reviews by email', 'Not ready to pay? Get the free weekly email')
+            .replace('Follow any tracked account from its profile', 'Follow any account from its free profile'))
+
+
 # Sport pages need a real sample. A 21 pick hot streak never leads a sport page.
 _SPORT_MIN = 30
 _SPORT_PAGE_MIN = 5
@@ -3309,7 +3317,7 @@ def _compare_rows(v2):
     return rows
 
 
-def _write_compare(out_reviews, v2):
+def _write_compare(out_reviews, v2, leaders=()):
     rows = _compare_rows(v2)
     if not rows:
         return None
@@ -3341,11 +3349,12 @@ def _write_compare(out_reviews, v2):
 <div class="pagehead"><div><div class="eyebrow">Compare</div><h1>Paid pick services compared</h1>
 <p class="sportanswer">%s</p>
 <p class="muted">Listed by name, not ranked. Each row comes from our review, where the sources are linked. Prices and terms were read on the date shown and can change.</p></div></div>
-<aside class="sportoffer" aria-label="Free rankings"><p><b>Want records you can check?</b> Our free rankings grade picks from public posts made before the game.</p><a class="btn" href="../cappers.html">Open the free rankings</a></aside>
+%s
 <div class="fld revsearch"><label for="cmpq">Find a service</label><input id="cmpq" placeholder="Search a name"></div>
 <section class="panel" style="margin-bottom:18px"><div class="tw"><table class="cmp"><thead><tr><th class="l">Service</th><th class="l">Price seen</th><th class="l">Guarantee or refunds</th><th class="l">Public record found</th><th class="l">Plays we graded</th><th class="l">Checked</th></tr></thead><tbody id="cmprows">%s</tbody></table></div><p class="muted pb" id="cmpnone" hidden>No service by that name in this table. <a href="./">Search all reviews</a>.</p></section>
 %s
 <section class="panel edcard"><h2>Before you pay</h2><div class="faqs">%s</div></section>
+%s
 <p class="muted small">A service is listed when our review has a price, its refund or guarantee terms, and what we found of its record. <a href="./">All reviews</a> · <a href="../how-we-grade.html">How a record is graded</a> · <a href="../learn/">Guides</a> · <a href="../pricing.html">Watchdog Pro</a>. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
 <script>
 document.getElementById('cmpq').addEventListener('input', function () {
@@ -3357,9 +3366,10 @@ document.getElementById('cmpq').addEventListener('input', function () {
   document.getElementById('cmpnone').hidden = n > 0;
 });
 </script>
-<script type="application/ld+json">%s</script>""" % (_esc(answer), body_rows, comparisons.grid(v2), ''.join(
-        '<details class="faq"><summary>%s</summary><p>%s</p></details>' % (_esc(q), _esc(a)) for q, a in faq), ld)
-    html = _document(1, 'reviews/', title, desc, url, body)
+<script type="application/ld+json">%s</script>""" % (_esc(answer), pro_card.mid_table(len(rows), leaders), body_rows, comparisons.grid(v2), ''.join(
+        '<details class="faq"><summary>%s</summary><p>%s</p></details>' % (_esc(q), _esc(a)) for q, a in faq),
+        pro_card.end([('', False)] * 3, heading='Compare them with a tracked record', follow='#fmail'), ld)
+    html = _document(1, 'reviews/', title, desc, url, body).replace('</head>', '<link rel="stylesheet" href="../review2.css?v=1227a">\n</head>', 1)
     with open(os.path.join(out_reviews, 'compare-paid-pick-services.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)
     return html
@@ -3398,7 +3408,7 @@ def _write_editorial(site, cappers=None):
     v2_stats = reviewv2.board_stats(cappers or [])
     logo_path = root / 'review_logos.json'
     v2_ctx = {'logos': json.loads(logo_path.read_text(encoding='utf-8')) if logo_path.is_file() else {}, 'cappers': cappers or [], 'who': _who,
-              'labels': {r['slug']: r.get('verdict') for r in reviews['reviews']}, 'v': '?v=1224b',
+              'labels': {r['slug']: r.get('verdict') for r in reviews['reviews']}, 'v': '?v=1227a',
               'v2': v2, 'heads': review_links.page_heads(site)}  # guides and research pages are already written
     if os.path.isdir(os.path.join(HERE, 'logos')):   # seller logos shown on the review pages
         shutil.copytree(os.path.join(HERE, 'logos'), os.path.join(site, 'logos'), dirs_exist_ok=True)
@@ -3639,10 +3649,11 @@ def _write_editorial(site, cappers=None):
     with open(os.path.join(out_reviews, 'how-we-rate.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(rate_html)
 
-    compare_html = _write_compare(out_reviews, v2)
+    leaders = pro_card.leaders(cappers, _who)
+    compare_html = _write_compare(out_reviews, v2, leaders)
     if compare_html:
         written.append(compare_html)
-    written.extend(comparisons.write(out_reviews, v2, _document, reviewv2.logo, v2_ctx['logos'], v2_ctx['v']))
+    written.extend(comparisons.write(out_reviews, v2, _document, reviewv2.logo, v2_ctx['logos'], v2_ctx['v'], leaders))
     index_body = '''<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span aria-current="page">Reviews</span></nav>
 <header class="edhero">
 <div>
@@ -3654,24 +3665,26 @@ def _write_editorial(site, cappers=None):
 <div class="seal" aria-hidden="true"><b>NR</b><span>Not rated</span></div>
 <p class="plate-k">This edition</p>
 <p class="plate-v">No scores</p>
-<p class="muted small">%s reviews. <a href="how-we-rate.html">How the 100 point rating works</a>.</p>
+<p class="muted small">%s reviews. <a href="#why-no-rating">Why there is no number</a> · <a href="how-we-rate.html">How the 100 point rating works</a>.</p>
 </aside>
 </header>
-<div class="disclosure"><b>No score on this edition</b><p class="muted">%s</p></div>
 <div class="revtools">
 <div class="fld"><label for="revq">Search reviews</label><input type="search" id="revq" placeholder="Name, site or keyword"></div>
 <div class="fld"><label for="revfilter">Evidence in the review</label>
 <select id="revfilter"><option value="">All services</option><option value="buyers">Customer reports</option><option value="forum">Forum discussion</option><option value="tracked">Watchdog graded plays</option><option value="reconstructed">Reconstructed records</option><option value="none">No Watchdog play log</option></select></div>
 <button class="btn" type="button" id="revreset">Clear filters</button></div>
-<p class="muted small">Customer reports describe first-hand experiences. We count entries, and cannot independently confirm every purchase. A graded sample may cover only public picks.</p>
-<p class="muted"><a href="../learn/what-bettors-say-about-handicappers.html">What bettors say about online handicappers</a>: our report on 165 customer reviews of 11 services.</p>
-<p class="muted"><a href="compare-paid-pick-services.html">Paid pick services compared</a>: price, refund terms and public record, side by side.</p>
 <p id="revcount" role="status"></p>
+<details class="disclosure revwhy" id="why-no-rating"><summary>Why there is no numerical rating</summary><p class="muted">%s</p><p class="muted">Customer reports describe first-hand experiences. We count entries, and cannot independently confirm every purchase. A graded sample may cover only public picks.</p></details>
 <div class="revgrid" id="revgrid">%s</div>
 %s
+<p class="muted"><a href="compare-paid-pick-services.html">Paid pick services compared</a>: price, refund terms and public record, side by side.</p>
+<p class="muted"><a href="../learn/what-bettors-say-about-handicappers.html">What bettors say about online handicappers</a>: our November 2026 study of 165 customer reviews of 11 services.</p>
 <p class="muted small revfoot"><a href="../how-we-grade.html">How a record is graded</a> · <a href="../cappers.html">Established rankings</a> · <a href="../the-board.html">The board</a> · <a href="../sportsbooks/">Sportsbook research</a>.</p>
 <script>
 (function () {
+  const why = document.getElementById('why-no-rating'), openWhy = () => { if (why && location.hash === '#why-no-rating') why.open = true; };
+  openWhy(); addEventListener('hashchange', openWhy);
+  document.querySelectorAll('a[href="#why-no-rating"]').forEach(a => a.addEventListener('click', () => { if (why) why.open = true; }));
   const query = document.getElementById('revq'), filter = document.getElementById('revfilter');
   const cards = document.querySelectorAll('#revgrid .rev');
   Array.from(filter.options).forEach(function (option) {
@@ -4285,7 +4298,7 @@ def stamp_public_pages(site):
         },
         'cappers.html': {
             'fresh': _fresh(meta), 'rows': _ranked(cappers, 100000), 'pending': _esc(_pending(meta)),
-            'sportnav': _sport_nav(cappers),
+            'sportnav': _sport_nav(cappers), 'alerts': _rank_alerts(),
             'jsonld': _itemlist(cappers, 'https://handicapperwatchdog.com/cappers.html', 'Established handicapper rankings'),
         },
     }

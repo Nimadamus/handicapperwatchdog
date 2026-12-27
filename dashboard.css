@@ -315,3 +315,16 @@ a.kp:hover{border-color:var(--edge2);background:var(--card2)}
 .journeyStats b{font-size:19px;line-height:1.4;color:#f0f9ff;font-variant-numeric:tabular-nums}
 .journeyStats small{font-size:12px}
 @media(max-width:540px){.journeyStats{min-width:100%}}
+
+/* first visit checklist */
+.welSteps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:12px}
+.welSteps>li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;padding:16px;border:1px solid #2b4d6d;border-radius:12px;background:#0b1b2e}
+.welSteps>li>i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid #e4c37a;color:#e4c37a;font:700 15px/1 inherit;font-style:normal}
+.welSteps>li.done>i{background:#1f7a4d;border-color:#1f7a4d;color:#fff}
+.welSteps h3{margin:5px 0 6px;font-size:17px;line-height:1.35;color:#fff}.welSteps .stepOk{margin-left:6px;font-size:12.5px;font-weight:600;color:#7fe0ae}
+.welSteps .journeyActions{margin-top:12px}.welSteps .journeyRecord{margin:10px 0 0;background:#0f2438}.welSteps .journeyRecord .journeyActions{margin-top:0}
+.stepFollow{list-style:none;margin:10px 0;padding:0}.stepFollow li{display:grid;grid-template-columns:minmax(0,1fr) auto 104px;gap:12px;align-items:center;min-height:48px;border-top:1px solid #24425f;font-size:14px;color:#b9ccdd}
+.stepFollow b{color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stepFollow span{font-variant-numeric:tabular-nums}.stepFollow em{font-style:normal;color:#7fe0ae;text-align:center}
+.stepMail button{color:#78d6ff;font:inherit;background:none;border:0;padding:5px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.journey .stepNote{margin:14px 0 10px}
+@media(max-width:540px){.welSteps>li{grid-template-columns:minmax(0,1fr);gap:8px;padding:14px}.stepFollow li{grid-template-columns:minmax(0,1fr) auto 84px;gap:8px}}

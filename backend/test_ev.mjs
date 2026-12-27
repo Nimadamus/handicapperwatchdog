@@ -74,3 +74,19 @@ test('parallel journey writes, attribution, pagination, exclusions and aggregate
   assert.equal(Object.values(d.days)[0].history_ready,1);
   assert.ok(!JSON.stringify([...saved.values()]).includes('@'));
 });
+
+test('offer impressions and clicks by placement leave out bots, our addresses and QA runs', async () => {
+  const e = env(), saved = new Map(), plain = e.KV.put;
+  e.KV.put = async (name, value, options) => { if (name.startsWith('journey:')) saved.set(name, options.metadata); else await plain(name, value); };
+  const slot = '/reviews/the-jewish-sharp|review_mid';
+  for (const ev of ['offer_impression', 'offer_click']) {
+    await post(e, { e: ev, s: 'google.com', l: '/reviews/the-jewish-sharp', slot }, CH);
+    await post(e, { e: ev, s: 'google.com', l: '/reviews/the-jewish-sharp', slot, x: 1 }, CH);
+    await post(e, { e: ev, s: 'google.com', l: '/reviews/the-jewish-sharp', slot }, CH, '9.9.9.9');
+    await post(e, { e: ev, s: 'hwdqa', l: '/reviews/the-jewish-sharp', slot }, CH);
+    await post(e, { e: ev, s: 'google.com', l: '/reviews/the-jewish-sharp', slot }, 'HeadlessChrome/120');
+  }
+  assert.deepEqual([...saved.values()], [{ event: 'offer_impression', source: 'google.com', slot }]);
+  const day = Object.values((await summary(e)).days)[0];
+  assert.deepEqual(day, { ['offer_click google.com ' + slot]: 1 });
+});

@@ -359,34 +359,53 @@
       '<p>From tracked accounts, on games that had not started. Side, price and stake are as posted.</p>' +
       '<div class="journeyActions"><a class="btn pro" href="top-picks.html#rankedPending">See pending picks</a></div></section>';
   }
+  // First visit checklist. A step ticks when the member does it; the list stays until all three are done or it is closed.
+  var STEP = 'hwd_dash_step_';
+  function stepDone(n) { try { return localStorage.getItem(STEP + n) === '1'; } catch (e) { return !!(S.steps && S.steps[n]); } }
+  function markStep(n) { (S.steps = S.steps || {})[n] = 1; try { localStorage.setItem(STEP + n, '1'); } catch (e) { /* this page only */ } }
+  function step(n, done, title, body) {
+    return '<li class="' + (n === 1 ? 'pendlead' : '') + (done ? ' done' : '') + '"><i aria-hidden="true">' + (done ? '&#10003;' : n) + '</i><div><h3>' + title + (done ? ' <span class="stepOk">Done</span>' : '') + '</h3>' + body + '</div></li>';
+  }
   function onboarding() {
     var el = $('donb'), p = S.prefs;
     if (S.view !== 'overview') { el.innerHTML = ''; return; }
-    if (S.onbOff || (!welcome && (dismissed() || S.follows.length))) { el.innerHTML = pendingCard(); return; }
+    if (welcome) markStep(0);
+    var followed = S.follows.filter(function (x) { return S.by[x]; }).length, watching = followed >= 3 && !!(p && p.daily);
+    var all = stepDone(1) && stepDone(2) && watching;
+    if (S.onbOff || (!welcome && (dismissed() || all || (S.follows.length && !stepDone(0))))) { el.innerHTML = pendingCard(); return; }
     var preferred = came && came.id && S.by[came.id];
     var c = preferred || S.by[defaultId()];
     if (!c || c.profile === false || !c.picks) c = S.index.cappers.find(function (x) { return x.profile !== false && x.picks; });
     var contestEntry = S.contest && came && /top-picks/.test(came.to);
-    var id = c && esc(c.id), saved = c && S.follows.indexOf(c.id) !== -1;
-    var canOpen = c && c.profile !== false && c.picks;
-    var content = '';
-    if (canOpen) {
+    var saved = c && S.follows.indexOf(c.id) !== -1;
+    var record = '';
+    if (c && c.profile !== false && c.picks) {
       var trend = c.r30 && c.r30.picks && c.r30.roi != null && c.roi != null ?
         '<div class="journeyStats"><div>30-day ROI<b>' + sg(c.r30.roi,2,'%') + '</b><small>' + num(c.r30.picks) + ' picks</small></div>' +
         '<div>All-time ROI<b>' + sg(c.roi,2,'%') + '</b><small>' + num(c.picks) + ' picks</small></div></div>' : '';
-      content = '<div class="journeyRecord"><div><b>' + esc(name(c)) + '</b><span>' + Number(c.picks).toLocaleString('en-US') + ' graded picks · ' + rec(c.w,c.l,c.p) + ' record</span></div>' + trend +
-        '<div class="journeyActions"><button class="btn pro" type="button" data-analyze="' + id + '">Explore history</button>' +
-        (saved ? '<a class="btn ghost" href="#watchlist">View watchlist</a>' : '<button type="button" class="btn ghost" data-follow="' + id + '">Follow account</button>') + '</div></div>';
+      record = '<div class="journeyRecord"><div><b>' + esc(name(c)) + '</b><span>' + Number(c.picks).toLocaleString('en-US') + ' graded picks · ' + rec(c.w,c.l,c.p) + ' record</span></div>' + trend +
+        '<div class="journeyActions"><button class="btn pro" type="button" data-analyze="' + esc(c.id) + '">Open the full log</button><a class="btn ghost" data-step="2" href="#rankings">Compare accounts</a></div></div>';
     }
+    var m = S.index.meta && S.index.meta.pro, n = m && m.pending_feed ? +m.pending_count || 0 : 0;
+    var picks = '<p>' + (n ? num(n) + (n === 1 ? ' pending pick' : ' pending picks') + ' from tracked accounts at the last update, on games that had not started. Side, price and stake are as posted.' :
+      'No eligible picks were waiting at the last update. New ones appear here before their games start.') + '</p>' +
+      '<div class="journeyActions"><a class="btn pro" data-step="1" href="top-picks.html#rankedPending">See pending picks</a>' +
+      (contestEntry ? '<a class="btn ghost" data-step="1" href="top-picks.html">Open the contest board</a>' : '') + '</div>';
+    var ids = (c ? [c.id] : []).concat(rankRows({ sp: '', mk: '', src: '', days: 0, min: 100, q: '', sort: 'units', dir: -1 }).slice(0, 4).map(function (r) { return r.id; }));
+    var three = ids.filter(function (x, i) { return S.by[x] && ids.indexOf(x) === i; }).slice(0, 3);
+    var watch = '<p>' + Math.min(followed, 3) + ' of 3 followed. New graded results from these accounts collect in your watchlist.</p><ul class="stepFollow">' + three.map(function (x) {
+      var r = S.by[x], on = S.follows.indexOf(x) !== -1;
+      return '<li><b>' + esc(name(r)) + '</b><span>' + rec(r.w,r.l,r.p) + '</span>' + (on ? '<em>Following</em>' : '<button type="button" class="btn sm ghost" data-follow="' + esc(x) + '" aria-label="Follow ' + esc(name(r)) + '">Follow</button>') + '</li>';
+    }).join('') + '</ul><p class="stepMail">' + (!p ? '' : p.daily ? 'Morning email is on.' : 'Morning email is off. <button type="button" data-daily>Turn on the morning email</button>') + '</p>';
     var intro = saved ? 'You’re following ' + name(c) + '. New graded results will appear in your watchlist.' :
-      preferred && c === preferred ? 'Compare recent form with the full record. Explore the picks behind the numbers or follow this account.' :
-      'Start with an example or choose an account you know. Compare recent form with the full record before drawing conclusions.';
-    if (contestEntry && !saved) intro = 'Open the contest board to check for new entries. You can also track graded accounts separately below.';
-    el.innerHTML = pendingCard() + '<section class="journey" aria-label="Getting started"><button type="button" class="journeyClose" data-onbx aria-label="Dismiss getting started">&times;</button>' +
-      '<div class="eyebrow">Pro active</div><h2>' + (saved ? 'Your watchlist is ready' : welcome ? 'Welcome to Watchdog Pro' : 'Build your watchlist') + '</h2><p>' + esc(intro) + '</p>' + content +
-      '<div class="journeyLinks"><a href="#rankings">Browse rankings</a>' +
-      (saved && p ? (p.daily ? '<span>Daily summary on</span>' : '<button type="button" data-daily>Turn on daily email</button>') : '') +
-      (S.contest && (welcome || contestEntry) ? '<a href="top-picks.html">Contest picks' + (S.cons === false ? ' · check availability' : '') + '</a>' : '') +
+      'Three quick steps to get value from your first visit.';
+    el.innerHTML = '<section class="journey" aria-label="Getting started"><button type="button" class="journeyClose" data-onbx aria-label="Dismiss getting started">&times;</button>' +
+      '<div class="eyebrow">Pro unlocked</div><h2>' + (saved ? 'Your watchlist is ready' : welcome ? 'Welcome to Watchdog Pro' : 'Finish setting up') + '</h2><p>' + esc(intro) + '</p>' +
+      '<ol class="welSteps">' + step(1, stepDone(1), 'Open today’s live pending picks', picks) + step(2, stepDone(2), 'Explore a complete graded log', record) +
+      step(3, watching, 'Follow your first 3 handicappers', watch) + '</ol>' +
+      '<p class="stepNote">Pro covers public accounts we track and grade. It does not include any seller’s paid picks.</p>' +
+      '<div class="journeyLinks"><a href="#rankings">Browse rankings</a>' + (saved ? '<a href="#watchlist">View watchlist</a>' : '') +
+      (S.contest && !contestEntry && welcome ? '<a href="top-picks.html">Contest picks' + (S.cons === false ? ' · check availability' : '') + '</a>' : '') +
       (came && !came.id && !contestEntry ? '<a href="' + esc(came.to) + '">Return to previous page</a>' : '') + '</div></section>';
     if (welcome) HWD.stage && HWD.stage('welcome_seen');
   }
@@ -1015,11 +1034,13 @@
     x.href = u; x.download = file; document.body.appendChild(x); x.click(); x.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
   }
   root.addEventListener('click', function (e) {
+    var go = e.target.closest('a[data-step]'); if (go) markStep(+go.getAttribute('data-step'));
     var b = e.target.closest('button'); if (!b || b.disabled) return;
     var has = function (k) { return b.hasAttribute(k); }, a = function (k) { return b.getAttribute(k); };
     if (has('data-retrylogs')) { b.disabled = true; var retry = load(); render(); return retry; }
     if (has('data-reload')) return location.reload();
     if (has('data-analyze')) {
+      markStep(2);
       var id = a('data-analyze');
       if (S.view === 'analytics' && S.an.id === id) return openAnalytics(id);
       location.hash = 'analytics/' + id;

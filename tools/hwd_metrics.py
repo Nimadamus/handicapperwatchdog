@@ -115,6 +115,7 @@ try:
         rep['journey_visits_30d'] = dict(counts)
         rep['journey_days'] = len(journey['days'])
         rep['journey_by_placement'] = dict(sorted(journey['slots'].items(), key=lambda item: -item[1].get('offer_visit', 0))[:15])
+        rep['offer_impressions_by_slot'] = top({k[5:]: v['offer_impression'] for k, v in journey['slots'].items() if v.get('offer_impression')})
         rep['journey_by_source'] = dict(sorted(journey['sources'].items(), key=lambda item: -item[1].get('journey_visit', 0))[:12])
     else: rep['journey_status'] = 'awaiting backend release'
 except Exception:

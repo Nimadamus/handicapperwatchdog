@@ -1144,7 +1144,7 @@ test('daily check ends an account whose cancellation was missed, even when a new
 });
 
 test('optional exit: no response, invalid, other and all choices cancel exactly once', async () => {
-  for (const reason of ['', 'bad', 'too_expensive', 'low_value', 'unused', 'one_time', 'renewal_control', 'picks', 'accuracy', 'too_complex', 'missing_features', 'technical', 'other']) {
+  for (const reason of ['', 'bad', 'seller_picks', 'testing', 'too_expensive', 'low_value', 'unused', 'one_time', 'renewal_control', 'picks', 'accuracy', 'too_complex', 'missing_features', 'technical', 'other']) {
     const t = setup({ EXIT_REPORT_TOKEN: 'private' });
     const {sub} = await subscribe(t);
     assert.equal((await t.call('GET','/api/me')).body.can_cancel,true);
@@ -1157,7 +1157,7 @@ test('optional exit: no response, invalid, other and all choices cancel exactly 
     assert.equal((await t.call('GET','/api/exit-report')).status,401);
     const result = (await t.call('GET','/api/exit-report',undefined,{'x-exit-token':'private'})).body;
     assert.deepEqual(result.counts,{[!reason || reason==='bad'?'skip':reason]:1});
-    assert.equal(result.notes[0]?.comment,reason==='other'?'my note':undefined);
+    assert.equal(result.notes[0]?.comment,!reason || reason==='bad'?undefined:'my note');
   }
 });
 test('optional exit: rejects other customers, other products and unsigned requests', async () => {

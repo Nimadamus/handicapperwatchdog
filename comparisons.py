@@ -6,6 +6,7 @@ import json
 import os
 import re
 
+import pro_card
 import publisher
 
 PAIRS = (('docs-sports', 'wagertalk'), ('pickswise', 'betql'), ('stu-feiner', 'brandon-lang'), ('dubclub', 'juice-reel'),
@@ -143,7 +144,7 @@ def grid(v2, heading='Head-to-Head Comparisons'):
             '<div class="featgrid">%s</div></section>' % (heading, cards)) if cards else ''
 
 
-def page(ra, rb, v2, document, logo, logos, version):
+def page(ra, rb, v2, document, logo, logos, version, leaders=()):
     a, b = facts(ra), facts(rb)
     A, B = E(a['name']), E(b['name'])
     pair = '%s vs %s' % (a['name'], b['name'])
@@ -188,23 +189,26 @@ def page(ra, rb, v2, document, logo, logos, version):
 <p class="sportanswer">%s</p>
 <p class="muted">Every line comes from our two reviews, where the sources are linked. %s Prices and terms can change.</p></div></div>
 <div class="edstack">
+%s
 <section class="panel vspanel"><table class="vs"><caption class="sronly">%s compared</caption><thead><tr><td></td>%s</tr></thead><tbody>%s</tbody></table></section>
 <section class="panel edcard"><h2>Key differences</h2><ul class="vsdiff">%s</ul></section>
 <section><h2 class="vsh">Who should check what</h2><div class="vspair">%s</div></section>
 <section class="panel edcard"><h2>Common questions</h2><div class="faqs">%s</div></section>
 <section class="edsec"><h2>More comparisons</h2><div class="relrow">%s</div></section>
+%s
 </div>
 <p class="muted small"><a href="compare-paid-pick-services.html">All paid services in one table</a> · <a href="./">All reviews</a> · <a href="../how-we-grade.html">How a record is graded</a> · <a href="../cappers.html">Free rankings</a>. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
 <script type="application/ld+json">%s</script>""" % (
-        E(pair), E(pair), E(answer), E(dates), E(pair), heads, table, ''.join('<li><b>%s.</b> %s</li>' % (E(h), E(t)) for h, t in diffs), who,
-        ''.join('<details class="faq"><summary>%s</summary><p>%s</p></details>' % (E(q), E(t)) for q, t in faq), more, ld)
+        E(pair), E(pair), E(answer), E(dates), pro_card.mid_compare((a, b), leaders), E(pair), heads, table, ''.join('<li><b>%s.</b> %s</li>' % (E(h), E(t)) for h, t in diffs), who,
+        ''.join('<details class="faq"><summary>%s</summary><p>%s</p></details>' % (E(q), E(t)) for q, t in faq), more,
+        pro_card.end([(a['name'], False), (b['name'], False)], heading='Compare them with a tracked record', follow='#fmail'), ld)
     return document(1, 'reviews/', title_of(a, b), desc, url, body).replace('</head>', '<link rel="stylesheet" href="../review2.css%s">\n</head>' % version, 1)
 
 
-def write(folder, v2, document, logo, logos, version):
+def write(folder, v2, document, logo, logos, version, leaders=()):
     out = []
     for ra, rb in built(v2):
-        html = page(ra, rb, v2, document, logo, logos, version)
+        html = page(ra, rb, v2, document, logo, logos, version, leaders)
         with open(os.path.join(folder, filename(ra['slug'], rb['slug'])), 'w', encoding='utf-8', newline='\n') as f:
             f.write(html)
         out.append(html)

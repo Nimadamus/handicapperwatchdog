@@ -17,6 +17,7 @@ const cases = [
   ['Joe@gmail.con', 'joe@gmail.com'], ['joe@gmial.com', 'joe@gmail.com'], ['joe@gmail.co', 'joe@gmail.com'], ['joe@gmal.com', 'joe@gmail.com'],
   ['joe@yaho.com', 'joe@yahoo.com'], ['joe@hotmal.com', 'joe@hotmail.com'], ['joe@outlok.com', 'joe@outlook.com'], ['joe@icloud.co', 'joe@icloud.com'],
   ['joe@gmail.cmo', 'joe@gmail.com'], ['joe@gmail.net', 'joe@gmail.com'], ['joe@comcast.nte', 'joe@comcast.net'],
+  ['joe@gamil.com', 'joe@gmail.com'], ['joe@hotmial.com', 'joe@hotmail.com'], ['joe@yahoo.con', 'joe@yahoo.com'],
   ['joe@gmail.com', null], ['joe@yahoo.com', null], ['joe@me.com', null], ['joe@work.com', null], ['joe@acme.co', null],
   ['joe@company.org', null], ['joe@university.edu', null], ['', null], ['nope', null], ['@gmail.con', null], ['joe@', null],
   ['joe@yahoo.ca', null], ['joe@hotmail.ca', null], ['joe@mail.com', null], ['joe@gmx.com', null], ['joe@hotmail.co.uk', null],

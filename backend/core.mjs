@@ -44,12 +44,12 @@ const validEmail = (e) => typeof e === 'string' && e.length <= 254 && /^[^\s@]+@
 const kvGet = async (env, k) => { const v = await env.KV.get(k); return v ? JSON.parse(v) : null; };
 const kvPut = (env, k, v, ttl) => env.KV.put(k, JSON.stringify(v), ttl ? { expirationTtl: ttl } : undefined);
 
-const feedbackChoices = new Set(['too_expensive', 'low_value', 'unused', 'one_time', 'renewal_control', 'picks', 'accuracy', 'too_complex', 'missing_features', 'technical', 'other']);
+const feedbackChoices = new Set(['seller_picks', 'testing', 'too_expensive', 'low_value', 'unused', 'one_time', 'renewal_control', 'picks', 'accuracy', 'too_complex', 'missing_features', 'technical', 'other']);
 async function recordExit(env, sub, answer) {
   const details = sub.cancellation_details || {};
   const stripeAnswered = details.feedback || details.comment;
   const reason = stripeAnswered ? (details.feedback || 'other') : feedbackChoices.has(answer?.reason) ? answer.reason : 'skip';
-  const note = stripeAnswered ? details.comment : reason === 'other' ? answer?.comment : '';
+  const note = stripeAnswered ? details.comment : reason !== 'skip' ? answer?.comment : '';
   const end = sub.items?.data?.[0]?.current_period_end || sub.current_period_end || sub.cancel_at;
   const key = 'exit:' + hex(await hmac(env.SESSION_SECRET, 'exit:' + sub.id + ':' + end));
   if (await env.KV.get(key)) return;
@@ -89,13 +89,13 @@ async function feedbackReport(env, days, includeNotes) {
 // ---------- first party funnel counters (no personal data: event, traffic source host, landing path, offer slot) ----------
 // Aggregate daily counts only, keyed by Pacific date, kept 120 days. Read back with GET /api/ev/summary (alerts token).
 const EVENTS = new Set(['land', 'pricing', 'offer_click', 'checkout', 'cancel', 'engaged']);
-const JOURNEY = new Set(['journey_visit', 'history_error', 'offer_visit', 'pricing_visit', 'preview_open', 'email_invalid', 'plan_monthly', 'plan_annual', 'plan_lifetime', 'checkout_created', 'checkout_error', 'activation_ok', 'activation_help', 'dashboard_ready', 'dashboard_error', 'welcome_seen', 'watch_saved', 'history_open', 'history_ready']);
+const JOURNEY = new Set(['journey_visit', 'history_error', 'offer_impression', 'offer_visit', 'pricing_visit', 'preview_open', 'email_invalid', 'plan_monthly', 'plan_annual', 'plan_lifetime', 'checkout_created', 'checkout_error', 'activation_ok', 'activation_help', 'dashboard_ready', 'dashboard_error', 'welcome_seen', 'watch_saved', 'history_open', 'history_ready']);
 const BOTS = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|embedly|monitor/i;
 const tag = (v, n) => String(v || '').toLowerCase().replace(/[^a-z0-9./|_-]/g, '').slice(0, n);
 const ptDate = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
 export function attribution(a) {
   a = a && typeof a === 'object' ? a : {};
-  return { src: tag(a.s, 40) || 'unknown', landing: tag(a.l, 60) || 'unknown', slot: tag(a.slot, 60) || 'none' };
+  return { src: tag(a.s, 40) || 'unknown', landing: tag(a.l, 60) || 'unknown', slot: tag(a.slot, 90) || 'none' };
 }
 // ---------- visit classes (human / bot / ai-fetcher / internal) kept in a PARALLEL record 'evc:<date>' ----------
 // The legacy 'ev:' record above is unchanged. 'evc:' keys are "<event> <class> <source group>" where class is one of
@@ -148,6 +148,8 @@ async function countEvent(env, body, ua, ip) {
   try { await countClass(env, body, ua, ip); } catch { /* class counters never block the legacy counter */ }
   if (body.e === 'engaged' || uaClass(ua) !== 'browser' || phantomPath(body.l) || body.x === 1 || body.x === '1') return false;   // funnel record: real browsers on real pages only
   const a = attribution(body), key = 'ev:' + ptDate();
+  // Offer clicks sit beside offer impressions, so both leave out our own addresses and QA runs.
+  if (body.e === 'offer_click' && ((ip && String(env.HWD_INTERNAL_IPS || '').split(',').some((x) => x.trim() === ip)) || /hwdqa|journey-audit/.test(a.src))) return false;
   const day = (await kvGet(env, key)) || {};
   const k = [body.e, a.src, body.e === 'land' ? a.landing : body.e === 'offer_click' ? a.slot : '-'].join(' ');
   if (!(k in day) && Object.keys(day).length >= 600) return false;   // a flood of made up sources cannot grow the record without limit

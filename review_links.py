@@ -45,8 +45,31 @@ TITLE_PATTERNS = (  # (what the review must contain, title)
 TITLE_SHORT = ('{n} Review (2026): Prices & Record Check', '{n} Review (2026): Prices & Record', '{n} Review (2026)')
 
 
+# Titles that ran past 61 characters and were cut in search results: same name first, same promise, fewer words.
+TITLE_EXACT = {
+    'platinum-vip-sports-picks': 'Platinum VIP Sports Picks Review 2026: Prices & Reports',
+    'your-best-handicapper': 'Your Best Handicapper Review 2026: Prices & Buyer Reports',
+    'wayne-allyn-root-winningedge': 'Is Wayne Allyn Root Legit? Record, Price & Complaints (2026)',
+    'the-jewish-sharp': 'Is The Jewish Sharp Legit? Record, Price & Complaints (2026)',
+    'the-cashman-wins': 'Is The Cashman Wins Legit? Record, Price & Complaints (2026)',
+    'scott-rickenbach': 'Is Scott Rickenbach Legit? Record, Price & Complaints (2026)',
+    'gianni-the-greek': 'Is Gianni the Greek Legit? Record, Price & Complaints (2026)',
+    'winning-points': 'Winning Points Picks Review: Price, Track Record & Red Flags',
+    'ralph-michaels': 'Ralph Michaels Picks Review: Price, Track Record & Red Flags',
+    'kelso-sturgeon': 'Kelso Sturgeon Picks Review: Price, Track Record & Red Flags',
+    'sean-higgs': 'Sean Higgs Review (2026): Record, Cost & Bettor Feedback',
+    'jimmy-boyd': 'Jimmy Boyd Review (2026): Record, Cost & Bettor Feedback',
+    'jack-jones': 'Jack Jones Review (2026): Record, Cost & Bettor Feedback',
+    'tony-george': 'Tony George Review (2026): Graded Plays, Prices & Refunds',
+    'robert-ferringo': 'Robert Ferringo Review 2026: Cost, Refunds & Track Record',
+    'big-al': 'Big Al McMordie Review 2026: Cost, Refunds & Track Record',
+}
+
+
 def review_title(rev):
     """The name is the one the old title used, so nobody loses the words people already search for."""
+    if rev['slug'] in TITLE_EXACT:
+        return TITLE_EXACT[rev['slug']]
     m = _TEMPLATE.match(rev['title'])
     if not m:
         return rev['title']
