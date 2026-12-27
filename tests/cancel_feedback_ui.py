@@ -23,11 +23,14 @@ with sync_playwright() as pw:
    page.goto('https://local.invalid/account.html?case='+reason+'#'+reason)
    page.get_by_text('Cancel subscription',exact=True).click()
    assert page.locator('#bill').is_enabled()
-   if reason=='answered':assert page.locator('#exitReason').count()==0
+   if reason=='answered':assert page.locator('[name=exitReason]').count()==0
    else:
-    assert page.locator('#exitReason option').count()==12
-    page.select_option('#exitReason',reason)
-    if reason:page.fill('#exitNote','Example')
+    assert page.locator('[name=exitReason]').count()==6
+    assert page.locator('#exitNote').is_hidden()
+    assert page.locator('#stopForm [type=submit]').is_enabled()
+    if reason:
+     page.locator('.exitChips label',has_text='Other').click()
+     page.fill('#exitNote','Example')
    assert page.locator('#stopForm').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
    page.click('#stopForm [type=submit]')
    page.get_by_text('Renewal is off',exact=False).wait_for()

@@ -2,7 +2,9 @@
 (() => {
   'use strict';
   const el = id => document.getElementById(id);
-  const period = el('period'), league = el('league'), order = el('order');
+  // The period buttons (#windows) are the one ranking period control.
+  const period = {id:'period', value:'all', options:[{value:'all'},{value:'r30'},{value:'r7'}]};
+  const league = el('league'), order = el('order');
   const get = async file => {
     const response = await fetch('data/' + file + '.json', {cache:'no-cache'});
     if (!response.ok) throw Error(file);
@@ -124,7 +126,5 @@
     document.querySelector('.showcase').setAttribute('aria-label','Open Watchdog Pro dashboard');
     document.querySelector('.offer li').textContent='View pending picks';
     document.querySelectorAll('.arena [data-pro-entry]').forEach(a=>a.href='dashboard.html');
-    const cta=document.querySelector('.actions .gold');
-    cta.lastChild.textContent='Open dashboard';
   });
 })();

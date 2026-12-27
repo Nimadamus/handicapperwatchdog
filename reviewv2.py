@@ -8,6 +8,7 @@ from html import escape
 from urllib.parse import urlsplit
 
 import comparisons
+import pro_card
 import publisher
 import review_links
 
@@ -578,11 +579,10 @@ def render(rev, st, names, document, ctx=None):
         icon('plus'), ''.join('<li>%s</li>' % E(x) for x in rev['strengths']), icon('minus'), ''.join('<li>%s</li>' % E(x) for x in rev['concerns']))
     cards = tracked_cards(rev['slug'], ctx.get('cappers'), ctx.get('who'))
     check = ('<section class="panel edcard" id="before"><h2>Before you pay any handicapper</h2><ol class="chk">%s</ol>'
-             '<p class="small more"><a href="../learn/scam-handicapper-red-flags.html">Scam red flags</a> · <a href="../learn/break-even-win-rate.html">Break even win rates</a></p></section>'
-             '<section class="panel edcard probox"><div class="proh"><div><p class="plate-k">Independent records</p><h2>Compare %s with a tracked record</h2></div>'
-             '<a class="btn" href="../cappers.html">Browse graded records free</a></div>%s<div class="procta"><p>Check the public record free. <b>Watchdog Pro</b> shows the odds and posting time behind each graded pick on tracked accounts '
-             'and lets you compare up to four records.</p><a class="btn pro" data-pro-entry data-offer="review_compare" href="../pricing.html">See plans from $49.99/month</a></div></section>') % (
-        ''.join('<li>%s</li>' % E(x) for x in rev['checklist']), E(rev['name']), cards)
+             '<p class="small more"><a href="../learn/scam-handicapper-red-flags.html">Scam red flags</a> · <a href="../learn/break-even-win-rate.html">Break even win rates</a></p></section>') % (
+        ''.join('<li>%s</li>' % E(x) for x in rev['checklist']))
+    offer_mid = pro_card.mid(rev, pro_card.leaders(ctx.get('cappers'), ctx.get('who')))
+    offer_end = pro_card.end([(rev['name'], bool(rev['our_data'].get('matched')))], cards, 'Compare %s with a tracked record' % E(rev['name']))
     faq = '<section class="panel edcard" id="faq"><h2>Common questions</h2><div class="faqs">%s</div></section>' % ''.join(
         '<details class="faq" open><summary>%s</summary><p>%s</p></details>' % (E(q), E(a)) for q, a in rev['faq'])
     reading = review_links.reading_for(rev, ctx.get('heads') or {})
@@ -624,7 +624,7 @@ def render(rev, st, names, document, ctx=None):
     side = ('<aside class="rside"><nav class="rtoc" aria-label="On this page"><p class="plate-k">On this page</p>%s</nav>'
             '<div class="sidepro"><p class="plate-k">Watchdog Pro</p><p>Is a hot streak typical? Compare recent form against the full history of a tracked account.</p>'
             '<a class="btn pro" data-pro-entry data-offer="review_side" href="../pricing.html">Pro from $49.99/month</a></div></aside>') % ''.join('<a href="#%s">%s</a>' % (a, E(b)) for a, b in toc)
-    body = hero + '<div class="rlayout">' + side + '<article class="rmain">' + checkbox + answer + verdict + perf_section(rev, pf) + record + prices + guar + claims + customers + conf + check + ALERTS + faq + rel + sources + standards + '</article></div>'
+    body = hero + '<div class="rlayout">' + side + '<article class="rmain">' + checkbox + answer + offer_mid + verdict + perf_section(rev, pf) + record + prices + guar + claims + customers + conf + check + ALERTS + faq + rel + offer_end + sources + standards + '</article></div>'
     org = publisher.ref()
     ld = {'@context': 'https://schema.org', '@graph': [
         {'@type': 'BreadcrumbList', 'itemListElement': [

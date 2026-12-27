@@ -104,6 +104,12 @@
     var name = s ? (s.id || String(s.className || '').split(' ')[0] || s.tagName.toLowerCase()) : 'page';
     return page + '|' + name;
   }
+  // True the first time a key is seen in this browser session, so one visitor counts once per placement and page.
+  function once(key) {
+    if (get('sessionStorage', key)) return false;
+    put('sessionStorage', key, 1);
+    return true;
+  }
   function isOffer(a) { return a && /pricing\.html/.test(a.getAttribute('href') || '') && !a.closest('header,footer,.navlinks,nav'); }
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a');
@@ -113,7 +119,7 @@
     var k = slot(a);
     put('sessionStorage', 'hwd_slot', k);
     HWDT.stage('offer_visit');
-    send('offer_click', { s: visit.s, l: visit.l, slot: k });
+    if (once('hwd_clk_' + k)) send('offer_click', { s: visit.s, l: visit.l, slot: k });
     if (window.gtag) gtag('event', 'select_promotion', { promotion_id: 'watchdog_pro', promotion_name: 'Watchdog Pro', creative_slot: k });
   }, true);
   HWDT.stage('journey_visit');
@@ -157,7 +163,7 @@
     if (document.readyState === 'complete') start(); else addEventListener('load', start);
   })();
 
-  if (!window.gtag || !('IntersectionObserver' in window)) return;
+  if (!('IntersectionObserver' in window)) return;
   var seen = {};
   var io = new IntersectionObserver(function (es) {
     es.forEach(function (x) {
@@ -166,7 +172,9 @@
       var k = slot(x.target);
       if (seen[k]) return;
       seen[k] = 1;
-      gtag('event', 'view_promotion', { promotion_id: 'watchdog_pro', promotion_name: 'Watchdog Pro', creative_slot: k });
+      // One impression per slot and page in a browser session, for our own counter.
+      if (once('hwd_imp_' + k)) send('offer_impression', { s: visit.s, l: visit.l, slot: k });
+      if (window.gtag) gtag('event', 'view_promotion', { promotion_id: 'watchdog_pro', promotion_name: 'Watchdog Pro', creative_slot: k });
     });
   }, { threshold: 0.6 });
   // Results, profiles and subscriber controls can render well after page load.
