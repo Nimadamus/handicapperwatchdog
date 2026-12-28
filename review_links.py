@@ -62,6 +62,7 @@ TITLE_EXACT = {
     'jack-jones': 'Jack Jones Review (2026): Record, Cost & Bettor Feedback',
     'tony-george': 'Tony George Review (2026): Graded Plays, Prices & Refunds',
     'robert-ferringo': 'Robert Ferringo Review 2026: Cost, Refunds & Track Record',
+    'picks-office': 'Picks Office Review 2026: Price, Track Record & Refunds',
     'big-al': 'Big Al McMordie Review 2026: Cost, Refunds & Track Record',
 }
 
