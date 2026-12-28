@@ -1876,7 +1876,7 @@ def _write_pending(site, meta):
 <section class="panel pb" id="rankedPending" hidden></section>
 <section class="panel lockpanel" aria-labelledby="lockedHeading"><div class="ph"><h2 id="lockedHeading" style="font-size:15px">Upcoming picks from tracked accounts</h2><span class="lock">Watchdog Pro</span></div>
 <div class="pb"><p>%s</p><div class="lockrows" aria-hidden="true">%s</div>
-<p class="lockcta"><a class="btn pro" id="pendingCta" href="pricing.html">Unlock Watchdog Pro</a> <span class="muted small">$49.99 a month, or $499 a year. Already a member? <a href="account.html">Sign in</a></span></p>
+<p class="lockcta"><a class="btn pro" id="pendingCta" href="pricing.html">Unlock Watchdog Pro</a> <span class="muted small">$49.99 a month, or $499 once for lifetime. Already a member? <a href="account.html">Sign in</a></span></p>
 <p class="muted small">The bars above are placeholders and hold no pick data. %s</p></div></section>
 <section class="panel" style="margin-bottom:28px"><div class="pb prose"><h2>What happens to a pending pick</h2>
 <p>A pick counts only when it was posted before the game started. It stays out of the record until the final score is in, then it is graded as a win, a loss or a push. Losses stay in the record.</p>
@@ -4332,6 +4332,9 @@ def stamp_public_pages(site):
     if SHARE_CARDS:  # after the sitemap: a new picture never makes a page look newly edited
         import article_cards
         article_cards.apply(site)
+    import buyer_reports   # off unless HWD_BUYER_REPORTS=1: needs the owner's yes and the API switched on first
+    if buyer_reports.on():
+        buyer_reports.apply(site, _document, buyer_reports.names_from(os.path.join(HERE, 'content', 'reviews_v2')))
 
 
 def _link_reviews_back(site):

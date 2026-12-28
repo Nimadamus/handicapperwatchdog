@@ -5,6 +5,7 @@ Secrets are encrypted with Windows DPAPI (readable only by this Windows user on 
 
   python tools/hwd_secrets.py set STRIPE_SECRET_KEY       prompts for the value without echoing it
   python tools/hwd_secrets.py list                        names only, never values
+  python tools/hwd_secrets.py copy MODERATOR_KEY          puts the value on the clipboard without showing it
   python tools/hwd_secrets.py run -- node backend/stripe_setup.mjs --webhook https://handicapperwatchdog.com/api/webhook
                                                           runs a command with every stored secret in its environment
 """
@@ -19,7 +20,7 @@ import win32crypt
 PATH = os.path.join(os.path.expanduser('~'), '.hwd', 'secrets.dpapi')
 NAMES = ('STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_MONTHLY', 'STRIPE_PRICE_ANNUAL', 'STRIPE_PORTAL_CONFIG',
          'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'HWD_PRO_KEY', 'SESSION_SECRET', 'BREVO_API_KEY', 'MAIL_FROM',
-         'PURCHASE_NOTIFY_EMAIL', 'HWD_STAGING_MASK_KEY')
+         'PURCHASE_NOTIFY_EMAIL', 'HWD_STAGING_MASK_KEY', 'REPORTS_KEY', 'MODERATOR_KEY')
 
 
 def load():
@@ -55,6 +56,11 @@ def main():
     elif cmd == 'list':
         for n in NAMES:
             print(('set     ' if d.get(n) else 'missing ') + n)
+    elif cmd == 'copy':
+        if not d.get(sys.argv[2]):
+            sys.exit('not stored')
+        subprocess.run(['clip'], input=d[sys.argv[2]].encode(), check=True, creationflags=0x08000000)
+        print('copied', sys.argv[2])
     elif cmd == 'run':
         argv = sys.argv[sys.argv.index('--') + 1:]
         sys.exit(subprocess.call(argv, env={**os.environ, **d}))

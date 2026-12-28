@@ -1,5 +1,5 @@
 /* Conversion preview (5 Dec 2026). Loaded by track.js ONLY when the device flag is on: open any page once with ?conv=1 (?conv=0 clears).
-   Everything shown is built from live site data (data/index.json): real counts, no invented numbers. Pro stays $49.99 a month / $499 a year.
+   Everything shown is built from live site data (data/index.json): real counts, no invented numbers. Pro stays $49.99 a month / $499 once for lifetime.
    Layout rule "proof free, action paid": free = every record and analysis; Pro = the tools to work with them.
    A/B assignment (HWDAB) is a SEPARATE flag, off unless localStorage hwd_ab = '1' (?ab=1 once). Off = always 'control'. */
 (function () {

@@ -30,11 +30,13 @@ const env = {
 if (process.env.HWD_DEV_LIFETIME === '1') env.STRIPE_PRICE_LIFETIME = 'price_life_49900'; // local only: opens the one time lifetime offer
 if (process.env.HWD_DEV_MORNING) env.PRO_MORNING = process.env.HWD_DEV_MORNING; // the Pro morning email switch: off, default
 env.MAIL_POSTAL = '1 Test Street, PO Box 0, Testville, CA 00000'; // made up; the real one is a secret on the API project
+if (process.env.HWD_DEV_REPORTS === '1') Object.assign(env, { BUYER_REPORTS: 'on', REPORTS_KEY: 'dev_only_reports_key_not_a_secret_000000', MODERATOR_KEY: 'dev_only_moderator_key_000' }); // local only
 const DAY = 86400, T = () => Math.floor(Date.now() / 1000);
 const S = { sessions: {}, subs: {}, customers: {} };
 const ok = (d) => new Response(JSON.stringify(d), { status: 200, headers: { 'content-type': 'application/json' } });
 
 async function fakeStripeFetch(url, init) {
+  if (url === SITE + '/data/services.json') { try { return new Response(await readFile(join(ROOT, 'data', 'services.json'))); } catch { return new Response('', { status: 404 }); } }
   const u = new URL(url), m = init.method || 'GET', p = new URLSearchParams(m === 'GET' ? u.search : init.body);
   let x;
   if (u.pathname === '/v1/checkout/sessions' && m === 'POST') {

@@ -42,6 +42,8 @@ jobs:
           HWD_SHARE_CARDS: "1"
           HWD_DISCLOSE_OPERATOR: "1"
           HWD_CSP: "1"
+          HWD_BUYER_REPORTS: "1"
+          HWD_BUYER_REPORTS_FEED: https://api.handicapperwatchdog.com/api/reports/public
       - name: Verify sealed ranked rows when enabled
         if: vars.HWD_PENDING_FEED == '1'
         run: python tools/check_pending_build.py
