@@ -827,6 +827,7 @@ _SITEMAP = (
     ('privacy.html', 'https://handicapperwatchdog.com/privacy.html', 'yearly', '0.2'),
     ('terms.html', 'https://handicapperwatchdog.com/terms.html', 'yearly', '0.2'),
     ('contact.html', 'https://handicapperwatchdog.com/contact.html', 'yearly', '0.3'),
+    ('media.html', 'https://handicapperwatchdog.com/media.html', 'daily', '0.5'),
 )
 _MARKERS = {
     'index.html': ('board', 'pending', 'jsonld', 'recent', 'stats', 'books3', 'bookchk', 'sportbar'),
@@ -3139,6 +3140,8 @@ def _write_research(site, meta, cappers):
                     html = _chrome_refresh(_research_navigation(report.read()))
                 if _n == 'state-of-records.html':
                     html = study_share.state_of_records(html, site, share_cards if SHARE_CARDS else None)
+                elif _n == 'state-of-sports-handicapping-2027.html':
+                    html = study_share.state_2027(html, site, share_cards if SHARE_CARDS else None)
                 with open(dst, 'w', encoding='utf-8', newline='\n') as out:
                     out.write(html)
             else:
@@ -3158,8 +3161,9 @@ def _write_research(site, meta, cappers):
     hub = (
         '<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span aria-current="page">Research</span></nav>\n'
         '<div class="pagehead"><div><div class="eyebrow">Research</div><h1>Watchdog research</h1>\n'
-        '<p class="muted">Original findings from independently graded public picks. Each page is rebuilt from the live board, with the method and limits stated.</p><a class="btn" href="tools.html">Open research tools →</a></div></div>\n'
+        '<p class="muted">Original findings from independently graded public picks. Each page is rebuilt from the live board, with the method and limits stated.</p><a class="btn" href="tools.html">Open research tools →</a> <a class="btn ghost" href="../media.html">Cite our data</a></div></div>\n'
         '<h2 class="hubh">Original analysis</h2>\n<section class="featgrid" style="margin-bottom:18px">' +
+        '<a class="featcard" href="state-of-sports-handicapping-2027.html" style="text-decoration:none;color:inherit"><span class="arr" aria-hidden="true">&rarr;</span><p><b>2027 State of Sports Handicapping</b><br>Who was ahead, whether hot starts lasted, and what sellers say about refunds.</p></a>\n' +
         ('<a class="featcard" href="odds-and-profit.html" style="text-decoration:none;color:inherit"><span class="arr" aria-hidden="true">&rarr;</span><p><b>Why a 70% win rate can lose money</b><br>How the price a handicapper takes decides profit, across every graded public pick.</p></a>\n' if odds_ok else '') +
         ('<a class="featcard" href="sports.html" style="text-decoration:none;color:inherit"><span class="arr" aria-hidden="true">&rarr;</span><p><b>Which sports do handicappers win and lose money on?</b><br>Every graded public pick totaled by sport, with the share of accounts up in each.</p></a>\n' if sports_ok else '') +
         '<a class="featcard" href="roi-and-sample-size.html" style="text-decoration:none;color:inherit"><span class="arr" aria-hidden="true">&rarr;</span><p><b>How much does a handicapper&rsquo;s ROI mean after 30 picks?</b><br>ROI spread by sample size, win rate versus profit, and sport by sport results.</p></a>\n'
@@ -4095,7 +4099,7 @@ def _write_legal(site, meta=None):
 <li><b>Allegation.</b> A serious claim made by a third party that has not been proven.</li>
 <li><b>Not verified.</b> We looked for evidence and could not find enough to confirm or reject the claim.</li></ul>
 <h3 id="business">Business and press contact</h3>
-<p>For corrections, replies, partnerships, licensing and press, write to <a href="mailto:contact@handicapperwatchdog.com">contact@handicapperwatchdog.com</a> or use the <a href="contact.html">contact form</a>. Subscribers can reach billing support at the same address.</p>
+<p>For corrections, replies, partnerships, licensing and press, write to <a href="mailto:contact@handicapperwatchdog.com">contact@handicapperwatchdog.com</a> or use the <a href="contact.html">contact form</a>. Writers can find figures, charts and citation help on the <a href="media.html">media page</a>. Subscribers can reach billing support at the same address.</p>
 <p><a href="reviews/how-we-rate.html">Pick service criteria</a> · <a href="sportsbooks/how-we-score/">Sportsbook criteria</a> · <a href="how-we-grade.html">Record grading</a></p>
 <details class="faq"><summary>How we evaluate betting communities</summary><p>These are proposed weights. Each category needs dated evidence before any score can be awarded.</p><ul>{COMMUNITY}</ul></details>
 <h2 id="corrections">Corrections and right of reply</h2>
@@ -4155,6 +4159,7 @@ def _write_legal(site, meta=None):
 <section class="panel" style="margin-bottom:18px"><div class="pb prose">
 <p>Reading the free pages needs no account, name or email. Watchdog Pro asks for an email address. Payments run on Stripe, so card numbers never reach this site. What a Pro account keeps is listed in the <a href="pro-privacy.html">Watchdog Pro privacy notice</a>.</p>
 <p>Each page loads Google Analytics with the measurement id G-SC607ZYK1F. Google can receive the usual analytics fields for that tag, including the page address, a rough location, and the device. That tag is how visits are counted. Google's own policy is at <a href="https://policies.google.com/privacy" rel="noopener noreferrer">policies.google.com/privacy</a>.</p>
+<p id="mobile-app">The standalone Handicapper Watchdog mobile app is separate from this website. It does not use Google Analytics, and it has no ads, no advertising ID and no ad tracking. When the app loads public data from handicapperwatchdog.com, our host Cloudflare receives the IP address and basic device details needed to deliver it. Pages of this website opened from the app follow the website policy above.</p>
 <p>The public domain registration uses a privacy service. It does not list a personal name. This policy does not publish a home address.</p>
 <p>Handicapper Watchdog does not sell personal information and does not run a marketing list. Pro members get account emails only: sign in links, receipts and billing notices.</p>
 <p>Consumer complaints submitted by the contact form are stored as support records for 180 days. Support email is separate. Questions, data requests and corrections go through the <a href="contact.html">contact page</a>, which reaches us by email.</p>
@@ -4250,6 +4255,9 @@ def _write_legal(site, meta=None):
         html = _document(0, name, title, desc, 'https://handicapperwatchdog.com/' + name, body, robots)
         with open(os.path.join(site, name), 'w', encoding='utf-8', newline='\n') as f:
             f.write(html)
+    from tools import media_page
+    if meta.get('built_at'):
+        media_page.write(site, _document, meta, nrev)
 
 
 def _write_pro_legal(site):

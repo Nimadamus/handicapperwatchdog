@@ -828,5 +828,15 @@
   "policy": "no_refunds",
   "terms": "None. Terms: \"Past hit rates are not a guarantee of future results.\" App Store and Google Play purchases are refunded only by Apple or Google",
   "price": "$9.99 weekly (Fantasy Pass) to $399.99 a year (Pro Annual), from the App Store list on 27 Dec 2026"
+ },
+ "legup-picks": {
+  "policy": "no_refunds",
+  "terms": "None. \"All sales are final and non-refundable.\"",
+  "price": "7 day free trial, then $49.99 a month or $14.99 a week; first month $24.99 with code APP50"
+ },
+ "picks-office": {
+  "policy": "no_refunds",
+  "terms": "None. \"I do not offer a voluntary money-back promise or voluntary refund policy for a used subscription period.\"",
+  "price": "$5 a month for Early Access; free delayed picks"
  }
 }
