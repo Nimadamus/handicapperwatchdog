@@ -21,7 +21,7 @@ label{display:block;font-weight:600;font-size:13px;margin:12px 0 5px;color:var(-
 #login{max-width:420px;margin:60px auto}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.tabs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 .grid{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:18px;align-items:start}
-.rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}.rows button{width:100%;text-align:left;font-weight:400;padding:12px 14px;display:grid;gap:5px}
+.rows{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}.rows button{width:100%;text-align:left;font-weight:400;padding:12px 14px;display:grid;gap:5px}
 .rows button[aria-current=true]{border-color:var(--gold);background:#1b283c}.rows b{font-size:15px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chip{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
 .chip.warn{color:var(--warn);border-color:#6a5226}.chip.ok{color:var(--ok);border-color:#24593f}.chip.bad{color:var(--bad);border-color:#5b2f33}
@@ -69,7 +69,7 @@ function draw() {
   $('rows').replaceChildren(...(list.length ? list : [null]).map(r => {
     if (!r) return el('li', {class:'mut'}, 'Nothing here.');
     const b = tab === 'requests' ? el('button', {type:'button',onclick:() => request(r)}, el('b', {}, r.name), el('span', {class:'mut'}, r.date + ' · ' + r.id), r.asked_before ? el('span', {class:'chips'}, chip('asked ' + (r.asked_before + 1) + ' times')) : null)
-      : el('button', {type:'button',onclick:() => show(r.id)}, el('b', {}, r.service_name), el('span', {class:'mut'}, r.date + ' · ' + r.id), el('span', {class:'chips'}, chip('Overall: ' + MARKS[r.overall], r.overall === 'good' ? 'ok' : r.overall === 'poor' ? 'bad' : ''),
+      : el('button', {type:'button',onclick:() => show(r.id)}, el('b', {}, r.service_name), el('span', {class:'mut'}, r.date + ' · ' + r.id), el('span', {class:'chips'}, chip('Overall: ' + MARKS[r.overall], r.overall === 'good' ? 'ok' : r.overall === 'poor' ? 'bad' : 'warn'),
         r.proof === 'waiting' ? chip('proof to review', 'warn') : r.proof === 'matched' ? chip('proof matched', 'ok') : null, r.flags ? chip('private details found', 'bad') : null, r.connection !== 'none' ? chip(LINK[r.connection], 'warn') : null, r.repeat ? chip('same sender, same service', 'warn') : null, r.disputed ? chip('disputed', 'warn') : null, r.label ? chip(LABELS[r.label]) : null));
     b.setAttribute('aria-current', String(r.id === open)); return el('li', {}, b);
   }));

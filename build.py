@@ -4332,6 +4332,9 @@ def stamp_public_pages(site):
     if SHARE_CARDS:  # after the sitemap: a new picture never makes a page look newly edited
         import article_cards
         article_cards.apply(site)
+    import buyer_reports   # off unless HWD_BUYER_REPORTS=1: needs the owner's yes and the API switched on first
+    if buyer_reports.on():
+        buyer_reports.apply(site, _document, buyer_reports.names_from(os.path.join(HERE, 'content', 'reviews_v2')))
 
 
 def _link_reviews_back(site):

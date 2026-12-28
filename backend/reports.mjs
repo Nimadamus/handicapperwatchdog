@@ -17,7 +17,7 @@ const DAY = 86400;
 export const RETENTION = { undecided: 90, rejected: 30, proof: 14, contactAfterDecision: 30, request: 180, audit: 730 };
 export const LIMITS = { hour: 3, day: 6, all: 40, body: 3_200_000, proof: 2_000_000, side: 6000, pixels: 25_000_000 };
 const now = () => Math.floor(Date.now() / 1000);
-const iso = (t) => new Date(t * 1000).toISOString().slice(0, 10);
+const iso = (t) => new Date(t * 1000).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });   // the site's dates are Pacific
 
 export const PURCHASE = { active: 'Current paying customer', canceled: 'Paid, then canceled', trial: 'Used a free trial or free plan', tried: 'Tried to buy or cancel and could not' };
 export const TOPICS = { record: 'Record Transparency', pricing: 'Pricing & Billing', cancel: 'Cancellation & Refund', support: 'Customer Support', overall: 'Overall Experience' };
