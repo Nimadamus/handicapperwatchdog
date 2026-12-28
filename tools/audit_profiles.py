@@ -304,7 +304,7 @@ def main():
             continue
         with open(path, encoding='utf-8', errors='ignore') as f:
             body = f.read()
-        if os.path.relpath(path, SITE).startswith('reviews'):  # named service reviews cite the service's own public pages by design
+        if os.path.relpath(path, SITE).replace(os.sep, '/').startswith(('reviews', 'app/data/r/')):  # named service reviews (and the app's copy of them) cite the service's own public pages by design
             stats['files_scanned'] += 1
             continue
         m = leak.search(body) if path.endswith('.json') else html_leak.search(body)

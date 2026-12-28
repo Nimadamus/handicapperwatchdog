@@ -5300,6 +5300,9 @@ def main():
     apply_availability(SITE, bool(pend and meta['pro']['pending_count']))
     _security_meta(SITE)
     _publish_light_data(SITE)
+    # The installable web app, built in its own project. Copied last and unchanged: noindex, not in the sitemap.
+    shutil.rmtree(os.path.join(SITE, 'app'), ignore_errors=True)
+    shutil.copytree(os.path.join(HERE, 'app'), os.path.join(SITE, 'app'))
     no_page = [s['id'] for s in index if not os.path.exists(os.path.join(SITE, 'data', 'p', s['id'] + '.json'))]
     if no_page:
         sys.exit('%d accounts have no profile page: refusing to publish' % len(no_page))
