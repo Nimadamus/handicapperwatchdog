@@ -328,6 +328,27 @@ test('publicView refuses every record that is not approved and ignores unknown f
   assert.equal(publicView({ ...rec, label: 'toString' }), null); assert.equal(publicView({ ...rec, pub: '' }), null); assert.equal(publicView(null), null);
 });
 
+test('moderator alert: reference, service and queue link only, and a mail failure never loses a report', async () => {
+  const t = setup({ BREVO_API_KEY: 'b', MAIL_FROM: 'other@example.com' }), site = t.deps.fetch, mails = [];
+  let fail = false;
+  t.deps.fetch = async (url, o) => { if (!String(url).includes('brevo')) return site(url, o); mails.push(JSON.parse(o.body)); if (fail) throw new Error('down'); return new Response('{}', { status: 201 }); };
+  const a = await t.post('/api/reports', withProof(png(), { contact: 'buyer.private@example.com' }));
+  const q = await t.post('/api/review-requests', { name: 'Omega Locks', link: 'https://omega.example/x', why: 'They hide the losing days of March.', connection: 'none', contact: 'asker@example.com' });
+  const p = await t.post('/api/review-requests', { name: 'call bob@example.com', why: 'They hide the losing days of April.', connection: 'none' });
+  assert.deepEqual([a.status, q.status, p.status], [200, 200, 200]);
+  const text = (kind, ref, service) => ({ sender: { email: 'contact@handicapperwatchdog.com', name: 'Handicapper Watchdog' }, to: [{ email: 'contact@handicapperwatchdog.com' }], subject: `New ${kind}: ${ref}`, textContent: `Reference: ${ref}\nService: ${service}\nQueue: ${API}/api/admin/reports\n` });
+  assert.deepEqual(mails, [text('Buyer Report', a.body.ref, 'Alpha Picks'), text('review request', q.body.ref, 'Omega Locks'), text('review request', p.body.ref, 'see the queue')]);
+  assert.equal((await t.post('/api/reports', good({ website: 'bot' }))).status, 200);
+  assert.equal((await t.post('/api/reports', good({ truth: false }))).status, 400);
+  assert.equal(mails.length, 3);   // a bot or a refused form sends nothing
+  fail = true;
+  const b = await t.post('/api/reports', good());
+  assert.equal(b.status, 200);
+  assert.equal(mails.length, 4);
+  await t.login();
+  assert.equal((await t.mod('GET', '/item?id=' + b.body.ref)).status, 200);
+});
+
 test('service list down: the form pauses, stores nothing', async () => {
   const t = setup(); t.deps.fetch = async () => { throw new Error('down'); };
   assert.equal((await t.post('/api/reports', good())).status, 503); assert.equal(t.env.KV.m.size, 0);

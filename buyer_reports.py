@@ -114,6 +114,29 @@ def _long(day):
     return '%s %d, %d' % (MONTHS[d.month - 1][:3], d.day, d.year)
 
 
+# The same words on the form page and on the privacy page, so the two can never disagree.
+KEEP = '''<table class="br-keep"><thead><tr><th>What</th><th>Who sees it</th><th>How long we keep it</th></tr></thead><tbody>
+<tr><td>Your report</td><td>Our moderators, then the public if approved</td><td>Undecided: up to 90 days. Turned down: 30 days. Approved: until withdrawn or removed</td></tr>
+<tr><td>Private email</td><td>Our moderators only</td><td>Up to 30 days after a decision, and 120 days at most</td></tr>
+<tr><td>Proof of purchase</td><td>Our moderators only</td><td>Deleted at the decision, 14 days at most</td></tr>
+<tr><td>Review requests</td><td>Our moderators only</td><td>180 days</td></tr>
+<tr><td>Log of our own decisions</td><td>Our moderators only</td><td>2 years, without your report text or email</td></tr></tbody></table>
+<p>Reports, emails and proof are encrypted in storage. We keep a scrambled code of your connection for up to 30 days to stop spam and repeat reports. The two form pages have no advertising or analytics tags. When something new arrives, our own mailbox gets the reference, the service name and a link to the private queue. It never gets your words, your email or your proof. Withdrawing deletes your report, email and proof. A published report leaves the site at its next update, normally within the hour.</p>'''
+PRIVACY_MARK = '<p class="muted small">Domain registration checked'
+PRIVACY = '''<h2 id="buyer-reports">Buyer Reports and review requests</h2>
+<p>You can <a href="reviews/submit/">send a Buyer Report</a> or <a href="reviews/request/">ask us to review a service</a> without an account. Both start private. A person reads every report before anything is published, and we never share proof of purchase or tell a seller who wrote a report. An email is optional and is never published.</p>
+''' + KEEP + '''
+<p>To check, answer or withdraw a report, use your reference and private key on the <a href="reviews/submit/#status">report page</a>.</p>
+'''
+
+
+def add_to_privacy(page):
+    if page.count(PRIVACY_MARK) != 1:
+        raise ValueError('the privacy page has no place for the Buyer Reports paragraph')
+    page = page.replace(PRIVACY_MARK, PRIVACY + PRIVACY_MARK)
+    return page.replace('</head>', '<link rel="stylesheet" href="reports.css%s">\n</head>' % V, 1)
+
+
 def _lines(text):
     return ''.join('<p>%s</p>' % E(p).replace('\n', '<br>') for p in re.split(r'\n{2,}', text))
 
@@ -246,13 +269,7 @@ def submit_page(services):
 <li>One report for one experience. Copies are blocked.</li>
 <li>Praise and complaints pass the same checks. No seller can pay to change, hide or add a report.</li>
 <li>We may shorten a report or remove private details. We do not change what you meant, and corrections made after publishing are dated on the report.</li></ul></div></section>
-<section class="panel edcard essay" id="privacy"><h2>Your privacy</h2><div class="prose"><table class="br-keep"><thead><tr><th>What</th><th>Who sees it</th><th>How long we keep it</th></tr></thead><tbody>
-<tr><td>Your report</td><td>Our moderators, then the public if approved</td><td>Undecided: up to 90 days. Turned down: 30 days. Approved: until withdrawn or removed</td></tr>
-<tr><td>Private email</td><td>Our moderators only</td><td>Up to 30 days after a decision, and 120 days at most</td></tr>
-<tr><td>Proof of purchase</td><td>Our moderators only</td><td>Deleted at the decision, 14 days at most</td></tr>
-<tr><td>Review requests</td><td>Our moderators only</td><td>180 days</td></tr>
-<tr><td>Log of our own decisions</td><td>Our moderators only</td><td>2 years, without your report text or email</td></tr></tbody></table>
-<p>Reports, emails and proof are encrypted in storage. We keep a scrambled code of your connection for up to 30 days to stop spam and repeat reports. This page has no advertising or analytics tags. Withdrawing deletes your report, email and proof. A published report leaves the site at its next update, normally within the hour.</p></div></section>
+<section class="panel edcard essay" id="privacy"><h2>Your privacy</h2><div class="prose">''' + KEEP + '''</div></section>
 <section class="panel edcard essay" id="seller"><h2>Are you the seller?</h2><div class="prose"><p>You have a right of reply on any report about your service. Send it through our <a href="../../contact.html">contact page</a> from an address at your own domain and name the review page. After we confirm who you are, your answer appears under the report, labeled as the seller\'s reply.</p>
 <p>You can dispute a fact and send a document that shows otherwise. The report is marked as disputed while we look again. We never tell a seller who wrote a report, and we never share proof of purchase.</p></div></section>
 <script src="../../pro.js" defer></script><script src="../../reports.js''' + V + '''" defer></script>'''
@@ -321,6 +338,11 @@ def apply(site, document, names):
         page = _private(page).replace('</head>', '<link rel="stylesheet" href="../../review2.css%s">\n<link rel="stylesheet" href="../../reports.css%s">\n</head>' % (V, V), 1)
         with open(os.path.join(rdir, folder, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(page)
+    path = os.path.join(site, 'privacy.html')
+    with open(path, encoding='utf-8') as f:
+        page = add_to_privacy(f.read())
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(page)
     for name in ('reports.js', 'reports.css'):
         with open(os.path.join(HERE, name), encoding='utf-8') as f, open(os.path.join(site, name), 'w', encoding='utf-8', newline='\n') as g:
             g.write(f.read())

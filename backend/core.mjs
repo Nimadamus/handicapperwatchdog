@@ -891,7 +891,7 @@ async function route(req, env, deps) {
   const site = env.SITE_URL || url.origin;
   try {
     if (path === '/api/webhook' && req.method === 'POST') return await onWebhook(req, env, deps);
-    const reports = await publicReports(req, env, deps, path);
+    const reports = await publicReports(req, env, { ...deps, mail: (e, ...m) => sendMail(e, deps, ...m) }, path);
     if (reports) return reports;
     if (path === '/api/alerts/run' && req.method === 'POST') {
       const t = req.headers.get('x-alerts-token') || '';

@@ -109,6 +109,7 @@ class Apply(unittest.TestCase):
         for s in ('alpha', 'beta'):
             (Path(d) / 'reviews' / (s + '.html')).write_text(REVIEW, encoding='utf-8')
         (Path(d) / 'sitemap.xml').write_text('<urlset></urlset>', encoding='utf-8')
+        (Path(d) / 'privacy.html').write_text('<head></head><p>First.</p>' + br.PRIVACY_MARK + ' 28 Oct.</p>', encoding='utf-8')
         return {str(p.relative_to(d)): p.read_bytes() for p in Path(d).rglob('*') if p.is_file()}
 
     def test_switch_off_changes_nothing(self):
@@ -133,6 +134,10 @@ class Apply(unittest.TestCase):
                 page = (Path(d) / 'reviews' / name / 'index.html').read_text(encoding='utf-8')
                 self.assertIn('content="noindex,follow"', page)
                 self.assertNotRegex(page, r'googletagmanager|gtag\(|track\.js')
+            privacy, form = [(Path(d) / p).read_text(encoding='utf-8') for p in ('privacy.html', 'reviews/submit/index.html')]
+            for page in (privacy, form):
+                self.assertEqual(page.count(br.KEEP), 1)   # the very same table on both pages
+            self.assertIn('reports.css', privacy)
             self.assertEqual(json.loads((Path(d) / 'data' / 'services.json').read_text(encoding='utf-8')), {'services': [['alpha', 'Alpha'], ['beta', 'Beta']]})
             self.assertIn('report-abcd1234', (Path(d) / 'reviews' / 'alpha.html').read_text(encoding='utf-8'))
             self.assertNotIn('report-abcd1234', (Path(d) / 'reviews' / 'beta.html').read_text(encoding='utf-8'))

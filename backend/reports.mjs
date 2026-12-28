@@ -279,6 +279,19 @@ async function body(req, cap = LIMITS.body) {
 const validEmail = (e) => e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 const contactOf = (b) => { const c = plain(b.contact).toLowerCase(); if (c && !validEmail(c)) throw new Bad('Enter a valid email, or leave it empty.'); return c; };
 
+// ---------- moderator alert ----------
+// One short email to our own mailbox that something is waiting. Reference, service name and queue link, nothing else:
+// no report text, no buyer email, no proof. It can fail quietly, the report is already safe in the queue.
+const ALERT_BOX = 'contact@handicapperwatchdog.com', QUEUE_URL = 'https://api.handicapperwatchdog.com/api/admin/reports';
+async function alertModerator(env, deps, kind, ref, name) {
+  if (!deps.mail) return;
+  // A requested service name is typed by a visitor, so one that carries private details or a link stays in the queue.
+  const safe = plain(name), shown = safe && !/[@/\n]/.test(safe) && !/\d[\d ().-]{6,}\d/.test(safe) && !privateBits(safe).some((x) => x !== 'link') ? safe : 'see the queue';
+  const task = Promise.resolve().then(() => deps.mail({ ...env, MAIL_FROM: ALERT_BOX }, ALERT_BOX, `New ${kind}: ${ref}`, `Reference: ${ref}\nService: ${shown}\nQueue: ${QUEUE_URL}\n`))
+    .then((ok) => { if (!ok) console.error('buyer reports: alert not sent'); }).catch(() => console.error('buyer reports: alert not sent'));
+  if (deps.waitUntil) deps.waitUntil(task); else await task;
+}
+
 // ---------- public routes ----------
 async function submit(req, env, deps) {
   const b = await body(req);
@@ -316,6 +329,7 @@ async function submit(req, env, deps) {
   await env.KV.put(dup, '1', ttlOpt(RETENTION.undecided * DAY));
   await env.KV.put(again, '1', ttlOpt(30 * DAY));
   await audit(env, rec.id, 'buyer', 'submitted', proof ? 'with proof' : '');
+  await alertModerator(env, deps, 'Buyer Report', rec.id, map.get(rec.service));
   return { ok: true, ref: rec.id, key };
 }
 
@@ -336,6 +350,7 @@ async function requestReview(req, env, deps) {
   await env.KV.put(dup, String(rec.asked_before + 1), ttlOpt(RETENTION.request * DAY));
   await putSealed(env, 'rq:' + rec.id, rec, RETENTION.request * DAY);
   await audit(env, rec.id, 'visitor', 'requested');
+  await alertModerator(env, deps, 'review request', rec.id, rec.name);
   return { ok: true, ref: rec.id };
 }
 

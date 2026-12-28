@@ -3,6 +3,11 @@ import re
 import sys
 from pathlib import Path
 
+# The pending picks template is lifetime wording at the source, not only after the build rewrites it.
+source = (Path(__file__).resolve().parent.parent / 'build.py').read_text(encoding='utf-8')
+cta = source[source.index('id="pendingCta"'):][:400]
+assert '$499 once for lifetime' in cta and '$499 a year' not in cta, cta[:200]
+
 root = Path(sys.argv[1] if len(sys.argv) > 1 else '_site')
 if len(sys.argv) < 2 and not (root / 'index.html').is_file():
     print('SKIP price wording: no built site here')
@@ -24,4 +29,5 @@ for path in list(root.rglob('*.html')) + list(root.glob('*.js')):
         hits.append('%s: %s' % (path.relative_to(root), m.group(0)))
 assert pages > 100 and priced > 5, (pages, priced)
 assert not hits, hits[:20]
+assert '$499 once for lifetime' in (root / 'pending-picks.html').read_text(encoding='utf-8'), 'pending-picks.html'
 print('PASS price wording: %d files, %d name the $499 price, none call it yearly' % (pages, priced))
