@@ -56,6 +56,19 @@ def apply(html, site, png, draw, alt, finding, study, asof, url):
     return re.sub(r'(<meta property="og:image:alt" content=")[^"]*', lambda m: m.group(1) + _E(alt), html, count=1)
 
 
+def state_2027(html, site, cards):
+    """Dated snapshot (tools/study_2027/make.py): the numbers are read back from the page's own sentences."""
+    m = re.search(r'Of the ([\d,]+) accounts with 100 or more graded picks, ([\d,]+) were ahead', html)
+    p = re.search(r'We graded ([\d,]+) public picks', html)
+    if not m or not p:
+        raise ValueError('2027 study wording changed')
+    est, up = (int(x.replace(',', '')) for x in m.groups())
+    span = 'games from September 11 through December 27, 2026'
+    finding = 'Of %d public handicapper accounts with 100 or more graded picks, %d were ahead (%d%%). The study covers %s picks.' % (est, up, round(100 * up / est), p.group(1))
+    draw = cards and (lambda path: cards.study_split(path, '2027 State of Sports Handicapping', p.group(1), 'GRADED PUBLIC PICKS', '%d accounts with 100+ graded picks' % est, up, est - up, 'Sep 11 to Dec 27, 2026'))
+    return apply(html, site, 'study-state-2027.png', draw, finding, finding, '2027 State of Sports Handicapping', span, ROOT + 'research/state-of-sports-handicapping-2027.html')
+
+
 def _day(iso):
     return time.strftime('%B %d, %Y', time.strptime(str(iso)[:10], '%Y-%m-%d')).replace(' 0', ' ')
 
