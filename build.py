@@ -827,6 +827,7 @@ _SITEMAP = (
     ('privacy.html', 'https://handicapperwatchdog.com/privacy.html', 'yearly', '0.2'),
     ('terms.html', 'https://handicapperwatchdog.com/terms.html', 'yearly', '0.2'),
     ('contact.html', 'https://handicapperwatchdog.com/contact.html', 'yearly', '0.3'),
+    ('media.html', 'https://handicapperwatchdog.com/media.html', 'daily', '0.5'),
 )
 _MARKERS = {
     'index.html': ('board', 'pending', 'jsonld', 'recent', 'stats', 'books3', 'bookchk', 'sportbar'),
@@ -4158,6 +4159,7 @@ def _write_legal(site, meta=None):
 <section class="panel" style="margin-bottom:18px"><div class="pb prose">
 <p>Reading the free pages needs no account, name or email. Watchdog Pro asks for an email address. Payments run on Stripe, so card numbers never reach this site. What a Pro account keeps is listed in the <a href="pro-privacy.html">Watchdog Pro privacy notice</a>.</p>
 <p>Each page loads Google Analytics with the measurement id G-SC607ZYK1F. Google can receive the usual analytics fields for that tag, including the page address, a rough location, and the device. That tag is how visits are counted. Google's own policy is at <a href="https://policies.google.com/privacy" rel="noopener noreferrer">policies.google.com/privacy</a>.</p>
+<p id="mobile-app">The standalone Handicapper Watchdog mobile app is separate from this website. It does not use Google Analytics, and it has no ads, no advertising ID and no ad tracking. When the app loads public data from handicapperwatchdog.com, our host Cloudflare receives the IP address and basic device details needed to deliver it. Pages of this website opened from the app follow the website policy above.</p>
 <p>The public domain registration uses a privacy service. It does not list a personal name. This policy does not publish a home address.</p>
 <p>Handicapper Watchdog does not sell personal information and does not run a marketing list. Pro members get account emails only: sign in links, receipts and billing notices.</p>
 <p>Consumer complaints submitted by the contact form are stored as support records for 180 days. Support email is separate. Questions, data requests and corrections go through the <a href="contact.html">contact page</a>, which reaches us by email.</p>
