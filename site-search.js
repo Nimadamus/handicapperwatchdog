@@ -165,7 +165,7 @@
     if (!/^(@|u\/|#)/i.test(raw.trim())) {
       const path = intents.get(q);
       if (pendingTerms.includes(q)) {
-        const target = memberAccess ? 'top-picks.html#rankedPending' : 'pending-picks.html';
+        const target = memberAccess ? 'betting-board.html' : 'pending-picks.html';
         add(entry('Pending picks', target, 'Watchdog Pro', '', memberAccess ? 'Open tracked picks' : 'See what is waiting on a result'), -1);
       } else if (path) {
         const target = shortcuts.find(item => item.path === path);

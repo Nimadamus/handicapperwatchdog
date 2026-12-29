@@ -36,6 +36,10 @@ const S = { sessions: {}, subs: {}, customers: {} };
 const ok = (d) => new Response(JSON.stringify(d), { status: 200, headers: { 'content-type': 'application/json' } });
 
 async function fakeStripeFetch(url, init) {
+  if (url.startsWith(SITE + '/data/x/pending.bin')) {   // the member board reads the sealed list the way the live API does
+    if (process.env.HWD_DEV_DATA) return fetch(process.env.HWD_DEV_DATA + '/data/x/pending.bin?dev=' + Date.now(), { cache: 'no-store' });
+    try { return new Response(await readFile(join(ROOT, 'data', 'x', 'pending.bin'))); } catch { return new Response('', { status: 404 }); }
+  }
   if (url === SITE + '/data/services.json') { try { return new Response(await readFile(join(ROOT, 'data', 'services.json'))); } catch { return new Response('', { status: 404 }); } }
   const u = new URL(url), m = init.method || 'GET', p = new URLSearchParams(m === 'GET' ? u.search : init.body);
   let x;
@@ -153,7 +157,7 @@ http.createServer(async (req, res) => {
     if (f.includes('..')) { res.writeHead(400); res.end(); return; }
     let data;
     try {
-      if (process.env.HWD_DEV_DATA && /^\/data\//.test(u.pathname)) {
+      if (process.env.HWD_DEV_DATA && /^\/data\/(?!board-)/.test(u.pathname)) {
         const r = await fetch(process.env.HWD_DEV_DATA + u.pathname + u.search);
         if (!r.ok) throw new Error('data ' + r.status);
         data = Buffer.from(await r.arrayBuffer());

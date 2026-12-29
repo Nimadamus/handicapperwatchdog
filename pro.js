@@ -327,6 +327,19 @@
     },
     consensus: function () { var self = this; if (!this._cons) this._cons = openDaily('data/x/consensus.bin', 'consensus').then(function (c) { if (!(Date.now() - Date.parse(c.fetched_at) < 216e5)) throw new Error('Open contest picks are more than 6 hours old.'); return c; }).catch(function (e) { self._cons = null; throw e; }); return this._cons; },
     board: function () { var self = this; return this._board || (this._board = openDaily('data/x/board.bin', 'board').catch(function (e) { self._board = null; throw e; })); },
+    // The betting board. The API opens it on the server, so no key and no sealed file reach the browser.
+    // No copy is kept here: the page that asked holds it and drops it when the session closes.
+    liveBoard: function () {
+      if (!state.pro || !state.signed_in) return Promise.reject(Error('Sign in to Watchdog Pro.'));
+      var token = generation;
+      privateOpen = true;
+      scheduleCheck();
+      return accountRequest(API + '/api/pro/board', { credentials: 'include', cache: 'no-store' }).then(function (d) {
+        if (generation !== token || !state.pro) throw Error('Session changed');
+        if (d._status !== 200 || !Array.isArray(d.picks)) throw Object.assign(Error(d.error || 'The betting board could not be loaded.'), { status: d._status });
+        return d;
+      });
+    },
     pending: function () { if (!this._pending) this._pending = openDaily('data/x/pending.bin', 'pending').catch(function (e) { window.HWD._pending = null; throw e; }); return this._pending; }
   };
 

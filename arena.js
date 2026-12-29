@@ -115,16 +115,12 @@
     });
   }
   refreshBoard();
-  const pendingLinks = document.querySelectorAll('.navlinks a[href="pending-picks.html"]');
   window.HWD?.ready.then(state=>{
     if (!state.pro || !state.signed_in) return;
-    pendingLinks.forEach(a=>{
-      a.href='top-picks.html#rankedPending';
-    });
     document.querySelector('.cost').textContent='Your Pro access is active';
-    document.querySelector('.offer .ice').firstChild.textContent='Open dashboard ';
-    document.querySelector('.showcase').setAttribute('aria-label','Open Watchdog Pro dashboard');
+    document.querySelector('.offer .ice').firstChild.textContent='Open the betting board ';
+    document.querySelector('.showcase').setAttribute('aria-label','Open the betting board');
     document.querySelector('.offer li').textContent='View pending picks';
-    document.querySelectorAll('.arena [data-pro-entry]').forEach(a=>a.href='dashboard.html');
+    document.querySelectorAll('.arena [data-pro-entry]').forEach(a=>a.href='betting-board.html');
   });
 })();

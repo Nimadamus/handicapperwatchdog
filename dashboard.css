@@ -220,7 +220,7 @@ a.kp:hover{border-color:var(--edge2);background:var(--card2)}
 }
 @media (max-width:640px){
  .dhead h1{font-size:24px}.dhead p{font-size:15px}
- .fresh{font-size:12px}
+ .fresh{font-size:12px;white-space:normal;max-width:100%}
  .sect{display:block}.sect h2{font-size:19px}.sect p{font-size:13.5px}.sect.all{margin-top:22px}
  .grid{gap:12px;margin-bottom:12px}
  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}

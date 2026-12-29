@@ -357,7 +357,7 @@
     if (!n) return '';
     return '<section class="journey pendlead" aria-label="Pending picks"><div class="eyebrow">Unlocked</div><h2>' + num(n) + (n === 1 ? ' pending pick' : ' pending picks') + ' at the last update</h2>' +
       '<p>From tracked accounts, on games that had not started. Side, price and stake are as posted.</p>' +
-      '<div class="journeyActions"><a class="btn pro" href="top-picks.html#rankedPending">See pending picks</a></div></section>';
+      '<div class="journeyActions"><a class="btn pro" href="betting-board.html">Open the betting board</a></div></section>';
   }
   // First visit checklist. A step ticks when the member does it; the list stays until all three are done or it is closed.
   var STEP = 'hwd_dash_step_';
@@ -389,7 +389,7 @@
     var m = S.index.meta && S.index.meta.pro, n = m && m.pending_feed ? +m.pending_count || 0 : 0;
     var picks = '<p>' + (n ? num(n) + (n === 1 ? ' pending pick' : ' pending picks') + ' from tracked accounts at the last update, on games that had not started. Side, price and stake are as posted.' :
       'No eligible picks were waiting at the last update. New ones appear here before their games start.') + '</p>' +
-      '<div class="journeyActions"><a class="btn pro" data-step="1" href="top-picks.html#rankedPending">See pending picks</a>' +
+      '<div class="journeyActions"><a class="btn pro" data-step="1" href="betting-board.html">Open the betting board</a>' +
       (contestEntry ? '<a class="btn ghost" data-step="1" href="top-picks.html">Open the contest board</a>' : '') + '</div>';
     var ids = (c ? [c.id] : []).concat(rankRows({ sp: '', mk: '', src: '', days: 0, min: 100, q: '', sort: 'units', dir: -1 }).slice(0, 4).map(function (r) { return r.id; }));
     var three = ids.filter(function (x, i) { return S.by[x] && ids.indexOf(x) === i; }).slice(0, 3);

@@ -49,6 +49,8 @@ def pending_board(pend, index, now=None):
                        croi=c['roi'], tier=c['tier'], r30=c.get('r30'), sport=(c.get('bs') or {}).get(p.get('league')))
             if c.get('u'):
                 row['u'] = c['u']
+            if c.get('src'):
+                row['src'] = c['src']   # where the account posts, for the source filter on the betting board
             board.append(row)
     board.sort(key=lambda r: (r['start'], -(r['cu'] if r['cu'] is not None else -1e9)))
     return board

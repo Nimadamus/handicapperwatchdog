@@ -42,7 +42,7 @@
     return '<div class="unl" style="display:none"><span class="lock">Watchdog Pro</span><b>' +
       (more ? 'What do the other ' + fmt(more) + ' picks show?' : 'Track this record over time') + '</b><p>' +
       (more ? 'See how ' + label + ' performed across ' + fmt(total) + ' graded picks. Search by team, filter by sport and compare time periods.' : 'The full log is free here. Follow ' + label + ' in Pro to see new results on your dashboard.') + '</p>' +
-      '<a class="btn pro full" data-offer="profile_history" href="' + PRO + '">' + (more ? 'Unlock all ' + fmt(total) + ' graded picks' : 'Explore the Pro watchlist') + '</a><p class="small">From $49.99 a month. Cancel renewal anytime.</p>' +
+      '<a class="btn pro full" data-offer="profile_history" href="' + PRO + '">' + (more ? 'Unlock all ' + fmt(total) + ' graded picks' : 'Explore the Pro watchlist') + '</a><p class="small">From $49.99 a month. Cancel renewal anytime. <a href="betting-board.html" style="color:var(--pro,#5cc8ff);text-decoration:underline">See the betting board</a></p>' +
       compareWindows(p.summary) +
       (rows.length ? '<details class="proSample" data-sample="profile"><summary>Try filtering ' + rows.length + ' public results</summary><div class="sampleTabs"><button type="button" data-outcome="all" aria-pressed="true">All</button><button type="button" data-outcome="W" aria-pressed="false">Wins</button><button type="button" data-outcome="L" aria-pressed="false">Losses</button></div><div class="sampleRows">' +
         rows.map(function (r) { return '<div data-result="' + esc(r.r) + '"><span>' + esc(r.sp || '') + ' · ' + esc(r.pk || r.m || '') + '</span><strong>' + esc(r.r) + '</strong></div>'; }).join('') +
@@ -452,7 +452,7 @@ convUnl(p, o, p.ledger || []) + '</section>';
     var b = p.pend, h1 = root.querySelector('h1.idc'); if (!b || !h1 || !(b.n > 0)) return;
     var age = Date.now() - Date.parse(b.at); if (!(age < 54e5)) return;   // an old build must not claim live picks
     var k = b.t > 0 ? b.t : b.n, a = document.createElement('a');
-    a.className = 'pendbadge'; a.href = pro ? 'top-picks.html#rankedPending' : PRO; a.setAttribute('data-offer', 'pending_badge');
+    a.className = 'pendbadge'; a.href = pro ? 'betting-board.html' : PRO; a.setAttribute('data-offer', 'pending_badge');
     a.innerHTML = '<b>' + fmt(k) + ' Active Pending Pick' + (k === 1 ? '' : 's') + (b.t > 0 ? ' Tonight' : '') + '</b><span>' + (pro ? 'Open the picks' : 'Unlock with Pro') + '</span>';
     h1.after(a);
   }

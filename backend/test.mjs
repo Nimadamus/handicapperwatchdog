@@ -1373,3 +1373,53 @@ test('lifetime: the live billing guard applies to it too', async () => {
   assert.equal((await t.call('POST', '/api/checkout', { plan: 'lifetime' })).status, 503);
   assert.equal((await t.call('GET', '/api/me')).body.lifetime_offer, false);
 });
+
+// ---------- the betting board ----------
+async function sealFeed(env, feed) {
+  const k = await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', enc.encode(env.HWD_PRO_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), enc.encode('pending'));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['encrypt']), enc.encode(JSON.stringify(feed))));
+  return Buffer.from(new Uint8Array([...iv, ...ct])).toString('base64');
+}
+async function boardSetup(minutesOld, broken) {
+  const t = setup(), at = (h) => new Date(Date.now() + h * 3600e3).toISOString(), base = t.S.fetch;
+  const pick = (id, selection, h) => ({ id, name: '@secretname', league: 'NFL', matchup: 'Jets @ Bills', selection, bet_type: 'Spread', odds: -110, start: at(h) });
+  const blob = await sealFeed(t.env, { baked_at: at(-minutesOld / 60), built_at: at(0), picks: [pick('a1b2c3d4e5', 'Bills -3.5', 3), pick('ffffffffff', 'Jets +3.5', -1)] });
+  t.S.fetch = async (url, init) => String(url).includes('/data/x/pending.bin') ? new Response(broken ? 'nope' : blob, { status: broken ? 500 : 200 }) : base(url, init);
+  return t;
+}
+
+test('betting board: no picks without a membership, and a member gets upcoming games only', async () => {
+  const t = await boardSetup(10);
+  const out = await t.call('GET', '/api/pro/board');
+  assert.equal(out.status, 401);
+  assert.ok(!/Bills|secretname|a1b2c3d4e5/.test(JSON.stringify(out.body)));
+  await subscribe(t);
+  const r = await t.call('GET', '/api/pro/board');
+  assert.equal(r.status, 200); assert.equal(r.body.stale, false);
+  assert.deepEqual(r.body.picks.map((p) => p.selection), ['Bills -3.5']);
+  for (const k of [...t.env.KV.m.keys()].filter((x) => x.startsWith('acct:'))) {   // the plan ends: the same signed in browser is refused
+    const v = t.env.KV.m.get(k), a = JSON.parse(v.val);
+    t.env.KV.m.set(k, { ...v, val: JSON.stringify({ ...a, status: 'canceled', period_end: T() - 40 * DAY, grace_until: 0 }) });
+  }
+  const ended = await t.call('GET', '/api/pro/board');
+  assert.equal(ended.status, 402); assert.ok(!/Bills|secretname/.test(JSON.stringify(ended.body)));
+});
+
+test('betting board: the answer is never stored by a browser or a cache', async () => {
+  const t = await boardSetup(10);
+  const anon = await handle(new Request(SITE + '/api/pro/board'), t.env, { fetch: t.S.fetch });
+  assert.match(anon.headers.get('cache-control') || '', /no-store/);
+  await subscribe(t);
+  const res = await handle(new Request(SITE + '/api/pro/board', { headers: { cookie: t.getCookie() } }), t.env, { fetch: t.S.fetch });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('cache-control'), /private, no-store/);
+});
+
+test('betting board: an old feed sends no picks and says when it is from; a broken feed is an error', async () => {
+  const old = await boardSetup(91); await subscribe(old);
+  const r = await old.call('GET', '/api/pro/board');
+  assert.equal(r.status, 200); assert.equal(r.body.stale, true); assert.deepEqual(r.body.picks, []); assert.ok(r.body.baked_at);
+  const bad = await boardSetup(10, true); await subscribe(bad);
+  assert.equal((await bad.call('GET', '/api/pro/board')).status, 503);
+});

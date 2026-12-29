@@ -152,7 +152,7 @@
       (s.status && s.status !== 'none' ? (STATUS_WORDS[s.status] || 'Not active') : 'No subscription');
     box.innerHTML = '<div class="ph"><h1>Your account</h1><span class="lock">' + (s.pro ? 'Watchdog Pro' : 'Free') + '</span></div><div class="pb">' +
       (msg ? '<div class="notice ok">' + esc(msg) + '</div>' : '') +
-      (s.pro ? '<div class="row" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px"><a class="btn pro" href="dashboard.html">Open your dashboard</a><a class="btn ghost" href="top-picks.html">Pending picks</a></div>' : '') +
+      (s.pro ? '<div class="row" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px"><a class="btn pro" href="betting-board.html">Open the betting board</a><a class="btn ghost" href="dashboard.html">Open your dashboard</a></div>' : '') +
       '<ul class="facts"><li><span>Email</span><b>' + esc(s.email) + '</b></li><li><span>Plan</span><b>' + (s.plan === 'lifetime' ? 'Lifetime, $499 once' : s.plan === 'annual' ? '$499 a year' : s.plan === 'monthly' ? '$49.99 a month' : 'None') + '</b></li>' +
       '<li><span>Status</span><b>' + status + '</b></li><li><span>Following</span><b>' + (s.follows || 0) + ' accounts</b></li></ul>' +
       '<div class="notice" style="margin-top:14px"><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="dg"' + (s.digest ? ' checked' : '') + '><span><b>Free weekly email</b><br><span class="muted small">Every Monday: graded results of the accounts you follow, plus the best and worst records of the week. Never picks before a game.</span></span></label>' +
@@ -236,8 +236,8 @@
         try { if (window.gtag && !d.duplicate) { var life = d.plan === 'lifetime', annual = /annual/.test(d.plan || ''); gtag('event', 'purchase', { transaction_id: sid, currency: 'USD', value: annual || life ? 499 : 49.99, items: [{ item_id: 'watchdog_pro_' + (life ? 'lifetime' : annual ? 'annual' : 'monthly'), item_name: 'Watchdog Pro', quantity: 1 }] }); }
         } catch (_) {}
         if (!d.duplicate) {   // straight to the product; the short wait lets the purchase event leave the page
-          box.innerHTML = '<div class="ph"><h1>You have Watchdog Pro</h1></div><div class="pb"><p class="muted">Opening your dashboard.</p><p style="margin:0"><a class="btn pro" href="dashboard.html?welcome=1">Open your dashboard</a></p></div>';
-          return setTimeout(function () { location.replace('dashboard.html?welcome=1'); }, 900);
+          box.innerHTML = '<div class="ph"><h1>You have Watchdog Pro</h1></div><div class="pb"><p class="muted">Opening the betting board.</p><p style="margin:0"><a class="btn pro" href="betting-board.html?welcome=1">Open the betting board</a></p></div>';
+          return setTimeout(function () { location.replace('betting-board.html?welcome=1'); }, 900);
         }
         return fetch(HWD.api + '/api/me', { credentials: 'include' }).then(function (r) { return r.json(); }).then(function (me) { setTimeout(backBar, 0); signedIn(me, 'You already had Watchdog Pro. The extra checkout was canceled.'); });
       }).catch(recover);
@@ -261,7 +261,8 @@
       clean();
       return HWD.verify(tok).then(function (d) {
         if (d._status !== 200) return s.signed_in ? signedIn(s, d.error) : signedOut(d.error);
-        if (next === 'dashboard' && d.pro) return location.replace('dashboard.html?welcome=1');
+        if (next === 'dashboard' && d.pro) return location.replace('betting-board.html?welcome=1');
+        if (d.pro && !HWD.returnTo()) return location.replace('betting-board.html');
         return HWD.refreshSession().then(function (me) { setTimeout(backBar, 0); signedIn(me, 'You are signed in.'); });
       }).catch(function () {
         var msg = 'We could not verify this sign-in. Refresh to check your session or request a new link.';

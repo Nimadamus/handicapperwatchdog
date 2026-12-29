@@ -630,7 +630,7 @@ def render(rev, st, names, document, ctx=None):
                  '</div></section>') % (E(rev['name']), len(src), E(rev['checked']), E(rev['name']))
     side = ('<aside class="rside"><nav class="rtoc" aria-label="On this page"><p class="plate-k">On this page</p>%s</nav>'
             '<div class="sidepro"><p class="plate-k">Watchdog Pro</p><p>Is a hot streak typical? Compare recent form against the full history of a tracked account.</p>'
-            '<a class="btn pro" data-pro-entry data-offer="review_side" href="../pricing.html">Pro from $49.99/month</a></div></aside>') % ''.join('<a href="#%s">%s</a>' % (a, E(b)) for a, b in toc)
+            '<a class="btn pro" data-pro-entry data-offer="review_side" href="../pricing.html">Pro from $49.99/month</a><p style="margin:12px 0 0"><a href="../betting-board.html" style="color:var(--accent2);text-decoration:underline;text-underline-offset:3px">See the betting board</a></p></div></aside>') % ''.join('<a href="#%s">%s</a>' % (a, E(b)) for a, b in toc)
     body = hero + '<div class="rlayout">' + side + '<article class="rmain">' + brief + checkbox + answer + offer_mid + verdict + perf_section(rev, pf) + record + prices + guar + claims + customers + conf + check + ALERTS + faq + rel + offer_end + sources + standards + '</article></div>'
     org = publisher.ref()
     # A review-only analysis does not refresh seller facts used on comparison pages.

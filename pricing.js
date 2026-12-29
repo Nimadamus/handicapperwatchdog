@@ -14,7 +14,8 @@
       show('Your Watchdog Pro membership is active. ');
       var link = document.createElement('a');
       link.className = 'btn pro sm'; link.href = 'dashboard.html'; link.textContent = 'Open dashboard';
-      note.appendChild(link);
+      var bb = document.createElement('a'); bb.className = 'btn sm'; bb.href = 'betting-board.html'; bb.textContent = 'Open the betting board';
+      note.append(link, ' ', bb);
       return;
     }
     if (s.api && !s.billing) {

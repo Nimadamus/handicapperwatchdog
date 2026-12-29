@@ -241,6 +241,8 @@ def session(b, engine, width, base):
         page.click('[data-plan=monthly]')
         page.wait_for_url('**/__stripe/**')
         page.click('form button')
+        page.wait_for_url('**/betting-board.html?welcome=1', timeout=15000)   # members land on the board first
+        page.click('#bbWelcome a[href*="dashboard"]')
         page.wait_for_url('**/dashboard.html*', timeout=15000)
         page.wait_for_timeout(1500)
         return page

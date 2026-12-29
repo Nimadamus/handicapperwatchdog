@@ -91,7 +91,8 @@ async function feedbackReport(env, days, includeNotes) {
 // ---------- first party funnel counters (no personal data: event, traffic source host, landing path, offer slot) ----------
 // Aggregate daily counts only, keyed by Pacific date, kept 120 days. Read back with GET /api/ev/summary (alerts token).
 const EVENTS = new Set(['land', 'pricing', 'offer_click', 'checkout', 'cancel', 'engaged']);
-const JOURNEY = new Set(['journey_visit', 'history_error', 'offer_impression', 'offer_visit', 'pricing_visit', 'preview_open', 'email_invalid', 'plan_monthly', 'plan_annual', 'plan_lifetime', 'checkout_created', 'checkout_error', 'activation_ok', 'activation_help', 'dashboard_ready', 'dashboard_error', 'welcome_seen', 'watch_saved', 'history_open', 'history_ready']);
+const JOURNEY = new Set(['journey_visit', 'history_error', 'offer_impression', 'offer_visit', 'pricing_visit', 'preview_open', 'email_invalid', 'plan_monthly', 'plan_annual', 'plan_lifetime', 'checkout_created', 'checkout_error', 'activation_ok', 'activation_help', 'dashboard_ready', 'dashboard_error', 'welcome_seen', 'watch_saved', 'history_open', 'history_ready',
+  'board_preview', 'board_demo_open', 'board_demo_use', 'board_demo_reveal', 'board_cta', 'board_ready']);
 const BOTS = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|embedly|monitor/i;
 const tag = (v, n) => String(v || '').toLowerCase().replace(/[^a-z0-9./|_-]/g, '').slice(0, n);
 const ptDate = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
@@ -820,6 +821,21 @@ async function loadPending(env, deps) {
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12));
   return JSON.parse(new TextDecoder().decode(plain));
 }
+// The betting board for members, opened here and not in the browser: no key and no sealed bytes leave the server.
+// One read is shared for a minute by every member on this Worker instance.
+const BOARD_TTL = 60e3, BOARD_STALE = 90 * 60e3;
+let boardCache = null;
+async function memberBoard(env, deps, nowMs = Date.now()) {
+  const site = env.SITE_URL || 'https://handicapperwatchdog.com';
+  if (!boardCache || boardCache.site !== site || boardCache.fetch !== deps.fetch || nowMs - boardCache.at > BOARD_TTL) {
+    boardCache = { site, fetch: deps.fetch, at: nowMs, data: await loadPending(env, deps) };
+  }
+  const d = boardCache.data, baked = Date.parse(d.baked_at || '');
+  const head = { baked_at: d.baked_at || null, built_at: d.built_at || null };
+  // An old list is never shown as current: say when it is from and send no picks.
+  if (!(nowMs - baked <= BOARD_STALE)) return { ...head, stale: true, picks: [] };
+  return { ...head, stale: false, picks: (d.picks || []).filter((p) => Date.parse(p.start) > nowMs) };
+}
 async function runAlerts(env, deps, nowMs = Date.now()) {
   const d = await loadPending(env, deps);
   const picks = (d.picks || []).filter((p) => p.id && p.start && Date.parse(p.start) > nowMs);
@@ -1398,6 +1414,19 @@ If you did not write to us, ignore this email.`);  // never echo the visitor's t
       const key = await hmac(env.HWD_PRO_KEY, label);
       await countUse(env, acct.id, useKind(base));
       return json({ key: b64(key) });
+    }
+
+    if (path === '/api/pro/board' && req.method === 'GET') {
+      if (!acct) return err(401, 'Sign in to Watchdog Pro.');
+      if (!entitlement(acct).pro) return err(402, 'Watchdog Pro is required.');
+      const rk = 'board:' + acct.id + ':' + Math.floor(now() / 3600), n = (KEY_COUNTS.get(rk) || 0) + 1;
+      if (KEY_COUNTS.size > 5000) KEY_COUNTS.clear();
+      KEY_COUNTS.set(rk, n);
+      if (n > KEY_RATE) return err(429, 'Too many requests. Try again later.');
+      let board;
+      try { board = await memberBoard(env, deps); } catch { return err(503, 'The betting board could not be loaded. Try again in a minute.'); }
+      await countUse(env, acct.id, 'pending');
+      return json(board, 200, { 'cache-control': 'private, no-store' });
     }
 
     if (path === '/api/prefs' && (req.method === 'GET' || req.method === 'POST')) {

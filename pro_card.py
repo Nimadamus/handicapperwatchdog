@@ -62,7 +62,8 @@ def _found_many(facts):
 def _pro(slot, services, title):
     return ('<div class="pcPro"><p class="plate-k">Watchdog Pro</p><h2>%s</h2><ul>%s</ul>%s'
             '<div class="pcAct"><a class="btn pro" data-pro-entry data-offer="%s" href="../pricing.html">See Watchdog Pro</a>'
-            '<a class="btn" data-live="sample" href="../cappers.html">Preview a real graded record</a></div>'
+            '<a class="btn" data-live="sample" href="../cappers.html">Preview a real graded record</a>'
+            '<a class="btn" href="../betting-board.html">See the betting board</a></div>'
             '<p class="pcPrice">%s</p><p class="pcSep">%s</p></div>') % (
         title, ''.join('<li><b>%s</b> %s</li>' % a for a in ADDS), review_live.TOP, slot, PRICE_LINE, E(separate(services)))
 
@@ -91,5 +92,5 @@ def end(services, cards='', heading=None, follow='#alerts'):
             '<a class="btn" href="../cappers.html">Browse graded records free</a></div>%s<div class="procta"><div><p><b>Watchdog Pro</b> opens the complete graded log behind each tracked '
             'account, with filters, comparisons and eligible live pending picks. %s</p><p class="pcSep">%s</p></div>'
             '<a class="btn pro" data-pro-entry data-offer="review_end" href="../pricing.html">See Watchdog Pro</a></div>'
-            '<p class="pcFree">Not ready to pay? <a href="%s">Get the free weekly email</a> or <a href="../cappers.html">follow an account from the free rankings</a>.</p></section>') % (
+            '<p class="pcFree">Not ready to pay? <a href="../betting-board.html">Open a settled game on the betting board</a>, <a href="%s">Get the free weekly email</a> or <a href="../cappers.html">follow an account from the free rankings</a>.</p></section>') % (
         heading or 'Compare it with a tracked record', cards, PRICE_LINE, E(separate(services)), follow)

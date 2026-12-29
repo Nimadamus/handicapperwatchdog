@@ -46,7 +46,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.cache', 'profiles')
 SITE = os.path.join(HERE, '_site')
 STATIC = ('research_math.js', 'luck_calculator.js', 'luck_calculator.css', 'research_tools.js', 'research_tools.css', 'community-review.js', 'sportsbook-comparison.js', 'site-search.js', 'directory.js', 'index.html', 'home.css', 'arena.css', 'arena.js', 'watchdog-gold.png', 'watchdog-gold.webp', 'husky.webp', 'husky-sm.webp', 'shield.webp', 'logo-draftkings.svg', 'logo-fanduel.svg', 'logo-bet365.svg', 'logo-fanatics.svg', 'sportsbook-bg.jpg', 'sportsbook-bg-sm.jpg', 'capper.html', 'cappers.html', 'account.html', 'compare.html', 'picks.html', 'top-picks.html', 'top-picks.js', 'ranked-pending.js', 'dashboard.html', 'dashboard.js', 'dashboard.css', 'pro-lib.js', 'pro-desk.js', 'pro-board.css', 'style.css', 'app.js', 'capper.js', 'analytics.js', 'explore.js',
-          'pro.js', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'favicon.ico', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'review2.js', 'review-live.js', 'review-stadium.webp', 'CNAME', 'robots.txt', 'llms.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
+          'pro.js', 'betting-board.js', 'betting-board.css', 'track.js', 'compare.js', 'pricing.js', 'account.js', 'picks.js', 'contact.js', 'favicon.svg', 'favicon.ico', 'stadium.svg', 'hero-stadium.svg', 'og-card.png', 'review2.css', 'review2.js', 'review-live.js', 'review-stadium.webp', 'CNAME', 'robots.txt', 'llms.txt', 'sitemap.xml', '4c45f2077ce94c47a172151ef2939df2.txt')
 PROFILE_TTL = int(os.environ.get('HWD_PROFILE_TTL', str(6 * 3600)))
 MAX_FETCH = int(os.environ.get('HWD_MAX_FETCH', '400'))
 try:  # Pacific time with daylight saving; the fixed offset is a fallback only
@@ -818,6 +818,7 @@ _SITEMAP = (
     ('index.html', 'https://handicapperwatchdog.com/', 'daily', '1.0'),
     ('cappers.html', 'https://handicapperwatchdog.com/cappers.html', 'daily', '0.8'),
     ('the-board.html', 'https://handicapperwatchdog.com/the-board.html', 'daily', '0.8'),
+    ('betting-board.html', 'https://handicapperwatchdog.com/betting-board.html', 'daily', '0.8'),
     ('how-we-grade.html', 'https://handicapperwatchdog.com/how-we-grade.html', 'monthly', '0.6'),
     ('luck-calculator.html', 'https://handicapperwatchdog.com/luck-calculator.html', 'monthly', '0.6'),
     ('pricing.html', 'https://handicapperwatchdog.com/pricing.html', 'monthly', '0.5'),
@@ -1561,7 +1562,7 @@ NAV_ITEMS = (
     ('cappers.html', 'Rankings', (('handicappers/', 'Handicapper directory'), ('compare.html', 'Compare records'),
                                   ('the-board.html', 'The board'), ('how-we-grade.html', 'How we grade'),
                                   ('about.html#standards', 'Standards'))),
-    ('pending-picks.html', 'Pending Picks', ()),
+    ('betting-board.html', 'Betting Board', (('pending-picks.html', 'Pending picks'),)),
     ('reviews/', 'Reviews', (('reviews/#communities', 'Betting communities'),
                                        ('reviews/compare-paid-pick-services.html', 'Compare pick services'),
                                        ('reviews/how-we-rate.html', 'How we rate'),
@@ -1696,6 +1697,7 @@ def _footer(depth):
         ('luck-calculator.html', 'Lucky or good calculator'),
         ('the-board.html', 'The board'),
         ('how-we-grade.html', 'How we grade'),
+        ('betting-board.html', 'Betting board'),
         ('pending-picks.html', 'Pending picks'),
         ('pricing.html', 'Watchdog Pro'),
         ('about.html', 'About'),
@@ -1845,6 +1847,20 @@ def _pricing_schema(faq):
             {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}]})
 
 
+def _write_board(site):
+    """The betting board page. Its public numbers come from data/board-preview.json, which main() writes with the sealed picks."""
+    from tools import board_preview
+    path = os.path.join(site, 'data', 'board-preview.json')
+    if not os.path.exists(path):
+        board_preview.write_data(HERE, site, [], None)
+    with open(path, encoding='utf-8') as f:
+        data = json.load(f)
+    url = board_preview.URL
+    board_preview.page(HERE, site, data, _document, PT, _ld({'@context': 'https://schema.org', '@graph': [
+        {'@type': 'CollectionPage', '@id': url + '#webpage', 'url': url, 'name': board_preview.TITLE, 'publisher': publisher.ref()},
+        _crumb_ld('Betting board', url)]}))
+
+
 def _write_pending(site, meta):
     """The public Pending Picks page (25 Dec 2026). Counts only. The picks themselves are for members, so the locked rows are
     empty bars with no pick, price, game or account behind them."""
@@ -1878,13 +1894,14 @@ def _write_pending(site, meta):
 <section class="panel lockpanel" aria-labelledby="lockedHeading"><div class="ph"><h2 id="lockedHeading" style="font-size:15px">Upcoming picks from tracked accounts</h2><span class="lock">Watchdog Pro</span></div>
 <div class="pb"><p>%s</p><div class="lockrows" aria-hidden="true">%s</div>
 <p class="lockcta"><a class="btn pro" id="pendingCta" href="pricing.html">Unlock Watchdog Pro</a> <span class="muted small">$49.99 a month, or $499 once for lifetime. Already a member? <a href="account.html">Sign in</a></span></p>
+<p><a href="betting-board.html">See the betting board with a settled game open</a></p>
 <p class="muted small">The bars above are placeholders and hold no pick data. %s</p></div></section>
 <section class="panel" style="margin-bottom:28px"><div class="pb prose"><h2>What happens to a pending pick</h2>
 <p>A pick counts only when it was posted before the game started. It stays out of the record until the final score is in, then it is graded as a win, a loss or a push. Losses stay in the record.</p>
 <p><a href="cappers.html">See the graded rankings</a> · <a href="how-we-grade.html">How a record is graded</a> · <a href="pricing.html">What Pro includes</a></p></div></section>
 <script src="pro.js"></script>
 <script src="ranked-pending.js"></script>
-<script>window.HWD&&HWD.ready.then(function(s){if(!s.pro||!s.signed_in)return;var a=document.getElementById('pendingCta');a.href='top-picks.html#rankedPending';a.textContent='Open pending picks';if(document.querySelector('script[src="ranked-pending.js"]')){a.href='#rankedPending';document.querySelector('.lockpanel').hidden=true;}});</script>""" % (
+<script>window.HWD&&HWD.ready.then(function(s){if(!s.pro||!s.signed_in)return;var a=document.getElementById('pendingCta');a.href='betting-board.html';a.textContent='Open the betting board';if(document.querySelector('script[src="ranked-pending.js"]'))document.querySelector('.lockpanel').hidden=true;});</script>""" % (
         ''.join('<div class="kv"><b>%s</b><span>%s</span></div>' % t for t in tiles), _esc(status), rows, _esc(when))
     html = _document(0, 'pending-picks.html', 'Pending Picks From Tracked Handicappers | Watchdog',
                      'How many tracked handicapper picks are waiting on a result right now. Counts are free, and the picks open in Watchdog Pro.',
@@ -1973,11 +1990,16 @@ def _write_guides(site, meta, cappers):
                       'https://handicapperwatchdog.com/pricing.html',
                       '''<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Pricing</span></nav>
 <div class="pagehead buyhead"><div><div class="eyebrow">Watchdog Pro</div><h1 id="proTitle">See what’s behind the record</h1>
-<p class="muted"><b>$49.99 monthly or $499 yearly.</b> Both plans include %s, full pick logs, %s, filters and comparisons.</p></div></div>
+<p class="muted"><b>$49.99 monthly or $499 yearly.</b> Both plans include %s, full pick logs, %s, filters and comparisons.</p>
+<p class="bb-herocta"><a class="btn pro" href="#plans">Choose a plan</a> <a class="btn ghost" href="#boardPreview">See the betting board</a></p></div></div>
 <p class="disclosure" id="notice" role="status" tabindex="-1" hidden></p>
+<section id="boardPreview" aria-labelledby="boardHeading"><div class="bb-lead-in"><div><h2 id="boardHeading">This is the board you get</h2>
+<p>Every upcoming tracked pick, sorted by game, with the graded record of the handicapper who posted it. Open the settled game to use the full view: filters, records and results, losses included.</p></div>
+<a class="btn sm ghost" href="betting-board.html">Open it full page</a></div>
+<div data-bb="embed" data-base="" data-cta="#plans"><p class="muted">The betting board loads here. <a href="betting-board.html">Open the betting board</a>.</p></div></section>
 <div class="fld" id="buyerBox" style="display:none"><label for="buyerEmail">Email for your Watchdog Pro account</label><input id="buyerEmail" type="email" autocomplete="email" placeholder="you@example.com">
 <p class="emailhint" id="emailHint" role="status" hidden></p></div>
-<section class="plans">
+<section class="plans" id="plans" aria-label="Plans">
 <div class="plan best"><div class="eyebrow">Monthly</div><div class="amt"><b>$49.99</b><span>a month</span></div>
 <p>Full access from day one. Cancel renewal anytime.</p>
 <button class="btn pro full" type="button" data-plan="monthly" disabled>Subscribe monthly, $49.99</button></div>
@@ -2033,9 +2055,10 @@ def _write_guides(site, meta, cappers):
 %s
 </div></section>
 <script src="pro.js"></script>
+<script src="betting-board.js"></script>
 <script src="pricing.js"></script>''' % (graded_txt, pending_txt, pending,
                  '\n'.join('<h3>%s</h3><p>%s</p>' % (_esc(q), _esc(a)) for q, a in faq)))
-    price = price.replace('</head>', _pricing_schema(faq) + '\n</head>', 1)
+    price = price.replace('</head>', '<link rel="stylesheet" href="betting-board.css">\n' + _pricing_schema(faq) + '\n</head>', 1)
     if os.environ.get('HWD_OPEN_PICKS') == '0':
         price = no_contest_copy(price)
     for name, html in (('how-we-grade.html', grade), ('the-board.html', board), ('pricing.html', price)):
@@ -2211,7 +2234,7 @@ def _write_sport_pages(site, cappers):
 <div class="pagehead"><div><div class="eyebrow">%s records</div><h1>%s handicapper records</h1>
 <p class="muted">%d handicappers have at least %d graded %s picks. The table shows up to 25 %s leaders by net units. <a href="../how-we-grade.html">How records are graded</a>.</p>%s</div></div>
 <aside class="sportoffer" aria-label="Watchdog Pro"><p><b>What drove the record?</b> With Pro, filter by bet type, check the odds behind the results and follow accounts on your dashboard.</p>
-<a class="btn sm pro" data-pro-entry data-offer="sport_intro" href="../pricing.html">Pro from $49.99/month</a></aside>
+<a class="btn sm pro" data-pro-entry data-offer="sport_intro" href="../pricing.html">Pro from $49.99/month</a> <a class="btn sm ghost" href="../betting-board.html">See the betting board</a></aside>
 <section class="panel"><div class="tw"><table class="recordDirectory sportLeaders"><thead><tr><th class="l">#</th><th class="l">Handicapper</th><th>Picks</th><th>Record</th><th>Win %%</th><th>Units</th><th>ROI</th></tr></thead>
 <tbody>%s</tbody></table></div></section>
 %s
@@ -4325,6 +4348,7 @@ def stamp_public_pages(site):
     from tools import luck_page
     luck_page.write(site, _document, publisher.ref())
     _write_pending(site, meta)
+    _write_board(site)
     _write_learn(site, meta, cappers)
     _write_research(site, meta, cappers)
     _write_sport_pages(site, cappers)
@@ -4922,7 +4946,7 @@ def _lifetime_copy(site):
     if os.environ.get('HWD_LIFETIME') != '1':
         return 0
     changed = 0
-    for name in ('pricing.html', 'pending-picks.html', 'index.html', 'board.html', 'the-board.html', 'capper.js'):
+    for name in ('pricing.html', 'pending-picks.html', 'betting-board.html', 'index.html', 'board.html', 'the-board.html', 'capper.js'):
         path = os.path.join(site, name)
         if not os.path.exists(path):
             continue
@@ -5218,6 +5242,8 @@ def main():
     if PRO_KEY and pend is not None:
         meta['pro']['pending_source'] = pend['source']
         board = pending_board(pend, index)  # every tracked account with a pick that has not started
+        from tools import board_preview
+        board_preview.write_data(HERE, SITE, board, pend['board_baked_at'])  # counts only; the picks go in the sealed file below
         counts = pending_counts(board)
         meta['pro']['pending_count'] = len(board)  # only picks tied to a tracked ID are published
         with open(os.path.join(SITE, 'data', 'x', 'pending.bin'), 'w') as f:

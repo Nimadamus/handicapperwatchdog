@@ -1,0 +1,118 @@
+"""The public side of the betting board: one small counts file and the betting-board.html page.
+
+What may leave the build here, and nothing else: how many upcoming picks, games and handicappers are listed; how many games
+per league; and for a few games the teams, the start time and a rounded down pick count. Never a side, a market, a selection,
+a price, a stake or a handicapper on a live game. Games are ordered by start time, so the order says nothing about the picks.
+The picks themselves are only in the sealed file, and /api/pro/board sends them to a signed in member.
+"""
+import json
+import os
+import shutil
+from datetime import datetime, timezone
+from html import escape
+
+BUCKETS = (50, 25, 10, 5)
+GAMES = 8
+MIN_LEAGUE = 5
+URL = 'https://handicapperwatchdog.com/betting-board.html'
+TITLE = 'Betting Board: Tracked Handicapper Picks by Game'
+DESC = ('See every tracked handicapper on a game in one place, with the graded record behind each pick. '
+        'Open a settled NFL example free. Live picks are in Watchdog Pro.')
+
+
+def _stamp(iso):
+    return datetime.fromisoformat(str(iso).replace('Z', '+00:00')).timestamp()
+
+
+def bucket(n):
+    """Rounded down, and silent under 5, so a small game never shows how few accounts are on it."""
+    return next(('%d+' % b for b in BUCKETS if n >= b), '')
+
+
+def preview(board, baked_at, now=None):
+    now = datetime.now(timezone.utc).timestamp() if now is None else now
+    by, accounts = {}, set()
+    for p in board or ():
+        if _stamp(p['start']) <= now:
+            continue
+        by[(p['league'], p['matchup'], p['start'])] = by.get((p['league'], p['matchup'], p['start']), 0) + 1
+        accounts.add(p['id'])
+    leagues = {}
+    for (league, _, _), n in by.items():
+        g = leagues.setdefault(league, [0, 0])
+        g[0] += 1
+        g[1] += n
+    games = sorted(by, key=lambda k: (_stamp(k[2]), k[0], k[1]))[:GAMES]
+    return {'baked_at': baked_at if board else None,
+            'totals': {'picks': sum(by.values()), 'accounts': len(accounts), 'games': len(by)},
+            'leagues': sorted(([k, v[0]] for k, v in leagues.items() if v[1] >= MIN_LEAGUE), key=lambda x: (-x[1], x[0])),
+            'games': [{'league': k[0], 'matchup': k[1], 'start': k[2], 'bucket': bucket(by[k])} for k in games]}
+
+
+def write_data(here, site, board, baked_at, now=None):
+    out = preview(board, baked_at, now)
+    os.makedirs(os.path.join(site, 'data'), exist_ok=True)
+    with open(os.path.join(site, 'data', 'board-preview.json'), 'w', encoding='utf-8') as f:
+        json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+    shutil.copyfile(os.path.join(here, 'content', 'board-demo.json'), os.path.join(site, 'data', 'board-demo.json'))
+    return out
+
+
+def _n(n, one, many=None):
+    return '%s %s' % (format(n, ','), one if n == 1 else many or one + 's')
+
+
+def _static(data, demo, pt):
+    """The words a reader without JavaScript and a search engine get. The board replaces them when it loads."""
+    w = sum(p['r'] == 'W' for p in demo['picks'])
+    losses = sum(p['r'] == 'L' for p in demo['picks'])
+    push = len(demo['picks']) - w - losses
+    away, home = demo['matchup'].split(' @ ')
+    day = _day(demo['start'], pt)
+    rows = ''.join('<li><b>%s</b> (%s), %s%s</li>' % (
+        escape(g['matchup'].replace(' @ ', ' at ')), escape(g['league']), _when(g['start'], pt),
+        ', %s picks listed' % g['bucket'] if g['bucket'] else '') for g in data['games'])
+    return ('<div class="bb-static"><h2>Settled example: %s at %s, %s</h2>'
+            '<p>%s from %s were listed before kickoff. The final was %s %d, %s %d, and those picks went %d-%d%s. '
+            'One game is not a track record, and past results do not predict the next one.</p>%s</div>') % (
+        escape(away), escape(home), day, _n(len(demo['picks']), 'pick'), _n(demo['accounts'], 'tracked handicapper'),
+        escape(away), demo['final'][away], escape(home), demo['final'][home], w, losses, '-%d' % push if push else '',
+        '<h2>Next games on the live board</h2><ul>%s</ul><p>The picks on these games are for members and are not in this page.</p>' % rows if rows else '')
+
+
+def _day(iso, pt):
+    t = datetime.fromtimestamp(_stamp(iso), pt)
+    return '%s %d, %d' % (t.strftime('%B'), t.day, t.year)
+
+
+def _when(iso, pt):
+    t = datetime.fromtimestamp(_stamp(iso), pt)
+    return '%s %d, %d:%02d %s PT' % (t.strftime('%b'), t.day, t.hour % 12 or 12, t.minute, 'AM' if t.hour < 12 else 'PM')
+
+
+def page(here, site, data, document, pt, schema):
+    with open(os.path.join(here, 'content', 'board-demo.json'), encoding='utf-8') as f:
+        demo = json.load(f)
+    t = data['totals']
+    line = ('%s on %s from %s are listed right now.' % (_n(t['picks'], 'live pick'), _n(t['games'], 'game'), _n(t['accounts'], 'tracked handicapper'))
+            if t['picks'] else 'New picks are listed as soon as a tracked handicapper posts one for a game that has not started.')
+    body = '''<script>try{if(localStorage.getItem('hwd_bb_member')==='1')document.documentElement.classList.add('bb-member')}catch(e){}</script>
+<div id="bbPublic">
+<p id="bbNotice" role="status" hidden></p>
+<div class="bb-hero"><div><h1>See who is on every game, and whether they win</h1>
+<p>The betting board lists upcoming picks from tracked handicappers, game by game, with each one’s graded record beside the pick. Open the settled game below to use the full board. %s</p></div>
+<div class="bb-buy"><a class="btn pro" data-offer="board_hero" href="pricing.html">Get Watchdog Pro</a><span><b>$49.99 a month.</b> Cancel any time.</span><span>Already a member? <a href="account.html?next=board">Sign in</a></span></div></div>
+<div data-bb="page" data-base="">%s</div>
+<section class="bb-below" aria-label="About the board">
+<div><h2>Where the picks come from</h2><p>Picks are read from public posts on X, Covers, TheRX, Sportsbook Review, Reddit and Predictem, with the time each was posted. A pick is listed only while its game has not started.</p></div>
+<div><h2>What the records mean</h2><p>Every record is graded on final scores and losses stay in. The board shows the handicapper’s record in that league, so a strong NFL record is never lent to an NBA pick. <a href="how-we-grade.html">How we grade</a></p></div>
+<div><h2>What stays private</h2><p>Live sides, picks and prices are sent only to signed in members, so they are not hidden in this page. The number of picks is <a href="pending-picks.html">public</a>. Records are past results, not predictions.</p></div>
+</section></div>
+<section id="bbLive" aria-label="Your betting board"><h2>Betting board</h2><div id="bbWelcome" hidden></div><div id="bbBoard"><div class="bb-skel">Loading your board</div></div></section>
+<script src="pro.js"></script>
+<script src="betting-board.js"></script>''' % (escape(line), _static(data, demo, pt))
+    html = document(0, 'betting-board.html', TITLE, DESC, URL, body)
+    html = html.replace('</head>', '<link rel="stylesheet" href="betting-board.css">\n' + schema + '\n</head>', 1)
+    with open(os.path.join(site, 'betting-board.html'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(html)
+

@@ -113,7 +113,9 @@ def run(browser,v,w,case):
    assert len(calls)==1
    shot(case)
   else:
-   t.wait_for_url('**/dashboard.html*')
+   t.wait_for_url('**/betting-board.html?welcome=1')   # a new member lands on the board; the setup steps are one link away
+   t.wait_for_selector('#bbWelcome a[href*="dashboard"]')
+   go('/dashboard.html?welcome=1')
    if case=='board':
     t.wait_for_selector('[data-reload]');shot(case)
     if v=='after':
