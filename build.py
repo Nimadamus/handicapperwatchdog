@@ -4971,6 +4971,8 @@ def finish_retention(site, index, counts, baked_at, slugs, meta):
     print('live number boxes on %d review pages' % review_live.write(site, index, _who, counts, baked_at))
     llms.write(site, index, _who, meta)
     print('readable links written into %d pages' % capper_slugs.link_pages(site, slugs))
+    # Retire audited aliases only after every internal link has its final address.
+    capper_slugs.retire_excluded_aliases(site, slugs)
 
 
 def main():

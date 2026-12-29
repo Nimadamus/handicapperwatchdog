@@ -147,6 +147,62 @@ def write_stubs(site, slugs, old):
     return n
 
 
+# Exact profile IDs from the 28 Dec 2026 conflict audit. This scopes alias
+# retirement only. The normal quality gate still decides profile eligibility.
+AUDITED_IDS = frozenset("""
+00488adee6 03dc4c9f6d 0432095da6 0503906b65 055ed312a8 077c516db2
+0a56f932ab 0be87cbaa9 0f8fcfcd79 112661d506 120cf753cf 12b6171a98
+156767c69d 1bdff1cad9 1c42ca7173 1cdcaf2237 20468aa481 210cc7ab44
+214ba0774b 25c07cee32 25e145d622 262603ac3e 29d764c46e 2bde86a384
+2cd3a0f03b 305238645b 30a2897299 362590a67c 362614a4ab 3cbfbb0030
+3ed3c4f8c3 407d24bcf7 4352197ace 468d483c14 47785347c6 4938b32565
+4a7dd86b4c 4e221835ef 4ee89250e7 4fdd1b5f82 50b2be69c5 5430db7633
+551cb2eb14 55cf6a8d83 59c6e81726 5df921de0f 61508a81e7 63793c20e5
+6419165fec 64a483e5a7 67beeb96bb 6a5521cc22 6f04993b67 6f26d68b29
+72c3bd5a21 76c26820ce 790516e139 7c27b2d3c4 866aee123f 87904397e1
+894f375619 8a0f5bb1a4 8c9cd90319 8cce303e14 8f12e98e34 93bf69670a
+9cab42c73b 9dc6118963 a03a06c169 a36e79c3e6 a5e0eac3c2 a685f3ae28
+a9d6109662 ab2f6a8f17 ac2ca12dd5 adc94678b7 b1ce7e6ffe b30e83263a
+b5d744fd56 b6599761da b7a8895cef bac0dfaee4 bf3e3dea92 c2424bd224
+c2430fefe5 c50587acd9 c578092ccb c65a2dc6cf c7937aaef4 c91f409aff
+cc33a0df70 cc48f4ec3a cc918c835d ce44d673eb ce9b0cad80 d095785b12
+d4453e4dfe d4698ff8d1 d5e0659a2a d836dfa7e2 da8f57f8b3 dfc692954b
+dff3af23a3 e8bf5068d0 ea5d2e9413 f0a82886a9 f2841418a5 f52818c3db
+f75f9d342f f8fd456c77 fc4368fe87 fc7df1db0e ff5dc77080
+""".split())
+
+
+def retire_excluded_aliases(site, slugs):
+    """Omit generated ID redirects to excluded profiles. Never remove a record.
+
+    GitHub Pages serves 404 for absent files. Re-evaluate on each build so
+    an eligible profile gets its ordinary direct canonical stub back.
+    """
+    folder = os.path.join(site, 'handicappers')
+    for cid in AUDITED_IDS:
+        alias = os.path.join(folder, cid + '.html')
+        if not os.path.isfile(alias):
+            continue
+        with open(alias, encoding='utf-8') as f:
+            stub = f.read()
+        if not is_stub(stub):  # unnamed accounts can own real ID pages
+            continue
+        slug = slugs.get(cid)
+        if slug:
+            if not re.fullmatch(r'[a-z0-9-]+', slug) or stub != stub_html(slug):
+                raise ValueError('Unexpected profile alias for ' + cid)
+            with open(os.path.join(folder, slug, 'index.html'), encoding='utf-8') as f:
+                target = f.read()
+            canonical = ROOT + 'handicappers/' + slug + '/'
+            if (is_stub(target) or 'data-cid="%s"' % cid not in target
+                    or '<link rel="canonical" href="%s">' % canonical not in target
+                    or 'http-equiv="refresh"' in target.lower()):
+                raise ValueError('Invalid profile destination for ' + cid)
+            if '<meta name="robots" content="noindex,follow">' not in target:
+                continue
+        os.remove(alias)
+
+
 def page_files(site):
     """{account id: page file relative to the site}: readable pages first, hex pages for accounts without a readable name."""
     out = {}

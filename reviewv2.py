@@ -504,6 +504,24 @@ RECORDS_CTA = ('<aside class="recordsCta" aria-label="Verified records"><p><b>Wa
                '<a class="recordsPro" href="../pricing.html">What Pro adds</a></aside>')
 
 
+def buyer_check(rev):
+    """The edit date and the price observation are separate events."""
+    check = rev.get('buyer_check')
+    if not check:
+        return ''
+    ref = rev['pricing_source']
+    source = rev['sources'][ref]
+    return (
+        '<section class="panel edcard essay" id="buyer-check"><h2>%s</h2>'
+        '<p class="muted small">Buyer analysis updated %s · <a href="#source-%d">Price source checked %s</a></p>'
+        '<div class="prose"><p>%s</p><p>%s</p>'
+        '<p>Confirm today’s price and terms at checkout. <a href="#prices">See the dated package list</a>.</p>'
+        '<p><strong>What we could verify</strong> %s <a href="#record">See the evidence</a>.</p>'
+        '<p>%s</p></div></section>'
+    ) % (E(check['question']), E(check['date']), ref + 1, E(source['accessed']),
+         E(check['cost']), E(check['terms']), E(check['limits']), E(check['comparison']))
+
+
 def render(rev, st, names, document, ctx=None):
     ctx = ctx or {}
     logos, labels = ctx.get('logos') or {}, ctx.get('labels') or {}
@@ -530,13 +548,14 @@ def render(rev, st, names, document, ctx=None):
               '<li class="cust">%s<div><b>Customer report</b><span>a buyer says it</span></div></li><li class="alleg">%s<div><b>Allegation</b><span>an unproven accusation by someone else</span></div></li></ul>') % (
         icon('check'), icon('layers'), icon('people'), icon('alert'))
     graded = rev['status']['label'] != 'Not verified'
+    brief = buyer_check(rev)
     hero = ('<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span>'
             '<a href="./">Reviews</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>%s'
             '<div class="rhero"><div class="rhl"><header class="rhead">%s<div class="rht"><p class="eyebrow">%s</p><h1>%s</h1></div>'
             '<p class="dek">%s</p><p class="byline">By the Handicapper Watchdog review team · Checked %s · <a href="#standards">How we review</a> · <a href="../about.html">Who runs this site</a> · <a href="../contact.html">Right of reply</a></p></header>'
             '%s%s</div><aside class="rhr"><div class="stat%s"><p class="plate-k">Watchdog status</p><p class="plate-v">%s%s</p><p class="note">%s</p></div>'
             '<div class="qf"><h2>Quick facts</h2>%s</div><a class="btn pro cta" href="#%s">%s%s</a></aside></div>') % (
-        E(rev['name']), '' if graded else RECORDS_CTA, logo(rev['slug'], rev['name'], logos), E(rev['kind']), E(rev['h1']), E(rev['dek']), E(rev['checked']),
+        E(rev['name']), '' if graded or brief else RECORDS_CTA, logo(rev['slug'], rev['name'], logos), E(rev['kind']), E(rev['h1']), E(rev['dek']), E(rev['checked']),
         stat_strip(rev, pf), legend, ' pg' if graded else '', icon('shield'), E(rev['status']['label']), E(rev['status']['note']),
         facts(rev), 'performance' if pf else 'record', 'See the full record' if pf and pf['basis'] == 'reconstructed' else 'See the graded plays' if pf else 'See what we could verify', icon('arrow'))
     first = re.match(r'(.{12,220}?(?<!Inc)(?<!St)(?<!Mr)(?<!Dr)(?<!vs)(?<! [A-Z])[.!?])( .*)?$', rev['short_answer'][0], re.S)
@@ -612,15 +631,17 @@ def render(rev, st, names, document, ctx=None):
     side = ('<aside class="rside"><nav class="rtoc" aria-label="On this page"><p class="plate-k">On this page</p>%s</nav>'
             '<div class="sidepro"><p class="plate-k">Watchdog Pro</p><p>Is a hot streak typical? Compare recent form against the full history of a tracked account.</p>'
             '<a class="btn pro" data-pro-entry data-offer="review_side" href="../pricing.html">Pro from $49.99/month</a></div></aside>') % ''.join('<a href="#%s">%s</a>' % (a, E(b)) for a, b in toc)
-    body = hero + '<div class="rlayout">' + side + '<article class="rmain">' + checkbox + answer + offer_mid + verdict + perf_section(rev, pf) + record + prices + guar + claims + customers + conf + check + ALERTS + faq + rel + offer_end + sources + standards + '</article></div>'
+    body = hero + '<div class="rlayout">' + side + '<article class="rmain">' + brief + checkbox + answer + offer_mid + verdict + perf_section(rev, pf) + record + prices + guar + claims + customers + conf + check + ALERTS + faq + rel + offer_end + sources + standards + '</article></div>'
     org = publisher.ref()
+    # A review-only analysis does not refresh seller facts used on comparison pages.
+    modified = max(rev['updated_iso'], rev.get('buyer_check', {}).get('date', ''))
     ld = {'@context': 'https://schema.org', '@graph': [
         {'@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://handicapperwatchdog.com/'},
             {'@type': 'ListItem', 'position': 2, 'name': 'Reviews', 'item': 'https://handicapperwatchdog.com/reviews/'},
             {'@type': 'ListItem', 'position': 3, 'name': rev['name'], 'item': url}]},
         {'@type': 'Article', 'headline': rev['title'], 'description': rev['description'], 'url': url, 'mainEntityOfPage': url,
-         'datePublished': rev['checked_iso'], 'dateModified': rev['updated_iso'], 'author': org, 'publisher': org,
+         'datePublished': rev['checked_iso'], 'dateModified': modified, 'author': org, 'publisher': org,
          'image': 'https://handicapperwatchdog.com/og-card.png',
          'about': {'@type': 'Thing', 'name': rev['name']},
          'citation': list(dict.fromkeys(s['url'] for s in src))}]}
