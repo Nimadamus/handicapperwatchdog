@@ -180,7 +180,10 @@ def unseal(label, blob):
     # names.bin is sealed under the production key; HWD_NAMES_KEY lets a build with another Pro key (staging) still read it
     named = os.environ.get('HWD_NAMES_KEY', '') if label == 'names' else ''
     key = hmac.new(named.encode(), label.encode(), hashlib.sha256).digest() if named else pro_key(label)
-    return json.loads(AESGCM(key).decrypt(raw[:12], raw[12:], None).decode('utf-8'))
+    plain = AESGCM(key).decrypt(raw[:12], raw[12:], None)
+    if plain[:2] == b'\x1f\x8b':
+        plain = gzip.decompress(plain)
+    return json.loads(plain.decode('utf-8'))
 
 
 def load_names():
