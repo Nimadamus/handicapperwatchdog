@@ -42,6 +42,18 @@
     .then(function (d) { state = Object.assign({ api: true }, d); checkedAt = Date.now(); return state; })
     .catch(function () { return state; });
 
+  // Capture ?ref=CODE partner links via first-party server cookie (60 days); silently ignored when disabled.
+  try {
+    var _ref = new URLSearchParams(location.search).get('ref');
+    if (_ref && /^[A-Za-z0-9_-]{3,32}$/.test(_ref.trim())) {
+      fetch(API + '/api/partners/click', {
+        method: 'POST', credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ref: _ref.trim(), landing: (location.pathname + location.search).slice(0, 200) })
+      }).catch(function () {});
+    }
+  } catch (_) {}
+
   function b64bytes(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   var keys = {}, generation = 0, checkTimer, privateOpen = false, checkedAt = 0;
   function clearPrivate() {
@@ -204,8 +216,13 @@
       else emit();
     },
     state: function () { return state; },
-    checkout: function (plan, email, attr) {
-      return post('/api/checkout', { plan: plan, email: email || undefined, attr: attr }).then(function (d) { if (d.url) { HWD.stage('checkout_created'); location.href = d.url; } return d; });
+    checkout: function (plan, email, attr, creatorCode) {
+      var code = creatorCode;
+      if (!code) {
+        var inp = document.getElementById('hwdCreatorCode');
+        if (inp && inp.value) code = inp.value.trim();
+      }
+      return post('/api/checkout', { plan: plan, email: email || undefined, attr: attr, creator_code: code || undefined }).then(function (d) { if (d.url) { HWD.stage('checkout_created'); location.href = d.url; } return d; });
     },
     portal: function () { return post('/api/portal').then(function (d) { if (d._status === 200 && d.url) location.href = d.url; else delete d.url; return d; }); },
     login: function (email) { return post('/api/login', { email: email }); },

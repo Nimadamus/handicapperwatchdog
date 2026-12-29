@@ -13,3 +13,9 @@ SITE_URL = "https://handicapperwatchdog.com"
 STRIPE_API_VERSION = "2025-03-31.basil"
 BUYER_REPORTS = "on"   # Buyer Reports and Request a Review: "off" plus a deploy removes every route. Also needs the REPORTS_KEY and MODERATOR_KEY secrets
 PRO_MORNING = "default"   # Pro morning email: "off" stops it for everybody, "default" = Pro members who never said no
+PARTNERS_ENABLED = "off"   # Creator Partner program (/partners/): set to "on" + bind PARTNERS_DB D1 database when ready
+
+# [[d1_databases]]
+# binding = "PARTNERS_DB"
+# database_name = "hwd-partners"
+# database_id = "<create with: npx wrangler@3 d1 create hwd-partners>"

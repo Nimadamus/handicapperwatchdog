@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Creator Partner Portal | Handicapper Watchdog</title>
+  <style>
+    :root{--bg:#0b1220;--panel:#121b2e;--border:#24324d;--text:#e6edf7;--muted:#8fa3c4;--gold:#e7c675;--blue:#4ea1ff;--green:#34d399;--red:#f87171}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    a{color:var(--gold);text-decoration:none} a:hover{text-decoration:underline}
+    header{border-bottom:1px solid var(--border);background:#0d1627;padding:16px 20px}
+    .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .brand{font-weight:800;letter-spacing:.03em;font-size:18px;color:#fff}
+    .brand span{color:var(--gold)}
+    main{padding:28px 0 60px}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:18px}
+    h1{margin:0 0 6px;font-size:26px} h2{margin:0 0 12px;font-size:18px}
+    .muted{color:var(--muted);font-size:14px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
+    .stat{background:#0e1729;border:1px solid var(--border);border-radius:12px;padding:14px}
+    .stat small{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+    .stat b{display:block;font-size:24px;margin-top:4px;font-variant-numeric:tabular-nums}
+    .stat b.gold{color:var(--gold)} .stat b.green{color:var(--green)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    input,select{background:#0a111f;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:11px 14px;font-size:15px;min-height:44px}
+    input[type=email],input[type=text],input[type=password]{flex:1;min-width:220px}
+    button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid transparent;font-weight:700;font-size:14px;cursor:pointer;background:var(--gold);color:#0b1220}
+    button.ghost,.btn.ghost{background:transparent;border-color:var(--border);color:var(--text)}
+    button:disabled{opacity:.5;cursor:default}
+    .copybox{display:flex;gap:8px;align-items:center;background:#0a111f;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-top:8px}
+    .copybox code{flex:1;overflow-x:auto;font-size:14px;color:var(--blue)}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left}
+    th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+    .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+    .pill.active{background:#0f2e22;color:var(--green)} .pill.paused{background:#2d161b;color:var(--red)} .pill.pending{background:#2b2412;color:var(--gold)}
+    .msg{margin-top:10px;font-size:14px;color:var(--gold)} .err{color:var(--red)}
+    [hidden]{display:none !important}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap topbar">
+      <div class="brand">HANDICAPPER <span>WATCHDOG</span> · Partners</div>
+      <div class="row">
+        <a href="../" class="btn ghost">Back to Rankings</a>
+        <button id="btnAdminToggle" class="ghost" type="button">Admin</button>
+        <button id="btnLogout" class="ghost" type="button" hidden>Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Sign-in card -->
+    <section id="viewLogin" class="card">
+      <h1>Creator Partner Sign In</h1>
+      <p class="muted">Earn 35% recurring commission on Watchdog Pro monthly and annual renewals (30-day holdback, full $49.99/mo pricing with zero discount codes, lifetime plans excluded). Enter your approved partner email for a one-time sign-in link.</p>
+      <form id="formLogin" class="row" style="margin-top:14px">
+        <input id="loginEmail" type="email" required placeholder="creator@example.com" autocomplete="email" aria-label="Partner email">
+        <button type="submit">Email sign-in link</button>
+      </form>
+      <div id="loginMsg" class="msg" role="status"></div>
+    </section>
+
+    <!-- Creator dashboard -->
+    <section id="viewDash" hidden>
+      <div class="card">
+        <div class="topbar">
+          <div>
+            <h1 id="pName">Partner Dashboard</h1>
+            <p class="muted" id="pMeta"></p>
+          </div>
+          <span id="pStatus" class="pill active">active</span>
+        </div>
+        <div style="margin-top:14px">
+          <div class="muted">Your personal referral link (60-day first-party attribution):</div>
+          <div class="copybox">
+            <code id="pLink"></code>
+            <button type="button" id="btnCopyLink">Copy link</button>
+          </div>
+          <div class="muted" style="margin-top:12px">Optional non-discount creator code (buyers can enter at checkout):</div>
+          <div class="copybox">
+            <code id="pCode"></code>
+            <button type="button" id="btnCopyCode" class="ghost">Copy code</button>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="stat"><small>Clicks (30d / All)</small><b id="sClicks">0 / 0</b></div>
+          <div class="stat"><small>Referred Signups</small><b id="sSignups">0</b></div>
+          <div class="stat"><small>Active Paying Subs</small><b id="sActive">0</b></div>
+          <div class="stat"><small>Pending (30d Hold)</small><b id="sPending" class="gold">$0.00</b></div>
+          <div class="stat"><small>Payable Now</small><b id="sPayable" class="green">$0.00</b></div>
+          <div class="stat"><small>Total Paid</small><b id="sPaid">$0.00</b></div>
+        </div>
+        <p class="muted">Commissions are 35% of net recurring subscription payments (excluding taxes and lifetime plans) and move from Pending to Payable after 30 days. Refunds and disputes adjust automatically. Individual subscriber identities are never shown.</p>
+      </div>
+
+      <div class="card">
+        <h2>Payout History</h2>
+        <table>
+          <thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Reference</th><th>Status</th></tr></thead>
+          <tbody id="payoutRows"><tr><td colspan="5" class="muted">No payouts yet.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Admin Payout & Partner Management -->
+    <section id="viewAdmin" class="card" hidden>
+      <div class="topbar">
+        <div>
+          <h2>Partner Admin &amp; Payout Export</h2>
+          <p class="muted">Approve or pause partners, review self-referral blocks/flags, export payable CSV, mark payouts paid, and download 1099-NEC year-end summaries.</p>
+        </div>
+      </div>
+      <div class="row" style="margin:12px 0">
+        <input id="adminKey" type="password" placeholder="Admin token (PARTNERS_ADMIN_KEY)" aria-label="Admin token">
+        <button id="btnAdminLoad" type="button">Load Partners</button>
+        <button id="btnExportPayable" type="button" class="ghost">Export Payable CSV</button>
+        <button id="btnExport1099" type="button" class="ghost">Export 1099 CSV</button>
+      </div>
+      <div id="adminMsg" class="msg" role="status"></div>
+
+      <form id="formCreatePartner" class="row" style="margin:14px 0;padding:12px;border:1px solid var(--border);border-radius:10px">
+        <input id="npCode" type="text" required placeholder="Code (e.g. MATT2026)" style="min-width:140px;flex:0 1 160px">
+        <input id="npName" type="text" required placeholder="Creator Name" style="min-width:160px">
+        <input id="npEmail" type="email" required placeholder="creator@email.com">
+        <input id="npCountry" type="text" value="US" placeholder="US" style="min-width:70px;flex:0 0 80px">
+        <select id="npTax"><option value="missing">Tax: missing</option><option value="w9">W-9 on file</option><option value="w8ben">W-8BEN on file</option></select>
+        <button type="submit">Add Partner</button>
+      </form>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Code</th><th>Partner</th><th>Status</th><th>Tax</th><th>Subs</th><th>Pending</th><th>Payable</th><th>Flags</th><th>Actions</th></tr></thead>
+          <tbody id="adminRows"><tr><td colspan="9" class="muted">Enter admin token to load.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+    var API = /^(www\.)?handicapperwatchdog\.com$/.test(location.hostname) ? 'https://api.handicapperwatchdog.com' : '';
+    var $ = function (id) { return document.getElementById(id); };
+    var usd = function (c) { return '$' + (Number(c || 0) / 100).toFixed(2); };
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); };
+
+    function req(path, opts) {
+      return fetch(API + path, Object.assign({ credentials: 'include', cache: 'no-store' }, opts || {}))
+        .then(function (r) { return r.json().then(function (d) { d._status = r.status; return d; }); });
+    }
+
+    function showDash(d) {
+      $('viewLogin').hidden = true;
+      $('viewDash').hidden = false;
+      $('btnLogout').hidden = false;
+      var p = d.partner, s = d.stats;
+      $('pName').textContent = p.name;
+      $('pMeta').textContent = p.email + ' · Tax form: ' + p.tax_form_status + ' · 35% recurring (' + p.holdback_days + '-day holdback)';
+      $('pStatus').textContent = p.status;
+      $('pStatus').className = 'pill ' + p.status;
+      $('pLink').textContent = p.referral_url;
+      $('pCode').textContent = p.code;
+      $('sClicks').textContent = s.clicks_30d + ' / ' + s.clicks_total;
+      $('sSignups').textContent = s.signups;
+      $('sActive').textContent = s.active_subscribers;
+      $('sPending').textContent = usd(s.pending_cents);
+      $('sPayable').textContent = usd(s.payable_cents);
+      $('sPaid').textContent = usd(s.paid_cents);
+      $('payoutRows').innerHTML = (d.payouts && d.payouts.length)
+        ? d.payouts.map(function (po) {
+            return '<tr><td>' + new Date(po.paid_at * 1000).toISOString().slice(0, 10) + '</td><td><b>' + usd(po.amount_cents) + '</b></td><td>' + esc(po.method) + '</td><td>' + esc(po.reference) + '</td><td><span class="pill active">' + esc(po.status) + '</span></td></tr>';
+          }).join('')
+        : '<tr><td colspan="5" class="muted">No payouts yet.</td></tr>';
+    }
+
+    function loadMe() {
+      return req('/api/partners/me').then(function (d) {
+        if (d._status === 200 && d.partner) showDash(d);
+        else { $('viewLogin').hidden = false; $('viewDash').hidden = true; $('btnLogout').hidden = true; }
+      }).catch(function () {});
+    }
+
+    // Handle magic link token in URL
+    var tok = new URLSearchParams(location.search).get('token');
+    if (tok) {
+      $('loginMsg').textContent = 'Verifying your sign-in link...';
+      req('/api/partners/login/verify', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: tok })
+      }).then(function (d) {
+        history.replaceState({}, '', location.pathname);
+        if (d._status === 200 && d.ok) { $('loginMsg').textContent = ''; loadMe(); }
+        else { $('loginMsg').className = 'msg err'; $('loginMsg').textContent = d.error || 'Sign-in link expired.'; }
+      });
+    } else {
+      loadMe();
+    }
+
+    $('formLogin').addEventListener('submit', function (e) {
+      e.preventDefault();
+      $('loginMsg').className = 'msg';
+      $('loginMsg').textContent = 'Sending sign-in link...';
+      req('/api/partners/login', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: $('loginEmail').value.trim() })
+      }).then(function (d) {
+        $('loginMsg').className = d._status === 200 ? 'msg' : 'msg err';
+        $('loginMsg').textContent = d.message || d.error || 'Check your email.';
+      });
+    });
+
+    $('btnLogout').addEventListener('click', function () {
+      req('/api/partners/logout', { method: 'POST' }).then(function () { loadMe(); });
+    });
+
+    function copyText(text, btn) {
+      navigator.clipboard.writeText(text).then(function () {
+        var old = btn.textContent; btn.textContent = 'Copied!'; setTimeout(function () { btn.textContent = old; }, 1500);
+      });
+    }
+    $('btnCopyLink').addEventListener('click', function () { copyText($('pLink').textContent, $('btnCopyLink')); });
+    $('btnCopyCode').addEventListener('click', function () { copyText($('pCode').textContent, $('btnCopyCode')); });
+
+    // Admin view
+    $('btnAdminToggle').addEventListener('click', function () { $('viewAdmin').hidden = !$('viewAdmin').hidden; });
+    if (location.hash === '#admin') $('viewAdmin').hidden = false;
+
+    function adminHeaders() { return { 'authorization': 'Bearer ' + $('adminKey').value.trim(), 'content-type': 'application/json' }; }
+
+    function loadAdmin() {
+      $('adminMsg').className = 'msg';
+      $('adminMsg').textContent = 'Loading...';
+      req('/api/admin/partners', { headers: adminHeaders() }).then(function (d) {
+        if (d._status !== 200) { $('adminMsg').className = 'msg err'; $('adminMsg').textContent = d.error || 'Unauthorized.'; return; }
+        $('adminMsg').textContent = d.partners.length + ' partners loaded.';
+        $('adminRows').innerHTML = d.partners.length ? d.partners.map(function (p) {
+          var nextSt = p.status === 'active' ? 'paused' : 'active';
+          return '<tr><td><code>' + esc(p.code) + '</code></td><td><b>' + esc(p.name) + '</b><br><span class="muted">' + esc(p.email) + '</span></td>'
+            + '<td><span class="pill ' + esc(p.status) + '">' + esc(p.status) + '</span></td>'
+            + '<td>' + esc(p.tax_form_status) + '</td>'
+            + '<td>' + p.active_subscribers + ' / ' + p.signups + '</td>'
+            + '<td>' + usd(p.pending_cents) + '</td>'
+            + '<td><b>' + usd(p.payable_cents) + '</b></td>'
+            + '<td>' + (p.blocked_self ? 'Self:' + p.blocked_self + ' ' : '') + (p.flagged ? 'Flag:' + p.flagged : '') + '</td>'
+            + '<td class="row"><button type="button" class="ghost" data-st="' + esc(p.id) + '" data-next="' + nextSt + '">' + (nextSt === 'active' ? 'Approve' : 'Pause') + '</button>'
+            + (p.payable_cents > 0 ? '<button type="button" data-pay="' + esc(p.id) + '">Mark Paid</button>' : '') + '</td></tr>';
+        }).join('') : '<tr><td colspan="9" class="muted">No partners yet.</td></tr>';
+      });
+    }
+
+    $('btnAdminLoad').addEventListener('click', loadAdmin);
+    $('formCreatePartner').addEventListener('submit', function (e) {
+      e.preventDefault();
+      req('/api/admin/partners', {
+        method: 'POST', headers: adminHeaders(),
+        body: JSON.stringify({ code: $('npCode').value.trim(), name: $('npName').value.trim(), email: $('npEmail').value.trim(), country: $('npCountry').value.trim(), tax_form_status: $('npTax').value, status: 'active' })
+      }).then(function (d) {
+        $('adminMsg').className = d._status === 201 ? 'msg' : 'msg err';
+        $('adminMsg').textContent = d.ok ? ('Added ' + d.code) : (d.error || 'Failed.');
+        if (d.ok) { $('npCode').value = ''; $('npName').value = ''; $('npEmail').value = ''; loadAdmin(); }
+      });
+    });
+
+    $('adminRows').addEventListener('click', function (e) {
+      var stBtn = e.target.closest('[data-st]');
+      if (stBtn) {
+        req('/api/admin/partners/' + encodeURIComponent(stBtn.dataset.st) + '/status', {
+          method: 'POST', headers: adminHeaders(), body: JSON.stringify({ status: stBtn.dataset.next })
+        }).then(loadAdmin);
+        return;
+      }
+      var payBtn = e.target.closest('[data-pay]');
+      if (payBtn) {
+        var ref = prompt('Enter payout reference (e.g. ACH-2026-12-29 or Wise ID):');
+        if (!ref) return;
+        req('/api/admin/partners/payouts/mark-paid', {
+          method: 'POST', headers: adminHeaders(), body: JSON.stringify({ partner_id: payBtn.dataset.pay, method: 'bank', reference: ref })
+        }).then(function (d) {
+          $('adminMsg').className = d._status === 200 ? 'msg' : 'msg err';
+          $('adminMsg').textContent = d.ok ? ('Marked paid: ' + usd(d.amount_cents) + ' (' + d.reference + ')') : (d.error || 'Failed.');
+          loadAdmin();
+        });
+      }
+    });
+
+    function downloadCsv(path, filename) {
+      fetch(API + path, { headers: { 'authorization': 'Bearer ' + $('adminKey').value.trim() }, cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+        .then(function (blob) {
+          var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+        }).catch(function (e) { $('adminMsg').className = 'msg err'; $('adminMsg').textContent = e.message; });
+    }
+    $('btnExportPayable').addEventListener('click', function () { downloadCsv('/api/admin/partners/payouts/export.csv', 'watchdog-partner-payouts.csv'); });
+    $('btnExport1099').addEventListener('click', function () { downloadCsv('/api/admin/partners/tax-summary.csv?year=' + new Date().getUTCFullYear(), 'watchdog-partners-tax.csv'); });
+  })();
+  </script>
+</body>
+</html>

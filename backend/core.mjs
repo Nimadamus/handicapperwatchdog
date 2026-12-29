@@ -12,6 +12,7 @@
 
 import { adminReports, publicReports } from './reports.mjs';
 import { liveBoard, previewCounts } from './board-live.mjs';
+import { handlePartnerRoutes, resolveCheckoutAttribution, onPartnerStripeEvent, partnersEnabled } from './partners.mjs';
 
 const enc = new TextEncoder();
 const DAY = 86400;
@@ -611,8 +612,13 @@ async function onWebhook(req, env, deps) {
     case 'charge.dispute.created':
       await onMoneyBack(env, deps, evt.type, o);
       break;
+    case 'charge.dispute.closed':
+      break;
     default:
       break;
+  }
+  if (partnersEnabled(env)) {
+    await onPartnerStripeEvent(env, deps, evt, { stripeGet: (p, q) => stripe(env, deps, 'GET', p, q) }).catch(() => null);
   }
   await env.KV.put('evt:' + evt.id, '1', { expirationTtl: 30 * DAY });
   return json({ ok: true });
@@ -881,7 +887,7 @@ export async function handle(req, env, deps = { fetch }) {
   if (req.method === 'OPTIONS') {
     if (!cors) return new Response(null, { status: 403 });
     return new Response(null, { status: 204, headers: { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true',
-      'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600', vary: 'Origin' } });
+      'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '600', vary: 'Origin' } });
   }
   const res = await route(req, env, deps);
   if (!cors) return res;
@@ -1023,6 +1029,11 @@ async function route(req, env, deps) {
       return json(out, out.errors ? 500 : 200);
     }
 
+    if (path.startsWith('/api/admin/partners')) {
+      const pr = await handlePartnerRoutes(req, env, deps, url, sendMail);
+      if (pr) return pr;
+    }
+
     // every other POST must come from our own pages
     if (req.method === 'POST') {
       const origin = req.headers.get('origin');
@@ -1104,16 +1115,36 @@ async function route(req, env, deps) {
         if (email) await kvPut(env, 'openchk:' + email, { id: s.id, url: s.url, plan }, 30 * 60);
         return json({ url: s.url });
       }
-      const s = await stripe(env, deps, 'POST', 'checkout/sessions', {
-        'metadata[src]': at.src, 'metadata[landing]': at.landing, 'metadata[slot]': at.slot,
-        'subscription_data[metadata][src]': at.src, 'subscription_data[metadata][landing]': at.landing, 'subscription_data[metadata][slot]': at.slot,
+      const partnerAttr = await resolveCheckoutAttribution(req, env, deps, { plan, typedCode: body.creator_code || body.partner_code });
+      const subPayload = {
+        'metadata[src]': at.src, 'metadata[landing]': at.landing, 'metadata[slot]': at.slot, 'metadata[plan]': plan,
+        'subscription_data[metadata][src]': at.src, 'subscription_data[metadata][landing]': at.landing, 'subscription_data[metadata][slot]': at.slot, 'subscription_data[metadata][plan]': plan,
         mode: 'subscription', 'line_items[0][price]': price, 'line_items[0][quantity]': 1,
         success_url: site + '/account.html?session_id={CHECKOUT_SESSION_ID}', cancel_url: site + '/pricing.html?canceled=1',
-        allow_promotion_codes: 'true', 'metadata[app]': 'hwd',
+        // Strict full-price rule: zero discount / promotion code box on Watchdog Pro checkout.
+        'metadata[app]': 'hwd',
         // Shared Stripe account: show the Watchdog name and colors on Checkout, not the account's business name.
         'branding_settings[display_name]': 'Handicapper Watchdog', 'branding_settings[background_color]': '#0b1220', 'branding_settings[button_color]': '#e7c675', 'subscription_data[metadata][app]': 'hwd',
         customer: customerId || undefined, customer_email: !customerId && email ? email : undefined,
-        client_reference_id: acct ? 'hwd_' + acct.id : undefined });
+        client_reference_id: acct ? 'hwd_' + acct.id : undefined };
+      if (partnerAttr) {
+        subPayload['metadata[partner_id]'] = partnerAttr.partner_id;
+        subPayload['metadata[partner_code]'] = partnerAttr.code;
+        subPayload['metadata[partner_source]'] = partnerAttr.source;
+        if (partnerAttr.click_id) subPayload['metadata[partner_click_id]'] = partnerAttr.click_id;
+        subPayload['subscription_data[metadata][partner_id]'] = partnerAttr.partner_id;
+        subPayload['subscription_data[metadata][partner_code]'] = partnerAttr.code;
+        subPayload['subscription_data[metadata][partner_source]'] = partnerAttr.source;
+        if (partnerAttr.click_id) subPayload['subscription_data[metadata][partner_click_id]'] = partnerAttr.click_id;
+      }
+      if (partnersEnabled(env)) {
+        subPayload['custom_fields[0][key]'] = 'creator_code';
+        subPayload['custom_fields[0][label][type]'] = 'custom';
+        subPayload['custom_fields[0][label][custom]'] = 'Creator code (optional, no discount)';
+        subPayload['custom_fields[0][optional]'] = 'true';
+        subPayload['custom_fields[0][type]'] = 'text';
+      }
+      const s = await stripe(env, deps, 'POST', 'checkout/sessions', subPayload);
       if (email) await kvPut(env, 'openchk:' + email, { id: s.id, url: s.url, plan }, 30 * 60);
       return json({ url: s.url });
     }
@@ -1444,6 +1475,11 @@ If you did not write to us, ignore this email.`);  // never echo the visitor's t
       if (JSON.stringify(clean) !== JSON.stringify(cur)) await kvPut(env, 'prefs:' + acct.id, clean);
       if (clean.daily !== cur.daily) await setDaily(env, acct.id, clean.daily);
       return json(shown(clean));
+    }
+
+    if (path.startsWith('/api/partners') || path.startsWith('/api/admin/partners')) {
+      const pr = await handlePartnerRoutes(req, env, deps, url, sendMail);
+      if (pr) return pr;
     }
 
     return err(404, 'Not found.');
