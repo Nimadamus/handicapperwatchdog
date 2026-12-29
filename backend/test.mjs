@@ -9,6 +9,7 @@ import { readFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { liveBoard, normalizeExport, resetBoard } from './board-live.mjs';
 import { handle, entitlement, verifyStripeSignature, phantomPath, cleanPrefs, useSummary, memberUse, withPostal } from './core.mjs';
 
 const SITE = 'https://handicapperwatchdog.com';
@@ -1375,13 +1376,14 @@ test('lifetime: the live billing guard applies to it too', async () => {
 });
 
 // ---------- the betting board ----------
-async function sealFeed(env, feed) {
-  const k = await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', enc.encode(env.HWD_PRO_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), enc.encode('pending'));
+async function sealFeed(env, feed, label = 'pending') {
+  const k = await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', enc.encode(env.HWD_PRO_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), enc.encode(label));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['encrypt']), enc.encode(JSON.stringify(feed))));
   return Buffer.from(new Uint8Array([...iv, ...ct])).toString('base64');
 }
 async function boardSetup(minutesOld, broken) {
+  resetBoard();
   const t = setup(), at = (h) => new Date(Date.now() + h * 3600e3).toISOString(), base = t.S.fetch;
   const pick = (id, selection, h) => ({ id, name: '@secretname', league: 'NFL', matchup: 'Jets @ Bills', selection, bet_type: 'Spread', odds: -110, start: at(h) });
   const blob = await sealFeed(t.env, { baked_at: at(-minutesOld / 60), built_at: at(0), picks: [pick('a1b2c3d4e5', 'Bills -3.5', 3), pick('ffffffffff', 'Jets +3.5', -1)] });
@@ -1422,4 +1424,131 @@ test('betting board: an old feed sends no picks and says when it is from; a brok
   assert.equal(r.status, 200); assert.equal(r.body.stale, true); assert.deepEqual(r.body.picks, []); assert.ok(r.body.baked_at);
   const bad = await boardSetup(10, true); await subscribe(bad);
   assert.equal((await bad.call('GET', '/api/pro/board')).status, 503);
+});
+
+// ---- the live board feed: hwd-api reads the Watchdog export itself, at most once a minute ----
+const EXPORT_URL = 'https://wd.trustmyrecord.com/api/hwd/pending', EXPORT_SECRET = 'export-token-fixture';
+async function liveSetup(o = {}) {
+  resetBoard();
+  const t = setup(), base = t.S.fetch, iso = (m) => new Date(Date.now() + m * 60e3).toISOString();
+  const row = (slug, selection, startMin, x = {}) => ({ slug, league: 'NFL', matchup: 'Jets @ Bills', bet_type: 'Spread', selection, odds: -110, line: -3.5, units: 1, start: iso(startMin), lead_min: 300, ...x });
+  const L = t.L = { hits: 0, sealedHits: 0, seen: [], status: 200, bakedMin: -3, iso, row, picks: [row('th-0001', 'Bills -3.5', 180), row('th-0002', 'Jets +3.5', 180), row('th-0003', 'Over 44.5', 200)] };
+  if (!o.noToken) t.env.HWD_EXPORT_TOKEN = EXPORT_SECRET;
+  const capper = (name, units) => ({ name, w: 60, l: 40, p: 2, picks: 102, units, roi: 5, tier: 'A', bs: { NFL: [1, 2] }, src: 'X' });
+  const live = await sealFeed(t.env, { built_at: iso(-20), rows: [['th-0001', 'a1b2c3d4e5', capper('@alpha', 5)], ['th-0002', 'b1b2c3d4e5', capper('@bravo', 9)], ['th-0003', 'c1b2c3d4e5', capper('@charlie', null)]].map(([s, id, c]) => s + ' ' + id + ' ' + JSON.stringify(c)).join('\n') }, 'live');
+  const built = await sealFeed(t.env, { baked_at: iso(-(o.builtMin ?? 25)), built_at: iso(-20), picks: [{ id: 'a1b2c3d4e5', name: '@alpha', league: 'NFL', matchup: 'Jets @ Bills', selection: 'BUILT ROW', bet_type: 'Spread', odds: -110, start: iso(180) }] });
+  t.S.fetch = async (url, init) => {
+    url = String(url);
+    if (url.startsWith(EXPORT_URL)) {
+      L.hits++; L.seen.push({ url, init });
+      if (L.throws) throw L.throws;
+      return new Response(L.body ?? JSON.stringify({ picks: L.picks, skipped: 0, board_baked_at: iso(L.bakedMin), generated_at: iso(0) }), { status: L.status, headers: L.status === 302 ? { location: 'https://evil.example/' } : {} });
+    }
+    if (url.includes('/data/x/live.bin')) { L.sealedHits++; return new Response(L.noCtx ? 'x' : live, { status: L.noCtx ? 404 : 200 }); }
+    if (url.includes('/data/x/pending.bin')) return new Response(L.noBuilt ? 'x' : built, { status: L.noBuilt ? 500 : 200 });
+    return base(url, init);
+  };
+  return t;
+}
+const names = (r) => r.body.picks.map((p) => p.selection);
+const later = async (ms, fn) => { const real = Date.now; Date.now = () => real() + ms; try { return await fn(); } finally { Date.now = real; } };
+
+test('live board: members get the export with masked ids, records and sources, and never the internal slug', async () => {
+  const t = await liveSetup();
+  assert.equal((await t.call('GET', '/api/pro/board')).status, 401); assert.equal(t.L.hits, 0, 'a signed out request never reaches the export');
+  await subscribe(t);
+  const r = await t.call('GET', '/api/pro/board');
+  assert.equal(r.status, 200); assert.equal(r.body.source, 'live'); assert.equal(r.body.stale, false); assert.ok(r.body.checked_at > r.body.baked_at);
+  assert.deepEqual(names(r), ['Jets +3.5', 'Bills -3.5', 'Over 44.5'], 'start time, then units');
+  const p = r.body.picks[1];
+  assert.equal(p.id, 'a1b2c3d4e5'); assert.equal(p.name, '@alpha'); assert.equal(p.src, 'X'); assert.deepEqual([p.cw, p.cl, p.cp, p.cu], [60, 40, 2, 5]); assert.deepEqual(p.sport, [1, 2]);
+  assert.ok(!/th-\d{4}|slug|lead_min|trustmyrecord|export-token/.test(JSON.stringify(r.body)));
+  const { url, init } = t.L.seen[0];
+  assert.equal(url, EXPORT_URL); assert.equal(init.headers['x-watchdog-token'], EXPORT_SECRET); assert.equal(init.redirect, 'manual'); assert.ok(init.signal);
+});
+
+test('live board: one export read a minute even though every request brings its own fetch', async () => {
+  const t = await liveSetup(); await subscribe(t);
+  for (let i = 0; i < 4; i++) await handle(new Request(SITE + '/api/pro/board', { headers: { cookie: t.getCookie() } }), t.env, { fetch: (...a) => t.S.fetch(...a) });
+  await t.call('GET', '/api/public/board-preview');
+  assert.equal(t.L.hits, 1); assert.equal(t.L.sealedHits, 1);
+  await later(61e3, () => t.call('GET', '/api/pro/board'));
+  assert.equal(t.L.hits, 2); assert.equal(t.L.sealedHits, 1, 'records are kept for fifteen minutes');
+});
+
+test('live board: a held or postponed pick is gone at the next minute, a started one at once', async () => {
+  const t = await liveSetup(); await subscribe(t);
+  t.L.picks.push(t.L.row('th-0001', 'Starts soon', 0.5));
+  assert.ok(names(await t.call('GET', '/api/pro/board')).includes('Starts soon'));
+  assert.ok(!names(await later(40e3, () => t.call('GET', '/api/pro/board'))).includes('Starts soon')); assert.equal(t.L.hits, 1);
+  t.L.picks = t.L.picks.filter((p) => p.selection !== 'Bills -3.5');
+  assert.ok(!names(await later(61e3, () => t.call('GET', '/api/pro/board'))).includes('Bills -3.5'));
+});
+
+test('live board: every export failure falls back to the sealed build', async () => {
+  const cases = { 'no token': [{ noToken: true }], refused: [{}, { status: 401 }], unavailable: [{}, { status: 503 }], redirect: [{}, { status: 302 }], timeout: [{}, { throws: new DOMException('t', 'TimeoutError') }],
+    'not json': [{}, { body: '<html>' }], 'old export': [{}, { bakedMin: -91 }], 'future export': [{}, { bakedMin: 5 }], 'no records file': [{}, { noCtx: true }], 'renamed field': [{}, { body: null }] };
+  for (const [name, [o, x]] of Object.entries(cases)) {
+    const t = await liveSetup(o); await subscribe(t); Object.assign(t.L, x);
+    if (name === 'renamed field') { delete t.L.body; t.L.picks = t.L.picks.map(({ selection, ...p }) => ({ ...p, side: selection })); }
+    const r = await t.call('GET', '/api/pro/board');
+    assert.equal(r.status, 200, name); assert.equal(r.body.source, 'build', name); assert.deepEqual(names(r), ['BUILT ROW'], name);
+    if (o.noToken) assert.equal(t.L.hits, 0);
+  }
+  const t = await liveSetup(); await subscribe(t); Object.assign(t.L, { status: 503, noBuilt: true });
+  const hits = t.L.hits; assert.equal((await t.call('GET', '/api/pro/board')).status, 503);
+  await t.call('GET', '/api/public/board-preview'); assert.equal(t.L.hits, hits + 1, 'a full outage is not hammered');
+});
+
+test('live board: an outage never brings a removed pick back from an older build, and 90 minutes is the end', async () => {
+  const t = await liveSetup(); await subscribe(t);
+  await t.call('GET', '/api/pro/board'); t.L.status = 503;
+  const r = await later(5 * 60e3, () => t.call('GET', '/api/pro/board'));
+  assert.equal(r.body.source, 'live'); assert.ok(!names(r).includes('BUILT ROW'));
+  const end = await later(88 * 60e3, () => t.call('GET', '/api/pro/board'));
+  assert.equal(end.body.stale, true); assert.deepEqual(end.body.picks, []); assert.ok(end.body.baked_at);
+  const n = await liveSetup({ builtMin: -10 }); await subscribe(n);   // a build newer than the last live answer wins
+  await n.call('GET', '/api/pro/board'); n.L.status = 503;
+  assert.deepEqual(names(await later(12 * 60e3, () => n.call('GET', '/api/pro/board'))), ['BUILT ROW']);
+});
+
+test('live board: rows that break the rules are dropped', async () => {
+  const t = await liveSetup(), r = t.L.row, good = t.L.picks, bad = [r('th-1', 'a', 60), r('th-0001', 'see http://x.co', 60), r('th-0001', '@handle', 60), r('th-0001', '<b>', 60),
+    r('th-0001', 'x', 60, { odds: 50 }), r('th-0001', 'x', 60, { units: 0 }), r('th-0001', 'x', 60, { odds: '-110' }), r('th-0001', 'x', 60, { post_text: 'secret' }), r('th-0001', 'x', 60, { start: '2027-01-05T10:00:00' }), r('th-0001', ' ', 60)];
+  const pad = Array.from({ length: 10 }, (_, i) => r('th-0002', 'ok ' + i, 60));
+  const out = normalizeExport({ picks: [...good, ...pad, ...bad, good[0], r('th-0001', 'started', -1)], board_baked_at: t.L.iso(-1) }, Date.now());
+  assert.equal(out.picks.length, 13);
+});
+
+test('live board: while one request refreshes, others get the last answer and do not wait', async () => {
+  const t = await liveSetup(), open = async (n) => { throw new Error(n); }; let release, calls = 0;
+  const ctx = { rows: 'th-0001 a1b2c3d4e5 {"w":1,"l":1,"p":0,"picks":2,"units":1,"roi":1}' }, body = () => new Response(JSON.stringify({ picks: [t.L.picks[0]], board_baked_at: t.L.iso(-1) }));
+  const env = { SITE_URL: 's', HWD_EXPORT_TOKEN: 'x' }, sealed = async (n) => n === 'live' ? ctx : open(n), t0 = Date.now();
+  await liveBoard(env, { fetch: async () => { calls++; return body(); } }, sealed, t0);
+  const slow = liveBoard(env, { fetch: () => { calls++; return new Promise((ok) => { release = () => ok(body()); }); } }, sealed, t0 + 61e3);
+  const quick = await liveBoard(env, { fetch: async () => { calls++; return body(); } }, sealed, t0 + 62e3);
+  assert.equal(quick.picks.length, 1); assert.equal(calls, 2);
+  release(); await slow;
+});
+
+test('public counts: live totals with no side, market, price, stake or handicapper', async () => {
+  const t = await liveSetup(); for (let i = 0; i < 4; i++) t.L.picks.push(t.L.row('th-0001', 'Alt ' + i, 180));
+  const res = await handle(new Request(SITE + '/api/public/board-preview', { headers: { origin: SITE } }), t.env, { fetch: t.S.fetch });
+  assert.equal(res.status, 200); assert.equal(res.headers.get('cache-control'), 'public, max-age=60');
+  const d = await res.json();
+  assert.deepEqual(Object.keys(d).sort(), ['baked_at', 'checked_at', 'games', 'leagues', 'totals']);
+  assert.equal(d.totals.picks, 7); assert.equal(d.totals.accounts, 3); assert.deepEqual(d.leagues, [['NFL', d.totals.games]]);
+  for (const g of d.games) assert.deepEqual(Object.keys(g).sort(), ['bucket', 'league', 'matchup', 'start']);
+  assert.ok(!/3\.5|44\.5|Alt|Spread|alpha|bravo|charlie|[abc]1b2c3d4e5|-110|th-0|built_at|source/.test(JSON.stringify(d)));
+});
+
+test('live board: the key of the records file is never handed to a member', async () => {
+  const t = await liveSetup(); await subscribe(t);
+  for (const q of ['live', 'live-20261229', 'LIVE']) { const r = await t.call('GET', '/api/pro/key?id=' + q); assert.notEqual(r.status, 200, q); assert.ok(!r.body?.key && !r.body?.k, q); }
+  assert.equal((await t.call('GET', '/api/pro/key?id=pending')).status, 200);
+});
+
+test('member use report leaves out an internal QA account', () => {
+  const a = { id: 'x', email: 'a@b.co', plan: 'monthly', status: 'active', period_end: T() + DAY };
+  assert.equal(memberUse([a], {}).length, 1); assert.equal(memberUse([a, { ...a, id: 'y', internal: true }], {}).length, 1);
 });

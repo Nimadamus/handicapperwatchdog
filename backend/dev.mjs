@@ -31,14 +31,19 @@ if (process.env.HWD_DEV_LIFETIME === '1') env.STRIPE_PRICE_LIFETIME = 'price_lif
 if (process.env.HWD_DEV_MORNING) env.PRO_MORNING = process.env.HWD_DEV_MORNING; // the Pro morning email switch: off, default
 env.MAIL_POSTAL = '1 Test Street, PO Box 0, Testville, CA 00000'; // made up; the real one is a secret on the API project
 if (process.env.HWD_DEV_REPORTS === '1') Object.assign(env, { BUYER_REPORTS: 'on', REPORTS_KEY: 'dev_only_reports_key_not_a_secret_000000', MODERATOR_KEY: 'dev_only_moderator_key_000' }); // local only
+if (process.env.HWD_DEV_EXPORT) env.HWD_EXPORT_TOKEN = 'dev_export_token'; // a made up export file: the live board feed
 const DAY = 86400, T = () => Math.floor(Date.now() / 1000);
 const S = { sessions: {}, subs: {}, customers: {} };
 const ok = (d) => new Response(JSON.stringify(d), { status: 200, headers: { 'content-type': 'application/json' } });
 
 async function fakeStripeFetch(url, init) {
-  if (url.startsWith(SITE + '/data/x/pending.bin')) {   // the member board reads the sealed list the way the live API does
-    if (process.env.HWD_DEV_DATA) return fetch(process.env.HWD_DEV_DATA + '/data/x/pending.bin?dev=' + Date.now(), { cache: 'no-store' });
-    try { return new Response(await readFile(join(ROOT, 'data', 'x', 'pending.bin'))); } catch { return new Response('', { status: 404 }); }
+  const sealed = url.match(/\/data\/x\/(pending|live)\.bin\?/);
+  if (sealed && url.startsWith(SITE)) {   // the member board reads the sealed files the way the live API does
+    if (process.env.HWD_DEV_DATA) return fetch(process.env.HWD_DEV_DATA + '/data/x/' + sealed[1] + '.bin?dev=' + Date.now(), { cache: 'no-store' });
+    try { return new Response(await readFile(join(ROOT, 'data', 'x', sealed[1] + '.bin'))); } catch { return new Response('', { status: 404 }); }
+  }
+  if (url === 'https://wd.trustmyrecord.com/api/hwd/pending') {   // never the real export: a local file that stands in for it
+    try { return new Response(await readFile(process.env.HWD_DEV_EXPORT)); } catch { return new Response('', { status: 503 }); }
   }
   if (url === SITE + '/data/services.json') { try { return new Response(await readFile(join(ROOT, 'data', 'services.json'))); } catch { return new Response('', { status: 404 }); } }
   const u = new URL(url), m = init.method || 'GET', p = new URLSearchParams(m === 'GET' ? u.search : init.body);

@@ -4,7 +4,7 @@
    account is ever sent to that view, so there is nothing behind the closed sections to uncover. */
 (function (root) {
   'use strict';
-  var STALE_MS = 90 * 60e3, AGING_MS = 45 * 60e3, POLL_MS = 5 * 60e3, TICK_MS = 30e3, ROWS = 40;
+  var STALE_MS = 90 * 60e3, AGING_MS = 45 * 60e3, POLL_MS = 60e3, TICK_MS = 30e3, ROWS = 40;
   var ZONE = 'America/Los_Angeles';
 
   // ---------- pure helpers ----------
@@ -107,7 +107,7 @@
   function mount(el, o) {
     var live = o.mode === 'live', now = Date.now();
     var S = { tab: 'games', league: '', wager: '', src: '', q: '', gsort: 'start', game: '', side: '', sort: ['units', -1], lsort: ['units', -1], open: {}, more: false, reveal: false, sealed: null };
-    var D = { picks: [], baked: 0, withheld: false, error: '', busy: false, fresh: {}, seen: null }, follows = {}, followNote = '', dead = false, timers = [];
+    var D = { picks: [], baked: 0, checkedAt: 0, withheld: false, error: '', busy: false, fresh: {}, seen: null }, follows = {}, followNote = '', dead = false, timers = [];
     var demo = o.demo ? { picks: normalise(o.demo.picks), start: Date.parse(o.demo.start), final: o.demo.final, league: o.demo.league, matchup: o.demo.matchup } : null;
     var pub = o.preview || null;
     el.classList.add('bb'); if (o.embed) el.classList.add('bb-embed');
@@ -116,7 +116,7 @@
 
     function take(d) {
       var rows = normalise(d.picks), seen = {};
-      D.baked = Date.parse(d.baked_at) || 0; D.withheld = !!d.stale; D.fresh = {};
+      D.baked = Date.parse(d.baked_at) || 0; D.checkedAt = d.source === 'live' ? Date.parse(d.checked_at) || 0 : 0; D.withheld = !!d.stale; D.fresh = {};
       rows.forEach(function (p) { seen[p.key] = 1; if (D.seen && !D.seen[p.key]) D.fresh[p.key] = 1; });
       if (!d.stale) D.seen = seen;
       D.picks = d.stale ? [] : rows;
@@ -329,10 +329,10 @@
     function status() {
       if (!live) {
         var ok = pub && now - Date.parse(pub.baked_at) <= STALE_MS;
-        return ok ? '<span class="bb-dot"></span><b>Live board</b><span>' + plural(pub.totals.picks, 'pick') + ' · ' + plural(pub.totals.games, 'game') + ' · ' + plural(pub.totals.accounts, 'handicapper') + '</span><span class="dim">Counts updated ' + esc(ago(Date.parse(pub.baked_at), now)) + '</span>' : '<span class="bb-dot old"></span><b>Live counts are updating</b>';
+        return ok ? '<span class="bb-dot"></span><b>Live board</b><span>' + plural(pub.totals.picks, 'pick') + ' · ' + plural(pub.totals.games, 'game') + ' · ' + plural(pub.totals.accounts, 'handicapper') + '</span><span class="dim">Counts updated ' + esc(ago(Date.parse(pub.checked_at || pub.baked_at), now)) + '</span>' : '<span class="bb-dot old"></span><b>Live counts are updating</b>';
       }
       var age = D.baked ? now - D.baked : 0, c = D.withheld ? 'off' : age > AGING_MS ? 'old' : '';
-      return '<span class="bb-dot ' + c + '"></span><b>' + (D.withheld ? 'Paused' : c ? 'Update is late' : 'Live') + '</b><span>' + (D.withheld ? 'waiting for a new update' : plural(D.picks.length, 'pick') + ' · ' + plural(groupBy(D.picks, function (p) { return p.game; }).length, 'game') + ' · ' + plural(heads(D.picks), 'handicapper')) + '</span>' + (D.baked ? '<span class="dim">Updated ' + esc(ago(D.baked, now)) + ', ' + esc(clock(D.baked)) + '</span>' : '') + (D.error ? '<span class="warn">' + esc(D.error) + '</span>' : '');
+      return '<span class="bb-dot ' + c + '"></span><b>' + (D.withheld ? 'Paused' : c ? 'Update is late' : 'Live') + '</b><span>' + (D.withheld ? 'waiting for a new update' : plural(D.picks.length, 'pick') + ' · ' + plural(groupBy(D.picks, function (p) { return p.game; }).length, 'game') + ' · ' + plural(heads(D.picks), 'handicapper')) + '</span>' + (D.baked ? '<span class="dim">' + (D.checkedAt ? 'Checked ' : 'Updated ') + esc(ago(D.checkedAt || D.baked, now)) + ', ' + esc(clock(D.checkedAt || D.baked)) + '</span>' : '') + (D.error ? '<span class="warn">' + esc(D.error) + '</span>' : '');
     }
     function paintHead() {
       var tabs = [['games', 'Games'], ['leaders', 'Leaderboard'], ['following', 'Following']];
@@ -431,13 +431,23 @@
       D.busy = true; if (manual) paintHead();
       return o.load().then(function (d) { if (!dead) { D.error = ''; take(d); expire(); } }, function (e) {
         if (e && (e.status === 401 || e.status === 402)) { drop(); location.reload(); return; }
-        D.error = 'Refresh failed. Trying again in 5 minutes.';
+        D.error = 'Refresh failed. Trying again in a minute.';
       }).then(function () { D.busy = false; D.checked = Date.now(); if (manual) say.textContent = D.error || 'Board refreshed'; paint(); });
     }
-    function visible() { if (!document.hidden && Date.now() - (D.checked || 0) > 2 * 60e3) load(); }
+    // The public page keeps its counts current too. Nothing moves while a game is open, so a reader is never interrupted.
+    function recount() {
+      if (dead || S.sealed != null || S.game) return Promise.resolve();
+      D.checked = Date.now();
+      return o.counts().then(function (d) { if (!dead && S.sealed == null && !S.game && d) { pub = d; now = Date.now(); paint(); } }, function () { /* the last counts stay until they are too old */ });
+    }
+    function visible() { if (!document.hidden && Date.now() - (D.checked || 0) > POLL_MS) (live ? load : recount)(); }
     if (live) {
       take(o.data); D.checked = Date.now(); setFollows(o.follows);
       timers.push(setInterval(function () { if (!document.hidden) load(); }, POLL_MS));
+      document.addEventListener('visibilitychange', visible);
+    } else if (o.counts && !o.embed) {
+      D.checked = Date.now();
+      timers.push(setInterval(function () { if (!document.hidden) recount(); }, POLL_MS));
       document.addEventListener('visibilitychange', visible);
     }
     expire(); paint(false);
@@ -451,12 +461,20 @@
   var HINT = 'hwd_bb_member';
   function hint(v) { try { if (v) localStorage.setItem(HINT, '1'); else localStorage.removeItem(HINT); } catch (e) { /* storage blocked */ } }
   function getJson(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw Error(u + ' ' + r.status); return r.json(); }); }
+  // Live counts from the API. The file from the last site build stands in when the API does not answer.
+  function counts(base) {
+    var ctrl = new AbortController(), timer = setTimeout(function () { ctrl.abort(); }, 8000);
+    return fetch(((root.HWD && HWD.api) || '') + '/api/public/board-preview', { signal: ctrl.signal, credentials: 'omit' }).then(function (r) { if (!r.ok) throw Error('counts ' + r.status); return r.json(); })
+      .then(function (d) { if (!d || !d.totals || !Array.isArray(d.games) || !Array.isArray(d.leagues) || !d.baked_at) throw Error('counts'); return d; })
+      .finally(function () { clearTimeout(timer); })
+      .catch(function () { return getJson(base + 'data/board-preview.json'); });
+  }
   function preview(el) {
     if (el._bb) return Promise.resolve();
     el._bb = 1;
     var base = el.getAttribute('data-base') || '';
-    return Promise.all([getJson(base + 'data/board-demo.json'), getJson(base + 'data/board-preview.json').catch(function () { return null; })]).then(function (d) {
-      mount(el, { mode: 'preview', demo: d[0], preview: d[1], embed: el.getAttribute('data-bb') === 'embed', base: base, ctaHref: el.getAttribute('data-cta') || base + 'pricing.html' });
+    return Promise.all([getJson(base + 'data/board-demo.json'), counts(base).catch(function () { return null; })]).then(function (d) {
+      mount(el, { mode: 'preview', demo: d[0], preview: d[1], counts: function () { return counts(base); }, embed: el.getAttribute('data-bb') === 'embed', base: base, ctaHref: el.getAttribute('data-cta') || base + 'pricing.html' });
       if (!('IntersectionObserver' in root)) return stage('board_preview');
       var io = new IntersectionObserver(function (x) { if (x.some(function (y) { return y.isIntersecting; })) { io.disconnect(); stage('board_preview'); } }, { threshold: .15 });
       io.observe(el);

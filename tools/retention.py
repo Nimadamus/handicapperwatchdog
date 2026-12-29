@@ -9,7 +9,7 @@ import json
 import os
 import re
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 PT = ZoneInfo('America/Los_Angeles')
@@ -54,6 +54,19 @@ def pending_board(pend, index, now=None):
             board.append(row)
     board.sort(key=lambda r: (r['start'], -(r['cu'] if r['cu'] is not None else -1e9)))
     return board
+
+
+LIVE_FIELDS = ('name', 'w', 'l', 'p', 'picks', 'units', 'roi', 'tier', 'r30', 'bs', 'u', 'src')
+
+
+def live_context(index, slug_ids, listed, built_at, now=None, days=21):
+    """What the API needs to turn a live export row into a board row: the masked id of each slug and the public record of each
+    account that posted lately. Sealed by the build,
+    one account a line, so the API parses only the ones on the board. An account quiet for longer is added by the next build once it posts."""
+    since = datetime.fromtimestamp((time.time() if now is None else now) - days * 86400, timezone.utc).strftime('%Y-%m-%d')
+    keep = {s['id']: {k: s[k] for k in LIVE_FIELDS if s.get(k) is not None} for s in index
+               if (s.get('last_pick') or '') >= since or s['id'] in listed}
+    return {'built_at': built_at, 'rows': '\n'.join('%s %s %s' % (slug, cid, json.dumps(keep[cid], separators=(',', ':'))) for slug, cid in sorted(slug_ids.items()) if cid in keep)}
 
 
 def pending_counts(board, now=None):

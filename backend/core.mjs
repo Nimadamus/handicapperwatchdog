@@ -11,6 +11,7 @@
 // only hands those keys to a signed in subscriber. No plan ever receives a handicapper name, handle or account link.
 
 import { adminReports, publicReports } from './reports.mjs';
+import { liveBoard, previewCounts } from './board-live.mjs';
 
 const enc = new TextEncoder();
 const DAY = 86400;
@@ -193,8 +194,8 @@ export function useSummary(days) {   // days: {date: {accountId: row}} -> counts
     board: kinds.board.size, profile: kinds.profile.size, consensus: kinds.consensus.size, pending: kinds.pending.size };
 }
 const IDLE_DAYS = 7;
-export function memberUse(accts, days, t = now()) {   // one row per paying member, by random account id, idle members and nearest renewals first
-  const rows = accts.filter((a) => entitlement(a, t).pro).map((a) => {
+export function memberUse(accts, days, t = now()) {   // one row per paying member (never an internal QA account), by random account id, idle members and nearest renewals first
+  const rows = accts.filter((a) => !a.internal && entitlement(a, t).pro).map((a) => {
     const r = { id: a.id, plan: a.lifetime?.pi && !a.lifetime.revoked ? 'lifetime' : a.plan || null, renews: null, cancels_at_period_end: !!a.cancel_at_period_end,
       days_active: 0, visits: 0, sign_ins: 0, last_seen: null, opened: [] };
     if (r.plan !== 'lifetime' && Number.isSafeInteger(a.period_end)) r.renews = ptDate(a.period_end * 1000);
@@ -811,31 +812,21 @@ async function dailyOff(env, id) {
   await kvPut(env, 'prefs:' + id, { ...p, daily: false, daily_by: 'member' });
   await setDaily(env, id, false);
 }
-async function loadPending(env, deps) {
+// Opens one sealed file of the build. "YYYYMMDD.<base64>"; files built before daily keys have no day. Large ones are gzipped first.
+async function openSealed(env, deps, name) {
   const site = env.SITE_URL || 'https://handicapperwatchdog.com';
-  const r = await deps.fetch(site + '/data/x/pending.bin?alerts=' + Date.now(), { cache: 'no-store' });
-  if (!r.ok) throw new Error('pending.bin ' + r.status);
-  const part = (await r.text()).trim().split('.'); // "YYYYMMDD.<base64>"; files built before daily keys have no day
-  const raw = Uint8Array.from(atob(part[part.length - 1]), (c) => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey('raw', await hmac(env.HWD_PRO_KEY, part.length > 1 ? 'pending-' + part[0] : 'pending'), 'AES-GCM', false, ['decrypt']);
-  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12));
+  const r = await deps.fetch(site + '/data/x/' + name + '.bin?alerts=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error(name + '.bin ' + r.status);
+  const part = (await r.text()).trim().split('.'), bin = atob(part[part.length - 1]), raw = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) raw[i] = bin.charCodeAt(i);
+  const key = await crypto.subtle.importKey('raw', await hmac(env.HWD_PRO_KEY, part.length > 1 ? name + '-' + part[0] : name), 'AES-GCM', false, ['decrypt']);
+  const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12)));
+  if (plain[0] === 0x1f && plain[1] === 0x8b) return new Response(new Response(plain).body.pipeThrough(new DecompressionStream('gzip'))).json();
   return JSON.parse(new TextDecoder().decode(plain));
 }
+const loadPending = (env, deps) => openSealed(env, deps, 'pending');
 // The betting board for members, opened here and not in the browser: no key and no sealed bytes leave the server.
-// One read is shared for a minute by every member on this Worker instance.
-const BOARD_TTL = 60e3, BOARD_STALE = 90 * 60e3;
-let boardCache = null;
-async function memberBoard(env, deps, nowMs = Date.now()) {
-  const site = env.SITE_URL || 'https://handicapperwatchdog.com';
-  if (!boardCache || boardCache.site !== site || boardCache.fetch !== deps.fetch || nowMs - boardCache.at > BOARD_TTL) {
-    boardCache = { site, fetch: deps.fetch, at: nowMs, data: await loadPending(env, deps) };
-  }
-  const d = boardCache.data, baked = Date.parse(d.baked_at || '');
-  const head = { baked_at: d.baked_at || null, built_at: d.built_at || null };
-  // An old list is never shown as current: say when it is from and send no picks.
-  if (!(nowMs - baked <= BOARD_STALE)) return { ...head, stale: true, picks: [] };
-  return { ...head, stale: false, picks: (d.picks || []).filter((p) => Date.parse(p.start) > nowMs) };
-}
+const memberBoard = (env, deps) => liveBoard(env, deps, (name) => openSealed(env, deps, name));
 async function runAlerts(env, deps, nowMs = Date.now()) {
   const d = await loadPending(env, deps);
   const picks = (d.picks || []).filter((p) => p.id && p.start && Date.parse(p.start) > nowMs);
@@ -1427,6 +1418,13 @@ If you did not write to us, ignore this email.`);  // never echo the visitor's t
       try { board = await memberBoard(env, deps); } catch { return err(503, 'The betting board could not be loaded. Try again in a minute.'); }
       await countUse(env, acct.id, 'pending');
       return json(board, 200, { 'cache-control': 'private, no-store' });
+    }
+
+    // Counts for the public board page. Built from the member board, but no side, market, price, stake or handicapper is in it.
+    if (path === '/api/public/board-preview' && req.method === 'GET') {
+      let board;
+      try { board = await memberBoard(env, deps); } catch { return err(503, 'Live counts are updating.'); }
+      return json({ ...previewCounts(board.picks, board.baked_at), checked_at: board.checked_at }, 200, { 'cache-control': 'public, max-age=60' });
     }
 
     if (path === '/api/prefs' && (req.method === 'GET' || req.method === 'POST')) {

@@ -25,6 +25,12 @@ def check(site,strict=False):
             raise ValueError('Pending row is not tied to a tracked account')
         if not p.get('selection') or not p.get('matchup') or not p.get('league') or not stamp(p['start']) or any(x in p for x in ('slug','post_text','account_id','lead_min')):
             raise ValueError('Unexpected ranked row')
+    live=site/'data/x/live.bin'   # the records file behind the live board: sealed, current and able to name every listed account
+    if live.exists():
+        day,blob=live.read_text(encoding='ascii').strip().split('.')
+        known={x.split(' ',2)[1] for x in build.unseal('live-'+day,blob)['rows'].split('\n') if x}
+        if {p['id'] for p in batch['picks']}-known:
+            raise ValueError('Records file does not cover the board')
     if strict:
         from tools.ranked_pending import FIELDS
         source = build.fetch_pending()

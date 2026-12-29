@@ -35,7 +35,7 @@ import comparisons
 import guide_facts
 import pro_card
 import publisher
-from tools.retention import apply_badges, gate_public, pending_board, pending_counts
+from tools.retention import apply_badges, gate_public, live_context, pending_board, pending_counts
 import study_share
 import review_framework as research_ui
 
@@ -791,10 +791,14 @@ def reconcile_display(s, prof, hist):
             prof['curve'][-1] = s['units']
 
 
+SLUG_IDS = {}   # internal slug -> masked id, for the sealed file the API reads. Never written to a page or an open file.
+
+
 def summary(x):
     w, l, p = rec(x['record'])
     sports = sorted((x.get('by_sport') or {}).items(), key=lambda kv: -int(kv[1].get('graded') or 0))
     lp = x.get('last_pick_at') or ''
+    SLUG_IDS[x['slug']] = mask(x['slug'])
     out = {'id': mask(x['slug']), 'source': x.get('source_label') or x['source'], 'w': w, 'l': l, 'p': p,
             'picks': int(x['graded']), 'win_pct': x.get('win_rate'), 'units': None if x.get('units') is None else round(float(x['units']), 2),
             'roi': roi_from(w, l, x.get('units')), 'streak': int(x.get('streak') or 0), 'sports': [k for k, _ in sports],
@@ -4915,8 +4919,8 @@ def _unlink_missing_profiles(site):
 # Clickjacking protection and HSTS need real headers and are not possible from here.
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com; "
        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
-       "img-src 'self' data: https:; connect-src 'self' https://api.handicapperwatchdog.com https://trustmyrecord.com "
-       "https://*.trustmyrecord.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com; "
+       "img-src 'self' data: https:; connect-src 'self' https://api.handicapperwatchdog.com "
+       "https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com; "
        "frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://api.handicapperwatchdog.com; "
        "upgrade-insecure-requests")
 
@@ -5248,6 +5252,8 @@ def main():
         meta['pro']['pending_count'] = len(board)  # only picks tied to a tracked ID are published
         with open(os.path.join(SITE, 'data', 'x', 'pending.bin'), 'w') as f:
             f.write(seal_daily('pending', {'source':pend['source'], 'baked_at': pend['board_baked_at'], 'built_at': meta['built_at'], 'picks': board}))
+        with open(os.path.join(SITE, 'data', 'x', 'live.bin'), 'w') as f:   # read by hwd-api only: /api/pro/key never gives out this key
+            f.write(seal_daily('live', live_context(index, SLUG_IDS, pend['by_id'], meta['built_at']), gz=True))
     meta['pro']['contest'] = os.environ.get('HWD_OPEN_PICKS') != '0'
     if PRO_KEY:   # one sealed file, so the Pro dashboard and board load with one key request instead of one per account
         with open(os.path.join(SITE, 'data', 'x', 'board.bin'), 'w') as f:
