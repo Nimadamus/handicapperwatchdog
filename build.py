@@ -1707,6 +1707,7 @@ def _footer(depth):
         ('betting-board.html', 'Betting board'),
         ('pending-picks.html', 'Pending picks'),
         ('pricing.html', 'Watchdog Pro'),
+        ('partners/', 'Creator Partners (35%)'),
         ('about.html', 'About'),
         ('privacy.html', 'Privacy'),
         ('terms.html', 'Terms'),

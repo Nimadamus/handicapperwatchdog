@@ -50,6 +50,10 @@ function makeMockD1() {
         const row = tables.partners.find((r) => r.code.toLowerCase() === String(args[0]).toLowerCase()) || null;
         return mode === 'first' ? row : { results: row ? [row] : [] };
       }
+      if (lc.includes('from partners where email_norm = ?')) {
+        const row = tables.partners.find((r) => r.email_norm === args[0]) || null;
+        return mode === 'first' ? row : { results: row ? [row] : [] };
+      }
       if (lc.includes('from partners where email = ? collate nocase')) {
         const row = tables.partners.find((r) => r.email.toLowerCase() === String(args[0]).toLowerCase()) || null;
         return mode === 'first' ? row : { results: row ? [row] : [] };
@@ -145,8 +149,13 @@ function makeMockD1() {
     // INSERT queries
     if (lc.startsWith('insert')) {
       if (lc.includes('into partners (')) {
-        const [id, code, name, email, email_norm, status, country, tax_form_status, payout_method_ref, card_fingerprints, created_at, updated_at] = args;
-        tables.partners.push({ id, code, name, email, email_norm, status, country, tax_form_status, payout_method_ref, card_fingerprints, created_at, updated_at });
+        if (lc.includes("'pending'")) {
+          const [id, code, name, email, email_norm, country, payout_method_ref, created_at, updated_at] = args;
+          tables.partners.push({ id, code, name, email, email_norm, status: 'pending', country, tax_form_status: 'missing', payout_method_ref, card_fingerprints: '[]', created_at, updated_at });
+        } else {
+          const [id, code, name, email, email_norm, status, country, tax_form_status, payout_method_ref, card_fingerprints, created_at, updated_at] = args;
+          tables.partners.push({ id, code, name, email, email_norm, status, country, tax_form_status, payout_method_ref, card_fingerprints, created_at, updated_at });
+        }
         return { meta: { changes: 1 } };
       }
       if (lc.includes('into partner_clicks')) {
@@ -649,6 +658,42 @@ async function runAll() {
       body: JSON.stringify({ plan: 'monthly', email: 'stillworks@buyer.com', creator_code: 'MATT2026' })
     }), env, deps);
     assert.equal(chk.status, 200);
+  });
+
+  await test('public self-serve partner application creates pending record, blocks honeypot & duplicates, and cannot earn until approved', async () => {
+    const env = makeEnv();
+    const deps = depsBase();
+    // Honeypot bot silently returns 200 without creating a row
+    const botRes = await handle(new Request('https://api.handicapperwatchdog.com/api/partners/apply', {
+      method: 'POST', headers: { origin: 'https://handicapperwatchdog.com', 'content-type': 'application/json', 'cf-connecting-ip': '5.5.5.5' },
+      body: JSON.stringify({ name: 'Spam Bot', email: 'bot@spam.xyz', website: 'http://spam.xyz' })
+    }), env, deps);
+    assert.equal(botRes.status, 200);
+    assert.equal(env.PARTNERS_DB.tables.partners.length, 0);
+
+    // Real creator application -> 201 pending
+    const apRes = await handle(new Request('https://api.handicapperwatchdog.com/api/partners/apply', {
+      method: 'POST', headers: { origin: 'https://handicapperwatchdog.com', 'content-type': 'application/json', 'cf-connecting-ip': '6.6.6.6' },
+      body: JSON.stringify({ name: 'Sharp TikTok', email: 'sharp@tiktoker.io', platform: 'TikTok', channel_url: 'https://tiktok.com/@sharptiktok', audience_size: '14k', desired_code: 'SHARPTT' })
+    }), env, deps);
+    assert.equal(apRes.status, 201);
+    const ap = await apRes.json();
+    assert.equal(ap.status, 'pending');
+    assert.equal(ap.code, 'SHARPTT');
+
+    // Duplicate email rejected with 409
+    const dupRes = await handle(new Request('https://api.handicapperwatchdog.com/api/partners/apply', {
+      method: 'POST', headers: { origin: 'https://handicapperwatchdog.com', 'content-type': 'application/json', 'cf-connecting-ip': '6.6.6.7' },
+      body: JSON.stringify({ name: 'Sharp TikTok 2', email: 'sharp+alias@tiktoker.io', platform: 'TikTok' })
+    }), env, deps);
+    assert.equal(dupRes.status, 409);
+
+    // Pending partner click is NOT attributed until admin approves
+    const clkPending = await handle(new Request('https://api.handicapperwatchdog.com/api/partners/click', {
+      method: 'POST', headers: { origin: 'https://handicapperwatchdog.com', 'content-type': 'application/json' },
+      body: JSON.stringify({ ref: 'SHARPTT' })
+    }), env, deps);
+    assert.equal((await clkPending.json()).attributed, false);
   });
 
   await test('brand isolation: zero TrustMyRecord / BetLegend / SportsBettingPrime mentions in Watchdog partner code or portal', () => {

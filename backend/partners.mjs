@@ -132,8 +132,9 @@ function checkAdminAuth(req, env) {
   return !!got && safeEqual(got, secret);
 }
 
-// Per-instance rate limit for partner magic links
+// Per-instance rate limit for partner magic links & applications
 const LOGIN_RATE = new Map();
+const APPLY_RATE = new Map();
 function allowLoginAttempt(key, ts) {
   const bucket = Math.floor(ts / 900); // 15-minute window
   const k = `${key}:${bucket}`;
@@ -141,6 +142,21 @@ function allowLoginAttempt(key, ts) {
   if (LOGIN_RATE.size > 4000) LOGIN_RATE.clear();
   LOGIN_RATE.set(k, n);
   return n <= 5;
+}
+function allowApplyAttempt(key, ts) {
+  const bucket = Math.floor(ts / 3600); // 1-hour window
+  const k = `${key}:${bucket}`;
+  const n = (APPLY_RATE.get(k) || 0) + 1;
+  if (APPLY_RATE.size > 4000) APPLY_RATE.clear();
+  APPLY_RATE.set(k, n);
+  return n <= 3;
+}
+function deriveCode(name, desired) {
+  const d = String(desired || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  if (CODE_RE.test(d)) return d;
+  const base = String(name || 'PARTNER').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'PARTNER';
+  const suffix = String(Math.floor(100 + Math.random() * 900));
+  return (base + suffix).slice(0, 24);
 }
 
 function parseFingerprints(raw) {
@@ -639,6 +655,45 @@ export async function handlePartnerRoutes(req, env, deps, url, sendMail) {
     if (!CODE_RE.test(code)) return json({ valid: false });
     const partner = await db.prepare("SELECT code, name FROM partners WHERE code = ? COLLATE NOCASE AND status = 'active'").bind(code).first();
     return json(partner ? { valid: true, code: partner.code } : { valid: false });
+  }
+
+  // 2b. Public self-serve partner application -> creates status='pending' for owner review
+  if (path === '/api/partners/apply' && req.method === 'POST') {
+    let body = {};
+    try { body = await req.json(); } catch { return err(400, 'Bad request.'); }
+    // Silent honeypot trap for bots
+    if (body.website && String(body.website).trim()) {
+      return json({ ok: true, message: 'Application received. We will email you once reviewed.' });
+    }
+    const ip = req.headers.get('cf-connecting-ip') || 'local';
+    if (!allowApplyAttempt('ip:' + ip, ts)) return err(429, 'Too many applications from this connection. Please try again later.');
+    const name = String(body.name || '').trim().slice(0, 80);
+    const email = String(body.email || '').trim().toLowerCase();
+    const platform = String(body.platform || 'Other').trim().slice(0, 40);
+    const channelUrl = String(body.channel_url || '').trim().slice(0, 200);
+    const audience = String(body.audience_size || '').trim().slice(0, 40);
+    const country = String(body.country || 'US').trim().toUpperCase().slice(0, 8) || 'US';
+    if (name.length < 2 || !VALID_EMAIL(email)) return err(400, 'Enter your name and a valid email address.');
+    if (channelUrl && !/^https?:\/\/[^\s<>"']{4,200}$/i.test(channelUrl)) return err(400, 'Channel URL must start with https://');
+    const norm = normalizeEmail(email);
+    const dupEmail = await db.prepare('SELECT id, status FROM partners WHERE email_norm = ?').bind(norm).first();
+    if (dupEmail) return err(409, 'An application or partner account with that email already exists. Use Sign In if already approved.');
+    let code = deriveCode(name, body.desired_code);
+    const dupCode = await db.prepare('SELECT id FROM partners WHERE code = ? COLLATE NOCASE').bind(code).first();
+    if (dupCode) code = deriveCode(name + Math.floor(10 + Math.random() * 89), '');
+    const id = 'prt_' + randomId(12);
+    const summary = `${platform}${audience ? ' (' + audience + ')' : ''}${channelUrl ? ' · ' + channelUrl : ''}`.slice(0, 120);
+    await db.prepare(
+      `INSERT INTO partners (id, code, name, email, email_norm, status, country, tax_form_status, payout_method_ref, card_fingerprints, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 'pending', ?, 'missing', ?, '[]', ?, ?)`
+    ).bind(id, code, name, email, norm, country, summary, ts, ts).run();
+    await writeAudit(env, 'public_apply', 'partner.apply', id, null, { code, name, email, platform, channel_url: channelUrl, audience, country }, ts);
+    const owner = (env.PURCHASE_NOTIFY_EMAIL || 'contact@handicapperwatchdog.com').trim();
+    await sendMail(env, deps, owner,
+      `New Watchdog Partner Application: ${name} (${code})`,
+      `Name: ${name}\nEmail: ${email}\nPlatform: ${platform}\nAudience: ${audience || 'not listed'}\nChannel: ${channelUrl || 'not listed'}\nCountry: ${country}\nRequested Code: ${code}\n\nReview and approve here: ${site}/partners/#admin`
+    ).catch(() => null);
+    return json({ ok: true, id, code, status: 'pending', message: 'Application received! We review creators within 24 hours and will email your sign-in link once approved.' }, 201);
   }
 
   // 3. Passwordless magic-link partner login (15-min TTL, one-use, SHA-256 hashed, rate-limited)

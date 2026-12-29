@@ -54,15 +54,61 @@
   </header>
 
   <main class="wrap">
-    <!-- Sign-in card -->
-    <section id="viewLogin" class="card">
-      <h1>Creator Partner Sign In</h1>
-      <p class="muted">Earn 35% recurring commission on Watchdog Pro monthly and annual renewals (30-day holdback, full $49.99/mo pricing with zero discount codes, lifetime plans excluded). Enter your approved partner email for a one-time sign-in link.</p>
-      <form id="formLogin" class="row" style="margin-top:14px">
-        <input id="loginEmail" type="email" required placeholder="creator@example.com" autocomplete="email" aria-label="Partner email">
-        <button type="submit">Email sign-in link</button>
-      </form>
-      <div id="loginMsg" class="msg" role="status"></div>
+    <!-- Public landing: Apply Now + Existing Partner Sign In -->
+    <section id="viewLogin">
+      <div class="card">
+        <div class="row" style="margin-bottom:16px">
+          <button type="button" id="tabApply">Apply — Earn 35% Recurring</button>
+          <button type="button" id="tabSignIn" class="ghost">Existing Partner Sign In</button>
+        </div>
+
+        <div id="paneApply">
+          <h1>Earn 35% Recurring as a Handicapper Watchdog Partner</h1>
+          <p class="muted">Get a <b>free permanent Watchdog Pro account</b> to show live on camera plus <b>35% recurring commission (~$17.50/month)</b> on every monthly or annual subscriber who joins through your link or creator code. Full $49.99/mo pricing (zero discount codes), 60-day first-party attribution, 30-day holdback, lifetime plans excluded.</p>
+          <div class="grid" style="margin-top:16px">
+            <div class="stat"><small>Recurring Rate</small><b class="gold">35% / mo</b></div>
+            <div class="stat"><small>Per Active Sub</small><b class="green">$17.50 / mo</b></div>
+            <div class="stat"><small>Attribution Cookie</small><b>60 Days</b></div>
+            <div class="stat"><small>Your Pro Account</small><b>Free Forever</b></div>
+          </div>
+          <form id="formApply" style="display:grid;gap:10px;margin-top:16px">
+            <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+            <div class="row">
+              <input id="apName" type="text" required placeholder="Your name or channel name" aria-label="Name">
+              <input id="apEmail" type="email" required placeholder="Business email" aria-label="Email">
+            </div>
+            <div class="row">
+              <select id="apPlatform" aria-label="Primary platform">
+                <option value="TikTok">TikTok</option>
+                <option value="YouTube">YouTube</option>
+                <option value="X / Twitter">X / Twitter</option>
+                <option value="Instagram">Instagram</option>
+                <option value="Newsletter">Newsletter (Substack / Beehiiv)</option>
+                <option value="Podcast">Podcast</option>
+                <option value="Discord / Community">Discord / Community</option>
+                <option value="Website / Blog">Website / Blog</option>
+              </select>
+              <input id="apChannel" type="text" required placeholder="Channel or profile URL (https://...)" aria-label="Channel URL">
+            </div>
+            <div class="row">
+              <input id="apAudience" type="text" placeholder="Audience size (e.g. 8k TikTok, 3k newsletter)" aria-label="Audience size">
+              <input id="apCode" type="text" placeholder="Preferred creator code (optional, e.g. MATT2026)" aria-label="Preferred code">
+              <button type="submit">Apply for Partner Account</button>
+            </div>
+          </form>
+          <div id="applyMsg" class="msg" role="status"></div>
+        </div>
+
+        <div id="paneSignIn" hidden>
+          <h1>Creator Partner Sign In</h1>
+          <p class="muted">Already approved? Enter your partner email to receive a one-time sign-in link.</p>
+          <form id="formLogin" class="row" style="margin-top:14px">
+            <input id="loginEmail" type="email" required placeholder="creator@example.com" autocomplete="email" aria-label="Partner email">
+            <button type="submit">Email sign-in link</button>
+          </form>
+          <div id="loginMsg" class="msg" role="status"></div>
+        </div>
+      </div>
     </section>
 
     <!-- Creator dashboard -->
@@ -185,9 +231,42 @@
       }).catch(function () {});
     }
 
+    // Switch between Apply & Sign In tabs
+    function showAuthTab(mode) {
+      $('paneApply').hidden = mode !== 'apply';
+      $('paneSignIn').hidden = mode !== 'signin';
+      $('tabApply').className = mode === 'apply' ? '' : 'ghost';
+      $('tabSignIn').className = mode === 'signin' ? '' : 'ghost';
+    }
+    $('tabApply').addEventListener('click', function () { showAuthTab('apply'); });
+    $('tabSignIn').addEventListener('click', function () { showAuthTab('signin'); });
+
+    $('formApply').addEventListener('submit', function (e) {
+      e.preventDefault();
+      $('applyMsg').className = 'msg';
+      $('applyMsg').textContent = 'Submitting application...';
+      req('/api/partners/apply', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: $('apName').value.trim(),
+          email: $('apEmail').value.trim(),
+          platform: $('apPlatform').value,
+          channel_url: $('apChannel').value.trim(),
+          audience_size: $('apAudience').value.trim(),
+          desired_code: $('apCode').value.trim(),
+          website: $('formApply').elements.website.value
+        })
+      }).then(function (d) {
+        $('applyMsg').className = d._status === 201 || d.ok ? 'msg' : 'msg err';
+        $('applyMsg').textContent = d.message || d.error || 'Could not submit application.';
+        if (d._status === 201) $('formApply').reset();
+      });
+    });
+
     // Handle magic link token in URL
     var tok = new URLSearchParams(location.search).get('token');
     if (tok) {
+      showAuthTab('signin');
       $('loginMsg').textContent = 'Verifying your sign-in link...';
       req('/api/partners/login/verify', {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: tok })
