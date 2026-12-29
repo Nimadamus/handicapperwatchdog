@@ -197,11 +197,11 @@ def page(ra, rb, v2, document, logo, logos, version):
 <section class="edsec"><h2>More comparisons</h2><div class="relrow">%s</div></section>
 %s
 </div>
-<p class="muted small"><a href="compare-paid-pick-services.html">All paid services in one table</a> · <a href="./">All reviews</a> · <a href="../how-we-grade.html">How a record is graded</a> · <a href="../cappers.html">Free rankings</a>. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
+<p class="muted small" id="weekly-email"><a href="compare-paid-pick-services.html">All paid services in one table</a> · <a href="./">All reviews</a> · <a href="../how-we-grade.html">How a record is graded</a> · <a href="../cappers.html">Free rankings</a>. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
 <script type="application/ld+json">%s</script>""" % (
         E(pair), E(pair), E(answer), E(dates), pro_card.mid_compare((a, b)), E(pair), heads, table, ''.join('<li><b>%s.</b> %s</li>' % (E(h), E(t)) for h, t in diffs), who,
         ''.join('<details class="faq"><summary>%s</summary><p>%s</p></details>' % (E(q), E(t)) for q, t in faq), more,
-        pro_card.end([(a['name'], False), (b['name'], False)], heading='Compare them with a tracked record', follow='#fmail'), ld)
+        pro_card.end([(a['name'], False), (b['name'], False)], heading='Compare them with a tracked record', follow='#weekly-email'), ld)
     return document(1, 'reviews/', title_of(a, b), desc, url, body).replace('</head>', '<link rel="stylesheet" href="../review2.css%s">\n</head>' % version, 1)
 
 

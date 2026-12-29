@@ -3386,7 +3386,7 @@ def _write_compare(out_reviews, v2):
 %s
 <section class="panel edcard"><h2>Before you pay</h2><div class="faqs">%s</div></section>
 %s
-<p class="muted small">A service is listed when our review has a price, its refund or guarantee terms, and what we found of its record. <a href="./">All reviews</a> · <a href="../how-we-grade.html">How a record is graded</a> · <a href="../learn/">Guides</a> · <a href="../pricing.html">Watchdog Pro</a>. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
+<p class="muted small" id="weekly-email">A service is listed when our review has a price, its refund or guarantee terms, and what we found of its record. <a href="./">All reviews</a> · <a href="../how-we-grade.html">How a record is graded</a> · <a href="../learn/">Guides</a> · <a href="../pricing.html">Watchdog Pro</a>. 21+. Gambling problem? Call 1 800 GAMBLER.</p>
 <script>
 document.getElementById('cmpq').addEventListener('input', function () {
   var q = this.value.trim().toLowerCase(), n = 0;
@@ -3399,7 +3399,7 @@ document.getElementById('cmpq').addEventListener('input', function () {
 </script>
 <script type="application/ld+json">%s</script>""" % (_esc(answer), pro_card.mid_table(len(rows)), body_rows, comparisons.grid(v2), ''.join(
         '<details class="faq"><summary>%s</summary><p>%s</p></details>' % (_esc(q), _esc(a)) for q, a in faq),
-        pro_card.end([('', False)] * 3, heading='Compare them with a tracked record', follow='#fmail'), ld)
+        pro_card.end([('', False)] * 3, heading='Compare them with a tracked record', follow='#weekly-email'), ld)
     html = _document(1, 'reviews/', title, desc, url, body).replace('</head>', '<link rel="stylesheet" href="../review2.css?v=1227b">\n</head>', 1)
     with open(os.path.join(out_reviews, 'compare-paid-pick-services.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)

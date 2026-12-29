@@ -162,7 +162,8 @@ def check(site, before=None):
     bad['duplicate title'] += ['%s: %s' % (t, ', '.join(r)) for t, r in seen.items() if len(r) > 1]
     reviews = 0
     for rel in pages:
-        if not rel.startswith('reviews/') or rel in ('reviews/index.html', 'reviews/compare-paid-pick-services.html', 'reviews/how-we-rate.html') or '-vs-' in rel:
+        if not rel.startswith('reviews/') or rel in ('reviews/index.html', 'reviews/compare-paid-pick-services.html', 'reviews/how-we-rate.html',
+                                                        'reviews/submit/index.html', 'reviews/request/index.html') or '-vs-' in rel:  # the last two are noindex forms
             continue
         reviews += 1
         with open(os.path.join(site, rel), encoding='utf-8') as f:
