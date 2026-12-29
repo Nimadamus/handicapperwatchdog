@@ -891,7 +891,7 @@ test('crawler visits to pages that do not exist never reach the funnel and are c
 test('the purchase email opens with the product and leaves billing to the end', async () => {
   const t = setup({ DEV_MAIL_ECHO: '1' }); await subscribe(t);
   const m = JSON.parse(await t.env.KV.get('dev:mails')).find((x) => /dashboard is ready/.test(x.subject));
-  assert.ok(m.text.indexOf('/dashboard.html') < m.text.indexOf('Billing and cancellation')); assert.match(m.text, /Covers King of Covers/);
+  assert.ok(m.text.indexOf('/betting-board.html') < m.text.indexOf('Billing and cancellation')); assert.match(m.text, /betting-board\.html/);
 });
 
 test('Pro usage is counted once per account, kind and day, and reported as counts only', async () => {

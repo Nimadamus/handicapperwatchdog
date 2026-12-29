@@ -54,14 +54,17 @@ with sync_playwright() as p:
     if mode=='back':assert 'canceled' in t.inner_text('#notice')
     btn.click()
     assert not calls
+    t.wait_for_selector('#buyerDialog[open] #buyerEmail')
     t.fill('#buyerEmail','qa@example.com')
-    btn.dblclick()
+    t.locator('#buyDlgGo').click()
     if mode=='busy':
      t.get_by_text('Please retry later',exact=True).wait_for()
      btn.click()
+     t.locator('#buyDlgGo').click()
     if mode=='fail':
      t.get_by_text('Checkout did not open.',exact=False).wait_for()
      btn.click()
+     t.locator('#buyDlgGo').click()
     t.wait_for_url('**/mock-done')
     assert calls==[plan]*(2 if mode in ('fail','busy') else 1),calls
    assert not errors,errors

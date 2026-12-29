@@ -1224,6 +1224,15 @@ table.gtab td[data-l]::before{content:attr(data-l);float:left;width:116px;margin
 @media (max-width:345px){.top .wrap{gap:4px;padding:0 8px}.top .wrap>.btn.sm,.top .navbtn{padding:0 7px;font-size:12px}.top .wm b{font-size:13px}.top .wm span{font-size:8.5px}}
 #buyerBox{max-width:420px;margin:0 0 14px}
 #buyerBox input{height:46px;font-size:16px}
+.buy-dialog{width:min(460px,94vw)}
+.buy-dialog #buyerBox{max-width:none;margin:0 0 12px}
+.buy-dialog #buyerBox input{width:100%}
+.buy-dlg-plan{margin:0 0 14px}
+.buy-dlg-err{margin:6px 0 0;font-size:14px;color:var(--warn)}
+.buy-dlg-err[hidden]{display:none}
+.buy-dlg-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:12px;font-size:13.5px}
+.buy-dlg-foot a,.buy-dlg-skip{display:inline-flex;align-items:center;min-height:44px;color:var(--pro);text-decoration:underline;text-underline-offset:3px}
+.buy-dlg-skip{padding:0;border:0;background:none;font:inherit;font-weight:650;cursor:pointer}
 .emailhint{margin:2px 0 0;font-size:14px;color:var(--warn)}
 .emailhint[hidden]{display:none}
 .emailhint button{min-height:44px;padding:0 2px;border:0;background:none;color:var(--pro);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;overflow-wrap:anywhere;text-align:left}

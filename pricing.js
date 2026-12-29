@@ -1,14 +1,40 @@
 (function () {
   'use strict';
   var note = document.getElementById('notice'), btns = document.querySelectorAll('[data-plan]');
+  var dlg = document.getElementById('buyerDialog'), dlgForm = document.getElementById('buyDlgForm');
+  var dlgPlan = document.getElementById('buyDlgPlan'), dlgErr = document.getElementById('buyDlgErr');
+  var dlgGo = document.getElementById('buyDlgGo'), dlgSkip = document.getElementById('buyDlgSkip'), dlgClose = document.getElementById('buyDlgClose');
+  var box = document.getElementById('buyerBox'), email = document.getElementById('buyerEmail'), hint = document.getElementById('emailHint');
+  var label = { annual: 'Subscribe yearly, $499', monthly: 'Subscribe monthly, $49.99', lifetime: 'Get lifetime access, $499' };
+  var planDesc = { monthly: 'Watchdog Pro Monthly: $49.99 a month, cancel renewal anytime.', annual: 'Watchdog Pro Annual: $499 a year.', lifetime: 'Watchdog Pro Lifetime: $499 once, no renewal.' };
   function show(msg) { note.hidden = false; note.textContent = msg; }
+  function showDlgErr(msg) { if (!dlgErr) { show(msg); return; } dlgErr.hidden = !msg; dlgErr.textContent = msg || ''; }
   var T = function (e) { if (window.HWDT) HWDT.ev(e); else document.addEventListener('DOMContentLoaded', function () { if (window.HWDT) HWDT.ev(e); }); };
   try {
     T(/canceled=1/.test(location.search) ? 'cancel' : 'pricing');
     if (/canceled=1/.test(location.search)) { show('Checkout was canceled. You have not been charged.'); if (window.gtag) gtag('event', 'checkout_canceled', { items: [{ item_id: 'watchdog_pro' }] }); }
     if (window.gtag) gtag('event', 'view_item', { currency: 'USD', value: 49.99, items: [{ item_id: 'watchdog_pro', item_name: 'Watchdog Pro' }] });
   } catch (_) { /* tracking is optional */ }
+
+  // Queue a plan click that arrives before /api/me finishes so buttons never feel dead on first paint.
+  var sessionState = null, queuedBtn = null, activeBtn = null, activePlan = '';
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.disabled || b.getAttribute('data-off') === '1') return;
+      if (!sessionState) {
+        queuedBtn = b;
+        b.disabled = true;
+        b.textContent = 'Opening secure checkout';
+        return;
+      }
+      onPlanClick(b);
+    });
+  });
+
+  var profile = '', startCheckout = function () {}, onPlanClick = function () {};
+
   HWD.ready.then(function (s) {
+    sessionState = s;
     if (s.pro) {
       btns.forEach(function (b) { b.textContent = 'You have Watchdog Pro'; b.disabled = true; });
       show('Your Watchdog Pro membership is active. ');
@@ -27,7 +53,8 @@
     // This is display context only. The API controls membership and prices.
     var params = new URLSearchParams(location.search);
     var canceled = params.get('canceled') === '1';
-    var profile = params.get('profile'), previous = '';
+    var previous = '';
+    profile = params.get('profile');
     if (canceled) {
       try {
         var last = JSON.parse(sessionStorage.getItem('hwd_checkout_choice') || '{}');
@@ -42,23 +69,23 @@
         title.textContent = 'Explore all ' + count.toLocaleString('en-US') + ' graded picks from ' + name;
       }).catch(function () {});
     } else profile = '';
-    var label = { annual: 'Subscribe yearly, $499', monthly: 'Subscribe monthly, $49.99', lifetime: 'Get lifetime access, $499' };
     // The lifetime button works only while the server offers it; otherwise it says so and the monthly plan stays open.
     btns.forEach(function (b) { if (b.getAttribute('data-plan') === 'lifetime' && !s.lifetime_offer) { b.setAttribute('data-off', '1'); } });
     btns.forEach(function (b) { var off = b.getAttribute('data-off') === '1'; b.disabled = off; b.textContent = off ? 'Unavailable right now' : (label[b.getAttribute('data-plan')] || 'Subscribe'); });
     document.getElementById('planNote').textContent = 'Secure checkout by Stripe.';
-    var box = document.getElementById('buyerBox'), email = document.getElementById('buyerEmail');
-    if (box && !s.signed_in) box.style.display = 'block';
-    function focusEmailError(suggestion) {
-      note.hidden = false;
+    var hasDialog = !!(dlg && dlgForm && typeof dlg.showModal === 'function');
+    if (!hasDialog && box && !s.signed_in) box.style.display = 'block';
+    function focusEmailError(suggestion, target) {
+      var errEl = target || (hasDialog && dlg.open ? dlgErr : note);
+      if (errEl) errEl.hidden = false;
       if (!email) return;
       if (!suggestion) email.setAttribute('aria-invalid', 'true');
-      email.setAttribute('aria-describedby', 'notice');
+      email.setAttribute('aria-describedby', errEl ? errEl.id : 'notice');
       email.focus({preventScroll:true});
-      note.scrollIntoView({block:'center', behavior:'instant'});
+      if (errEl && !hasDialog) errEl.scrollIntoView({block:'center', behavior:'instant'});
     }
     // Say so while the address is being typed: a receipt sent to gmail.con is lost.
-    var hint = document.getElementById('emailHint'), hintTimer;
+    var hintTimer;
     function typo() {
       if (!email || !hint || !HWD.emailTypo) return;
       var typed = email.value.trim(), better = HWD.emailTypo(typed);
@@ -71,7 +98,7 @@
       fix.addEventListener('click', function () {
         email.value = better; email.setAttribute('data-typo-ok', better);
         email.removeAttribute('aria-invalid');
-        hint.hidden = true; note.hidden = true; email.focus({preventScroll:true});
+        hint.hidden = true; showDlgErr(''); if (!hasDialog) note.hidden = true; email.focus({preventScroll:true});
       });
       hint.appendChild(fix); hint.appendChild(document.createTextNode('?'));
       hint.hidden = false;
@@ -83,59 +110,109 @@
         clearTimeout(hintTimer);
         if (hint && !hint.hidden) typo();
         if (/@[^@\s]+\.[a-z]{3,}$/i.test(email.value.trim())) hintTimer = setTimeout(typo, 700);
+        if (email.getAttribute('aria-invalid') === 'true' || (dlgErr && !dlgErr.hidden)) {
+          email.removeAttribute('aria-invalid');
+          email.removeAttribute('aria-describedby');
+          showDlgErr('');
+          if (!hasDialog) note.hidden = true;
+        }
       });
     }
-    if (email) email.addEventListener('input', function () {
-      if (email.getAttribute('aria-describedby') !== 'notice') return;
-      email.removeAttribute('aria-invalid');
-      email.removeAttribute('aria-describedby');
-      note.hidden = true;
-    });
-    if (canceled && (previous === 'monthly' || previous === 'lifetime')) {
+
+    startCheckout = function (b, addr) {
+      var plan = b.getAttribute('data-plan'), val = plan === 'annual' || plan === 'lifetime' ? 499 : 49.99;
+      if (hasDialog && dlg.open) dlg.close();
+      btns.forEach(function (x) { x.disabled = true; });
+      if (dlgGo) dlgGo.disabled = true;
+      b.textContent = 'Opening secure checkout';
+      function retry(message) {
+        HWD.stage && HWD.stage('checkout_error');
+        show(message);
+        note.focus();
+        btns.forEach(function (x) { x.disabled = x.getAttribute('data-off') === '1'; });
+        if (dlgGo) dlgGo.disabled = false;
+        b.textContent = label[plan];
+      }
+      try { sessionStorage.setItem('hwd_checkout_choice', JSON.stringify({ plan: plan, profile: profile, at: Date.now() })); } catch (_) {}
+      HWD.stage && HWD.stage('plan_' + plan);
+      // A blocked analytics script must never prevent checkout.
+      var attr;
+      try { if (window.HWDT) attr = HWDT.attr(); } catch (_) {}
+      HWD.checkout(plan, addr || '', attr).then(function (d) {
+        if (!d.url) retry(d.error || 'Checkout is not available right now. Please try again.');
+      }).catch(function () { retry('Checkout did not open. Check your connection and try again.'); });
+      try {
+        T('checkout');
+        if (window.gtag) gtag('event', 'begin_checkout', { currency: 'USD', value: val, items: [{ item_id: 'watchdog_pro_' + plan, item_name: 'Watchdog Pro ' + plan, price: val, quantity: 1 }] });
+      } catch (_) {}
+    };
+
+    function openEmailModal(b) {
+      activeBtn = b;
+      activePlan = b.getAttribute('data-plan') || 'monthly';
+      if (dlgPlan) dlgPlan.textContent = planDesc[activePlan] || '';
+      if (dlgGo) { dlgGo.disabled = false; dlgGo.textContent = 'Continue to Stripe checkout'; }
+      showDlgErr('');
+      if (email) { email.removeAttribute('aria-invalid'); email.removeAttribute('aria-describedby'); }
+      if (!dlg.open) dlg.showModal();
+      if (email) email.focus();
+    }
+
+    onPlanClick = function (b) {
+      if (b.disabled || b.getAttribute('data-off') === '1') return;
+      if (s.signed_in) { startCheckout(b, ''); return; }
+      if (hasDialog) { openEmailModal(b); return; }
+      var addr = email && box && box.style.display !== 'none' ? email.value.trim() : '';
+      if (addr && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr)) { HWD.stage && HWD.stage('email_invalid'); show('Enter a valid email to open secure checkout.'); focusEmailError(); return; }
+      if (addr && HWD.checkEmail && !HWD.checkEmail(email, note)) { focusEmailError(true); return; }
+      startCheckout(b, addr);
+    };
+
+    if (hasDialog) {
+      if (dlgClose) dlgClose.addEventListener('click', function () { dlg.close(); });
+      dlg.addEventListener('click', function (ev) { if (ev.target === dlg) dlg.close(); });
+      if (dlgSkip) dlgSkip.addEventListener('click', function () {
+        if (!activeBtn) return;
+        startCheckout(activeBtn, '');
+      });
+      dlgForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        if (!activeBtn) return;
+        var addr = email ? email.value.trim() : '';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr)) {
+          HWD.stage && HWD.stage('email_invalid');
+          showDlgErr('Enter your email address, or choose Skip to enter it on Stripe.');
+          focusEmailError(false, dlgErr);
+          return;
+        }
+        if (HWD.checkEmail && !HWD.checkEmail(email, dlgErr)) {
+          focusEmailError(true, dlgErr);
+          return;
+        }
+        startCheckout(activeBtn, addr);
+      });
+    }
+
+    if (canceled && (previous === 'monthly' || previous === 'lifetime' || previous === 'annual')) {
       var chosen = document.querySelector('[data-plan="' + previous + '"]');
       if (chosen && !chosen.disabled) {
         var resume = document.createElement('button');
         resume.type = 'button'; resume.className = 'btn pro sm';
-        resume.textContent = previous === 'monthly' ? 'Resume monthly checkout' : 'Resume lifetime checkout';
+        resume.textContent = previous === 'monthly' ? 'Resume monthly checkout' : previous === 'lifetime' ? 'Resume lifetime checkout' : 'Resume annual checkout';
         resume.addEventListener('click', function () {
           if (chosen.disabled) return;
-          if (box && box.style.display !== 'none' && email && !email.value.trim()) {
-            show('Enter your email, then select the highlighted plan to continue.'); focusEmailError();
-          } else chosen.click();
+          onPlanClick(chosen);
         });
         note.appendChild(document.createTextNode(' ')); note.appendChild(resume);
         chosen.closest('.plan').classList.add('returnPlan');
       }
     }
-    btns.forEach(function (b) {
-      b.addEventListener('click', function () {
-        var addr = email && box && box.style.display !== 'none' ? email.value.trim() : '';
-        if (box && box.style.display !== 'none' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr)) { HWD.stage && HWD.stage('email_invalid'); show('Enter your email to open secure checkout.'); focusEmailError(); return; }
-        if (box && box.style.display !== 'none' && HWD.checkEmail && !HWD.checkEmail(email, note)) { focusEmailError(true); return; }
-        btns.forEach(function (x) { x.disabled = true; });
-        b.textContent = 'Opening secure checkout';
-        var plan = b.getAttribute('data-plan'), val = plan === 'annual' || plan === 'lifetime' ? 499 : 49.99;
-        function retry(message) {
-          HWD.stage && HWD.stage('checkout_error');
-          show(message);
-          note.focus();
-          btns.forEach(function (x) { x.disabled = x.getAttribute('data-off') === '1'; });
-          b.textContent = label[plan];
-        }
-        try { sessionStorage.setItem('hwd_checkout_choice', JSON.stringify({ plan: plan, profile: profile, at: Date.now() })); } catch (_) {}
-        HWD.stage && HWD.stage('plan_' + plan);
-        // A blocked analytics script must never prevent checkout.
-        var attr;
-        try { if (window.HWDT) attr = HWDT.attr(); } catch (_) {}
-        HWD.checkout(plan, addr, attr).then(function (d) {
-          if (!d.url) retry(d.error || 'Checkout is not available right now. Please try again.');
-        }).catch(function () { retry('Checkout did not open. Check your connection and try again.'); });
-        try {
-          T('checkout');
-          if (window.gtag) gtag('event', 'begin_checkout', { currency: 'USD', value: val, items: [{ item_id: 'watchdog_pro_' + plan, item_name: 'Watchdog Pro ' + plan, price: val, quantity: 1 }] });
-        } catch (_) {}
-      });
-    });
+
+    if (queuedBtn) {
+      var pending = queuedBtn;
+      queuedBtn = null;
+      if (!pending.disabled && pending.getAttribute('data-off') !== '1') onPlanClick(pending);
+    }
   });
 })();
 (function () {

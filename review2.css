@@ -282,6 +282,8 @@ body::after{left:auto;right:0;transform:scaleX(-1)}
 .pcWait{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:134px}.pcWait p{margin:0;color:var(--ink2);font-size:14px;line-height:1.5}
 .pcLead .pcWait a{display:block;min-height:0;color:#9ec7f5;text-decoration:underline;text-underline-offset:3px}
 .pcAct{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.pcSub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 0;font-size:14px;color:var(--muted)}
+.pcSub a{display:inline-flex;align-items:center;min-height:36px;color:#9ec7f5;text-decoration:underline;text-underline-offset:3px}
 .proCard .pcPrice{color:var(--ink2)}
 .pcFree a{color:#9ec7f5;text-underline-offset:3px}
 .edhero+.edstack>.proCard:first-child{margin-top:18px}

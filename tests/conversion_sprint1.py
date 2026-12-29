@@ -110,12 +110,14 @@ def main():
                 fold = 844 if phone else 900
                 page = visit('pricing.html?profile=' + top['id'])
                 page.wait_for_selector('#settledPreview article')
-                check(page.locator('#buyerEmail').is_visible(), tag + 'email field hidden')
                 button = page.locator('[data-plan=monthly]').bounding_box()
                 check(button['y'] + button['height'] <= fold, tag + 'Subscribe ends at %d' % (button['y'] + button['height']))
                 text = page.locator('#settledPreview').inner_text()
                 check(top['name'] in text and '{:,}'.format(top['picks']) in text, tag + 'chosen account missing from preview')
                 check(page.locator('body').inner_text().lower().count('covers contest picks are currently unavailable') <= 1, tag + 'contest note repeated')
+                page.locator('[data-plan=monthly]').click()
+                page.wait_for_selector('#buyerDialog[open] #buyerEmail', timeout=3000)
+                check(page.locator('#buyerEmail').is_visible(), tag + 'email field hidden in checkout dialog')
                 for typed, want in (('sam@gmail.con', 'sam@gmail.com'), ('sam@yahoo.con', 'sam@yahoo.com'), ('sam@icloud.con', 'sam@icloud.com')):
                     page.fill('#buyerEmail', typed)
                     page.wait_for_selector('#emailHint:not([hidden])', timeout=3000)

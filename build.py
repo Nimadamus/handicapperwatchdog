@@ -1810,7 +1810,7 @@ def _pricing_faq(pending):
         ('What can I see for free?',
          'Rank, record, units, ROI, win rate and the 10 most recent graded picks on every profile, plus the units chart and '
          'streaks. Pending picks, the sport, bet type, price and season splits, comparisons and the complete logs are in Pro.'),
-        ('How much does it cost?', 'Watchdog Pro is $49.99 a month or $499 a year. Prices are in US dollars.'),
+        ('How much does it cost?', 'Watchdog Pro is $49.99 a month or $499 once for lifetime access. Prices are in US dollars.'),
         ('Can I cancel?', 'Yes. Turn off monthly renewal from your account page at any time.'),
         ('Does Watchdog Pro tell me what to bet?',
          'No. Records are past results, not predictions or a guarantee. A handicapper cannot pay for a higher rank.'),
@@ -1833,7 +1833,7 @@ def _crumb_ld(name, url):
 
 def _pricing_schema(faq):
     url = 'https://handicapperwatchdog.com/pricing.html'
-    lifetime = os.environ.get('HWD_LIFETIME') == '1'
+    lifetime = os.environ.get('HWD_LIFETIME') != '0'
     def offer(name, price):
         return {'@type': 'Offer', 'name': name, 'price': price, 'priceCurrency': 'USD', 'url': url,
                 'availability': 'https://schema.org/InStock', 'seller': publisher.ref()}
@@ -1983,7 +1983,7 @@ def _write_guides(site, meta, cappers):
 </div></section>
 %s
 <section class="proband"><div><span class="lock">Watchdog Pro</span><h2>Act on the records that are up</h2>
-<p class="muted" style="margin:0">$49.99 a month, or $499 a year. <a href="pricing.html">See Watchdog Pro</a></p></div>
+<p class="muted" style="margin:0">$49.99 a month, or $499 once for lifetime access. <a href="pricing.html">See Watchdog Pro</a></p></div>
 <div class="feats"><div class="feat"><b>Complete pick logs</b><span>The full graded log behind a record: game, pick, odds, result, units and post time.</span></div>
 <div class="feat"><b>Tracked pending picks</b><span>Eligible picks from the accounts ranked here, shown to members before the scheduled start. Availability varies by sport and time. <a href="pending-picks.html">See what is pending</a></span></div></div>
 </section>''' % (pending, f'{tracked:,}', f'{graded:,}', est_pct, f'{up:,}', f'{est:,}',
@@ -1994,29 +1994,38 @@ def _write_guides(site, meta, cappers):
     faq = _pricing_faq(pending)
     price = _document(0, 'pricing.html',
                       'Watchdog Pro Pricing | Handicapper Watchdog',
-                      'Watchdog Pro is $49.99 a month or $499 a year: complete graded pick logs, eligible pending picks from tracked accounts, filters, comparisons and a daily watchlist.',
+                      'Watchdog Pro is $49.99 a month or $499 once for lifetime access: complete graded pick logs, eligible pending picks from tracked accounts, filters, comparisons and a daily watchlist.',
                       'https://handicapperwatchdog.com/pricing.html',
                       '''<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Pricing</span></nav>
 <div class="pagehead buyhead"><div><div class="eyebrow">Watchdog Pro</div><h1 id="proTitle">See what’s behind the record</h1>
-<p class="muted"><b>$49.99 monthly or $499 yearly.</b> Both plans include %s, full pick logs, %s, filters and comparisons.</p>
-<p class="bb-herocta"><a class="btn pro" href="#plans">Choose a plan</a> <a class="btn ghost" href="#boardPreview">See the betting board</a></p></div></div>
+<p class="muted"><b>$49.99 monthly or $499 once for lifetime access.</b> Both include %s, full pick logs, %s, filters and comparisons.</p>
+<p class="bb-herocta"><a class="btn ghost" href="#boardPreview">Preview the live betting board &darr;</a></p></div></div>
 <p class="disclosure" id="notice" role="status" tabindex="-1" hidden></p>
+<section class="plans" id="plans" aria-label="Plans">
+<div class="plan best"><div class="eyebrow">Monthly</div><div class="amt"><b>$49.99</b><span>a month</span></div>
+<p>Full access from day one. Cancel renewal anytime.</p>
+<button class="btn pro full" type="button" data-plan="monthly">Subscribe monthly, $49.99</button></div>
+<div class="plan"><div class="eyebrow">Lifetime</div><div class="amt"><b>$499</b><span>once</span></div>
+<p>Full access with one payment. No renewal. Save $100.88 compared with 12 monthly payments of $49.99.</p>
+<button class="btn ghost full" type="button" data-plan="lifetime">Get lifetime access, $499</button></div>
+</section>
+<div class="planfoot"><p class="pcnote"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span></p>
+<p class="muted small">Monthly renews automatically. Lifetime is one payment with no renewal. Turn off monthly renewal in <a href="account.html">your account</a> or <a href="contact.html">get billing help</a>.</p></div>
+<dialog class="wd-dialog buy-dialog" id="buyerDialog" aria-labelledby="buyDlgTitle">
+<div class="wd-head"><h2 id="buyDlgTitle">Continue to secure checkout</h2><button type="button" id="buyDlgClose" aria-label="Close">&times;</button></div>
+<p class="muted small buy-dlg-plan" id="buyDlgPlan"></p>
+<form id="buyDlgForm" novalidate>
+<div class="fld" id="buyerBox"><label for="buyerEmail">Email for your Watchdog Pro account</label><input id="buyerEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+<p class="emailhint" id="emailHint" role="status" hidden></p>
+<p class="buy-dlg-err" id="buyDlgErr" role="alert" hidden></p></div>
+<button class="btn pro full" type="submit" id="buyDlgGo">Continue to Stripe checkout</button>
+<div class="buy-dlg-foot"><button type="button" class="buy-dlg-skip" id="buyDlgSkip">Skip &mdash; enter email on Stripe</button><a href="account.html?next=pricing">Already a member? Sign in</a></div>
+</form>
+</dialog>
 <section id="boardPreview" aria-labelledby="boardHeading"><div class="bb-lead-in"><div><h2 id="boardHeading">This is the board you get</h2>
 <p>Every upcoming tracked pick, sorted by game, with the graded record of the handicapper who posted it. Open the settled game to use the full view: filters, records and results, losses included.</p></div>
 <a class="btn sm ghost" href="betting-board.html">Open it full page</a></div>
 <div data-bb="embed" data-base="" data-cta="#plans"><p class="muted">The betting board loads here. <a href="betting-board.html">Open the betting board</a>.</p></div></section>
-<div class="fld" id="buyerBox" style="display:none"><label for="buyerEmail">Email for your Watchdog Pro account</label><input id="buyerEmail" type="email" autocomplete="email" placeholder="you@example.com">
-<p class="emailhint" id="emailHint" role="status" hidden></p></div>
-<section class="plans" id="plans" aria-label="Plans">
-<div class="plan best"><div class="eyebrow">Monthly</div><div class="amt"><b>$49.99</b><span>a month</span></div>
-<p>Full access from day one. Cancel renewal anytime.</p>
-<button class="btn pro full" type="button" data-plan="monthly" disabled>Subscribe monthly, $49.99</button></div>
-<div class="plan"><div class="eyebrow">Annual</div><div class="amt"><b>$499</b><span>a year</span></div>
-<p>Twelve months at $49.99 is $599.88. Annual is $499, so the year costs $100.88 less. That is $41.58 a month, billed once.</p>
-<button class="btn ghost full" type="button" data-plan="annual" disabled>Subscribe yearly, $499</button></div>
-</section>
-<div class="planfoot"><p class="pcnote"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span></p>
-<p class="muted small">Renews automatically. Turn off renewal in <a href="account.html">your account</a> or <a href="contact.html">get billing help</a>.</p></div>
 <section class="panel proof-sample" aria-labelledby="settledHeading"><div class="pb">
 <h2 id="settledHeading">See the picks behind a record</h2>
 <div id="settledPreview"><p class="muted">Loading the latest graded example…</p></div>
@@ -4817,7 +4826,7 @@ SEO_TITLES = {
 SEO_DESCRIPTIONS = {
     'index.html': 'Before you pay for picks, verify the record. Handicapper Watchdog captures public picks before games start, grades them and keeps the full history.',
     'cappers.html': 'Handicapper rankings by units won, ROI, win rate and recent form. Records show a public name when available, otherwise a Watchdog ID. Filter by sport, timeframe and sample size.',
-    'pricing.html': 'Watchdog Pro is $49.99 a month or $499 a year: complete graded pick logs, eligible pending picks from tracked accounts, filters, comparisons and a daily watchlist.',
+    'pricing.html': 'Watchdog Pro is $49.99 a month or $499 once for lifetime access: complete graded pick logs, eligible pending picks from tracked accounts, filters, comparisons and a daily watchlist.',
     'learn/index.html': 'Plain guides to judging a sports handicapper: break even win rates, units and ROI, sample size, closing line value, verified records and scam red flags.',
     'reviews/index.html': 'Reviews of named handicappers and pick marketplaces: what they advertise, prices we could read, what customers say, and why Watchdog has not scored them.',
     'sportsbooks/index.html': 'Original sportsbook research for DraftKings, FanDuel, bet365, Fanatics and BetMGM. Findings only where a source was checked. No scores and no signup links.',
