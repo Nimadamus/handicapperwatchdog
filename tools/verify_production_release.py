@@ -377,6 +377,27 @@ def verify_live(sha=None, wrangler_check=False, out_path=None):
     except Exception as e:
         record(results["proof3_live"], "live_api_health", False, str(e))
 
+    # Cross-service Watchdog -> HWD API -> Betting Board pipeline check
+    try:
+        st, board_html = http_get(f"{SITE}/betting-board.html")
+        has_js = "betting-board.js" in board_html
+        record(results["proof3_live"], "live_betting_board_page",
+               st == 200 and has_js,
+               f"HTTP {st}, betting_board_js={has_js}")
+    except Exception as e:
+        record(results["proof3_live"], "live_betting_board_page", False, str(e))
+
+    try:
+        st, bp_body = http_get(f"{API}/api/public/board-preview")
+        bp = json.loads(bp_body)
+        totals = bp.get("totals") or {}
+        has_fields = bool(bp.get("baked_at")) and isinstance(totals.get("picks"), int) and isinstance(totals.get("games"), int)
+        record(results["proof3_live"], "live_api_board_preview",
+               st == 200 and has_fields,
+               f"HTTP {st}, picks={totals.get('picks')}, games={totals.get('games')}, baked_at={bp.get('baked_at')}")
+    except Exception as e:
+        record(results["proof3_live"], "live_api_board_preview", False, str(e))
+
     results["ok"] = len(failures) == 0
     if out_path:
         pathlib.Path(out_path).write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
