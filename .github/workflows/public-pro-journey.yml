@@ -1,0 +1,29 @@
+name: HWD plan selection and retry
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Build and deploy"]
+    branches: [main]
+    types: [completed]
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Verify public journey without creating accounts or billing sessions
+        if: github.event_name != 'pull_request'
+        run: python tests/public_checkout_smoke.py

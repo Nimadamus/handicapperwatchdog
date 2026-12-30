@@ -1997,19 +1997,19 @@ def _write_guides(site, meta, cappers):
                       'Watchdog Pro is $49.99 a month or $499 once for lifetime access: complete graded pick logs, eligible pending picks from tracked accounts, filters, comparisons and a daily watchlist.',
                       'https://handicapperwatchdog.com/pricing.html',
                       '''<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Pricing</span></nav>
-<div class="pagehead buyhead"><div><div class="eyebrow">Watchdog Pro</div><h1 id="proTitle">See what’s behind the record</h1>
-<p class="muted"><b>$49.99 monthly or $499 once for lifetime access.</b> Both include %s, full pick logs, %s, filters and comparisons.</p>
+<div class="pagehead buyhead"><div><div class="eyebrow">Watchdog Pro</div><h1 id="proTitle">See the picks behind each record</h1>
+<p class="muted"><b>$49.99 monthly or $499 once for lifetime access.</b> Filter %s by sport, odds and bet type. See %s.</p>
 <p class="bb-herocta"><a class="btn ghost" href="#boardPreview">Preview the live betting board &darr;</a></p></div></div>
 <p class="disclosure" id="notice" role="status" tabindex="-1" hidden></p>
 <section class="plans" id="plans" aria-label="Plans">
 <div class="plan best"><div class="eyebrow">Monthly</div><div class="amt"><b>$49.99</b><span>a month</span></div>
-<p>Full access from day one. Cancel renewal anytime.</p>
+<p>See full records and upcoming picks. Cancel renewal anytime.</p>
 <button class="btn pro full" type="button" data-plan="monthly">Subscribe monthly, $49.99</button></div>
 <div class="plan"><div class="eyebrow">Lifetime</div><div class="amt"><b>$499</b><span>once</span></div>
 <p>Full access with one payment. No renewal. Save $100.88 compared with 12 monthly payments of $49.99.</p>
 <button class="btn ghost full" type="button" data-plan="lifetime">Get lifetime access, $499</button></div>
 </section>
-<div class="planfoot"><p class="pcnote"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span></p>
+<div class="planfoot"><p class="pcnote"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span><span id="guestNote" hidden> No password needed to start.</span></p>
 <p class="muted small">Monthly renews automatically. Lifetime is one payment with no renewal. Turn off monthly renewal in <a href="account.html">your account</a> or <a href="contact.html">get billing help</a>. Already a member? <a href="account.html?next=pricing">Sign in</a>.</p></div>
 <section id="boardPreview" aria-labelledby="boardHeading"><div class="bb-lead-in"><div><h2 id="boardHeading">This is the board you get</h2>
 <p>Every upcoming tracked pick, sorted by game, with the graded record of the handicapper who posted it. Open the settled game to use the full view: filters, records and results, losses included.</p></div>
@@ -2018,6 +2018,7 @@ def _write_guides(site, meta, cappers):
 <section class="panel proof-sample" aria-labelledby="settledHeading"><div class="pb">
 <h2 id="settledHeading">See the picks behind a record</h2>
 <div id="settledPreview"><p class="muted">Loading the latest graded example…</p></div>
+<p class="pro-return"><a href="#plans" id="compareAfterPreview" class="btn pro">Compare Pro plans</a></p>
 </div></section>
 <section class="panel" style="margin:0 0 18px"><div class="ph"><h2 style="font-size:15px">Free and Pro</h2></div>
 <div class="tw"><table class="mini plancmp"><thead><tr><th class="l">Feature</th><th>Free</th><th>Pro</th></tr></thead><tbody>

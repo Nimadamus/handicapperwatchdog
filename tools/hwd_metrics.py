@@ -37,10 +37,12 @@ def is_qa(email): return any(q in (email or '') for q in QA)
 now = int(time.time()); d30 = now - 30 * 86400; d7 = now - 7 * 86400
 subs = [s for s in get('subscriptions', {'status': 'all', 'expand[]': 'data.customer'})
         if s['items']['data'] and s['items']['data'][0]['price']['id'] in PRICES]
-subs = [s for s in subs if not is_qa((s.get('customer') or {}).get('email') if isinstance(s.get('customer'), dict) else '')]
+subs = [s for s in subs if not (s.get('metadata') or {}).get('test') and not is_qa((s.get('customer') or {}).get('email') if isinstance(s.get('customer'), dict) else '')]
 paying = [s for s in subs if s['status'] in ('active', 'trialing', 'past_due')]
 mrr = sum(PRICES[s['items']['data'][0]['price']['id']][1] / (12 if PRICES[s['items']['data'][0]['price']['id']][0] == 'annual' else 1) for s in paying if s['status'] != 'trialing') / 100
-sessions = [c for c in get('checkout/sessions', {'created[gte]': d30}) if (c.get('metadata') or {}).get('app') == 'hwd' and c['id'] not in EXCLUDE and not is_qa(c.get('customer_email') or (c.get('customer_details') or {}).get('email'))]
+sessions = [c for c in get('checkout/sessions', {'created[gte]': d30}) if (c.get('metadata') or {}).get('app') == 'hwd' and not (c.get('metadata') or {}).get('test') and c['id'] not in EXCLUDE and not is_qa(c.get('customer_email') or (c.get('customer_details') or {}).get('email'))]
+from hwd_checkout_evidence import reviewed_sessions
+sessions, checkout_audit = reviewed_sessions(sessions)
 inv_failed = [e for e in get('events', {'type': 'invoice.payment_failed', 'created[gte]': d30})
               if any(l.get('pricing', {}).get('price_details', {}).get('price') in PRICES or (l.get('price') or {}).get('id') in PRICES
                      for l in e['data']['object'].get('lines', {}).get('data', []))]
@@ -54,6 +56,9 @@ from hwd_retention import paid_cohorts
 paid = [i for i in paid90 if i['created'] >= d30]
 lifetime_paid = [c for c in sessions if c.get('mode') == 'payment' and (c.get('metadata') or {}).get('plan') == 'lifetime' and c['status'] == 'complete' and c.get('payment_status') == 'paid' and (c.get('amount_total') or 0) > 0]
 rep = {
+    'checkout_exclusions_30d': checkout_audit,
+    'positive_paid_checkouts_30d': sum(1 for c in sessions if c['status'] == 'complete'
+                                      and c.get('payment_status') == 'paid' and (c.get('amount_total') or 0) > 0),
     'monthly_retention': paid_cohorts(subs, paid90, S['STRIPE_PRICE_MONTHLY'], now),
     'as_of_pt': time.strftime('%Y-%m-%d %I:%M %p', time.localtime(now)),
     'active_paying': sum(1 for s in paying if s['status'] == 'active'),

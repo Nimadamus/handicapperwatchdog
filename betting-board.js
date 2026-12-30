@@ -502,7 +502,7 @@
       document.getElementById('bbPublic').hidden = true; liveEl.hidden = false; html.classList.add('bb-member');
       var box = document.getElementById('bbBoard'), board = null, hello = document.getElementById('bbWelcome');
       if (welcome && hello) {
-        hello.innerHTML = '<p><b>You have Watchdog Pro.</b> This is your live board. Star a handicapper to follow them, or pick a game to see who is on it.</p><a class="btn sm" href="dashboard.html?welcome=1">Finish setup</a>';
+        hello.innerHTML = '<p><b>You have Watchdog Pro.</b> Star a handicapper here or open a profile in the <a href="cappers.html" style="text-decoration:underline">rankings</a> and choose Follow. Check your dashboard tomorrow for new picks and results.</p><a class="btn sm" href="dashboard.html?welcome=1">Open my dashboard</a>';
         hello.hidden = false; stage('welcome_seen');
       }
       function open() {

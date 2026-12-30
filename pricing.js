@@ -11,13 +11,18 @@
   } catch (_) { /* tracking is optional */ }
 
   // Queue a plan click that arrives before /api/me finishes so buttons never feel dead on first paint.
-  var sessionState = null, queuedBtn = null;
+  var sessionState = null, queuedBtn = null, leavingForPayment = false;
+  // A cached return from Stripe restores the disabled buttons too. Recheck membership first.
+  window.addEventListener('pageshow', function (ev) {
+    if (ev.persisted && leavingForPayment) window.location.reload();
+  });
   btns.forEach(function (b) {
     b.addEventListener('click', function () {
       if (b.disabled || b.getAttribute('data-off') === '1') return;
       if (!sessionState) {
+        if (queuedBtn) return;
         queuedBtn = b;
-        b.disabled = true;
+        btns.forEach(function (x) { x.disabled = true; });
         b.textContent = 'Opening secure checkout';
         return;
       }
@@ -29,6 +34,8 @@
 
   HWD.ready.then(function (s) {
     sessionState = s;
+    var afterPreview = document.getElementById('compareAfterPreview');
+    if (afterPreview && (s.pro || !s.api || !s.billing)) afterPreview.hidden = true;
     if (s.pro) {
       btns.forEach(function (b) { b.textContent = 'You have Watchdog Pro'; b.disabled = true; });
       show('Your Watchdog Pro membership is active. ');
@@ -43,6 +50,8 @@
       document.getElementById('planNote').textContent = 'Checkout is unavailable right now. Please try again in a few minutes.';
       return;
     }
+    var guestNote = document.getElementById('guestNote');
+    if (guestNote && !s.signed_in) guestNote.hidden = false;
     // Carry only the public profile ID and selected plan across a Stripe return.
     // This is display context only. The API controls membership and prices.
     var params = new URLSearchParams(location.search);
@@ -73,6 +82,7 @@
       btns.forEach(function (x) { x.disabled = true; });
       b.textContent = 'Opening secure checkout';
       function retry(message) {
+        leavingForPayment = false;
         HWD.stage && HWD.stage('checkout_error');
         show(message);
         note.focus();
@@ -84,6 +94,7 @@
       // A blocked analytics script must never prevent checkout.
       var attr;
       try { if (window.HWDT) attr = HWDT.attr(); } catch (_) {}
+      leavingForPayment = true;
       HWD.checkout(plan, addr || '', attr).then(function (d) {
         if (!d.url) retry(d.error || 'Checkout is not available right now. Please try again.');
       }).catch(function () { retry('Checkout did not open. Check your connection and try again.'); });
@@ -118,6 +129,10 @@
       var pending = queuedBtn;
       queuedBtn = null;
       if (!pending.disabled && pending.getAttribute('data-off') !== '1') onPlanClick(pending);
+      else {
+        show('That plan is unavailable. Please choose another plan.');
+        note.focus();
+      }
     }
   });
 })();

@@ -48,6 +48,7 @@ PROTECTED_CHECKOUT_PATTERNS = (
     "api-pages/**",
     "build.py",
     "pricing.js",
+    "betting-board.js",
     "account.js",
     "account.html",
     "track.js",
@@ -69,13 +70,21 @@ PROTECTED_CHECKOUT_PATTERNS = (
     "tests/test_verify_production_release.py",
     "tools/verify_production_release.py",
     "docs/CONVERSION_RELEASE_RECORD.md",
+    ".github/workflows/public-pro-journey.yml",
+    ".github/workflows/refresh.yml",
+    "tools/pages_checkout_gate.py",
+    "tests/test_pages_checkout_gate.py",
+    "tests/public_checkout_smoke.py",
+    "tests/test_checkout_evidence.py",
+    "tools/hwd_checkout_evidence.py",
+    "tests/checkout_edges.py",
     ".github/workflows/checkout-regression.yml",
     ".github/workflows/checkout-live-verification.yml",
 )
 
 
 def path_matches_any(rel_path, patterns=PROTECTED_CHECKOUT_PATTERNS):
-    norm = rel_path.replace("\\", "/").lstrip("./")
+    norm = rel_path.replace("\\", "/").removeprefix("./")
     for pat in patterns:
         if pat.endswith("/**"):
             prefix = pat[:-3]

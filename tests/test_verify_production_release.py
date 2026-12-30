@@ -15,6 +15,14 @@ sys.path.insert(0, str(ROOT / "tools"))
 import verify_production_release as vpr
 
 
+# Preserve the leading dot in .github for local diffs and API comparisons.
+for protected in vpr.PROTECTED_CHECKOUT_PATTERNS:
+    sample = protected.replace("**", "index.html").replace("*", "test")
+    for variant in (sample, "./" + sample, sample.replace("/", chr(92))):
+        assert vpr.path_matches_any(variant), variant
+assert not vpr.path_matches_any("github/workflows/unrelated.yml")
+
+
 def _git(repo, *args):
     r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True)
     return r.stdout.strip()

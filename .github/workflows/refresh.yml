@@ -62,8 +62,24 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+  checkout-coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+          persist-credentials: false
+      - run: python3 -B tests/test_pages_checkout_gate.py
+      - name: Wait for checkout coverage of this revision
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B tools/pages_checkout_gate.py
   deploy:
-    needs: build
+    needs: [build, checkout-coverage]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
