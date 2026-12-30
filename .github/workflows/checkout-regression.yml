@@ -1,0 +1,60 @@
+name: Checkout & Partner Regression
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'api-pages/**'
+      - 'build.py'
+      - 'pricing.js'
+      - 'account.js'
+      - 'account.html'
+      - 'track.js'
+      - 'pro.js'
+      - 'capper.js'
+      - 'capper.html'
+      - 'cappers.html'
+      - 'explore.js'
+      - 'index.html'
+      - 'partners/**'
+      - 'reviewv2.py'
+      - 'tools/review_live.py'
+      - 'tools/hwd_metrics.py'
+      - 'tests/checkout_regression.py'
+      - 'tests/release_checkout.py'
+      - '.github/workflows/checkout-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hwd-checkout-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checkout-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Python build and Playwright dependencies
+        run: |
+          pip install --quiet cryptography playwright
+          playwright install --with-deps chromium
+      - name: Backend checkout, billing, security and webhook tests
+        run: node --test backend/test.mjs
+      - name: Analytics and bot-filtering tests
+        run: node --test backend/test_ev.mjs
+      - name: Partner attribution, express wallet and brand isolation tests
+        run: node backend/partners.test.mjs
+      - name: Desktop and mobile Playwright checkout regression (Monthly, Lifetime, Annual)
+        run: python tests/checkout_regression.py
