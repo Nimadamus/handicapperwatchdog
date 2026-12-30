@@ -84,13 +84,16 @@
 (function () {
   'use strict';
   var match = location.pathname.match(/\/reviews\/([a-z0-9-]+)(?:\.html)?\/?$/);
-  var kind = {
+  var slug = match && match[1];
+  if (!slug || slug === 'index' || slug === 'how-we-rate' || slug === 'compare-paid-pick-services') return;
+  var prices = document.getElementById('prices');
+  if (!prices || document.getElementById('researchCost')) return;
+  var known = {
     'the-jewish-sharp':'seller','stu-feiner':'seller','kingcap-sports':'seller',
     'wagertalk':'market','dubclub':'market','rithmm':'model','dimers':'model',
     'juice-reel':'tracker','action-network-pro':'model','vsin-picks':'model'
-  }[match && match[1]];
-  var prices = document.getElementById('prices');
-  if (!kind || !prices || document.getElementById('researchCost')) return;
+  };
+  var kind = known[slug] || 'seller';
   var questions = {
     seller:'Can you verify every loss, the posted odds and the time each pick was released? Public results may differ from a paid package.',
     market:'Check the specific seller and subscription tier. Results from one seller do not establish the record of the whole marketplace.',
@@ -98,17 +101,20 @@
     model:'Look for dated forecasts recorded before the event. Separate model estimates from actual results at available odds.'
   };
   var seller = kind === 'seller' || kind === 'market';
+  var detected = (prices.textContent || '').match(/\$([0-9]{2,4}(?:,[0-9]{3})?)(?:\s*(?:\/|\bper\b|\ba\b)\s*(?:mo|month))/i);
+  var defaultFee = detected ? Number(detected[1].replace(/,/g, '')) : (seller ? 200 : 50);
+  if (!Number.isFinite(defaultFee) || defaultFee < 10 || defaultFee > 25000) defaultFee = seller ? 200 : 50;
   var box = document.createElement('section');
   box.id = 'researchCost'; box.className = 'panel edcard';
   box.innerHTML = '<h2>' + (seller ? 'What would each pick cost?' : 'What would each day of research cost?') + '</h2>' +
     '<p>' + questions[kind] + '</p><p class="small muted">Example only. Enter your own numbers for one billing period.</p>' +
-    '<div class="windowGrid"><label>Fee in USD<input type="number" inputmode="decimal" min="0" max="1000000" step="0.01" value="' + (seller ? 200 : 50) + '" required></label>' +
+    '<div class="windowGrid"><label>Fee in USD<input type="number" inputmode="decimal" min="0" max="1000000" step="0.01" value="' + defaultFee + '" required></label>' +
     '<label>' + (seller ? 'Picks received' : 'Days used') + '<input type="number" inputmode="numeric" min="1" max="100000" step="1" value="' + (seller ? 40 : 10) + '" required></label></div>' +
     '<output aria-live="polite"></output>' +
     '<details class="proSample" data-sample="fee"><summary>See a separate public record</summary><p>This example is unrelated to the service reviewed above. Compare recent ROI with the full record, then inspect the posted prices on the free sample.</p>' +
-    '<a class="btn ghost" href="../handicappers/57chevy/?from=review">Compare tracked results</a></details>' +
-    '<p>Watchdog Pro opens the full histories of tracked accounts. It does not include this service’s private picks.</p>' +
-    '<a class="btn pro" style="display:none" data-offer="review_fee" data-pro-entry href="../pricing.html">See Pro plans from $49.99/month</a>';
+    '<a class="btn ghost" href="../cappers.html">Compare tracked records</a></details>' +
+    '<p>Watchdog Pro opens the live Betting Board and full graded histories of 6,000+ tracked accounts for $49.99/month or $499 lifetime. It does not include this service’s private picks.</p>' +
+    '<p style="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 0"><a class="btn pro" data-offer="review_fee" data-pro-entry href="../pricing.html">Unlock Watchdog Pro, $49.99/mo</a><a class="btn ghost" data-offer="review_fee_board" href="../betting-board.html">Preview the live betting board</a></p>';
   var inputs = box.querySelectorAll('input');
   function calculate() {
     var valid = inputs[0].validity.valid && inputs[1].validity.valid;
@@ -122,10 +128,9 @@
   function personalize() {
     HWD.ready.then(function (s) {
     if (!s.api) return;
-    box.querySelector('[data-offer]').style.display = '';
     if (s.pro) {
-      var a = box.querySelector('[data-offer]');
-      a.href = '../dashboard.html'; a.textContent = 'Open your Pro dashboard';
+      var a = box.querySelector('[data-offer="review_fee"]');
+      if (a) { a.href = '../betting-board.html'; a.textContent = 'Open your live betting board'; }
     }
     });
   }

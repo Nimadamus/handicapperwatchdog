@@ -79,4 +79,14 @@
   $('dirNext').addEventListener('click', function () { move(1); });
   tools.hidden = false;
   draw();
+  if (!document.getElementById('dirProBand') && pager.parentNode) {
+    var band = document.createElement('section');
+    band.id = 'dirProBand';
+    band.className = 'proband';
+    band.style.marginTop = '20px';
+    band.innerHTML = '<div><span class="lock">Watchdog Pro</span><h2>See who is on tonight’s games before tipoff</h2>' +
+      '<p class="muted" style="margin:4px 0 0">Open the live Betting Board, complete graded pick logs, stat-row drilldowns and 4-way comparisons across 6,000+ tracked handicappers. $49.99/month or $499 once for lifetime access.</p></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><a class="btn pro" data-offer="directory_band" data-pro-entry href="../pricing.html">Unlock Watchdog Pro</a><a class="btn ghost" data-offer="directory_board" href="../betting-board.html">Preview the betting board</a></div>';
+    pager.parentNode.appendChild(band);
+  }
 })();

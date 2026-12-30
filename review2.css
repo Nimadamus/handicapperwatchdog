@@ -99,7 +99,7 @@ body::after{left:auto;right:0;transform:scaleX(-1)}
 .sidepro p{margin:0 0 12px;color:var(--ink2);font-size:14px;line-height:1.5}
 .sidepro .plate-k{margin:0 0 6px}
 .sidepro .btn{width:100%;justify-content:center}
-@media (max-height:760px){.sidepro{display:none}}
+@media (max-height:580px){.sidepro{display:none}}
 .rmain>.panel,.rmain>.split,.rmain>.edsec{margin:0 0 18px}
 .rmain>.panel.edcard{padding:26px 28px;border:1px solid var(--edge);border-radius:16px;background:var(--panel)}
 .rmain h2{margin:0 0 14px;font:700 26px/1.2 var(--display);letter-spacing:-.01em;color:#fff;text-transform:none}

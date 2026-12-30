@@ -151,12 +151,12 @@ def mail_for(acct, by_id, rows_of, cons, today, yday, pend=None):
     pending = pending_part(pend, acct['follows'], by_id)
     if not accounts and not contest and not pending:
         return None
-    board = f'{SITE}/pending-picks.html?show=profitable'
+    board = f'{SITE}/betting-board.html'
     sections = []   # heading, note, blocks (first line is the block's title), (button text, link)
     if pending:
         at = datetime.datetime.fromtimestamp(pend['at'], ZoneInfo('America/Los_Angeles'))
         sections.append((f"PENDING PICKS, AS OF {at.hour % 12 or 12}:{at:%M} {at:%p} PACIFIC",
-                         'Games that had not started when we checked. The picks and the prices are on your board.', pending, ('Open your pending picks', board)))
+                         'Games that had not started when we checked. The picks, prices and league records are on your live betting board.', pending, ('Open the live betting board', board)))
     if accounts:
         sections.append((f'GRADED RESULTS FROM YOUR WATCHLIST, GAMES ON {yday}', '', accounts, None))
     if contest:

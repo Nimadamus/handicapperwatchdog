@@ -19,7 +19,7 @@
   var head = '<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Latest graded picks</span></nav>' +
     '<div class="pagehead"><div><div class="eyebrow">Graded picks</div><h1>Latest graded picks</h1>' +
     '<p class="muted">The newest graded picks from established records (100 or more graded picks). These records use public post times. Watchdog may collect a post later. This sample covers up to 40 accounts and their 10 newest grades each. Dates are game dates in Pacific time.</p>' +
-    '<p style="margin:14px 0 0"><a class="btn pro" href="research/today.html">Today on the board</a> <a class="btn ghost" href="cappers.html">Rankings</a></p></div></div>';
+    '<p style="margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px"><a class="btn pro" data-offer="picks_board" href="betting-board.html">Open the betting board</a> <a class="btn ghost" data-offer="picks_pro" data-pro-entry href="pricing.html">Watchdog Pro ($49.99/mo)</a> <a class="btn ghost" href="research/today.html">Today on the board</a> <a class="btn ghost" href="cappers.html">Rankings</a></p></div></div>';
   root.innerHTML = head + '<div id="pkBody" class="muted" style="margin:24px 0">Loading graded picks&hellip;</div>';
   var body = function () { return document.getElementById('pkBody'); };
   var fail = function () { body().innerHTML = 'Graded picks could not be loaded right now. <a href="picks.html">Try again</a> or <a href="cappers.html">view rankings</a>.'; };

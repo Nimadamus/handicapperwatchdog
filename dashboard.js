@@ -967,18 +967,19 @@
   // ---------- alerts and preferences ----------
   function vAlerts() {
     var p = S.prefs;
-    summary('Choose what the once a day summary email contains.');
+    summary('Choose how Watchdog Pro emails you: pregame pick alerts when followed handicappers post and your once a day summary.');
     if (!p) { $('dview').innerHTML = '<div class="card empty2">Your settings could not be loaded.<br><button type="button" class="btn sm" data-reload>Try again</button></div>'; return; }
     var rows = S.follows.map(function (id) { return S.by[id]; }).filter(Boolean), opts = [3, 4, 5, 6, 7, 8, 9, 10], mins = [3, 5, 10, 15, 20, 30, 40, 50];
     if (mins.indexOf(p.min_agree) < 0) mins.push(p.min_agree);
-    var sw = '<label class="dswitch"><input type="checkbox" id="dd"' + (p.daily ? ' checked' : '') + '><span><b>Email me once a day</b><br><span class="muted small">How many pending picks are live from the accounts you follow and from top profitable accounts, new graded results from your watchlist, the streak alerts you set' + (S.contest ? ', and open contest sides in the sports you choose' : '') + '. No email on a day with nothing new.</span></span></label>' +
+    var pregame = '<label class="dswitch" style="margin-bottom:14px"><input type="checkbox" id="alrt"' + (me.alerts ? ' checked' : '') + '><span><b>Pregame pick alerts</b><br><span class="muted small">Email me when an account I follow posts a new eligible pending pick before the game starts (checked every 30 minutes, up to 8 emails a day). Requires following at least one account.</span></span></label>';
+    var sw = pregame + '<label class="dswitch"><input type="checkbox" id="dd"' + (p.daily ? ' checked' : '') + '><span><b>Daily morning summary</b><br><span class="muted small">How many pending picks are live from the accounts you follow and from top profitable accounts, new graded results from your watchlist, the streak alerts you set' + (S.contest ? ', and open contest sides in the sports you choose' : '') + '. No email on a day with nothing new.</span></span></label>' +
       (S.contest ? '<p style="margin:16px 0 6px;font-weight:700">Open contest sides to include</p><div class="chips2">' + SPORTS.map(function (k) { return '<button type="button" class="chip2" aria-pressed="' + (p.sports.indexOf(k) >= 0) + '" data-dsport="' + k + '">' + k + '</button>'; }).join('') + '</div><div class="fld" style="max-width:320px;margin-top:12px"><label for="dmin">Show a side when at least</label><select id="dmin">' + mins.map(function (n) { return '<option value="' + n + '"' + (n === p.min_agree ? ' selected' : '') + '>' + n + ' of the top 100 are on it</option>'; }).join('') + '</select></div>' : '');
     var rules = rows.length ? rows.map(function (c) {
       var r = p.rules[c.id] || { results: true, streak: 0 };
       return '<div class="rule" data-id="' + esc(c.id) + '">' + who(c) + '<div class="ctl"><label><input type="checkbox" data-rule="results"' + (r.results ? ' checked' : '') + '> New results</label><select data-rule="streak" aria-label="Streak alert for ' + esc(name(c)) + '"><option value="0">No streak alert</option>' + opts.map(function (n) { return '<option value="' + n + '"' + (r.streak === n ? ' selected' : '') + '>Streak of ' + n + ' or more</option>'; }).join('') + '</select></div></div>';
     }).join('') : '<div class="empty2">Follow an account to set alerts for it.<br><a class="btn sm" href="#rankings">Open the rankings</a></div>';
-    $('dview').innerHTML = '<div class="grid g2">' + card('Daily summary email', p.daily ? 'On' : 'Off', sw) +
-      card('Account', esc(me.email || ''), '<p class="muted small" style="margin-top:0">Billing, receipts, your card and cancellation are on the account page.</p><p><a class="btn sm ghost" href="account.html">Account and billing</a> <a class="btn sm ghost" href="contact.html">Contact us</a></p>') + '</div>' +
+    $('dview').innerHTML = '<div class="grid g2">' + card('Email alerts', (me.alerts ? 'Pregame on' : 'Pregame off') + ' &middot; ' + (p.daily ? 'Daily on' : 'Daily off'), sw) +
+      card('Account', esc(me.email || ''), '<p class="muted small" style="margin-top:0">Billing, receipts, your card and cancellation are on the account page.</p><p><a class="btn sm ghost" href="betting-board.html">Open betting board</a> <a class="btn sm ghost" href="account.html">Account and billing</a> <a class="btn sm ghost" href="contact.html">Contact us</a></p>') + '</div>' +
       '<div class="grid">' + card('Alerts by account', 'Choose what each followed account adds to your summary', rules) + '</div>';
   }
 
@@ -1020,6 +1021,27 @@
       if (on) { HWD.stage && HWD.stage('watch_saved'); var q = load(); render(); return q; }
       rebuild(); render();
     }).catch(function (e) { if (btn) btn.disabled = false; msg(e.message || 'Could not save. Try again.'); });
+  }
+  function setPregameAlerts(on, el) {
+    el.disabled = true;
+    msg('Saving…');
+    return fetch(HWD.api + '/api/alerts', {
+      method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ on: !!on })
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d._status = r.status; return d; }); })
+      .then(function (d) {
+        if (d._status !== 200 || typeof d.alerts !== 'boolean') throw new Error(d.error || 'Could not update pregame alerts.');
+        me.alerts = d.alerts;
+        if (HWD.state && HWD.state()) HWD.state().alerts = d.alerts;
+        ev(d.alerts ? 'pregame_alerts_on' : 'pregame_alerts_off');
+        msg(d.alerts ? 'Pregame pick alerts are on.' : 'Pregame pick alerts are off.');
+      }).catch(function (e) {
+        el.checked = !!me.alerts;
+        msg(e.message || 'Could not update pregame alerts. Try again.');
+      }).finally(function () {
+        el.disabled = false;
+        renderSaved();
+      });
   }
   function setDaily(on, el) {
     el.disabled = true;
@@ -1126,6 +1148,7 @@
       return render();
     }
     if ((k = t.getAttribute('data-f')) && k !== 'q') { S.f[k] = k === 'days' ? +t.value : t.value; S.shown = PAGE; return render(); }
+    if (t.id === 'alrt') return setPregameAlerts(t.checked, t);
     if (t.id === 'dd') return setDaily(t.checked, t);
     if (t.id === 'dmin') return save({ min_agree: +t.value }).then(renderSaved);
   });

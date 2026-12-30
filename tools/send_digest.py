@@ -87,6 +87,20 @@ def board(cappers, n=3, min_all=100, min_week=5):
     return '\n\n'.join(out)
 
 
+def pro_upgrade_block():
+    """Optional Watchdog Pro upgrade block for the free Monday digest.
+    Kept disabled by default until HWD_DIGEST_PRO_CTA=1 is explicitly approved and enabled."""
+    if os.environ.get('HWD_DIGEST_PRO_CTA') != '1':
+        return ''
+    return (
+        '\n\nWant to see tracked handicapper picks before the games start?\n'
+        'Watchdog Pro opens the live Betting Board, complete graded pick logs, stat-row drilldowns '
+        'and pregame alerts for the accounts you follow ($49.99/month or $499 once for lifetime access, cancel monthly anytime).\n'
+        f'Preview a settled game free: {SITE}/betting-board.html\n'
+        f'See Watchdog Pro plans: {SITE}/pricing.html'
+    )
+
+
 def body_for(acct, by_id, reviews, week_board=None):
     parts = []
     follows = [by_id[i] for i in acct['follows'] if i in by_id]
@@ -100,6 +114,7 @@ def body_for(acct, by_id, reviews, week_board=None):
         return None
     return ('Your weekly Handicapper Watchdog email. Graded results only, never picks before a game.\n\n' +
             '\n\n'.join(parts) +
+            pro_upgrade_block() +
             f'\n\nFollow or unfollow accounts from any profile, or browse the rankings: {SITE}/cappers.html\n\n'
             'Records are past results, not predictions or a guarantee. 21+. Gambling problem? Call 1 800 GAMBLER.\n\n'
             f"Stop these emails: {acct['unsub']}")

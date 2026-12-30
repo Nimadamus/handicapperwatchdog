@@ -22,7 +22,7 @@ jobs:
   verify-live:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,6 +42,12 @@ jobs:
         run: |
           set -o pipefail
           python tools/verify_production_release.py --live --attempts 6 --delay 15 --sha "${{ github.event.workflow_run.head_sha || github.sha }}" --out /tmp/hwd_verify_receipt.json | tee /tmp/hwd_verify.log
+      - name: Verify visible checkout actions without billing writes
+        run: |
+          set -eo pipefail
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -B tests/public_checkout_smoke.py 2>&1 | tee -a /tmp/hwd_verify.log
       - name: Open or update actionable P0 regression alert on failure
         if: failure()
         uses: actions/github-script@v7

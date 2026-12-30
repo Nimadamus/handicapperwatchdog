@@ -71,7 +71,7 @@ def write(site, document, org):
 <noscript><p>This calculator needs JavaScript. The <a href="learn/sample-size.html">sample size guide</a> explains the same math.</p></noscript>
 </section></div>
 <section class="luckcta" aria-labelledby="luckGo"><div><h2 id="luckGo">Stop guessing. Check the record.</h2><p>''' + LIVE + '''</p></div>
-<div class="go"><a class="btn pro" href="cappers.html">See graded records</a><a class="btn ghost" href="pricing.html">See Watchdog Pro</a></div></section>
+<div class="go"><a class="btn pro" data-offer="luck_calc" data-pro-entry href="pricing.html">Unlock Watchdog Pro</a><a class="btn ghost" data-offer="luck_calc_board" href="betting-board.html">Preview the betting board</a><a class="btn ghost" href="cappers.html">See graded records</a></div></section>
 <section class="luckfaq" aria-labelledby="luckQ"><h2 id="luckQ">Common questions</h2>''' + ''.join('<h3>%s</h3><p>%s</p>' % (_e(q), _e(a)) for q, a in FAQ) + '''
 <p class="next">Read next: <a href="learn/sample-size.html">How big a sample needs to be</a>, <a href="learn/break-even-win-rate.html">break even win rates</a> and <a href="research/roi-and-sample-size.html">what real records show</a>.</p></section>
 </div>''' + _schema(org) + '<script src="research_math.js"></script><script src="luck_calculator.js"></script>'

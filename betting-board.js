@@ -108,7 +108,14 @@
     var live = o.mode === 'live', now = Date.now();
     var S = { tab: 'games', league: '', wager: '', src: '', q: '', gsort: 'start', game: '', side: '', sort: ['units', -1], lsort: ['units', -1], open: {}, more: false, reveal: false, sealed: null };
     var D = { picks: [], baked: 0, checkedAt: 0, withheld: false, error: '', busy: false, fresh: {}, seen: null }, follows = {}, followNote = '', dead = false, timers = [];
-    var demo = o.demo ? { picks: normalise(o.demo.picks), start: Date.parse(o.demo.start), final: o.demo.final, league: o.demo.league, matchup: o.demo.matchup } : null;
+    var demoList = (o.demo && Array.isArray(o.demo.demos) && o.demo.demos.length ? o.demo.demos : o.demo ? [o.demo] : []).map(function (dm) {
+      return { picks: normalise(dm.picks), start: Date.parse(dm.start), final: dm.final, league: dm.league, matchup: dm.matchup };
+    });
+    var demo = demoList[0] || null;
+    function demoFor(gameId) {
+      if (!gameId) return (S.league && demoList.find(function (d) { return d.league === S.league; })) || demo;
+      return demoList.find(function (d) { return d.picks[0] && d.picks[0].game === gameId; }) || demo;
+    }
     var pub = o.preview || null;
     el.classList.add('bb'); if (o.embed) el.classList.add('bb-embed');
     el.innerHTML = '<div class="bb-head"></div><div class="bb-tools"></div><div class="bb-view"></div><p class="sr" role="status" aria-live="polite"></p>';
@@ -130,7 +137,13 @@
       if (D.baked && now - D.baked > STALE_MS && !D.withheld) { D.withheld = true; drop(); return true; }
       return n !== D.picks.length;
     }
-    function base() { return live ? D.picks : demo ? demo.picks : []; }
+    function base() {
+      if (live) return D.picks;
+      if (!demoList.length) return [];
+      var out = [];
+      demoList.forEach(function (d) { out = out.concat(d.picks); });
+      return out;
+    }
     function inGame() { return S.tab === 'games' && S.game; }
     function match(p, skip) {
       if (S.league && skip !== 'league' && p.league !== S.league) return false;
@@ -200,17 +213,19 @@
     function previewGames() {
       var out = '', ok = pub && now - Date.parse(pub.baked_at) <= STALE_MS;
       var next = ok ? pub.games.filter(function (g) { return Date.parse(g.start) > now && (!S.league || g.league === S.league); }).slice(0, o.embed ? 2 : 8) : [];
-      if (demo && (!S.league || S.league === demo.league)) out += card({ k: demo.picks[0].game, list: demo.picks }, true);
+      var shownDemos = demoList.filter(function (d) { return d.picks.length && (!S.league || d.league === S.league); });
+      if (!shownDemos.length && demo && demo.picks.length && !S.league) shownDemos = [demo];
+      (o.embed ? shownDemos.slice(0, 1) : shownDemos).forEach(function (d) { out += card({ k: d.picks[0].game, list: d.picks }, true); });
       out += next.map(sealedCard).join('');
-      return '<div class="bb-cards">' + out + '</div>' + (ok ? '' : '<p class="bb-note">Live games are being updated. The settled example is open in the meantime.</p>') +
+      return '<div class="bb-cards">' + out + '</div>' + (ok ? '' : '<p class="bb-note">Live games are being updated. The settled examples remain open in the meantime.</p>') +
         (ok && !next.length ? '<p class="bb-note">' + (S.league ? 'No upcoming ' + esc(S.league) + ' game is in this preview right now.' : 'No upcoming game is listed right now.') + '</p>' : '') +
-        '<div class="bb-sell"><div><b>' + (ok ? plural(pub.totals.picks, 'live pick') + ' on ' + plural(pub.totals.games, 'game') + ' behind this board' : 'The live board is for members') + '</b><span>Every side, line, price and stake, with the graded record of the handicapper who posted it.</span></div>' + cta('board_grid') + '</div>';
+        '<div class="bb-sell"><div><b>' + (ok ? plural(pub.totals.picks, 'live pick') + ' on ' + plural(pub.totals.games, 'game') + ' behind this board' : 'The live board is for members') + '</b><span>Every side, line, price and stake, with the graded record of the handicapper who posted it. $49.99/mo or $499 lifetime.</span></div>' + cta('board_grid') + '</div>';
     }
     function sealedView() {
-      var g = pub.games[S.sealed], t = teams(g.matchup);
+      var g = pub.games[S.sealed], t = teams(g.matchup), dm = demoList.find(function (d) { return d.league === g.league; }) || demo;
       return back('All games') + '<div class="bb-mhead"><span class="bb-lg">' + esc(g.league) + '</span><h2>' + esc(t[0]) + '<small>at</small>' + esc(t[1]) + '</h2><p>' + esc(when(Date.parse(g.start), now)) + (g.bucket ? ' · ' + esc(g.bucket) + ' picks listed' : '') + '</p></div>' +
         '<div class="bb-up"><div><h3>This game is open to members</h3><p>Members see, before the start:</p><ul><li>How many handicappers are on each side and each total</li><li>Every pick with its line, price, stake and posting time, when the handicapper gave them</li><li>Each handicapper’s graded ' + esc(g.league) + ' record beside the pick, losses included</li><li>Sorting by units, ROI and win rate, and alerts from the handicappers you follow</li></ul><p class="dim">These picks are not in this page. They are sent only to signed in members.</p></div>' +
-        '<div class="bb-upbuy"><b class="num">$49.99</b><span>a month. Cancel any time.</span>' + cta('board_game', 'Get Watchdog Pro') + (demo ? '<button type="button" class="btn ghost" data-act="game" data-id="' + esc(demo.picks[0].game) + '" data-k="demo">Open the settled example</button>' : '') + '<a class="small" href="' + esc(o.base || '') + 'account.html">Already a member? Sign in</a></div></div>';
+        '<div class="bb-upbuy"><b class="num">$49.99</b><span>a month, or <b>$499 once</b> for lifetime. Cancel monthly any time.</span>' + cta('board_game', 'Get Watchdog Pro') + (dm ? '<button type="button" class="btn ghost" data-act="game" data-id="' + esc(dm.picks[0].game) + '" data-k="demo">Open settled ' + esc(dm.league) + ' example</button>' : '') + '<a class="small" href="' + esc(o.base || '') + 'account.html">Already a member? Sign in</a></div></div>';
     }
     function back(t) { return '<button type="button" class="bb-back" data-act="back" data-k="back"><span aria-hidden="true">←</span> ' + esc(t) + '</button>'; }
 
@@ -229,7 +244,7 @@
     function matchup() {
       var all = base().filter(function (p) { return p.game === S.game; }), dm = !live;
       if (!all.length) return back('All games') + empty(D.withheld ? 'Picks are paused' : 'This game is no longer on the board', D.withheld ? 'The last update is more than 90 minutes old, so nothing is shown as current.' : 'It has started, or its picks were taken down. Graded results go to each handicapper’s record.');
-      var p0 = all[0], lg = p0.league, reveal = dm && S.reveal;
+      var p0 = all[0], lg = p0.league, reveal = dm && S.reveal, curDemo = dm ? demoFor(S.game) : null;
       var q = [['side|', 'away', p0.away, 'a'], ['side|', 'home', p0.home, 'h'], ['total|', 'over', 'Over', 'o'], ['total|', 'under', 'Under', 'u']].map(function (x) {
         var l = onSide(all, x[0].slice(0, -1), x[1]), k = 'q~' + x[0] + '~' + x[1], n = heads(l), up = upIn(l);
         return '<button type="button" class="bb-q ' + x[3] + (S.side === k ? ' on' : '') + '" data-act="side" data-id="' + esc(k) + '" data-k="' + esc(k) + '" aria-pressed="' + (S.side === k) + '"' + (n ? '' : ' disabled') + '><span>' + esc(x[2]) + '</span><b class="num">' + n + '</b><small>' + (n ? up + ' of ' + n + ' up in ' + esc(lg) : 'No picks') + (reveal && l.length ? ' · picks went ' + wl(l) : '') + '</small></button>';
@@ -245,15 +260,15 @@
       var headHtml = '<div class="bb-mhead"><span class="bb-lg">' + esc(lg) + '</span>' + (dm ? '<span class="bb-tag gold">Settled example</span>' : '') +
         '<h2>' + esc(p0.away) + '<small>at</small>' + esc(p0.home) + '</h2><p>' + (dm ? 'Kickoff ' + esc(new Intl.DateTimeFormat('en-US', { timeZone: ZONE, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(p0.start)) + ', ' + esc(clock(p0.start)) : esc(when(p0.start, now))) + '</p>' +
         '<dl class="bb-tiles"><div><dt>Handicappers</dt><dd class="num">' + heads(all) + '</dd></div><div><dt>' + (dm ? 'Picks' : 'Pending picks') + '</dt><dd class="num">' + all.length + '</dd></div><div><dt>Up in ' + esc(lg) + '</dt><dd class="num">' + upIn(all) + '</dd></div>' +
-        (reveal ? '<div><dt>Final</dt><dd class="num">' + demo.final[p0.away] + '-' + demo.final[p0.home] + '</dd></div>' : '<div><dt>' + (dm ? 'Shown as' : 'Updated') + '</dt><dd>' + (dm ? 'Before kickoff' : esc(ago(D.baked, now))) + '</dd></div>') + '</dl></div>';
+        (reveal && curDemo ? '<div><dt>Final</dt><dd class="num">' + curDemo.final[p0.away] + '-' + curDemo.final[p0.home] + '</dd></div>' : '<div><dt>' + (dm ? 'Shown as' : 'Updated') + '</dt><dd>' + (dm ? 'Before kickoff' : esc(ago(D.baked, now))) + '</dd></div>') + '</dl></div>';
       var rv = '';
-      if (dm) {
+      if (dm && curDemo) {
         var upl = all.filter(function (p) { return p.lg && p.lg.units > 0; }), dn = all.filter(function (p) { return p.lg && !(p.lg.units > 0); });
-        rv = '<div class="bb-reveal"><div>' + (reveal ? '<b>' + esc(p0.away) + ' ' + demo.final[p0.away] + ', ' + esc(p0.home) + ' ' + demo.final[p0.home] + '. All picks: ' + wl(all) + '.</b><span>Handicappers who were up in ' + esc(lg) + ' went ' + wl(upl) + ' here. Those who were not went ' + wl(dn) + '. One game is not a track record, and past results do not predict the next one.</span>' :
+        rv = '<div class="bb-reveal"><div>' + (reveal ? '<b>' + esc(p0.away) + ' ' + curDemo.final[p0.away] + ', ' + esc(p0.home) + ' ' + curDemo.final[p0.home] + '. All picks: ' + wl(all) + '.</b><span>Handicappers who were up in ' + esc(lg) + ' went ' + wl(upl) + ' here. Those who were not went ' + wl(dn) + '. One game is not a track record, and past results do not predict the next one.</span>' :
           '<b>These are the picks as they stood before kickoff.</b><span>Records are from before the game. Sort, filter and open any row, then see how every pick was graded.</span>') + '</div><button type="button" class="btn sm" data-act="reveal" data-k="reveal" aria-pressed="' + S.reveal + '">' + (S.reveal ? 'Hide results' : 'Reveal the results') + '</button></div>';
       }
       return back('All games') + headHtml + rv + '<p class="bb-cap">Handicappers on each side. Spread and moneyline count together, once per handicapper.</p><div class="bb-qs">' + q + '</div><div class="bb-mks">' + mk + '</div><div class="bb-tablebox">' + table() + '</div>' +
-        (dm ? '<div class="bb-sell"><div><b>This is one finished game. Members get this view for every upcoming game with a tracked pick.</b><span>$49.99 a month. Cancel any time.</span></div>' + cta('board_demo') + '</div>' : '');
+        (dm ? '<div class="bb-sell"><div><b>This is one finished game. Members get this view for every upcoming game with a tracked pick.</b><span>$49.99 a month, or $499 once for lifetime. Cancel monthly any time.</span></div>' + cta('board_demo') + '</div>' : '');
     }
     function th(k, sort, act, cls) {
       var on = sort[0] === k;
