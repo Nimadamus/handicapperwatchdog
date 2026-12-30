@@ -93,14 +93,11 @@ def _when(iso, pt):
 def page(here, site, data, document, pt, schema):
     with open(os.path.join(here, 'content', 'board-demo.json'), encoding='utf-8') as f:
         demo = json.load(f)
-    t = data['totals']
-    line = ('%s on %s from %s are listed right now.' % (_n(t['picks'], 'live pick'), _n(t['games'], 'game'), _n(t['accounts'], 'tracked handicapper'))
-            if t['picks'] else 'New picks are listed as soon as a tracked handicapper posts one for a game that has not started.')
     body = '''<script>try{if(localStorage.getItem('hwd_bb_member')==='1')document.documentElement.classList.add('bb-member')}catch(e){}</script>
 <div id="bbPublic">
 <p id="bbNotice" role="status" hidden></p>
 <div class="bb-hero"><div><h1>See who is on every game, and whether they win</h1>
-<p>The betting board lists upcoming picks from tracked handicappers, game by game, with each one’s graded record beside the pick. Open the settled game below to use the full board. %s</p></div>
+<p>The betting board lists upcoming picks from tracked handicappers, game by game, with each one’s graded record beside the pick. Open the settled game below to use the full board.</p></div>
 <div class="bb-buy"><a class="btn pro" data-offer="board_hero" href="pricing.html">Get Watchdog Pro</a><span><b>$49.99 a month.</b> Cancel any time.</span><span>Already a member? <a href="account.html?next=board">Sign in</a></span></div></div>
 <div data-bb="page" data-base="">%s</div>
 <section class="bb-below" aria-label="About the board">
@@ -110,7 +107,7 @@ def page(here, site, data, document, pt, schema):
 </section></div>
 <section id="bbLive" aria-label="Your betting board"><h2>Betting board</h2><div id="bbWelcome" hidden></div><div id="bbBoard"><div class="bb-skel">Loading your board</div></div></section>
 <script src="pro.js"></script>
-<script src="betting-board.js"></script>''' % (escape(line), _static(data, demo, pt))
+<script src="betting-board.js"></script>''' % (_static(data, demo, pt),)
     html = document(0, 'betting-board.html', TITLE, DESC, URL, body)
     html = html.replace('</head>', '<link rel="stylesheet" href="betting-board.css">\n' + schema + '\n</head>', 1)
     with open(os.path.join(site, 'betting-board.html'), 'w', encoding='utf-8', newline='\n') as f:
