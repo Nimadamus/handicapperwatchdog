@@ -46,7 +46,7 @@ text, page = S.mail_for(acct, idx, lambda i: [], None, '2026-12-26', '2026-12-25
 assert 'Accounts you follow: 2 live pending picks, 1 starting today' in text and '  A <b>&: 2 pending, 1 today' in text, text
 assert 'Top profitable accounts, 100 or more graded picks each: 1 live pending pick, 1 starting today' in text, text
 for v in (text, page):
-    assert 'Loser' not in v and 'Smallsample' not in v and 'SECRET' not in v and '-110' not in v and 'pending-picks.html?show=profitable' in v
+    assert 'Loser' not in v and 'Smallsample' not in v and 'SECRET' not in v and '-110' not in v and 'betting-board.html' in v
 assert 'A &lt;b&gt;&amp;:' in page and '<b>' not in page and 'https://u/x?a=1&amp;k=daily' in page
 assert not any(ch in text + page for ch in '\u2013\u2014') and 'Claude' not in text
 assert S.mail_for(dict(acct, follows=[]), idx, lambda i: [], None, '2026-12-26', '2026-12-25', None) is None

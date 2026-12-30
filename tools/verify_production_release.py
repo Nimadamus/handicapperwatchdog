@@ -44,6 +44,19 @@ DATE_RE = re.compile(r"\b20\d{2}-\d{2}-\d{2}\b")
 # Any commit (including automated or [skip ci] commits) touching one of these paths MUST have
 # a passing Checkout & Partner Regression run at or after that commit.
 PROTECTED_CHECKOUT_PATTERNS = (
+    "dashboard.js",
+    "directory.js",
+    "picks.js",
+    "pro-board.html",
+    "research_tools.js",
+    "review2.css",
+    "review2.js",
+    "tests/test_cx_sprint12.py",
+    "tests/test_send_daily.py",
+    "tests/test_send_digest.py",
+    "tools/luck_page.py",
+    "tools/send_daily.py",
+    "tools/send_digest.py",
     "backend/**",
     "api-pages/**",
     "build.py",
@@ -133,7 +146,7 @@ def evaluate_regression_coverage(target_sha, reg_runs, repo_dir=ROOT, api_get=No
     """Fail-closed check proving target_sha is covered by a passing Checkout & Partner Regression run.
 
     If target_sha (or any commit after the last passing regression run) modifies ANY protected
-    checkout/partner path — even via an automated or [skip ci] commit — this returns (False, ...).
+    checkout/partner path â€” even via an automated or [skip ci] commit â€” this returns (False, ...).
     """
     candidates = [
         w for w in reg_runs
@@ -284,7 +297,7 @@ def verify_live(sha=None, wrangler_check=False, out_path=None):
                 shell=True,
             )
             txt = r.stdout + "\n" + r.stderr
-            m = re.search(r"Production\s*│\s*main\s*│\s*([0-9a-f]{7,40})\s*│\s*(https://[^\s│]+)", txt)
+            m = re.search(r"Production\s*â”‚\s*main\s*â”‚\s*([0-9a-f]{7,40})\s*â”‚\s*(https://[^\sâ”‚]+)", txt)
             if m:
                 cf_sha, cf_url = m.group(1), m.group(2)
                 ok = True if not sha else sha.startswith(cf_sha) or cf_sha.startswith(sha[:7])

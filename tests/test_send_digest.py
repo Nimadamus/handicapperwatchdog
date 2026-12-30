@@ -19,6 +19,18 @@ acct = {'follows': [], 'reviews': False, 'unsub': 'https://x/u'}
 by = {c['id']: c for c in C}
 assert 'This week on the board' in d.body_for(acct, by, [], b)   # a subscriber who follows nobody still gets something
 assert d.body_for(acct, by, [], None) is None
+os.environ.pop('HWD_DIGEST_PRO_CTA', None)
 t = d.body_for({**acct, 'follows': ['a']}, by, [], b)
 assert t.index('Accounts you follow') < t.index('This week on the board') and t.endswith('https://x/u')
+assert 'pricing.html' not in t and 'betting-board.html' not in t   # disabled by default pending approval
+
+os.environ['HWD_DIGEST_PRO_CTA'] = '1'
+try:
+    t_pro = d.body_for({**acct, 'follows': ['a']}, by, [], b)
+    assert 'pricing.html' in t_pro and 'betting-board.html' in t_pro
+    assert '$49.99/month' in t_pro and '$499 once for lifetime' in t_pro
+    assert t_pro.endswith('https://x/u')
+    assert 'discount' not in t_pro.lower() and 'free trial' not in t_pro.lower()
+finally:
+    os.environ.pop('HWD_DIGEST_PRO_CTA', None)
 print('send_digest ok')

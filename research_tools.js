@@ -119,12 +119,23 @@ async function historyView(form,out) {
 const nav=root.querySelector('nav'), panel=root.querySelector('section');
 nav.innerHTML=Object.entries(tools).map(([key,[label]])=>'<a href="#'+key+'">'+label+'</a>').join('');
 const saved={};
+const proHints={
+  value:'Test those edges against real tracked histories: Watchdog Pro unlocks complete graded pick logs, posted odds and the live Betting Board across 6,000+ handicappers ($49.99/mo or $499 lifetime).',
+  exposure:'Check which tracked handicappers actually hold up over hundreds of picks before risking a bankroll. Watchdog Pro opens full graded logs, drawdown splits and live pending picks.',
+  evidence:'Separate hot streaks from established records: Watchdog Pro opens every pick behind 6,000+ tracked records, with filters by sport, odds range and date.',
+  drawdown:'Every Watchdog Pro profile and dashboard tracks cumulative net units, max drawdown and month-by-month consistency across full pick histories.',
+  fees:'A single $200/month tout takes +4 units at $50/unit just to break even. Watchdog Pro gives you 6,000+ independently graded records and the live Betting Board for $49.99/month or $499 lifetime.',
+  prices:'See the exact posted odds and timing behind every tracked pick, plus live pregame picks on tonight’s slate, with Watchdog Pro.',
+  history:'Compare up to four tracked handicappers side by side with head-to-head splits, custom date windows, and live pending picks in Watchdog Pro.'
+};
 function show(){
   const slug=location.hash.slice(1);
   const key=Object.hasOwn(tools,slug)?slug:'value';
   const [title,question,fields,note,calc]=tools[key];
   for(const a of nav.children) a.setAttribute('aria-current',a.hash==='#'+key?'page':'false');
-  panel.innerHTML='<h2>'+question+'</h2><div class="work"><div class="params"></div><div class="results" aria-live="polite"></div></div><div class="method"><strong>How to read this</strong><p>'+note+'</p></div>';
+  panel.innerHTML='<h2>'+question+'</h2><div class="work"><div class="params"></div><div class="results" aria-live="polite"></div></div><div class="method"><strong>How to read this</strong><p>'+note+'</p></div>'+
+    '<div class="method" style="margin-top:14px;border-left:3px solid var(--pro,#2ea0ff);padding-left:14px"><strong>Put this math to work with Watchdog Pro</strong><p>'+proHints[key]+'</p>'+
+    '<p style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0"><a class="btn sm pro" data-offer="research_tools_'+key+'" data-pro-entry href="../pricing.html">Unlock Watchdog Pro, $49.99/mo</a><a class="btn sm ghost" data-offer="research_tools_board_'+key+'" href="../betting-board.html">Preview the live betting board</a></p></div>';
   const form=panel.querySelector('.params'),out=panel.querySelector('.results');
   if(key==='history') return historyView(form,out);
   form.innerHTML=fields.map(([label,value,min=0,max=1000000,step=.01])=>

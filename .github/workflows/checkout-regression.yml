@@ -5,6 +5,19 @@ on:
   push:
     branches: [main]
     paths:
+      - 'dashboard.js'
+      - 'directory.js'
+      - 'picks.js'
+      - 'pro-board.html'
+      - 'research_tools.js'
+      - 'review2.css'
+      - 'review2.js'
+      - 'tests/test_cx_sprint12.py'
+      - 'tests/test_send_daily.py'
+      - 'tests/test_send_digest.py'
+      - 'tools/luck_page.py'
+      - 'tools/send_daily.py'
+      - 'tools/send_digest.py'
       - 'backend/**'
       - 'api-pages/**'
       - 'build.py'
@@ -81,5 +94,8 @@ jobs:
           python tests/test_pages_checkout_gate.py
           python tests/test_checkout_evidence.py
           python tests/checkout_edges.py
+          python tests/test_cx_sprint12.py
+          python tests/test_send_daily.py
+          python tests/test_send_digest.py
       - name: Desktop and mobile Playwright checkout regression (Monthly, Lifetime, Annual)
         run: python tests/checkout_regression.py
