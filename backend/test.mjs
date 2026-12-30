@@ -1539,7 +1539,14 @@ test('public counts: live totals with no side, market, price, stake or handicapp
   assert.deepEqual(Object.keys(d).sort(), ['baked_at', 'checked_at', 'games', 'leagues', 'totals']);
   assert.equal(d.totals.picks, 7); assert.equal(d.totals.accounts, 3); assert.deepEqual(d.leagues, [['NFL', d.totals.games]]);
   for (const g of d.games) assert.deepEqual(Object.keys(g).sort(), ['bucket', 'league', 'matchup', 'start']);
-  assert.ok(!/3\.5|44\.5|Alt|Spread|alpha|bravo|charlie|[abc]1b2c3d4e5|-110|th-0|built_at|source/.test(JSON.stringify(d)));
+  // ISO seconds and milliseconds can contain a mock betting line such as 3.5.
+  // Validate timestamp fields strictly before checking the remaining data for leaks.
+  const preview = JSON.stringify(d, (key, value) => {
+    if (!['baked_at', 'checked_at', 'start'].includes(key)) return value;
+    assert.equal(new Date(value).toISOString(), value);
+    return 'timestamp';
+  });
+  assert.ok(!/3\.5|44\.5|Alt|Spread|alpha|bravo|charlie|[abc]1b2c3d4e5|-110|th-0|built_at|source/.test(preview));
 });
 
 test('live board: the key of the records file is never handed to a member', async () => {
