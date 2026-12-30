@@ -22,8 +22,12 @@ on:
       - 'reviewv2.py'
       - 'tools/review_live.py'
       - 'tools/hwd_metrics.py'
+      - 'tools/offer_availability.py'
+      - 'tools/board_preview.py'
+      - 'tools/retention.py'
       - 'tests/checkout_regression.py'
       - 'tests/release_checkout.py'
+      - 'tests/test_verify_production_release.py'
       - 'tools/verify_production_release.py'
       - 'docs/CONVERSION_RELEASE_RECORD.md'
       - '.github/workflows/checkout-regression.yml'
@@ -59,7 +63,9 @@ jobs:
         run: node --test backend/test_ev.mjs
       - name: Partner attribution, express wallet and brand isolation tests
         run: node backend/partners.test.mjs
-      - name: Enforce three-proof deployment standard on release record
-        run: python tools/verify_production_release.py --check-ledger
+      - name: Enforce three-proof deployment standard and verifier non-bypass tests
+        run: |
+          python tools/verify_production_release.py --check-ledger
+          python tests/test_verify_production_release.py
       - name: Desktop and mobile Playwright checkout regression (Monthly, Lifetime, Annual)
         run: python tests/checkout_regression.py

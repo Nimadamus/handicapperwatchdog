@@ -18,6 +18,7 @@ Modes:
 """
 import argparse
 import datetime
+import fnmatch
 import json
 import os
 import pathlib
@@ -38,6 +39,125 @@ UA = {"User-Agent": "HWD-Release-Verifier/1.0"}
 SHA_RE = re.compile(r"\b[0-9a-f]{7,40}\b")
 RECEIPT_RE = re.compile(r"(?:run=\d+|cf=[0-9a-f]{8}|pages\.dev|N/A \(static only\))", re.IGNORECASE)
 DATE_RE = re.compile(r"\b20\d{2}-\d{2}-\d{2}\b")
+
+# Mirrors .github/workflows/checkout-regression.yml paths plus build-time checkout helpers.
+# Any commit (including automated or [skip ci] commits) touching one of these paths MUST have
+# a passing Checkout & Partner Regression run at or after that commit.
+PROTECTED_CHECKOUT_PATTERNS = (
+    "backend/**",
+    "api-pages/**",
+    "build.py",
+    "pricing.js",
+    "account.js",
+    "account.html",
+    "track.js",
+    "pro.js",
+    "capper.js",
+    "capper.html",
+    "cappers.html",
+    "explore.js",
+    "index.html",
+    "partners/**",
+    "reviewv2.py",
+    "tools/review_live.py",
+    "tools/hwd_metrics.py",
+    "tools/offer_availability.py",
+    "tools/board_preview.py",
+    "tools/retention.py",
+    "tests/checkout_regression.py",
+    "tests/release_checkout.py",
+    "tests/test_verify_production_release.py",
+    "tools/verify_production_release.py",
+    "docs/CONVERSION_RELEASE_RECORD.md",
+    ".github/workflows/checkout-regression.yml",
+    ".github/workflows/checkout-live-verification.yml",
+)
+
+
+def path_matches_any(rel_path, patterns=PROTECTED_CHECKOUT_PATTERNS):
+    norm = rel_path.replace("\\", "/").lstrip("./")
+    for pat in patterns:
+        if pat.endswith("/**"):
+            prefix = pat[:-3]
+            if norm == prefix or norm.startswith(prefix + "/"):
+                return True
+        elif fnmatch.fnmatch(norm, pat):
+            return True
+    return False
+
+
+def changed_files_between(base_sha, head_sha, repo_dir=ROOT, api_get=None):
+    """Return (ok, changed_files, detail) between ancestor base_sha and head_sha.
+
+    Uses local git diff first (untruncated). Falls back to GitHub compare API and fails
+    closed if the API response hits its 300-file truncation cap.
+    """
+    if base_sha == head_sha:
+        return True, [], "identical"
+    if repo_dir and (pathlib.Path(repo_dir) / ".git").exists():
+        anc = subprocess.run(
+            ["git", "-C", str(repo_dir), "merge-base", "--is-ancestor", base_sha, head_sha],
+            capture_output=True, text=True, timeout=20,
+        )
+        if anc.returncode == 0:
+            diff = subprocess.run(
+                ["git", "-C", str(repo_dir), "diff", "--name-only", f"{base_sha}..{head_sha}"],
+                capture_output=True, text=True, timeout=30,
+            )
+            if diff.returncode == 0:
+                files = [ln.strip() for ln in diff.stdout.splitlines() if ln.strip()]
+                return True, files, f"git diff ({len(files)} file(s))"
+    if api_get is None:
+        return False, [], f"unable to inspect diff {base_sha[:12]}..{head_sha[:12]} without local git or API"
+    cmp_data = api_get(f"https://api.github.com/repos/{REPO}/compare/{base_sha}...{head_sha}")
+    status = cmp_data.get("status", "")
+    if status not in ("identical", "ahead"):
+        return False, [], f"{base_sha[:12]} is not an ancestor of {head_sha[:12]} (status={status})"
+    raw_files = cmp_data.get("files") or []
+    if len(raw_files) >= 300:
+        return False, [], f"GitHub compare hit 300-file truncation limit for {base_sha[:12]}..{head_sha[:12]}; local git history required"
+    files = [f["filename"] for f in raw_files if f.get("filename")]
+    return True, files, f"github compare ({len(files)} file(s))"
+
+
+def evaluate_regression_coverage(target_sha, reg_runs, repo_dir=ROOT, api_get=None):
+    """Fail-closed check proving target_sha is covered by a passing Checkout & Partner Regression run.
+
+    If target_sha (or any commit after the last passing regression run) modifies ANY protected
+    checkout/partner path — even via an automated or [skip ci] commit — this returns (False, ...).
+    """
+    candidates = [
+        w for w in reg_runs
+        if w.get("status") == "completed" and w.get("conclusion") == "success" and w.get("head_sha")
+    ]
+    if not candidates:
+        return False, "no completed/success Checkout & Partner Regression run found on main"
+    if not target_sha:
+        w = candidates[0]
+        return True, f"run={w['id']} sha={w['head_sha'][:12]} updated={w.get('updated_at', '')}"
+
+    last_err = None
+    for w in candidates:
+        reg_sha = w["head_sha"]
+        if reg_sha == target_sha or reg_sha.startswith(target_sha) or target_sha.startswith(reg_sha):
+            return True, f"run={w['id']} sha={reg_sha[:12]} updated={w.get('updated_at', '')} (exact match)"
+        ok, files, detail = changed_files_between(reg_sha, target_sha, repo_dir=repo_dir, api_get=api_get)
+        if not ok:
+            last_err = f"run={w['id']} sha={reg_sha[:12]}: {detail}"
+            continue
+        touched = sorted({f for f in files if path_matches_any(f)})
+        if not touched:
+            return (
+                True,
+                f"run={w['id']} sha={reg_sha[:12]} covers {target_sha[:12]} (0 protected checkout files changed; {detail})",
+            )
+        sample = ", ".join(touched[:5]) + (f" (+{len(touched) - 5} more)" if len(touched) > 5 else "")
+        return (
+            False,
+            f"protected checkout files changed since last passing Checkout & Partner Regression "
+            f"(run={w['id']} sha={reg_sha[:12]}): {sample}",
+        )
+    return False, last_err or f"no passing Checkout & Partner Regression ancestor found for {target_sha[:12]}"
 
 
 def check_ledger():
@@ -166,12 +286,15 @@ def verify_live(sha=None, wrangler_check=False, out_path=None):
         except Exception as e:
             record(results["proof1_commit"], "cloudflare_hwd_api_sha", False, str(e))
 
-    # PROOF 2: Successful GitHub Actions deployment receipts
+    # PROOF 2: Successful GitHub Actions deployment receipts (workflow-specific queries so
+    # frequent 30-min scheduled builds never evict Checkout & Partner Regression receipts).
     try:
-        runs = api_json(f"https://api.github.com/repos/{REPO}/actions/runs?branch=main&per_page=30").get("workflow_runs", [])
+        build_runs = api_json(
+            f"https://api.github.com/repos/{REPO}/actions/workflows/refresh.yml/runs?branch=main&per_page=20"
+        ).get("workflow_runs", [])
         target_prefix = (sha or "")[:12]
         build_run = next(
-            (w for w in runs if w["name"] == "Build and deploy" and w["status"] == "completed" and w["conclusion"] == "success"
+            (w for w in build_runs if w["status"] == "completed" and w["conclusion"] == "success"
              and (not target_prefix or w["head_sha"].startswith(target_prefix))),
             None,
         )
@@ -181,17 +304,11 @@ def verify_live(sha=None, wrangler_check=False, out_path=None):
             build_run is not None,
             f"run={build_run['id']} sha={build_run['head_sha'][:12]} updated={build_run['updated_at']}" if build_run else f"no completed/success Build and deploy run for {target_prefix or 'main'}",
         )
-        reg_run = next(
-            (w for w in runs if w["name"] == "Checkout & Partner Regression" and w["status"] == "completed" and w["conclusion"] == "success"
-             and (not target_prefix or w["head_sha"].startswith(target_prefix))),
-            None,
-        )
-        record(
-            results["proof2_receipts"],
-            "gh_checkout_regression",
-            reg_run is not None,
-            f"run={reg_run['id']} sha={reg_run['head_sha'][:12]} updated={reg_run['updated_at']}" if reg_run else f"no completed/success Checkout & Partner Regression run for {target_prefix or 'main'}",
-        )
+        reg_runs = api_json(
+            f"https://api.github.com/repos/{REPO}/actions/workflows/checkout-regression.yml/runs?branch=main&per_page=20"
+        ).get("workflow_runs", [])
+        reg_ok, reg_detail = evaluate_regression_coverage(sha, reg_runs, repo_dir=ROOT, api_get=api_json)
+        record(results["proof2_receipts"], "gh_checkout_regression", reg_ok, reg_detail)
     except Exception as e:
         record(results["proof2_receipts"], "gh_actions_query", False, str(e))
 

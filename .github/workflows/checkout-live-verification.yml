@@ -25,11 +25,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+          fetch-depth: 50
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Verify release ledger 3-proof policy
-        run: python tools/verify_production_release.py --check-ledger
+      - name: Verify release ledger 3-proof policy and verifier safeguard unit tests
+        run: |
+          python tools/verify_production_release.py --check-ledger
+          python tests/test_verify_production_release.py
       - name: Verify live production commit, deployment receipts, and served checkout bytes
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
