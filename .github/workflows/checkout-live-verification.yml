@@ -1,0 +1,34 @@
+name: Checkout Live Production Verification
+
+# Permanently enforces Proof 2 + Proof 3 of the three-proof deployment standard on
+# https://handicapperwatchdog.com and https://api.handicapperwatchdog.com after every
+# successful GitHub Pages build and deploy.
+on:
+  workflow_run:
+    workflows: ["Build and deploy"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hwd-checkout-live-verification
+  cancel-in-progress: false
+
+jobs:
+  verify-live:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify release ledger 3-proof policy
+        run: python tools/verify_production_release.py --check-ledger
+      - name: Verify live production commit, deployment receipts, and served checkout bytes
+        run: python tools/verify_production_release.py --live --attempts 6 --delay 15 --sha "${{ github.event.workflow_run.head_sha || github.sha }}"

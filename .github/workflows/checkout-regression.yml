@@ -24,7 +24,10 @@ on:
       - 'tools/hwd_metrics.py'
       - 'tests/checkout_regression.py'
       - 'tests/release_checkout.py'
+      - 'tools/verify_production_release.py'
+      - 'docs/CONVERSION_RELEASE_RECORD.md'
       - '.github/workflows/checkout-regression.yml'
+      - '.github/workflows/checkout-live-verification.yml'
   workflow_dispatch:
 
 permissions:
@@ -56,5 +59,7 @@ jobs:
         run: node --test backend/test_ev.mjs
       - name: Partner attribution, express wallet and brand isolation tests
         run: node backend/partners.test.mjs
+      - name: Enforce three-proof deployment standard on release record
+        run: python tools/verify_production_release.py --check-ledger
       - name: Desktop and mobile Playwright checkout regression (Monthly, Lifetime, Annual)
         run: python tests/checkout_regression.py
