@@ -31,4 +31,6 @@ jobs:
       - name: Verify release ledger 3-proof policy
         run: python tools/verify_production_release.py --check-ledger
       - name: Verify live production commit, deployment receipts, and served checkout bytes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python tools/verify_production_release.py --live --attempts 6 --delay 15 --sha "${{ github.event.workflow_run.head_sha || github.sha }}"

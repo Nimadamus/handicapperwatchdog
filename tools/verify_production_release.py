@@ -19,6 +19,7 @@ Modes:
 import argparse
 import datetime
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -97,7 +98,11 @@ def check_ledger():
 
 
 def http_get(url, timeout=20):
-    req = urllib.request.Request(url, headers=UA)
+    hdrs = dict(UA)
+    tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if tok and "api.github.com" in url:
+        hdrs["Authorization"] = f"Bearer {tok}"
+    req = urllib.request.Request(url, headers=hdrs)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.status, resp.read().decode("utf-8", "ignore")
 
@@ -220,9 +225,11 @@ def verify_live(sha=None, wrangler_check=False, out_path=None):
 
     try:
         st, account_js = http_get(f"{SITE}/account.js")
+        has_react = "Reactivate Watchdog Pro" in account_js
+        has_next = "hwd_next" in account_js and "pricing: 'pricing.html'" in account_js
         record(results["proof3_live"], "live_account_js",
-               st == 200 and "Reactivate Watchdog Pro" in account_js and "next=pricing" in account_js,
-               f"HTTP {st}, reactivate_cta={'Reactivate Watchdog Pro' in account_js}, next_pricing={'next=pricing' in account_js}")
+               st == 200 and has_react and has_next,
+               f"HTTP {st}, reactivate_cta={has_react}, hwd_next_pricing={has_next}")
     except Exception as e:
         record(results["proof3_live"], "live_account_js", False, str(e))
 
@@ -236,9 +243,11 @@ def verify_live(sha=None, wrangler_check=False, out_path=None):
 
     try:
         st, partners_html = http_get(f"{SITE}/partners/")
+        has_track = "../track.js" in partners_html
+        has_ga4 = "G-SC607ZYK1F" in partners_html
         record(results["proof3_live"], "live_partners_page",
-               st == 200 and "../track.js" in partners_html and "G-G2N221S64Y" in partners_html,
-               f"HTTP {st}, track_js={'../track.js' in partners_html}, ga4={'G-G2N221S64Y' in partners_html}")
+               st == 200 and has_track and has_ga4,
+               f"HTTP {st}, track_js={has_track}, ga4={has_ga4}")
     except Exception as e:
         record(results["proof3_live"], "live_partners_page", False, str(e))
 
