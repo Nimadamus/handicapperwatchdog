@@ -6,6 +6,18 @@
   var day = function (t) { return t ? new Date(t * 1000).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'n/a'; };
   var clean = function () { history.replaceState(null, '', location.pathname); };
 
+  var NEXT_MAP = { pricing: 'pricing.html', board: 'betting-board.html', dashboard: 'dashboard.html' };
+  function saveNext(n) { try { if (n && NEXT_MAP[n]) localStorage.setItem('hwd_next', JSON.stringify({ to: NEXT_MAP[n], at: Date.now() })); } catch (_) {} }
+  function takeNext() {
+    try {
+      var r = JSON.parse(localStorage.getItem('hwd_next') || 'null');
+      localStorage.removeItem('hwd_next');
+      if (r && Date.now() - r.at < 36e5 && Object.values(NEXT_MAP).indexOf(r.to) >= 0) return r.to;
+    } catch (_) {}
+    return null;
+  }
+  saveNext(P.get('next'));
+
   function signedOut(msg) {
     box.innerHTML = '<div class="ph"><h1>Sign in</h1></div><div class="pb">' + (msg ? '<div class="notice">' + esc(msg) + '</div>' : '') +
       '<p class="muted" style="margin:0 0 14px">Enter the email you used for Watchdog Pro or the free weekly email and we will send you a sign in link. New here? Follow any account from its profile for a free weekly results email, or <a href="pricing.html" style="text-decoration:underline">see Watchdog Pro</a>.</p>' +
@@ -163,7 +175,7 @@
       '<p class="muted small" id="tmrnote" style="margin:14px 0 0"><b>Handicapper Watchdog and TrustMyRecord</b> have the same operator. This account and plan cover Handicapper Watchdog. To keep a graded record of your own picks, use <a href="https://trustmyrecord.com/">TrustMyRecord</a>, which has its own sign in and billing.</p>' +
       (s.pro && s.cancel_at_period_end ? '<div class="notice">Renewal is off and you will not be charged again. Pro stays open until ' + day(s.period_end) + '. To keep it after that, turn renewal back on in Manage billing.</div>' : '') +
       (s.payment_failed ? '<div class="notice">Your last payment did not go through. Update your card in billing to keep Pro.</div>' : '') +
-      '<div class="row" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">' + (s.pro || s.status && s.status !== 'none' ? '' : '<a class="btn pro" href="pricing.html">Get Watchdog Pro</a>') +
+      '<div class="row" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">' + (s.pro ? '' : '<a class="btn pro" data-offer="account_cta" href="pricing.html">' + (s.status && s.status !== 'none' ? 'Reactivate Watchdog Pro' : 'Get Watchdog Pro') + '</a>') +
       '<a class="btn ghost" href="cappers.html">Open rankings</a>' + (s.pro || s.status && s.status !== 'none' ? '<button class="btn ghost" id="bill" type="button">Manage billing</button>' : '') + '<button class="btn ghost" id="out" type="button">Sign out</button></div></div>';
     if (s.can_cancel && !s.cancel_at_period_end) cancellationControl(s);
     followed();
@@ -261,7 +273,9 @@
       clean();
       return HWD.verify(tok).then(function (d) {
         if (d._status !== 200) return s.signed_in ? signedIn(s, d.error) : signedOut(d.error);
-        if (next === 'dashboard' && d.pro) return location.replace('betting-board.html?welcome=1');
+        var savedNext = (next && NEXT_MAP[next]) || takeNext();
+        if (savedNext === 'pricing.html' && !d.pro) return location.replace('pricing.html');
+        if ((savedNext === 'betting-board.html' || savedNext === 'dashboard.html') && d.pro) return location.replace(savedNext === 'dashboard.html' ? 'betting-board.html?welcome=1' : 'betting-board.html');
         if (d.pro && !HWD.returnTo()) return location.replace('betting-board.html');
         return HWD.refreshSession().then(function (me) { setTimeout(backBar, 0); signedIn(me, 'You are signed in.'); });
       }).catch(function () {

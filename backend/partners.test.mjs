@@ -332,7 +332,7 @@ async function runAll() {
     assert.equal(normalizeEmail('User.Name+ref@example.com'), 'user.name@example.com');
   });
 
-  await test('admin creates partner, click sets 60-day cookie, checkout disables allow_promotion_codes and attaches non-discount creator_code', async () => {
+  await test('admin creates partner, click sets 60-day cookie, checkout disables allow_promotion_codes and omits distracting Stripe code box while preserving attribution', async () => {
     const env = makeEnv();
     let capturedStripeBody = null;
     const deps = {
@@ -374,7 +374,7 @@ async function runAll() {
     assert.match(setCookie, /HttpOnly/);
     const cookiePair = setCookie.split(';')[0];
 
-    // Checkout with cookie -> attributes MATT2026, NO allow_promotion_codes, HAS non-discount custom field
+    // Checkout with cookie -> attributes MATT2026, NO allow_promotion_codes, NO distracting Stripe custom code box
     const chk = await handle(new Request('https://api.handicapperwatchdog.com/api/checkout', {
       method: 'POST', headers: { origin: 'https://handicapperwatchdog.com', 'content-type': 'application/json', cookie: cookiePair },
       body: JSON.stringify({ plan: 'monthly', email: 'buyer@example.com' })
@@ -383,7 +383,16 @@ async function runAll() {
     assert.equal(capturedStripeBody.get('allow_promotion_codes'), null, 'discount promo box MUST be disabled on Watchdog');
     assert.equal(capturedStripeBody.get('metadata[partner_code]'), 'MATT2026');
     assert.equal(capturedStripeBody.get('subscription_data[metadata][partner_id]'), p1.id);
-    assert.equal(capturedStripeBody.get('custom_fields[0][key]'), 'creator_code');
+    assert.equal(capturedStripeBody.get('custom_fields[0][key]'), null, 'Stripe checkout must not show distracting creator code field');
+
+    // Annual checkout with cookie -> attributes MATT2026 and allows automatic/express payment methods
+    const chkAnn = await handle(new Request('https://api.handicapperwatchdog.com/api/checkout', {
+      method: 'POST', headers: { origin: 'https://handicapperwatchdog.com', 'content-type': 'application/json', cookie: cookiePair },
+      body: JSON.stringify({ plan: 'annual', email: 'annual@example.com' })
+    }), env, deps);
+    assert.equal(chkAnn.status, 200);
+    assert.equal(capturedStripeBody.get('metadata[partner_code]'), 'MATT2026');
+    assert.equal(capturedStripeBody.get('payment_method_types[0]'), null, 'automatic/express payment methods must stay enabled');
 
     // Typed code beats cookie
     const chkTyped = await handle(new Request('https://api.handicapperwatchdog.com/api/checkout', {
@@ -395,7 +404,7 @@ async function runAll() {
     assert.equal(capturedStripeBody.get('metadata[partner_source]'), 'code');
     assert.equal(capturedStripeBody.get('subscription_data[metadata][partner_id]'), p2.id);
 
-    // Lifetime plan strictly excluded from partner attribution & custom fields
+    // Lifetime plan strictly excluded from partner attribution & custom fields, and allows express wallets (no card-only restriction)
     const chkLt = await handle(new Request('https://api.handicapperwatchdog.com/api/checkout', {
       method: 'POST', headers: { origin: 'https://handicapperwatchdog.com', 'content-type': 'application/json', cookie: cookiePair },
       body: JSON.stringify({ plan: 'lifetime', email: 'buyer3@example.com', creator_code: 'HOLKA' })
@@ -404,6 +413,7 @@ async function runAll() {
     assert.equal(capturedStripeBody.get('metadata[partner_code]'), null);
     assert.equal(capturedStripeBody.get('custom_fields[0][key]'), null);
     assert.equal(capturedStripeBody.get('allow_promotion_codes'), null);
+    assert.equal(capturedStripeBody.get('payment_method_types[0]'), null, 'lifetime checkout must allow Stripe automatic/express payment methods');
   });
 
   await test('expired 60-day cookie is ignored cleanly', async () => {

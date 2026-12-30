@@ -1107,7 +1107,7 @@ async function route(req, env, deps) {
         const s = await stripe(env, deps, 'POST', 'checkout/sessions', {
           'metadata[src]': at.src, 'metadata[landing]': at.landing, 'metadata[slot]': at.slot, 'metadata[app]': 'hwd', 'metadata[plan]': 'lifetime',
           'payment_intent_data[metadata][app]': 'hwd', 'payment_intent_data[metadata][plan]': 'lifetime',
-          mode: 'payment', 'payment_method_types[0]': 'card', 'line_items[0][price]': price, 'line_items[0][quantity]': 1,
+          mode: 'payment', 'line_items[0][price]': price, 'line_items[0][quantity]': 1,
           success_url: site + '/account.html?session_id={CHECKOUT_SESSION_ID}', cancel_url: site + '/pricing.html?canceled=1',
           'branding_settings[display_name]': 'Handicapper Watchdog', 'branding_settings[background_color]': '#0b1220', 'branding_settings[button_color]': '#e7c675',
           customer: customerId || undefined, customer_email: !customerId && email ? email : undefined, customer_creation: customerId ? undefined : 'always',
@@ -1137,13 +1137,7 @@ async function route(req, env, deps) {
         subPayload['subscription_data[metadata][partner_source]'] = partnerAttr.source;
         if (partnerAttr.click_id) subPayload['subscription_data[metadata][partner_click_id]'] = partnerAttr.click_id;
       }
-      if (partnersEnabled(env)) {
-        subPayload['custom_fields[0][key]'] = 'creator_code';
-        subPayload['custom_fields[0][label][type]'] = 'custom';
-        subPayload['custom_fields[0][label][custom]'] = 'Creator code (optional, no discount)';
-        subPayload['custom_fields[0][optional]'] = 'true';
-        subPayload['custom_fields[0][type]'] = 'text';
-      }
+      // Partner attribution runs via signed 60-day ?ref=CODE cookie (or explicit body.creator_code) without adding a distracting code box to Stripe Checkout.
       const s = await stripe(env, deps, 'POST', 'checkout/sessions', subPayload);
       if (email) await kvPut(env, 'openchk:' + email, { id: s.id, url: s.url, plan }, 30 * 60);
       return json({ url: s.url });

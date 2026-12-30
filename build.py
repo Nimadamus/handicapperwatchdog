@@ -1901,7 +1901,7 @@ def _write_pending(site, meta):
 <section class="panel pb" id="rankedPending" hidden></section>
 <section class="panel lockpanel" aria-labelledby="lockedHeading"><div class="ph"><h2 id="lockedHeading" style="font-size:15px">Upcoming picks from tracked accounts</h2><span class="lock">Watchdog Pro</span></div>
 <div class="pb"><p>%s</p><div class="lockrows" aria-hidden="true">%s</div>
-<p class="lockcta"><a class="btn pro" id="pendingCta" href="pricing.html">Unlock Watchdog Pro</a> <span class="muted small">$49.99 a month, or $499 once for lifetime. Already a member? <a href="account.html">Sign in</a></span></p>
+<p class="lockcta"><a class="btn pro" id="pendingCta" data-offer="pending_main" href="pricing.html">Unlock Watchdog Pro</a> <span class="muted small">$49.99 a month, or $499 once for lifetime. Already a member? <a href="account.html">Sign in</a></span></p>
 <p><a href="betting-board.html">See the betting board with a settled game open</a></p>
 <p class="muted small">The bars above are placeholders and hold no pick data. %s</p></div></section>
 <section class="panel" style="margin-bottom:28px"><div class="pb prose"><h2>What happens to a pending pick</h2>
@@ -2010,18 +2010,7 @@ def _write_guides(site, meta, cappers):
 <button class="btn ghost full" type="button" data-plan="lifetime">Get lifetime access, $499</button></div>
 </section>
 <div class="planfoot"><p class="pcnote"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span></p>
-<p class="muted small">Monthly renews automatically. Lifetime is one payment with no renewal. Turn off monthly renewal in <a href="account.html">your account</a> or <a href="contact.html">get billing help</a>.</p></div>
-<dialog class="wd-dialog buy-dialog" id="buyerDialog" aria-labelledby="buyDlgTitle">
-<div class="wd-head"><h2 id="buyDlgTitle">Continue to secure checkout</h2><button type="button" id="buyDlgClose" aria-label="Close">&times;</button></div>
-<p class="muted small buy-dlg-plan" id="buyDlgPlan"></p>
-<form id="buyDlgForm" novalidate>
-<div class="fld" id="buyerBox"><label for="buyerEmail">Email for your Watchdog Pro account</label><input id="buyerEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
-<p class="emailhint" id="emailHint" role="status" hidden></p>
-<p class="buy-dlg-err" id="buyDlgErr" role="alert" hidden></p></div>
-<button class="btn pro full" type="submit" id="buyDlgGo">Continue to Stripe checkout</button>
-<div class="buy-dlg-foot"><button type="button" class="buy-dlg-skip" id="buyDlgSkip">Skip &mdash; enter email on Stripe</button><a href="account.html?next=pricing">Already a member? Sign in</a></div>
-</form>
-</dialog>
+<p class="muted small">Monthly renews automatically. Lifetime is one payment with no renewal. Turn off monthly renewal in <a href="account.html">your account</a> or <a href="contact.html">get billing help</a>. Already a member? <a href="account.html?next=pricing">Sign in</a>.</p></div>
 <section id="boardPreview" aria-labelledby="boardHeading"><div class="bb-lead-in"><div><h2 id="boardHeading">This is the board you get</h2>
 <p>Every upcoming tracked pick, sorted by game, with the graded record of the handicapper who posted it. Open the settled game to use the full view: filters, records and results, losses included.</p></div>
 <a class="btn sm ghost" href="betting-board.html">Open it full page</a></div>

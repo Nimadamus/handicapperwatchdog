@@ -9,7 +9,7 @@ import os
 import re
 
 SCRIPT = '<script src="../review-live.js?v=1227a" defer></script>'
-BADGE = ('<p class="pendline"><a class="pendbadge" data-live="badge" href="../pricing.html?src=review_badge"><b>Tracked picks before game time</b>'
+BADGE = ('<p class="pendline"><a class="pendbadge" data-live="badge" data-offer="review_pending_badge" href="../pricing.html?src=review_badge"><b>Tracked picks before game time</b>'
          '<span>Unlock with Pro</span></a> <span class="muted small">across every tracked handicapper, not a pick from this service.</span></p>')
 TOP = ('<div class="pcLead" data-live="top"><p class="plate-k">Top established records now: units and ROI</p><div class="pcWait"><p>The free leaderboard ranks '
        'every established record by units and ROI, and it updates as games are graded.</p><a href="../cappers.html">Open the free leaderboard</a></div></div>')

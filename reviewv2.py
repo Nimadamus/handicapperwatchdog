@@ -501,7 +501,7 @@ def customer_section(rev):
 # Shown only on reviews whose status is "Not verified": the reader came for a record this service does not have.
 RECORDS_CTA = ('<aside class="recordsCta" aria-label="Verified records"><p><b>Want verified records instead?</b> '
                '<a href="../cappers.html">Compare against independently graded leaders <span aria-hidden="true">→</span></a></p>'
-               '<a class="recordsPro" href="../pricing.html">What Pro adds</a></aside>')
+               '<a class="recordsPro" data-offer="review_top_bar" href="../pricing.html">What Pro adds</a></aside>')
 
 
 def buyer_check(rev):

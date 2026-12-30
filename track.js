@@ -85,7 +85,11 @@
     if (get('sessionStorage', key)) return;
     put('sessionStorage', key, 1);
     var v = get('sessionStorage', 'hwd_v') || visit;
-    send(event, { s: v.s, l: v.l, slot: get('sessionStorage', 'hwd_slot') || 'none' });
+    var s = get('sessionStorage', 'hwd_slot') || 'none';
+    send(event, { s: v.s, l: v.l, slot: s });
+    if (window.gtag && /^(board_|plan_|checkout_)/.test(event)) {
+      try { gtag('event', event, { creative_slot: s, traffic_source: v.s }); } catch (_) {}
+    }
   };
   document.addEventListener('toggle', function (e) {
     if (e.target.open && e.target.dataset.sample) {
@@ -100,6 +104,11 @@
     if (el.dataset.offer === 'period') return 'period|' + page.split('/').pop();
     if (el.dataset.offer === 'review_fee') return 'review_fee';
     if (el.dataset.offer) return page + '|' + el.dataset.offer;
+    if (el.closest('footer')) return 'footer|pro';
+    if (el.closest('header,nav,.navlinks')) {
+      if (el.classList.contains('pro')) return 'nav|header_pro';
+      return el.closest('.navlinks,nav') ? 'nav|pricing' : 'nav|header_link';
+    }
     var s = el.closest('section,[id],.unl,.lockfoot,.ctaband');
     var name = s ? (s.id || String(s.className || '').split(' ')[0] || s.tagName.toLowerCase()) : 'page';
     return page + '|' + name;
@@ -110,12 +119,14 @@
     put('sessionStorage', key, 1);
     return true;
   }
-  function isOffer(a) { return a && /pricing\.html/.test(a.getAttribute('href') || '') && !a.closest('header,footer,.navlinks,nav'); }
+  function isPricingLink(a) { return a && /pricing\.html/.test(a.getAttribute('href') || ''); }
+  // Impressions stay scoped to in-body offers so header/footer links do not inflate impression totals.
+  function isOffer(a) { return isPricingLink(a) && !a.closest('header,footer,.navlinks,nav'); }
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a');
     if (a && a.closest('#researchCost') && /^\/reviews\/[a-z0-9-]+$/.test(page))
       put('sessionStorage','hwd_review',{slug:page.split('/')[2],at:Date.now()});
-    if (!isOffer(a)) return;
+    if (!isPricingLink(a)) return;
     var k = slot(a);
     put('sessionStorage', 'hwd_slot', k);
     HWDT.stage('offer_visit');

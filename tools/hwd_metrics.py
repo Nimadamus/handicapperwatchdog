@@ -52,24 +52,27 @@ paid90 = [i for i in get('invoices', {'status': 'paid', 'created[gte]': now - 90
         and not is_qa(i.get('customer_email'))]
 from hwd_retention import paid_cohorts
 paid = [i for i in paid90 if i['created'] >= d30]
+lifetime_paid = [c for c in sessions if c.get('mode') == 'payment' and (c.get('metadata') or {}).get('plan') == 'lifetime' and c['status'] == 'complete' and c.get('payment_status') == 'paid' and (c.get('amount_total') or 0) > 0]
 rep = {
     'monthly_retention': paid_cohorts(subs, paid90, S['STRIPE_PRICE_MONTHLY'], now),
     'as_of_pt': time.strftime('%Y-%m-%d %I:%M %p', time.localtime(now)),
     'active_paying': sum(1 for s in paying if s['status'] == 'active'),
+    'lifetime_paid_30d': len(lifetime_paid),
     'past_due': sum(1 for s in paying if s['status'] == 'past_due'),
     'canceling_at_period_end': sum(1 for s in paying if s.get('cancel_at_period_end')),
     'monthly_plans': sum(1 for s in paying if PRICES[s['items']['data'][0]['price']['id']][0] == 'monthly'),
     'annual_plans': sum(1 for s in paying if PRICES[s['items']['data'][0]['price']['id']][0] == 'annual'),
     'mrr_usd': round(mrr, 2), 'arr_usd': round(mrr * 12, 2),
-    'new_7d': sum(1 for s in subs if s['created'] >= d7), 'new_30d': sum(1 for s in subs if s['created'] >= d30),
+    'new_7d': sum(1 for s in subs if s['created'] >= d7) + sum(1 for c in lifetime_paid if c['created'] >= d7),
+    'new_30d': sum(1 for s in subs if s['created'] >= d30) + len(lifetime_paid),
     'renewal_off_first_day_30d': sum(1 for s in subs if s['created'] >= d30 and s.get('cancel_at_period_end') and s.get('canceled_at') and 0 <= s['canceled_at'] - s['created'] < 86400),
     'ended_30d': sum(1 for s in subs if s['status'] == 'canceled' and (s.get('ended_at') or 0) >= d30),
     'checkout_starts_30d': len(sessions), 'checkouts_completed_30d': sum(1 for c in sessions if c['status'] == 'complete'),
     'checkouts_abandoned_30d': sum(1 for c in sessions if c['status'] == 'expired'), 'checkouts_open_now': sum(1 for c in sessions if c['status'] == 'open'),
     'failed_payments_30d': len(inv_failed),
     'renewals_30d': sum(1 for i in paid if i.get('billing_reason') == 'subscription_cycle'),
-    'first_payments_30d': sum(1 for i in paid if i.get('billing_reason') == 'subscription_create' and (i.get('amount_paid') or 0) > 0),
-    'revenue_collected_30d_usd': round(sum(i.get('amount_paid') or 0 for i in paid) / 100, 2),
+    'first_payments_30d': sum(1 for i in paid if i.get('billing_reason') == 'subscription_create' and (i.get('amount_paid') or 0) > 0) + len(lifetime_paid),
+    'revenue_collected_30d_usd': round((sum(i.get('amount_paid') or 0 for i in paid) + sum(c.get('amount_total') or 0 for c in lifetime_paid)) / 100, 2),
     'trials': 'none offered (Watchdog Pro has no trial)',
 }
 rep['checkout_conversion_30d'] = round(rep['checkouts_completed_30d'] / rep['checkout_starts_30d'], 3) if rep['checkout_starts_30d'] else None

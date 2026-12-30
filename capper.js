@@ -277,7 +277,7 @@
     var box = document.createElement('section');
     box.className = 'sec prolock'; box.id = 'pro-file';
     box.innerHTML = '<div><span class="lock">Watchdog Pro</span><h2>The rest of this file is in Watchdog Pro</h2><p class="muted">The record, units, ROI, win rate, units chart and 10 latest graded picks are free. Pro opens everything below on every profile with enough graded results.</p></div>' +
-      '<ul>' + items.map(function (i) { return '<li><b>' + i[0] + '</b><span>' + i[1] + '</span></li>'; }).join('') + '</ul><a class="btn pro" href="' + PRO + '">View Watchdog Pro</a>';
+      '<ul>' + items.map(function (i) { return '<li><b>' + i[0] + '</b><span>' + i[1] + '</span></li>'; }).join('') + '</ul><a class="btn pro" data-offer="profile_deep_lock" href="' + PRO + '">View Watchdog Pro</a>';
     if (ov) ov.after(box);
     hookCharts();
   }
@@ -368,7 +368,7 @@ convUnl(p, o, p.ledger || []) + '</section>';
         '<div class="tw"><table class="mini ledger stk"><thead><tr><th class="l s2">Date</th><th class="l hg">Sport</th><th class="l hg">Game</th><th class="l s1">Pick</th><th class="s2">Odds</th><th class="hm">Risk</th><th class="s5">Result</th><th class="hm s2">Final</th><th class="s6">Units</th><th class="hm s2">Before start</th></tr></thead><tbody id="lrows"></tbody></table></div>' + lockedRows(o, L) +
         '<div class="tfoot"><span id="lcount" class="muted small"></span><div class="pager"><button class="btn sm ghost" id="lprev" type="button">Previous</button><span id="lpg"></span><button class="btn sm ghost" id="lnext" type="button">Next</button></div></div>'
         : '<div class="empty small">No graded picks to list yet.</div>') +
-      '<div class="lockfoot" id="lockfoot"><span class="lock">Watchdog Pro</span><span>' + (CONV ? fmt(Math.max(0, (+o.picks || 0) - L.length)) + ' more graded picks and the picks behind every stat row open in Watchdog Pro.' : 'Watchdog Pro includes all ' + fmt(o.picks) + ' graded picks and saved filters on this browser.') + '</span><a class="btn sm pro" href="' + PRO + '">' + ((+o.picks || 0) > L.length ? 'Unlock all ' + fmt(o.picks) + ' graded picks' : 'View Watchdog Pro') + '</a></div></div>' +
+      '<div class="lockfoot" id="lockfoot"><span class="lock">Watchdog Pro</span><span>' + (CONV ? fmt(Math.max(0, (+o.picks || 0) - L.length)) + ' more graded picks and the picks behind every stat row open in Watchdog Pro.' : 'Watchdog Pro includes all ' + fmt(o.picks) + ' graded picks and saved filters on this browser.') + '</span><a class="btn sm pro" data-offer="profile_ledger_lock" href="' + PRO + '">' + ((+o.picks || 0) > L.length ? 'Unlock all ' + fmt(o.picks) + ' graded picks' : 'View Watchdog Pro') + '</a></div></div>' +
       '<p class="note">Before start measures the time from the public post to the scheduled game start. Watchdog may have collected the post later. Odds are the posted price when the post had one; picks without a price count in the record but not in units.</p></section>';
 
     root.innerHTML = h;
@@ -616,7 +616,7 @@ convUnl(p, o, p.ledger || []) + '</section>';
     var idx = DRILL && DRILL[dk];
     if (!FULL || !idx) {
       dlg.innerHTML = head + '<div class="db"><p class="muted">' + (PRO_ON ? 'The pick list for this row is still loading. Try again in a moment.' : 'See the exact graded picks behind this row, and behind every other row on this page, with Watchdog Pro. The breakdowns are part of Pro too.') + '</p>' +
-        (PRO_ON ? '' : '<a class="btn pro" href="' + PRO + '">View Watchdog Pro</a>') + '</div>';
+        (PRO_ON ? '' : '<a class="btn pro" data-offer="profile_drill" href="' + PRO + '">View Watchdog Pro</a>') + '</div>';
     } else {
       var rows = idx.map(function (i) { return FULL[i]; }).filter(Boolean), w = 0, l = 0, pu = 0, net = 0;
       rows.forEach(function (x) { if (x.r === 'W') w++; else if (x.r === 'L') l++; else pu++; net += +x.pl || 0; });

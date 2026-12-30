@@ -1,14 +1,8 @@
 (function () {
   'use strict';
   var note = document.getElementById('notice'), btns = document.querySelectorAll('[data-plan]');
-  var dlg = document.getElementById('buyerDialog'), dlgForm = document.getElementById('buyDlgForm');
-  var dlgPlan = document.getElementById('buyDlgPlan'), dlgErr = document.getElementById('buyDlgErr');
-  var dlgGo = document.getElementById('buyDlgGo'), dlgSkip = document.getElementById('buyDlgSkip'), dlgClose = document.getElementById('buyDlgClose');
-  var box = document.getElementById('buyerBox'), email = document.getElementById('buyerEmail'), hint = document.getElementById('emailHint');
   var label = { annual: 'Subscribe yearly, $499', monthly: 'Subscribe monthly, $49.99', lifetime: 'Get lifetime access, $499' };
-  var planDesc = { monthly: 'Watchdog Pro Monthly: $49.99 a month, cancel renewal anytime.', annual: 'Watchdog Pro Annual: $499 a year.', lifetime: 'Watchdog Pro Lifetime: $499 once, no renewal.' };
   function show(msg) { note.hidden = false; note.textContent = msg; }
-  function showDlgErr(msg) { if (!dlgErr) { show(msg); return; } dlgErr.hidden = !msg; dlgErr.textContent = msg || ''; }
   var T = function (e) { if (window.HWDT) HWDT.ev(e); else document.addEventListener('DOMContentLoaded', function () { if (window.HWDT) HWDT.ev(e); }); };
   try {
     T(/canceled=1/.test(location.search) ? 'cancel' : 'pricing');
@@ -17,7 +11,7 @@
   } catch (_) { /* tracking is optional */ }
 
   // Queue a plan click that arrives before /api/me finishes so buttons never feel dead on first paint.
-  var sessionState = null, queuedBtn = null, activeBtn = null, activePlan = '';
+  var sessionState = null, queuedBtn = null;
   btns.forEach(function (b) {
     b.addEventListener('click', function () {
       if (b.disabled || b.getAttribute('data-off') === '1') return;
@@ -44,7 +38,7 @@
       note.append(link, ' ', bb);
       return;
     }
-    if (s.api && !s.billing) {
+    if (!s.api || !s.billing) {
       btns.forEach(function (b) { b.textContent = 'Unavailable right now'; b.disabled = true; });
       document.getElementById('planNote').textContent = 'Checkout is unavailable right now. Please try again in a few minutes.';
       return;
@@ -73,64 +67,16 @@
     btns.forEach(function (b) { if (b.getAttribute('data-plan') === 'lifetime' && !s.lifetime_offer) { b.setAttribute('data-off', '1'); } });
     btns.forEach(function (b) { var off = b.getAttribute('data-off') === '1'; b.disabled = off; b.textContent = off ? 'Unavailable right now' : (label[b.getAttribute('data-plan')] || 'Subscribe'); });
     document.getElementById('planNote').textContent = 'Secure checkout by Stripe.';
-    var hasDialog = !!(dlg && dlgForm && typeof dlg.showModal === 'function');
-    if (!hasDialog && box && !s.signed_in) box.style.display = 'block';
-    function focusEmailError(suggestion, target) {
-      var errEl = target || (hasDialog && dlg.open ? dlgErr : note);
-      if (errEl) errEl.hidden = false;
-      if (!email) return;
-      if (!suggestion) email.setAttribute('aria-invalid', 'true');
-      email.setAttribute('aria-describedby', errEl ? errEl.id : 'notice');
-      email.focus({preventScroll:true});
-      if (errEl && !hasDialog) errEl.scrollIntoView({block:'center', behavior:'instant'});
-    }
-    // Say so while the address is being typed: a receipt sent to gmail.con is lost.
-    var hintTimer;
-    function typo() {
-      if (!email || !hint || !HWD.emailTypo) return;
-      var typed = email.value.trim(), better = HWD.emailTypo(typed);
-      if (!better || email.getAttribute('data-typo-ok') === typed) { hint.hidden = true; hint.textContent = ''; return; }
-      if (hint.getAttribute('data-for') === typed && !hint.hidden) return;
-      hint.setAttribute('data-for', typed);
-      hint.textContent = 'Did you mean ';
-      var fix = document.createElement('button');
-      fix.type = 'button'; fix.textContent = better;
-      fix.addEventListener('click', function () {
-        email.value = better; email.setAttribute('data-typo-ok', better);
-        email.removeAttribute('aria-invalid');
-        hint.hidden = true; showDlgErr(''); if (!hasDialog) note.hidden = true; email.focus({preventScroll:true});
-      });
-      hint.appendChild(fix); hint.appendChild(document.createTextNode('?'));
-      hint.hidden = false;
-    }
-    if (email) {
-      email.addEventListener('change', typo);
-      email.addEventListener('blur', typo);
-      email.addEventListener('input', function () {
-        clearTimeout(hintTimer);
-        if (hint && !hint.hidden) typo();
-        if (/@[^@\s]+\.[a-z]{3,}$/i.test(email.value.trim())) hintTimer = setTimeout(typo, 700);
-        if (email.getAttribute('aria-invalid') === 'true' || (dlgErr && !dlgErr.hidden)) {
-          email.removeAttribute('aria-invalid');
-          email.removeAttribute('aria-describedby');
-          showDlgErr('');
-          if (!hasDialog) note.hidden = true;
-        }
-      });
-    }
 
     startCheckout = function (b, addr) {
       var plan = b.getAttribute('data-plan'), val = plan === 'annual' || plan === 'lifetime' ? 499 : 49.99;
-      if (hasDialog && dlg.open) dlg.close();
       btns.forEach(function (x) { x.disabled = true; });
-      if (dlgGo) dlgGo.disabled = true;
       b.textContent = 'Opening secure checkout';
       function retry(message) {
         HWD.stage && HWD.stage('checkout_error');
         show(message);
         note.focus();
         btns.forEach(function (x) { x.disabled = x.getAttribute('data-off') === '1'; });
-        if (dlgGo) dlgGo.disabled = false;
         b.textContent = label[plan];
       }
       try { sessionStorage.setItem('hwd_checkout_choice', JSON.stringify({ plan: plan, profile: profile, at: Date.now() })); } catch (_) {}
@@ -147,51 +93,11 @@
       } catch (_) {}
     };
 
-    function openEmailModal(b) {
-      activeBtn = b;
-      activePlan = b.getAttribute('data-plan') || 'monthly';
-      if (dlgPlan) dlgPlan.textContent = planDesc[activePlan] || '';
-      if (dlgGo) { dlgGo.disabled = false; dlgGo.textContent = 'Continue to Stripe checkout'; }
-      showDlgErr('');
-      if (email) { email.removeAttribute('aria-invalid'); email.removeAttribute('aria-describedby'); }
-      if (!dlg.open) dlg.showModal();
-      if (email) email.focus();
-    }
-
+    // Go straight to Stripe Hosted Checkout (Stripe collects email & express wallets natively; signed-in sessions pre-fill server-side).
     onPlanClick = function (b) {
       if (b.disabled || b.getAttribute('data-off') === '1') return;
-      if (s.signed_in) { startCheckout(b, ''); return; }
-      if (hasDialog) { openEmailModal(b); return; }
-      var addr = email && box && box.style.display !== 'none' ? email.value.trim() : '';
-      if (addr && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr)) { HWD.stage && HWD.stage('email_invalid'); show('Enter a valid email to open secure checkout.'); focusEmailError(); return; }
-      if (addr && HWD.checkEmail && !HWD.checkEmail(email, note)) { focusEmailError(true); return; }
-      startCheckout(b, addr);
+      startCheckout(b, '');
     };
-
-    if (hasDialog) {
-      if (dlgClose) dlgClose.addEventListener('click', function () { dlg.close(); });
-      dlg.addEventListener('click', function (ev) { if (ev.target === dlg) dlg.close(); });
-      if (dlgSkip) dlgSkip.addEventListener('click', function () {
-        if (!activeBtn) return;
-        startCheckout(activeBtn, '');
-      });
-      dlgForm.addEventListener('submit', function (ev) {
-        ev.preventDefault();
-        if (!activeBtn) return;
-        var addr = email ? email.value.trim() : '';
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr)) {
-          HWD.stage && HWD.stage('email_invalid');
-          showDlgErr('Enter your email address, or choose Skip to enter it on Stripe.');
-          focusEmailError(false, dlgErr);
-          return;
-        }
-        if (HWD.checkEmail && !HWD.checkEmail(email, dlgErr)) {
-          focusEmailError(true, dlgErr);
-          return;
-        }
-        startCheckout(activeBtn, addr);
-      });
-    }
 
     if (canceled && (previous === 'monthly' || previous === 'lifetime' || previous === 'annual')) {
       var chosen = document.querySelector('[data-plan="' + previous + '"]');
