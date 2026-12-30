@@ -72,6 +72,8 @@ jobs:
         run: node --test backend/test_ev.mjs
       - name: Partner attribution, express wallet and brand isolation tests
         run: node backend/partners.test.mjs
+      - name: Conversion and abandoned-checkout recovery email tests (default OFF)
+        run: node backend/conversion-emails.test.mjs
       - name: Enforce three-proof deployment standard and verifier non-bypass tests
         run: |
           python tools/verify_production_release.py --check-ledger

@@ -13,6 +13,14 @@
 import { adminReports, publicReports } from './reports.mjs';
 import { liveBoard, previewCounts } from './board-live.mjs';
 import { handlePartnerRoutes, resolveCheckoutAttribution, onPartnerStripeEvent, partnersEnabled } from './partners.mjs';
+import {
+  recordCheckoutIntent,
+  markCheckoutExpired,
+  clearCheckoutIntent,
+  unsubscribeConversionEmail,
+  verifyUnsubToken,
+  runConversionRecovery,
+} from './conversion-emails.mjs';
 
 const enc = new TextEncoder();
 const DAY = 86400;
@@ -562,7 +570,7 @@ async function onWebhook(req, env, deps) {
         const a = await byCustomer(lt.s.customer, lt.s.customer_details && lt.s.customer_details.email);
         if (!a) break;
         await grantLifetime(env, deps, a, lt.s, lt.pi);
-        if (a.email) await env.KV.delete('openchk:' + a.email);
+        if (a.email) { await env.KV.delete('openchk:' + a.email); await clearCheckoutIntent(env, a.email); }
         break;
       }
       if (o.mode !== 'subscription' || (o.metadata && o.metadata.app) !== 'hwd') break;
@@ -573,7 +581,15 @@ async function onWebhook(req, env, deps) {
       if (typeof sub === 'string') sub = await stripe(env, deps, 'GET', 'subscriptions/' + sub);
       if (sub) await adoptSubscription(env, deps, a, sub);
       else await saveAccount(env, a);
-      if (a.email) await env.KV.delete('openchk:' + a.email);
+      if (a.email) { await env.KV.delete('openchk:' + a.email); await clearCheckoutIntent(env, a.email); }
+      break;
+    }
+    case 'checkout.session.expired': {
+      if ((o.metadata && o.metadata.app) !== 'hwd') break;
+      const em = (o.customer_details && o.customer_details.email) || o.customer_email || '';
+      if (em) {
+        await markCheckoutExpired(env, { email: em, plan: (o.metadata && o.metadata.plan) || 'monthly', sessionId: o.id });
+      }
       break;
     }
     case 'customer.subscription.created':
@@ -911,6 +927,35 @@ async function route(req, env, deps) {
       if (!env.ALERTS_TOKEN || !safeEqual(t, env.ALERTS_TOKEN)) return err(401, 'no');
       return json(await runAlerts(env, deps));
     }
+    if (path === '/api/conv-emails/run' && req.method === 'POST') {
+      const t = req.headers.get('x-alerts-token') || '';
+      if (!env.ALERTS_TOKEN || !safeEqual(t, env.ALERTS_TOKEN)) return err(401, 'no');
+      const dryRun = url.searchParams.get('dry_run') === '1';
+      return json(await runConversionRecovery(env, deps, {
+        dryRun,
+        accountByEmail,
+        entitlement,
+        hasBillableStripeSub: async (e, d, email, a) => {
+          const ids = new Set(a && a.customer ? [a.customer] : []);
+          if (email && billingReady(e)) {
+            try { for (const c of await customersByEmail(e, d, email)) ids.add(c.id); } catch { /* ignore */ }
+          }
+          for (const cid of ids) {
+            try { if (await ourBillableSub(e, d, cid)) return true; } catch { /* ignore */ }
+          }
+          return false;
+        },
+        sendMail,
+        withPostal,
+      }));
+    }
+    if (path === '/api/conv-emails/unsub' && (req.method === 'GET' || req.method === 'POST')) {
+      const em = url.searchParams.get('e') || '', tok = url.searchParams.get('t') || '';
+      const valid = await verifyUnsubToken(env, em, tok);
+      if (valid) await unsubscribeConversionEmail(env, em);
+      if (req.method === 'POST') return json({ ok: valid, unsubscribed: valid }, valid ? 200 : 400);
+      return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Checkout reminders</title><body style="font:16px system-ui;background:#0b1220;color:#e6edf6;padding:40px"><h1 style="font-size:22px">${valid ? 'Checkout reminders are off' : 'That unsubscribe link is not valid'}</h1><p>${valid ? 'You will not receive any further Watchdog Pro checkout reminder emails.' : 'No changes were made.'}</p><p><a style="color:#e7c675" href="${site}/">Back to Handicapper Watchdog</a></p></body>`, { status: valid ? 200 : 400, headers: { 'content-type': 'text/html; charset=utf-8' } });
+    }
     if (path === '/api/alerts/off' && req.method === 'GET') {
       const id = url.searchParams.get('a') || '', sig = url.searchParams.get('s') || '';
       const a = /^[A-Za-z0-9_-]{8,40}$/.test(id) && safeEqual(sig, await unsubSig(env, id)) ? await kvGet(env, 'acct:' + id) : null;
@@ -1112,7 +1157,10 @@ async function route(req, env, deps) {
           'branding_settings[display_name]': 'Handicapper Watchdog', 'branding_settings[background_color]': '#0b1220', 'branding_settings[button_color]': '#e7c675',
           customer: customerId || undefined, customer_email: !customerId && email ? email : undefined, customer_creation: customerId ? undefined : 'always',
           client_reference_id: acct ? 'hwd_' + acct.id : undefined });
-        if (email) await kvPut(env, 'openchk:' + email, { id: s.id, url: s.url, plan }, 30 * 60);
+        if (email) {
+          await kvPut(env, 'openchk:' + email, { id: s.id, url: s.url, plan }, 30 * 60);
+          await recordCheckoutIntent(env, { email, plan, sessionId: s.id, src: at.src });
+        }
         return json({ url: s.url });
       }
       const partnerAttr = await resolveCheckoutAttribution(req, env, deps, { plan, typedCode: body.creator_code || body.partner_code });
@@ -1139,7 +1187,10 @@ async function route(req, env, deps) {
       }
       // Partner attribution runs via signed 60-day ?ref=CODE cookie (or explicit body.creator_code) without adding a distracting code box to Stripe Checkout.
       const s = await stripe(env, deps, 'POST', 'checkout/sessions', subPayload);
-      if (email) await kvPut(env, 'openchk:' + email, { id: s.id, url: s.url, plan }, 30 * 60);
+      if (email) {
+        await kvPut(env, 'openchk:' + email, { id: s.id, url: s.url, plan }, 30 * 60);
+        await recordCheckoutIntent(env, { email, plan, sessionId: s.id, src: at.src });
+      }
       return json({ url: s.url });
     }
 
@@ -1170,7 +1221,7 @@ async function route(req, env, deps) {
         const adopted = await adoptSubscription(env, deps, a, s.subscription);
         a = adopted.account; duplicate = adopted.duplicate;
       } else await saveAccount(env, a);
-      if (a.email) await env.KV.delete('openchk:' + a.email);
+      if (a.email) { await env.KV.delete('openchk:' + a.email); await clearCheckoutIntent(env, a.email); }
       await env.KV.put('cs:' + sid, a.id, { expirationTtl: 90 * DAY });
       return json({ ok: true, pro: entitlement(a).pro, email: a.email, plan: a.plan || null, duplicate }, 200, { 'set-cookie': await makeCookie(env, a) });
     }
