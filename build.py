@@ -4315,20 +4315,17 @@ def _write_pro_legal(site):
             f.write(html)
 
 
-def _indexable_profile_ids(site):
+def _indexable_profile_ids(site, cappers):
     """Return profile ids whose built page is indexable (no noindex tag), or None if profiles are not built yet."""
-    folder = os.path.join(site, 'handicappers')
-    if not os.path.isdir(folder):
-        return None
+    from tools import capper_slugs
     found_any = False
     ids = set()
-    for name in os.listdir(folder):
-        if name.endswith('.html') and name != 'index.html':
-            path = os.path.join(folder, name)
-            if os.path.isfile(path):
-                found_any = True
-                if not _noindex(path):
-                    ids.add(name[:-5])
+    for r in _public(cappers):
+        path = os.path.join(site, capper_slugs.file_of(r))
+        if os.path.isfile(path):
+            found_any = True
+            if not _noindex(path):
+                ids.add(r['id'])
     return ids if found_any else None
 
 
@@ -4345,7 +4342,7 @@ def stamp_public_pages(site):
     if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', lastmod):
         lastmod = datetime.now(timezone.utc).date().isoformat()
     # Keep homepage HTML compact and prevent crawl equity from bleeding into noindex profiles.
-    home_link_ids = _indexable_profile_ids(site)
+    home_link_ids = _indexable_profile_ids(site, cappers)
     pages = {
         'index.html': {
             'coverage': _home_coverage(cappers), 'live': _live(meta), 'board': _ranked(cappers, RANK_FIRST, link_ids=home_link_ids), 'sports': _sports(cappers),
