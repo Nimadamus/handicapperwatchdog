@@ -2002,6 +2002,7 @@ def _write_guides(site, meta, cappers):
 <p class="muted"><b>$49.99 monthly or $499 once for lifetime access.</b> Filter %s by sport, odds and bet type. See %s.</p>
 <p class="bb-herocta"><a class="btn ghost" href="#boardPreview">Preview the live betting board &darr;</a></p></div></div>
 <p class="disclosure" id="notice" role="status" tabindex="-1" hidden></p>
+<div class="liveAvail" id="liveAvailBar" hidden></div>
 <section class="plans" id="plans" aria-label="Plans">
 <div class="plan best"><div class="eyebrow">Monthly</div><div class="amt"><b>$49.99</b><span>a month</span></div>
 <p>See full records and upcoming picks. Cancel renewal anytime.</p>

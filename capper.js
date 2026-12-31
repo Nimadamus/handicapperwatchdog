@@ -3,6 +3,17 @@
   var root = document.getElementById('prof');
   var id = document.body.getAttribute('data-cid') || new URLSearchParams(location.search).get('id') || '';
   var PRO = 'pricing.html' + (/^[a-f0-9]{10}$/.test(id) ? '?profile=' + id : '');
+  function proUrl(slot) {
+    var sep = PRO.indexOf('?') >= 0 ? '&' : '?';
+    return PRO + (slot ? sep + 'from=' + encodeURIComponent(slot) : '') + '#plans';
+  }
+  function freshPend(p) {
+    var b = p && p.pend;
+    if (!b || !(b.n > 0)) return null;
+    var age = Date.now() - Date.parse(b.at);
+    if (!(age >= 0 && age < 54e5)) return null;
+    return { n: +b.n, t: +(b.t || 0), k: b.t > 0 ? +b.t : +b.n };
+  }
   // Conversion preview (off unless ?conv=1 was opened once on this device, ?conv=0 clears): the Pro prompt built from this profile's own real counts.
   var CONV = (function () { try { var q = /[?&]conv=(\d)/.exec(location.search); if (q) { q[1] === '1' ? localStorage.setItem('hwd_conv', '1') : localStorage.removeItem('hwd_conv'); } return localStorage.getItem('hwd_conv') === '1'; } catch (e) { return /[?&]conv=1/.test(location.search); } })();
   // Small screens: the record tiles come before the Pro box.
@@ -38,15 +49,56 @@
   function convUnl(p, o, L) {
     var total = +o.picks || 0, more = Math.max(0, total - L.length);
     var label = esc(p.summary.name || 'this account');
-    var rows = L.slice(0,10);
-    return '<div class="unl" style="display:none"><span class="lock">Watchdog Pro</span><b>' +
-      (more ? 'What do the other ' + fmt(more) + ' picks show?' : 'Track this record over time') + '</b><p>' +
-      (more ? 'See how ' + label + ' performed across ' + fmt(total) + ' graded picks. Search by team, filter by sport and compare time periods.' : 'The full log is free here. Follow ' + label + ' in Pro to see new results on your dashboard.') + '</p>' +
-      '<a class="btn pro full" data-offer="profile_history" href="' + PRO + '">' + (more ? 'Unlock all ' + fmt(total) + ' graded picks' : 'Explore the Pro watchlist') + '</a><p class="small">From $49.99 a month. Cancel renewal anytime. <a href="betting-board.html" style="color:var(--pro,#5cc8ff);text-decoration:underline">See the betting board</a></p>' +
+    var fp = freshPend(p);
+    var rows = L.slice(0, 10);
+    var head = fp
+      ? fmt(fp.k) + ' locked pending pick' + (fp.k === 1 ? '' : 's') + (fp.t > 0 ? ' tonight' : '') + ' from ' + label
+      : (more ? 'Unlock ' + fmt(more) + ' more graded picks from ' + label : 'Track ' + label + ' & live board picks');
+    var sub = fp
+      ? (more ? 'Plus ' + fmt(more) + ' additional graded picks (' + fmt(total) + ' total) and every sport/odds split for ' + label + '.' : 'See ' + label + '\'s pending picks before scheduled start and follow new results on your daily dashboard.')
+      : (more ? 'The free view shows the latest ' + fmt(L.length) + '. Watchdog Pro opens all ' + fmt(total) + ' graded picks (' + esc(rec(o)) + ') plus live pending picks across tracked accounts.' : 'Every graded pick for ' + label + ' is free here. Watchdog Pro adds live pending picks across tracked accounts, full archives and your daily watchlist.');
+    var pendPreview = '';
+    if (fp) {
+      var bars = '';
+      for (var i = 0; i < Math.min(3, fp.k); i++) bars += '<div class="lockrow"><i></i><i></i><i></i></div>';
+      pendPreview = '<div class="unl-pendbox" aria-hidden="true"><span>Locked before scheduled start</span><div class="lockrows">' + bars + '</div></div>';
+    }
+    var ctaText = fp
+      ? 'Unlock ' + fmt(fp.k) + ' pending pick' + (fp.k === 1 ? '' : 's') + ' & full record →'
+      : (more ? 'Unlock all ' + fmt(total) + ' graded picks →' : 'Unlock Watchdog Pro →');
+    return '<div class="unl" style="display:none"><span class="lock">Watchdog Pro</span><b>' + head + '</b><p>' + sub + '</p>' +
+      pendPreview +
+      '<p class="unl-live small" id="unlLiveBoard" hidden></p>' +
+      '<ul class="unl-benefits">' +
+        '<li><b>Eligible live pending picks</b> before scheduled game start</li>' +
+        '<li><b>Complete graded pick logs</b> (' + (total ? fmt(total) + ' picks on this account' : 'every established account') + ')</li>' +
+        '<li><b>Sport, market, odds &amp; date splits</b> — click any row to inspect exact picks</li>' +
+        '<li><b>Daily watchlist dashboard</b> + optional morning results email</li>' +
+      '</ul>' +
+      '<a class="btn pro full" data-offer="profile_history" href="' + proUrl('profile_history') + '">' + ctaText + '</a>' +
+      '<p class="small"><b>$49.99/month</b> (cancel anytime) or <b>$499 lifetime</b>. <a href="betting-board.html" style="color:var(--pro,#5cc8ff);text-decoration:underline">Preview the betting board</a></p>' +
       compareWindows(p.summary) +
       (rows.length ? '<details class="proSample" data-sample="profile"><summary>Try filtering ' + rows.length + ' public results</summary><div class="sampleTabs"><button type="button" data-outcome="all" aria-pressed="true">All</button><button type="button" data-outcome="W" aria-pressed="false">Wins</button><button type="button" data-outcome="L" aria-pressed="false">Losses</button></div><div class="sampleRows">' +
         rows.map(function (r) { return '<div data-result="' + esc(r.r) + '"><span>' + esc(r.sp || '') + ' · ' + esc(r.pk || r.m || '') + '</span><strong>' + esc(r.r) + '</strong></div>'; }).join('') +
         '</div><p role="status">' + rows.length + ' public results</p></details>' : '') + '</div>';
+  }
+  function loadLiveBoardCounts() {
+    var el = document.getElementById('unlLiveBoard');
+    if (!el || PRO_ON) return;
+    var api = (window.HWD && HWD.api) || '';
+    var fetchPreview = function (url) {
+      return fetch(url, { credentials: 'omit', cache: 'no-cache' }).then(function (r) { if (!r.ok) throw Error('counts'); return r.json(); });
+    };
+    (api ? fetchPreview(api + '/api/public/board-preview').catch(function () { return fetchPreview('data/board-preview.json'); })
+         : fetchPreview('data/board-preview.json'))
+      .then(function (d) {
+        if (!el || PRO_ON || !d || !d.totals) return;
+        var picks = +d.totals.picks || 0, games = +d.totals.games || 0, accts = +d.totals.accounts || 0;
+        if (picks > 0) {
+          el.innerHTML = '<span class="statusdot"></span>Live on Watchdog Pro now: <b>' + fmt(picks) + ' pending picks</b> across <b>' + fmt(games) + ' upcoming games</b> (' + fmt(accts) + ' tracked accounts).';
+          el.hidden = false;
+        }
+      }).catch(function () {});
   }
   // The bars hold no pick data: the real rows are only ever served to a signed in Pro member.
   function lockedRows(o, L) {
@@ -276,8 +328,14 @@
       ['Teams', 'Teams backed and faded, conferences, divisions'], ['Prices and sides', 'Favorites, underdogs, odds ranges, overs, unders, home and away'], ['Calendar', 'Weekday, month and season splits'], ['Full history', 'Every graded pick and every time window'], ['Compare records', 'Up to four accounts side by side']];
     var box = document.createElement('section');
     box.className = 'sec prolock'; box.id = 'pro-file';
-    box.innerHTML = '<div><span class="lock">Watchdog Pro</span><h2>The rest of this file is in Watchdog Pro</h2><p class="muted">The record, units, ROI, win rate, units chart and 10 latest graded picks are free. Pro opens everything below on every profile with enough graded results.</p></div>' +
-      '<ul>' + items.map(function (i) { return '<li><b>' + i[0] + '</b><span>' + i[1] + '</span></li>'; }).join('') + '</ul><a class="btn pro" data-offer="profile_deep_lock" href="' + PRO + '">View Watchdog Pro</a>';
+    var more = Math.max(0, (+(p.overview && p.overview.picks) || 0) - ((p.ledger || []).length));
+    var who = esc((p.summary && p.summary.name) || 'this handicapper');
+    var fp = freshPend(p);
+    box.innerHTML = '<div><span class="lock">Watchdog Pro</span><h2>Unlock ' + who + '\'s full file in Watchdog Pro</h2><p class="muted">' +
+      (fp ? fmt(fp.k) + ' active pending pick' + (fp.k === 1 ? '' : 's') + (fp.t > 0 ? ' tonight' : '') + ' plus ' : '') +
+      (more ? fmt(more) + ' additional graded picks and ' : '') +
+      'every sport, market, odds, team and calendar split below open immediately with Watchdog Pro ($49.99/mo or $499 lifetime).</p></div>' +
+      '<ul>' + items.map(function (i) { return '<li><b>' + i[0] + '</b><span>' + i[1] + '</span></li>'; }).join('') + '</ul><a class="btn pro" data-offer="profile_deep_lock" href="' + proUrl('profile_deep_lock') + '">Unlock ' + who + '\'s full record →</a>';
     if (ov) ov.after(box);
     hookCharts();
   }
@@ -368,7 +426,7 @@ convUnl(p, o, p.ledger || []) + '</section>';
         '<div class="tw"><table class="mini ledger stk"><thead><tr><th class="l s2">Date</th><th class="l hg">Sport</th><th class="l hg">Game</th><th class="l s1">Pick</th><th class="s2">Odds</th><th class="hm">Risk</th><th class="s5">Result</th><th class="hm s2">Final</th><th class="s6">Units</th><th class="hm s2">Before start</th></tr></thead><tbody id="lrows"></tbody></table></div>' + lockedRows(o, L) +
         '<div class="tfoot"><span id="lcount" class="muted small"></span><div class="pager"><button class="btn sm ghost" id="lprev" type="button">Previous</button><span id="lpg"></span><button class="btn sm ghost" id="lnext" type="button">Next</button></div></div>'
         : '<div class="empty small">No graded picks to list yet.</div>') +
-      '<div class="lockfoot" id="lockfoot"><span class="lock">Watchdog Pro</span><span>' + (CONV ? fmt(Math.max(0, (+o.picks || 0) - L.length)) + ' more graded picks and the picks behind every stat row open in Watchdog Pro.' : 'Watchdog Pro includes all ' + fmt(o.picks) + ' graded picks and saved filters on this browser.') + '</span><a class="btn sm pro" data-offer="profile_ledger_lock" href="' + PRO + '">' + ((+o.picks || 0) > L.length ? 'Unlock all ' + fmt(o.picks) + ' graded picks' : 'View Watchdog Pro') + '</a></div></div>' +
+      '<div class="lockfoot" id="lockfoot"><span class="lock">Watchdog Pro</span><span>' + fmt(Math.max(0, (+o.picks || 0) - L.length)) + ' more graded picks for ' + esc(w) + ' and the exact picks behind every stat row open in Watchdog Pro ($49.99/mo or $499 lifetime).</span><a class="btn sm pro" data-offer="profile_ledger_lock" href="' + proUrl('profile_ledger_lock') + '">' + ((+o.picks || 0) > L.length ? 'Unlock all ' + fmt(o.picks) + ' graded picks' : 'View Watchdog Pro') + '</a></div></div>' +
       '<p class="note">Before start measures the time from the public post to the scheduled game start. Watchdog may have collected the post later. Odds are the posted price when the post had one; picks without a price count in the record but not in units.</p></section>';
 
     root.innerHTML = h;
@@ -445,15 +503,14 @@ convUnl(p, o, p.ledger || []) + '</section>';
     var a = document.createElement('a'); a.id = 'cbtn'; a.className = 'btn sm ghost'; a.style.margin = '10px 0 0 8px'; a.href = 'compare.html?ids=' + id; a.textContent = 'Compare with others (Pro)';
     host.appendChild(a);
   }
-  function afterRender(p) { if (p.locked) lockDeep(p); pendBadge(p, false); gradedBadge(p); }
+  function afterRender(p) { if (p.locked) lockDeep(p); pendBadge(p, false); gradedBadge(p); loadLiveBoardCounts(); }
   // Real count of this account's tracked picks on games that have not started. The count is public, the picks are Pro.
   function pendBadge(p, pro) {
     var was = root.querySelector('.pendbadge'); if (was) was.remove();
-    var b = p.pend, h1 = root.querySelector('h1.idc'); if (!b || !h1 || !(b.n > 0)) return;
-    var age = Date.now() - Date.parse(b.at); if (!(age < 54e5)) return;   // an old build must not claim live picks
-    var k = b.t > 0 ? b.t : b.n, a = document.createElement('a');
-    a.className = 'pendbadge'; a.href = pro ? 'betting-board.html' : PRO; a.setAttribute('data-offer', 'pending_badge');
-    a.innerHTML = '<b>' + fmt(k) + ' Active Pending Pick' + (k === 1 ? '' : 's') + (b.t > 0 ? ' Tonight' : '') + '</b><span>' + (pro ? 'Open the picks' : 'Unlock with Pro') + '</span>';
+    var fp = freshPend(p), h1 = root.querySelector('h1.idc'); if (!fp || !h1) return;
+    var k = fp.k, a = document.createElement('a');
+    a.className = 'pendbadge'; a.href = pro ? 'betting-board.html' : proUrl('pending_badge'); a.setAttribute('data-offer', 'pending_badge');
+    a.innerHTML = '<b>' + fmt(k) + ' Active Pending Pick' + (k === 1 ? '' : 's') + (fp.t > 0 ? ' Tonight' : '') + '</b><span>' + (pro ? 'Open the picks' : 'Unlock with Pro') + '</span>';
     h1.after(a);
   }
   // The account's own shareable badge: established records that are ahead.

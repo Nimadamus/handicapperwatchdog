@@ -68,10 +68,35 @@
       fetch('data/p/' + profile + '.json').then(function (r) { return r.json(); }).then(function (p) {
         var count = Number(p.overview && p.overview.picks), name = p.summary && p.summary.name;
         var title = document.getElementById('proTitle');
-        if (!title || !name || !Number.isSafeInteger(count) || count <= (p.ledger || []).length) return;
-        title.textContent = 'Explore all ' + count.toLocaleString('en-US') + ' graded picks from ' + name;
+        if (!title || !name) return;
+        var pend = p.pend && p.pend.n > 0 && (Date.now() - Date.parse(p.pend.at)) < 54e5 ? (p.pend.t > 0 ? +p.pend.t : +p.pend.n) : 0;
+        if (pend > 0 && Number.isSafeInteger(count) && count > 0) {
+          title.textContent = 'Unlock ' + name + '\'s ' + pend.toLocaleString('en-US') + ' live pending pick' + (pend === 1 ? '' : 's') + ' & ' + count.toLocaleString('en-US') + ' graded picks';
+        } else if (Number.isSafeInteger(count) && count > (p.ledger || []).length) {
+          title.textContent = 'Explore all ' + count.toLocaleString('en-US') + ' graded picks from ' + name;
+        }
       }).catch(function () {});
     } else profile = '';
+    // Accurate live board availability right above the checkout plans.
+    var liveBar = document.getElementById('liveAvailBar');
+    if (liveBar && !s.pro) {
+      var apiBase = (window.HWD && HWD.api) || '';
+      var readCounts = function (u) { return fetch(u, { credentials: 'omit', cache: 'no-cache' }).then(function (r) { if (!r.ok) throw Error('counts'); return r.json(); }); };
+      (apiBase ? readCounts(apiBase + '/api/public/board-preview').catch(function () { return readCounts('data/board-preview.json'); })
+               : readCounts('data/board-preview.json'))
+        .then(function (d) {
+          var t = d && d.totals;
+          if (!t) return;
+          var picks = +t.picks || 0, games = +t.games || 0, accts = +t.accounts || 0;
+          var lgs = Array.isArray(d.leagues) ? d.leagues.slice(0, 4).map(function (x) { return '<span>' + String(x[0]).replace(/[<>&"]/g, '') + ' (' + (+x[1] || 0) + ')</span>'; }).join('') : '';
+          if (picks > 0) {
+            liveBar.innerHTML = '<span class="statusdot"></span><b>Live right now:</b> ' + picks.toLocaleString('en-US') + ' eligible pending picks across ' + games.toLocaleString('en-US') + ' upcoming games (' + accts.toLocaleString('en-US') + ' tracked accounts).' + (lgs ? ' <span class="liveLeagues">' + lgs + '</span>' : '');
+          } else {
+            liveBar.innerHTML = '<span class="statusdot"></span><b>Available immediately:</b> Complete graded pick logs &amp; splits across tracked handicappers. Live pending picks appear automatically as upcoming games are posted.';
+          }
+          liveBar.hidden = false;
+        }).catch(function () {});
+    }
     // The lifetime button works only while the server offers it; otherwise it says so and the monthly plan stays open.
     btns.forEach(function (b) { if (b.getAttribute('data-plan') === 'lifetime' && !s.lifetime_offer) { b.setAttribute('data-off', '1'); } });
     btns.forEach(function (b) { var off = b.getAttribute('data-off') === '1'; b.disabled = off; b.textContent = off ? 'Unavailable right now' : (label[b.getAttribute('data-plan')] || 'Subscribe'); });
@@ -100,7 +125,7 @@
       }).catch(function () { retry('Checkout did not open. Check your connection and try again.'); });
       try {
         T('checkout');
-        if (window.gtag) gtag('event', 'begin_checkout', { currency: 'USD', value: val, items: [{ item_id: 'watchdog_pro_' + plan, item_name: 'Watchdog Pro ' + plan, price: val, quantity: 1 }] });
+        if (window.gtag) gtag('event', 'begin_checkout', { currency: 'USD', value: val, creative_slot: (attr && attr.slot) || 'none', landing_page: (attr && attr.l) || '', profile_id: profile || '', items: [{ item_id: 'watchdog_pro_' + plan, item_name: 'Watchdog Pro ' + plan, price: val, quantity: 1 }] });
       } catch (_) {}
     };
 

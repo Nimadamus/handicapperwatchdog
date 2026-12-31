@@ -49,6 +49,19 @@
     put('sessionStorage','hwd_slot',null);
     put('sessionStorage','hwd_review',null);
   }
+  // Preserve originating profile/placement attribution even when pricing.html opens in a new tab.
+  try {
+    var pq = new URLSearchParams(location.search);
+    var pFrom = pq.get('from') || pq.get('src') || '';
+    var pProf = pq.get('profile') || '';
+    if (/^\/pricing(?:\.html)?\/?$/.test(location.pathname) && !get('sessionStorage', 'hwd_slot')) {
+      if (/^[a-f0-9]{10}$/.test(pProf)) {
+        put('sessionStorage', 'hwd_slot', '/handicappers/' + pProf + '|' + (/^[a-z0-9_-]{2,32}$/i.test(pFrom) ? pFrom : 'profile_history'));
+      } else if (/^[a-z0-9_-]{2,32}$/i.test(pFrom)) {
+        put('sessionStorage', 'hwd_slot', 'pricing|' + pFrom);
+      }
+    }
+  } catch (e) { /* ignore */ }
   function attr() {
     var ft = get('localStorage', 'hwd_ft') || visit, slot = get('sessionStorage', 'hwd_slot');
     var ref = get('sessionStorage','hwd_referral'), review = get('sessionStorage','hwd_review');
