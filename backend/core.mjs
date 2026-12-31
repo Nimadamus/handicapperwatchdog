@@ -102,7 +102,7 @@ async function feedbackReport(env, days, includeNotes) {
 // Aggregate daily counts only, keyed by Pacific date, kept 120 days. Read back with GET /api/ev/summary (alerts token).
 const EVENTS = new Set(['land', 'pricing', 'offer_click', 'checkout', 'cancel', 'engaged']);
 const JOURNEY = new Set(['journey_visit', 'history_error', 'offer_impression', 'offer_visit', 'pricing_visit', 'preview_open', 'email_invalid', 'plan_monthly', 'plan_annual', 'plan_lifetime', 'checkout_created', 'checkout_error', 'activation_ok', 'activation_help', 'dashboard_ready', 'dashboard_error', 'welcome_seen', 'watch_saved', 'history_open', 'history_ready',
-  'board_preview', 'board_demo_open', 'board_demo_use', 'board_demo_reveal', 'board_cta', 'board_ready']);
+  'board_preview', 'board_demo_open', 'board_demo_use', 'board_demo_reveal', 'board_cta', 'board_ready', 'board_first_lt1m', 'board_first_1to5m', 'board_first_5mto24h']);
 const BOTS = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|embedly|monitor/i;
 const tag = (v, n) => String(v || '').toLowerCase().replace(/[^a-z0-9./|_-]/g, '').slice(0, n);
 const ptDate = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });

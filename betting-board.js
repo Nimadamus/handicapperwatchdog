@@ -404,6 +404,7 @@
       game: function (id) {
         lastScroll = scrollY; go(function () { S.tab = 'games'; S.game = id; S.sealed = null; S.side = ''; S.sort = ['units', -1]; });
         if (!live) stage('board_demo_open');
+        else if (D.picks.some(function (p) { return p.game === id && p.start > Date.now(); })) stage('board_game_live');
       },
       sealed: function (id) { lastScroll = scrollY; go(function () { S.sealed = +id; }); },
       back: function () { S.game = ''; S.sealed = null; S.side = ''; S.more = false; push(); paint(false); scrollTo(0, lastScroll); },
