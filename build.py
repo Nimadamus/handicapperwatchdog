@@ -896,17 +896,17 @@ def _tier(picks):
     return 'sm', 'Small sample'
 
 
-def _cap_cell(r, href_prefix=''):
+def _cap_cell(r, href_prefix='', link_ids=None):
     kind, label = _tier(int(r.get('picks') or 0))
     inner = ('<div class="cap"><span class="av">%s</span><span class="nm"><b class="idc">%s</b>'
              '<small><span class="badge %s">%s</span></small></span></div>') % (
                  _esc(_ini(r)), _esc(_who(r)), kind, label)
-    if r.get('profile'):
+    if r.get('profile') and (link_ids is None or r['id'] in link_ids):
         return '<a href="%shandicappers/%s.html">%s</a>' % (href_prefix, r['id'], inner)
     return inner
 
 
-def _row(r, n):
+def _row(r, n, link_ids=None):
     picks = int(r.get('picks') or 0)
     streak = int(r.get('streak') or 0)
     if streak > 0:
@@ -920,7 +920,7 @@ def _row(r, n):
     win_html = 'n/a' if _num(win) is None else '%.1f%%' % float(win)
     cells = (
         '<td class="l rk">%d</td>' % n,
-        '<td class="l">%s</td>' % _cap_cell(r),
+        '<td class="l">%s</td>' % _cap_cell(r, link_ids=link_ids),
         '<td class="hm l"><span class="dim small">lifetime</span></td>',
         '<td class="hm">%s</td>' % f'{picks:,}',
         '<td>%s</td>' % _record(r),
@@ -943,21 +943,22 @@ RANK_FIRST = 30
 DOWN_ROW = '<tr class="downrow"><td colspan="4">Below this line: down money</td><td class="hm" colspan="6"></td></tr>'
 
 
-def _ranked(cappers, limit):
+def _ranked(cappers, limit, link_ids=None):
     rows = _established(cappers)
     # Rows after the first screen ship hidden so the browser does not lay out the whole table before the script
     # paints it in small steps. Every row and link stays in the HTML; a noscript rule in the shells shows them all.
-    body = ''.join((DOWN_ROW if i > 1 and float(r['units']) < 0 <= float(rows[i - 2]['units']) else '') + _row(r, i) for i, r in enumerate(rows[:RANK_FIRST], 1))
-    body += ''.join(((DOWN_ROW if i > 1 and float(r['units']) < 0 <= float(rows[i - 2]['units']) else '') + _row(r, i)).replace('<tr', '<tr hidden') for i, r in enumerate(rows[RANK_FIRST:limit], RANK_FIRST + 1))
+    first = min(RANK_FIRST, limit)
+    body = ''.join((DOWN_ROW if i > 1 and float(r['units']) < 0 <= float(rows[i - 2]['units']) else '') + _row(r, i, link_ids=link_ids) for i, r in enumerate(rows[:first], 1))
+    body += ''.join(((DOWN_ROW if i > 1 and float(r['units']) < 0 <= float(rows[i - 2]['units']) else '') + _row(r, i, link_ids=link_ids)).replace('<tr', '<tr hidden') for i, r in enumerate(rows[first:limit], first + 1))
     return body or '<tr><td colspan="4" class="empty">No established records with 100 or more graded picks yet.</td><td class="hm" colspan="6"></td></tr>'
 
 
-def _home_top(cappers, limit=6):
+def _home_top(cappers, limit=6, link_ids=None):
     """Homepage leaderboard: the same established ranking as the board, by units won."""
     rows = []
     for i, r in enumerate(_established(cappers)[:limit], 1):
         code = _esc(_who(r))
-        name = '<a href="handicappers/%s.html">%s</a>' % (r['id'], code) if r.get('profile') else code
+        name = '<a href="handicappers/%s.html">%s</a>' % (r['id'], code) if r.get('profile') and (link_ids is None or r['id'] in link_ids) else code
         win = _num(r.get('win_pct'))
         rows.append('<tr><td><span class="rank r%d">%d</span></td><th scope="row">%s<small>%s graded picks</small></th><td>%s</td>'
                     '<td class="xw">%s</td><td class="xw">%s</td><td class="roi">%s</td></tr>' % (
@@ -1029,13 +1030,13 @@ def _home_coverage(cappers):
     ).format(graded, accounts)
 
 
-def _home_top3(cappers, limit=3):
+def _home_top3(cappers, limit=3, link_ids=None):
     """First screen ranking card: the same established ranking as the board (100 or more graded picks, by units won).
     The check mark states that one criterion and nothing else."""
     rows = []
     for i, r in enumerate(_established(cappers)[:limit], 1):
         who = _esc(_who(r))
-        name = '<a href="handicappers/%s.html">%s</a>' % (r['id'], who) if r.get('profile') else who
+        name = '<a href="handicappers/%s.html">%s</a>' % (r['id'], who) if r.get('profile') and (link_ids is None or r['id'] in link_ids) else who
         roi = _num(r.get('roi'))
         rows.append('<li><span class="medal m%d" aria-label="Rank %d">%d</span>'
                     '<span class="t3n"><span class="t3w">%s<span class="ck" role="img" aria-label="Established record: 100 or more graded picks" '
@@ -4314,6 +4315,23 @@ def _write_pro_legal(site):
             f.write(html)
 
 
+def _indexable_profile_ids(site):
+    """Return profile ids whose built page is indexable (no noindex tag), or None if profiles are not built yet."""
+    folder = os.path.join(site, 'handicappers')
+    if not os.path.isdir(folder):
+        return None
+    found_any = False
+    ids = set()
+    for name in os.listdir(folder):
+        if name.endswith('.html') and name != 'index.html':
+            path = os.path.join(folder, name)
+            if os.path.isfile(path):
+                found_any = True
+                if not _noindex(path):
+                    ids.add(name[:-5])
+    return ids if found_any else None
+
+
 def stamp_public_pages(site):
     """Fill the public pages with masked rankings so Google can read them without JavaScript.
 
@@ -4326,13 +4344,15 @@ def stamp_public_pages(site):
     lastmod = str(meta.get('built_at') or '')[:10]
     if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', lastmod):
         lastmod = datetime.now(timezone.utc).date().isoformat()
+    # Keep homepage HTML compact and prevent crawl equity from bleeding into noindex profiles.
+    home_link_ids = _indexable_profile_ids(site)
     pages = {
         'index.html': {
-            'coverage': _home_coverage(cappers), 'live': _live(meta), 'board': _ranked(cappers, 100000), 'sports': _sports(cappers),
+            'coverage': _home_coverage(cappers), 'live': _live(meta), 'board': _ranked(cappers, RANK_FIRST, link_ids=home_link_ids), 'sports': _sports(cappers),
             'reality': _reality(meta, cappers), 'pending': _esc(_pending(meta)),
             'jsonld': _itemlist(cappers, 'https://handicapperwatchdog.com/', 'Top established handicappers by units'),
-            'top': _home_top(cappers), 'books': _home_books(), 'bookdate': _home_book_date(), 'recent': _home_reviews(), 'stats': _home_stats(meta, cappers),
-            'top3': _home_top3(cappers), 'books3': _home_books3(), 'bookchk': _home_book_date().strip().rstrip('.'), 'sportbar': _home_sportbar(cappers),
+            'top': _home_top(cappers, link_ids=home_link_ids), 'books': _home_books(), 'bookdate': _home_book_date(), 'recent': _home_reviews(), 'stats': _home_stats(meta, cappers),
+            'top3': _home_top3(cappers, link_ids=home_link_ids), 'books3': _home_books3(), 'bookchk': _home_book_date().strip().rstrip('.'), 'sportbar': _home_sportbar(cappers),
         },
         'cappers.html': {
             'fresh': _fresh(meta), 'rows': _ranked(cappers, 100000), 'pending': _esc(_pending(meta)),

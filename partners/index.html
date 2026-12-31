@@ -67,7 +67,7 @@
 
         <div id="paneApply">
           <h1>Earn 35% Recurring as a Handicapper Watchdog Partner</h1>
-          <p class="muted">Get a <b>free permanent Watchdog Pro account</b> to show live on camera plus <b>35% recurring commission (~$17.50/month)</b> on every monthly or annual subscriber who joins through your link or creator code. Full $49.99/mo pricing (zero discount codes), 60-day first-party attribution, 30-day holdback, lifetime plans excluded.</p>
+          <p class="muted">Get a <b>free permanent Watchdog Pro account</b> to show live on camera plus <b>35% recurring commission (~$17.50/month)</b> on every monthly recurring subscriber who joins through your link or creator code. Full $49.99/mo pricing (zero discount codes), 60-day first-party attribution, 30-day holdback, lifetime plans excluded.</p>
           <div class="grid" style="margin-top:16px">
             <div class="stat"><small>Recurring Rate</small><b class="gold">35% / mo</b></div>
             <div class="stat"><small>Per Active Sub</small><b class="green">$17.50 / mo</b></div>
@@ -229,8 +229,13 @@
 
     function loadMe() {
       return req('/api/partners/me').then(function (d) {
-        if (d._status === 200 && d.partner) showDash(d);
-        else { $('viewLogin').hidden = false; $('viewDash').hidden = true; $('btnLogout').hidden = true; }
+        if (d._status === 200 && d.partner) {
+          try { localStorage.setItem('hwd_partner_hint', '1'); } catch (_) {}
+          showDash(d);
+        } else {
+          try { localStorage.removeItem('hwd_partner_hint'); } catch (_) {}
+          $('viewLogin').hidden = false; $('viewDash').hidden = true; $('btnLogout').hidden = true;
+        }
       }).catch(function () {});
     }
 
@@ -278,7 +283,7 @@
         if (d._status === 200 && d.ok) { $('loginMsg').textContent = ''; loadMe(); }
         else { $('loginMsg').className = 'msg err'; $('loginMsg').textContent = d.error || 'Sign-in link expired.'; }
       });
-    } else {
+    } else if (function () { try { return localStorage.getItem('hwd_partner_hint') === '1'; } catch (_) { return false; } }()) {
       loadMe();
     }
 
