@@ -97,7 +97,7 @@ def page(here, site, data, document, pt, schema):
 <div id="bbPublic">
 <p id="bbNotice" role="status" hidden></p>
 <div class="bb-hero"><div><h1>See who is on every game, and whether they win</h1>
-<p>The betting board lists upcoming picks from tracked handicappers, game by game, with each one’s graded record beside the pick. Open the settled game below to use the full board.</p></div>
+<p>Open the settled game below for free and reveal the results. With Pro, see upcoming picks beside each handicapper’s graded record and follow your favorites.</p></div>
 <div class="bb-buy"><a class="btn pro" data-offer="board_hero" href="pricing.html">Get Watchdog Pro</a><span><b>$49.99 a month.</b> Cancel any time.</span><span>Already a member? <a href="account.html?next=board">Sign in</a></span></div></div>
 <div data-bb="page" data-base="">%s</div>
 <section class="bb-below" aria-label="About the board">

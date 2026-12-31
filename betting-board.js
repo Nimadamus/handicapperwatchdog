@@ -422,7 +422,7 @@
         var on = !follows[id];
         if (!live) { if (on) follows[id] = 1; else delete follows[id]; stage('board_demo_use'); paint(); return; }
         followNote = '';
-        o.follow(id, on).then(function (ids) { setFollows(ids); say.textContent = on ? 'Following' : 'No longer following'; }).catch(function (e) { followNote = (e && e.message) || 'Could not save that. Try again.'; D.error = followNote; }).then(function () { paint(); });
+        o.follow(id, on).then(function (ids) { setFollows(ids); if (on && ids.indexOf(id) !== -1) stage('watch_saved'); say.textContent = on ? 'Following' : 'No longer following'; }).catch(function (e) { followNote = (e && e.message) || 'Could not save that. Try again.'; D.error = followNote; }).then(function () { paint(); });
       }
     };
     function setFollows(ids) { follows = {}; (ids || []).forEach(function (x) { follows[x] = 1; }); }
@@ -517,7 +517,7 @@
       document.getElementById('bbPublic').hidden = true; liveEl.hidden = false; html.classList.add('bb-member');
       var box = document.getElementById('bbBoard'), board = null, hello = document.getElementById('bbWelcome');
       if (welcome && hello) {
-        hello.innerHTML = '<p><b>You have Watchdog Pro.</b> Star a handicapper here or open a profile in the <a href="cappers.html" style="text-decoration:underline">rankings</a> and choose Follow. Check your dashboard tomorrow for new picks and results.</p><a class="btn sm" href="dashboard.html?welcome=1">Open my dashboard</a>';
+        hello.innerHTML = '<p><b>You have Watchdog Pro.</b> Open a game and compare picks with each handicapper’s record. Star a handicapper here to see their pending picks in Following, or open a profile in the <a href="cappers.html" style="text-decoration:underline">rankings</a> and choose Follow. Check your dashboard tomorrow for new picks and results.</p><a class="btn sm" href="dashboard.html?welcome=1">Open my dashboard</a>';
         hello.hidden = false; stage('welcome_seen');
       }
       function open() {
