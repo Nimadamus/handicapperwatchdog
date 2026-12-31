@@ -112,11 +112,13 @@ def gate_public(prof):
 
 
 def apply_badges(site, index, counts, at, page_of):
-    """Put the real count on the top profiles: public JSON (capper.js) and the page's own HTML. page_of(row) = path of the page."""
+    """Put the real pending pick count on every profile JSON with active pending picks (capper.js)
+    and inject the static header badge on the top established profiles. page_of(row) = path of the page."""
     done = 0
     by_id = {r['id']: r for r in index}
-    for cid in badge_ids(index):
-        n, t = counts.get(cid, (0, 0))
+    top_ids = set(badge_ids(index))
+    for cid, pair in sorted((counts or {}).items()):
+        n, t = pair if pair else (0, 0)
         if n <= 0:
             continue
         path = os.path.join(site, 'data', 'p', cid + '.json')
@@ -126,6 +128,8 @@ def apply_badges(site, index, counts, at, page_of):
             prof['pend'] = {'n': n, 't': t, 'at': at}
             with open(path, 'w', encoding='utf-8') as f:
                 json.dump(prof, f, separators=(',', ':'))
+        if cid not in top_ids or cid not in by_id:
+            continue
         page = os.path.join(site, page_of(by_id[cid]))
         if os.path.exists(page):
             with open(page, encoding='utf-8', newline='') as f:

@@ -1299,3 +1299,16 @@ table.gtab td[data-l]::before{content:attr(data-l);float:left;width:116px;margin
 .exitChips span{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:22px;font-size:14.5px;color:var(--ink2);background:rgba(9,16,28,.6)}
 .exitChips input:checked+span{border-color:var(--pro);color:#fff;background:rgba(228,195,122,.16)}.exitChips input:focus-visible+span{outline:2px solid var(--accent2);outline-offset:2px}
 .hwdsu{display:flex;gap:10px;max-width:520px}.hwdsu input[type=email]{flex:1;min-width:0;min-height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:10px;background:#071a30;color:var(--ink);font:inherit}.hwdsu .btn{min-height:44px}
+/* Sales paywall & live availability (2026-12-31) */
+.unl-pendbox{margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px dashed rgba(92,200,255,.45);background:rgba(92,200,255,.07)}
+.unl-pendbox>span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#7fd4ff;margin-bottom:6px}
+.unl-pendbox .lockrows{margin:0;gap:5px}
+.unl-live{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:7px 10px;border-radius:9px;background:rgba(52,211,153,.09);border:1px solid rgba(52,211,153,.32);color:var(--ink2)}
+.unl-live b{display:inline;font-size:inherit;margin:0;color:var(--ink)}
+.unl-benefits{margin:0 0 12px;padding-left:18px;color:var(--ink2);font-size:13px;line-height:1.5}
+.unl-benefits li{margin:3px 0}.unl-benefits b,.unl .small b{display:inline;font-size:inherit;margin:0;color:var(--ink)}
+.liveAvail{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 14px;padding:11px 14px;border-radius:12px;border:1px solid rgba(52,211,153,.36);background:rgba(52,211,153,.08);color:var(--ink2);font-size:13.5px;line-height:1.45}
+.liveAvail b{color:var(--ink)}
+.liveAvail .liveLeagues{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:4px}
+.liveAvail .liveLeagues span{padding:2px 8px;border-radius:999px;background:rgba(92,200,255,.12);border:1px solid rgba(92,200,255,.32);color:#9ee0ff;font-size:12px;font-weight:700}
+@media(max-width:640px){.unl{padding:15px 14px}.unl .btn.full{min-height:48px;font-size:15px}.liveAvail{padding:10px 12px;font-size:13px}}
