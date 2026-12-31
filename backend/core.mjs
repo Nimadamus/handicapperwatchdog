@@ -1205,7 +1205,7 @@ async function route(req, env, deps) {
         let a = lt.s.customer && await env.KV.get('cust:' + lt.s.customer).then((id) => id && kvGet(env, 'acct:' + id));
         if (!a) a = await accountByEmail(env, (lt.s.customer_details && lt.s.customer_details.email) || lt.s.customer_email, true);
         a = await grantLifetime(env, deps, a, lt.s, lt.pi);
-        if (a.email) await env.KV.delete('openchk:' + a.email);
+        if (a.email) { await env.KV.delete('openchk:' + a.email); await clearCheckoutIntent(env, a.email); }
         await env.KV.put('cs:' + sid, a.id, { expirationTtl: 90 * DAY });
         return json({ ok: true, pro: entitlement(a).pro, email: a.email, plan: 'lifetime', duplicate: false }, 200, { 'set-cookie': await makeCookie(env, a) });
       }
