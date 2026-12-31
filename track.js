@@ -81,9 +81,20 @@
 
   // One observation per tab visit per milestone. No account, email or checkout identifiers.
   window.HWDT.stage = function (event) {
+    // Same-tab time from confirmed Pro access to the first live matchup opened.
+    // Send only a duration bucket through the existing anonymous journey channel.
+    if (event === 'board_game_live') {
+      var start = get('sessionStorage', 'hwd_activation_at');
+      if (typeof start !== 'number') return;
+      put('sessionStorage', 'hwd_activation_at', null);
+      var elapsed = Date.now() - start;
+      if (!(elapsed >= 0 && elapsed < 86400000)) return;
+      event = elapsed < 60000 ? 'board_first_lt1m' : elapsed < 300000 ? 'board_first_1to5m' : 'board_first_5mto24h';
+    }
     var key = 'hwd_step_' + event;
     if (get('sessionStorage', key)) return;
     put('sessionStorage', key, 1);
+    if (event === 'activation_ok') put('sessionStorage', 'hwd_activation_at', Date.now());
     var v = get('sessionStorage', 'hwd_v') || visit;
     var s = get('sessionStorage', 'hwd_slot') || 'none';
     send(event, { s: v.s, l: v.l, slot: s });
