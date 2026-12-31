@@ -296,9 +296,9 @@
     }
     function detail(p) {
       var a = p.all, r = p.r30, out = [];
-      if (a) out.push(['Overall record', esc(a.rec) + ' · ' + signed(a.units) + 'u · ' + signed(a.roi, 1) + '% ROI']);
+      if (a) out.push(['Overall record', plural(a.n, 'graded pick') + ' · ' + esc(a.rec) + ' · ' + signed(a.units) + 'u · ' + signed(a.roi, 1) + '% ROI']);
       if (p.lg) out.push([esc(p.league) + ' record', esc(p.lg.rec) + ' · ' + plural(p.lg.n, 'graded pick')]);
-      if (a) out.push(['Last 30 days', r && r.picks ? r.w + '-' + r.l + (r.p ? '-' + r.p : '') + ' · ' + signed(r.net) + 'u' : 'No graded picks']);
+      if (a) out.push(['Last 30 days · all sports', r && r.picks ? plural(r.picks, 'graded pick') + ' · ' + r.w + '-' + r.l + (r.p ? '-' + r.p : '') + ' · ' + signed(r.net) + 'u' : 'No graded picks']);
       out.push(['Posted', p.posted ? esc(when(p.posted, now)) : p.lead != null ? before(p.lead) : 'Not stated']);
       return '<dl class="bb-detail">' + out.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl>' + who(p).replace('bb-who', 'bb-full').replace(/>[^<]*<\/a>$/, '>Open the full record</a>');
     }
@@ -363,10 +363,27 @@
       delete c[''];
       return Object.keys(c).sort(function (a, b) { return c[b] - c[a] || a.localeCompare(b); }).map(function (k) { return [k, k, c[k]]; });
     }
+    // Save only a league label on this browser, never an account or a pick.
+    var favorite = '', memoryError = false;
+    function available(lg) {
+      return D.picks.some(function (p) { return p.league === lg && p.start > Date.now(); });
+    }
+    function dailyLeague() {
+      if (!live || o.embed || S.tab !== 'games') return '';
+      var status = favorite ? (available(favorite) ? 'Preferred league on this browser: ' + esc(favorite) : 'No upcoming ' + esc(favorite) + ' picks right now. Check back as picks are posted.') : '';
+      if (memoryError) status = 'This browser could not save the change.';
+      var save = S.league && S.league !== favorite && available(S.league);
+      if (!status && !save) return '';
+      return '<div class="bb-chips">' +
+        (save ? '<button type="button" data-act="favorite" data-id="save" data-k="fav">Start with ' + esc(S.league) + ' on this browser</button>' : '') +
+        (favorite ? '<button type="button" data-act="favorite" data-id="clear" data-k="favclear">Forget league</button>' : '') +
+        '</div><p role="status" style="margin:4px 0;font-size:14px">' + status + '</p>';
+    }
     function paintTools() {
       var out = '', g = inGame(), scope = g ? base().filter(function (p) { return p.game === S.game; }) : base();
       if (S.sealed != null || D.withheld) { tools.innerHTML = ''; return; }
       if (live && !g) out += chips('league', S.league, counted('league', function (p) { return p.league; }), 'All leagues');
+      if (!g) out += dailyLeague();
       if (!live && !g && S.tab === 'games' && pub && !o.embed) out += chips('league', S.league, pub.leagues.map(function (x) { return [x[0], x[0], x[1]]; }), 'All leagues') + '';
       if (live || g || S.tab !== 'games') {
         var sk = g ? { l: S.league } : null; if (g) S.league = '';
@@ -408,6 +425,20 @@
       },
       sealed: function (id) { lastScroll = scrollY; go(function () { S.sealed = +id; }); },
       back: function () { S.game = ''; S.sealed = null; S.side = ''; S.more = false; push(); paint(false); scrollTo(0, lastScroll); },
+      favorite: function (action) {
+        if (!live || o.embed) return;
+        var value = action === 'save' ? S.league : '';
+        if (value && !available(value)) return;
+        try {
+          if (value) localStorage.setItem('hwd_board_league', value);
+          else localStorage.removeItem('hwd_board_league');
+          favorite = value;
+          memoryError = false;
+        } catch (_) { memoryError = true; }
+        paint();
+        var focusTarget = tools.querySelector('[data-act="favorite"]') || tools.querySelector('[data-act="league"]');
+        if (focusTarget) focusTarget.focus({preventScroll:true});
+      },
       league: function (id) { S.league = id; S.more = false; paint(); },
       src: function (id) { S.src = id; S.more = false; paint(); if (!live) stage('board_demo_use'); },
       side: function (id) { S.side = S.side === id ? '' : id; S.more = false; paint(); if (!live) stage('board_demo_use'); },
@@ -459,6 +490,10 @@
     function visible() { if (!document.hidden && Date.now() - (D.checked || 0) > POLL_MS) (live ? load : recount)(); }
     if (live) {
       take(o.data); D.checked = Date.now(); setFollows(o.follows);
+      if (!o.embed) {
+        try { favorite = (localStorage.getItem('hwd_board_league') || '').slice(0, 24); } catch (_) {}
+        if (!location.hash && favorite && available(favorite)) S.league = favorite;
+      }
       timers.push(setInterval(function () { if (!document.hidden) load(); }, POLL_MS));
       document.addEventListener('visibilitychange', visible);
     } else if (o.counts && !o.embed) {
