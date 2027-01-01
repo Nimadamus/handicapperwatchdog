@@ -64,19 +64,22 @@ export function joinBoard(rows, ctx) {
   return board.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : cu(b) - cu(a)));
 }
 
-// What anyone may see: counts, and for eight games the teams, the start and a rounded down pick count. Same rules as tools/board_preview.py.
+// What anyone may see: safe public game aggregates (never a side, pick, price or account). Same rules as tools/board_preview.py.
 export function previewCounts(picks, bakedAt) {
   const games = new Map(), leagues = new Map(), accounts = new Set();
   for (const p of picks) {
-    const k = JSON.stringify([p.league, p.matchup, p.start]), g = games.get(k) || { league: p.league, matchup: p.matchup, start: p.start, n: 0 };
-    g.n++; games.set(k, g); accounts.add(p.id);
+    const k = JSON.stringify([p.league, p.matchup, p.start]);
+    const g = games.get(k) || { league: p.league, matchup: p.matchup, start: p.start, n: 0, accts: new Set(), est: new Set() };
+    g.n++; g.accts.add(p.id);
+    if ((p.cpicks || 0) >= 100 || p.tier === 'established') g.est.add(p.id);
+    games.set(k, g); accounts.add(p.id);
   }
   for (const g of games.values()) { const l = leagues.get(g.league) || [0, 0]; l[0]++; l[1] += g.n; leagues.set(g.league, l); }
   const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0), bucket = (n) => { const b = [50, 25, 10, 5].find((x) => n >= x); return b ? b + '+' : ''; };
   return { baked_at: picks.length ? bakedAt : null, totals: { picks: picks.length, accounts: accounts.size, games: games.size },
     leagues: [...leagues].filter(([, v]) => v[1] >= 5).map(([k, v]) => [k, v[0]]).sort((a, b) => b[1] - a[1] || cmp(a[0], b[0])),
     games: [...games.values()].sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || cmp(a.league, b.league) || cmp(a.matchup, b.matchup)).slice(0, 8)
-      .map((g) => ({ league: g.league, matchup: g.matchup, start: g.start, bucket: bucket(g.n) })) };
+      .map((g) => ({ league: g.league, matchup: g.matchup, start: g.start, bucket: bucket(g.n), picks: g.n, accounts: g.accts.size, established: g.est.size })) };
 }
 
 let ctxCache = null, lastLive = null, answer = null, downUntil = 0;

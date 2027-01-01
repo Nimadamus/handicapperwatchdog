@@ -56,7 +56,8 @@
         matchup: p.matchup, game: [p.league, p.matchup, p.start].join('|'), away: t[0], home: t[1], start: Date.parse(p.start), m: m, fam: family(m),
         wager: (m.period ? m.period + ' ' : '') + (m.period ? m.kind.toLowerCase() : m.kind), sel: String(p.selection || ''), odds: p.odds, units: p.units,
         posted: p.posted_at ? Date.parse(p.posted_at) : null, lead: p.lead,
-        lg: s ? { n: s[0], units: s[1], roi: s[2], win: s[3], rec: s[4] } : null,
+        recent: Array.isArray(p.recent) ? p.recent : [],
+        lg: s ? { n: s[0], units: s[1], roi: s[2], win: s[3], rec: s[4], priced: s[5] } : null,
         all: p.cpicks != null ? { n: p.cpicks, units: p.cu, roi: p.croi, win: p.cw + p.cl ? 100 * p.cw / (p.cw + p.cl) : null, rec: p.cw + '-' + p.cl + (p.cp ? '-' + p.cp : '') } : null,
         r30: p.r30 || null, tier: p.tier || '', r: p.r, pl: p.pl, key: [p.id, p.matchup, p.start, p.bet_type, p.selection].join('|') };
     });
@@ -106,10 +107,11 @@
   // o: {mode: 'live' | 'preview', picks, baked_at, demo, preview, embed, ctaHref, base, profile(p), load(), follows, follow(id, on)}
   function mount(el, o) {
     var live = o.mode === 'live', now = Date.now();
-    var S = { tab: 'games', league: '', wager: '', src: '', q: '', gsort: 'start', game: '', side: '', sort: ['units', -1], lsort: ['units', -1], open: {}, more: false, reveal: false, sealed: null };
+    var S = { tab: 'games', league: '', wager: '', src: '', q: '', posOnly: false, gsort: 'start', game: '', side: '', sort: ['units', -1], lsort: ['units', -1], open: {}, more: false, reveal: false, sealed: null };
     var D = { picks: [], baked: 0, checkedAt: 0, withheld: false, error: '', busy: false, fresh: {}, seen: null }, follows = {}, followNote = '', dead = false, timers = [];
+    var demoMeta = o.demo || null;
     var demoList = (o.demo && Array.isArray(o.demo.demos) && o.demo.demos.length ? o.demo.demos : o.demo ? [o.demo] : []).map(function (dm) {
-      return { picks: normalise(dm.picks), start: Date.parse(dm.start), final: dm.final, league: dm.league, matchup: dm.matchup };
+      return { picks: normalise(dm.picks), start: Date.parse(dm.start), day: dm.day || '', final: dm.final, league: dm.league, matchup: dm.matchup };
     });
     var demo = demoList[0] || null;
     function demoFor(gameId) {
@@ -149,6 +151,7 @@
       if (S.league && skip !== 'league' && p.league !== S.league) return false;
       if (S.wager && skip !== 'wager' && p.wager !== S.wager) return false;
       if (S.src && skip !== 'src' && p.src !== S.src) return false;
+      if (S.posOnly && !(p.lg && p.lg.units > 0)) return false;
       if (S.q && skip !== 'q') {
         var hay = (p.name + ' ' + p.matchup + ' ' + p.sel + ' ' + p.league + ' ' + p.src).toLowerCase();
         if (!S.q.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; })) return false;
@@ -170,27 +173,35 @@
     }
     function bar(a, b) { var t = a + b; return '<div class="bb-split" aria-hidden="true">' + (t ? '<i class="a" style="width:' + (100 * a / t).toFixed(1) + '%"></i><i class="h" style="width:' + (100 * b / t).toFixed(1) + '%"></i>' : '') + '</div>'; }
 
-    function card(g, settled) {
+    function card(g, settled, demoObj) {
       var p = g.list[0], a = heads(onSide(g.list, 'side', 'away')), h = heads(onSide(g.list, 'side', 'home')), ov = heads(onSide(g.list, 'total', 'over')), un = heads(onSide(g.list, 'total', 'under'));
       var other = g.list.filter(function (x) { return x.fam !== 'side|' && x.fam !== 'total|'; }).length, best = {}, top;
       g.list.forEach(function (x) { if (!best[x.id]) best[x.id] = x; });
       top = Object.keys(best).map(function (k) { return best[k]; }).sort(sorter(function (x) { return x.lg && x.lg.units; }, -1)).slice(0, 3);
+      var settledTag = 'Settled · Free Demo';
+      if (settled && demoObj && demoObj.final) {
+        settledTag = 'Settled' + (demoObj.day ? ' · ' + esc(demoObj.day) : '') + ' · Final ' + demoObj.final[p.away] + '-' + demoObj.final[p.home];
+      }
       return '<article class="bb-card' + (settled ? ' settled' : '') + '"><div class="bb-chead"><span class="bb-lg">' + esc(p.league) + '</span>' +
-        (settled ? '<span class="bb-tag gold">Settled example, fully open</span>' : '<time datetime="' + new Date(p.start).toISOString() + '">' + esc(when(p.start, now)) + '</time>') + '</div>' +
+        (settled ? '<span class="bb-tag gold">' + settledTag + '</span>' : '<time datetime="' + new Date(p.start).toISOString() + '">' + esc(when(p.start, now)) + '</time>') + '</div>' +
         '<h3 class="bb-teams"><span class="a"><em>' + esc(p.away) + '</em><b class="num">' + a + '</b></span><span class="h"><em>' + esc(p.home) + '</em><b class="num">' + h + '</b></span></h3>' + bar(a, h) +
-        '<p class="bb-mini"><span>Over <b class="num">' + ov + '</b> · Under <b class="num">' + un + '</b></span>' + (other ? '<span>Other markets <b class="num">' + other + '</b></span>' : '') + '</p>' +
+        '<p class="bb-mini"><span>Over <b class="num">' + ov + '</b> · Under <b class="num">' + un + '</b></span>' + (other ? '<span>Other markets <b class="num">' + other + '</b></span>' : '') + (settled ? '<span>Graded <b class="num">' + wl(g.list) + '</b></span>' : '') + '</p>' +
         '<ul class="bb-top">' + top.map(function (x) {
           return '<li><span class="n">' + esc(x.name) + '</span>' + (x.lg ? units(x.lg.units) : '<span class="dim">no ' + esc(x.league) + ' record</span>') + '<span class="s">' + esc(x.sel) + (x.m.kind === 'Moneyline' ? ' ML' : '') + '</span></li>';
         }).join('') + '</ul>' +
-        '<div class="bb-cfoot"><span>' + plural(heads(g.list), 'handicapper') + ' · ' + plural(g.list.length, 'pick') + '</span><button type="button" class="bb-open" data-act="game" data-id="' + esc(g.k) + '" data-k="g' + esc(g.k) + '" aria-label="Open ' + esc(p.matchup) + '">Open matchup</button></div></article>';
+        '<div class="bb-cfoot"><span>' + plural(heads(g.list), 'handicapper') + ' · ' + plural(g.list.length, 'pick') + '</span><button type="button" class="bb-open" data-act="game" data-id="' + esc(g.k) + '" data-k="g' + esc(g.k) + '" aria-label="Open ' + esc(p.matchup) + '">' + (settled ? 'Inspect picks &amp; records' : 'Open matchup') + '</button></div></article>';
     }
-    // The same shape for every live game. Nothing in it depends on what the picks are.
+    // The same safe aggregate shape for every live game. Never reveals a side, selection, price or individual account.
     function sealedCard(g) {
       var t = teams(g.matchup), i = pub.games.indexOf(g);
+      var acctTxt = g.accounts ? '<b>' + g.accounts.toLocaleString('en-US') + ' tracked handicapper' + (g.accounts === 1 ? '' : 's') + '</b> posted <b>' + (g.picks || g.accounts).toLocaleString('en-US') + ' pick' + ((g.picks || g.accounts) === 1 ? '' : 's') + '</b> on this game.'
+        : (g.bucket ? '<b>' + esc(g.bucket) + ' picks</b> posted on this game.' : 'Tracked picks posted on this game.');
+      var estTxt = g.established ? ' <span>' + g.established.toLocaleString('en-US') + ' have established records (100+ graded picks).</span>' : '';
+      var upd = pub && pub.baked_at ? 'Updated ' + esc(clock(Date.parse(pub.checked_at || pub.baked_at))) : '';
       return '<article class="bb-card sealed"><div class="bb-chead"><span class="bb-lg">' + esc(g.league) + '</span><time datetime="' + esc(g.start) + '">' + esc(when(Date.parse(g.start), now)) + '</time></div>' +
         '<h3 class="bb-teams"><span><em>' + esc(t[0]) + '</em></span><span><em>' + esc(t[1]) + '</em></span></h3>' +
-        '<div class="bb-seal"><div><span>Side split</span><i></i></div><div><span>Totals</span><i></i></div><div><span>Best records in this game</span><i></i></div></div>' +
-        '<div class="bb-cfoot"><span>' + (g.bucket ? '<b class="num">' + esc(g.bucket) + '</b> picks listed' : 'Picks listed') + '</span><button type="button" class="bb-open pro" data-act="sealed" data-id="' + i + '" data-k="s' + i + '" aria-label="What members see for ' + esc(g.matchup) + '">Members only</button></div></article>';
+        '<div class="bb-agg"><p>' + acctTxt + estTxt + '</p><p class="bb-agg-sub">See who took each side and investigate their complete graded betting histories.' + (upd ? ' <small>' + upd + '</small>' : '') + '</p></div>' +
+        '<div class="bb-cfoot"><span>Selections locked before start</span><button type="button" class="bb-open pro" data-act="sealed" data-id="' + i + '" data-k="s' + i + '" aria-label="Unlock picks and records for ' + esc(g.matchup) + '">Unlock Picks &amp; Records</button></div></article>';
     }
     function cta(slot, text) { return '<a class="btn pro" href="' + esc(o.ctaHref || 'pricing.html') + '" data-bb-cta data-offer="' + slot + '">' + esc(text || 'Get Watchdog Pro, $49.99 a month') + '</a>'; }
 
@@ -215,11 +226,18 @@
       var next = ok ? pub.games.filter(function (g) { return Date.parse(g.start) > now && (!S.league || g.league === S.league); }).slice(0, o.embed ? 2 : 8) : [];
       var shownDemos = demoList.filter(function (d) { return d.picks.length && (!S.league || d.league === S.league); });
       if (!shownDemos.length && demo && demo.picks.length && !S.league) shownDemos = [demo];
-      (o.embed ? shownDemos.slice(0, 1) : shownDemos).forEach(function (d) { out += card({ k: d.picks[0].game, list: d.picks }, true); });
-      out += next.map(sealedCard).join('');
-      return '<div class="bb-cards">' + out + '</div>' + (ok ? '' : '<p class="bb-note">Live games are being updated. The settled examples remain open in the meantime.</p>') +
-        (ok && !next.length ? '<p class="bb-note">' + (S.league ? 'No upcoming ' + esc(S.league) + ' game is in this preview right now.' : 'No upcoming game is listed right now.') + '</p>' : '') +
-        '<div class="bb-sell"><div><b>' + (ok ? plural(pub.totals.picks, 'live pick') + ' on ' + plural(pub.totals.games, 'game') + ' behind this board' : 'The live board is for members') + '</b><span>Every side, line, price and stake, with the graded record of the handicapper who posted it. $49.99/mo or $499 lifetime.</span></div>' + cta('board_grid') + '</div>';
+      var slateBanner = '';
+      if (!o.embed && demoList.length) {
+        var slateLabel = (demoMeta && demoMeta.slate_label) || (demo && demo.day ? 'Completed game — ' + demo.day + ' (PT)' : 'Free completed-game demo');
+        var stot = (demoMeta && demoMeta.slate_totals) || { games: demoList.length, picks: base().length, accounts: heads(base()) };
+        slateBanner = '<div class="bb-slate-banner"><div><span class="bb-tag gold">' + (demoMeta && demoMeta.slate_is_yesterday ? 'Yesterday\u2019s Free Slate' : 'Free Completed Slate') + '</span><b>' + esc(slateLabel) + '</b><span>' + plural(stot.games, 'completed game') + ' · ' + plural(stot.picks, 'independently graded pick') + ' · ' + plural(stot.accounts, 'tracked handicapper') + ' · Every win, loss and push included. No signup required.</span></div></div>';
+      }
+      var demoCards = (o.embed ? shownDemos.slice(0, 1) : shownDemos).map(function (d) { return card({ k: d.picks[0].game, list: d.picks }, true, d); }).join('');
+      var liveCards = next.map(sealedCard).join('');
+      out = demoCards + liveCards;
+      return slateBanner + '<div class="bb-cards">' + out + '</div>' + (ok ? '' : '<p class="bb-note">Live games are being updated. The settled examples remain open in the meantime.</p>') +
+        (ok && !next.length ? '<div class="bb-empty"><h3>No upcoming picks are available right now</h3><p>Explore a finished game and see exactly how we track and grade public picks.</p>' + (demo ? '<button type="button" class="btn sm pro" data-act="game" data-id="' + esc(demo.picks[0].game) + '" data-k="emptyDemo">Explore a finished game free</button>' : '') + '</div>' : '') +
+        '<div class="bb-sell"><div><b>' + (ok ? plural(pub.totals.picks, 'live pick') + ' on ' + plural(pub.totals.games, 'game') + ' behind this board' : 'The live board is for members') + '</b><span>Every side, line, price and stake, with the independently graded record of the handicapper who posted it. $49.99/mo or $499 lifetime.</span></div>' + cta('board_grid', 'Unlock Picks & Records') + '</div>';
     }
     function sealedView() {
       var g = pub.games[S.sealed], t = teams(g.matchup), dm = demoList.find(function (d) { return d.league === g.league; }) || demo;
@@ -267,8 +285,10 @@
         rv = '<div class="bb-reveal"><div>' + (reveal ? '<b>' + esc(p0.away) + ' ' + curDemo.final[p0.away] + ', ' + esc(p0.home) + ' ' + curDemo.final[p0.home] + '. All picks: ' + wl(all) + '.</b><span>Handicappers who were up in ' + esc(lg) + ' went ' + wl(upl) + ' here. Those who were not went ' + wl(dn) + '. One game is not a track record, and past results do not predict the next one.</span>' :
           '<b>These are the picks as they stood before kickoff.</b><span>Records are from before the game. Sort, filter and open any row, then see how every pick was graded.</span>') + '</div><button type="button" class="btn sm" data-act="reveal" data-k="reveal" aria-pressed="' + S.reveal + '">' + (S.reveal ? 'Hide results' : 'Reveal the results') + '</button></div>';
       }
-      return back('All games') + headHtml + rv + '<p class="bb-cap">Handicappers on each side. Spread and moneyline count together, once per handicapper.</p><div class="bb-qs">' + q + '</div><div class="bb-mks">' + mk + '</div><div class="bb-tablebox">' + table() + '</div>' +
-        (dm ? '<div class="bb-sell"><div><b>This is one finished game. Members get this view for every upcoming game with a tracked pick.</b><span>$49.99 a month, or $499 once for lifetime. Cancel monthly any time.</span></div>' + cta('board_demo') + '</div>' : '');
+      var demoDate = dm ? new Intl.DateTimeFormat('en-US', { timeZone: ZONE, month: 'long', day: 'numeric', year: 'numeric' }).format(p0.start) : '';
+      var workedBox = dm ? '<div class="bb-worked"><div><span class="bb-tag gold">Why prices &amp; breakdowns matter</span><h3>Same handicapper. Two very different records.</h3><p>In a verified snapshot of <b>SnowsPicks</b>, the NBA record was <b>81&ndash;37 (+8.09u, +7.3% ROI)</b> across 118 picks, while MLB was <b>27&ndash;22 (&minus;4.99u, &minus;10.4% ROI)</b> across 49 picks. How can someone win 27 bets, lose 22 and still lose money? Open the individual wagers and see the prices — a win at short odds pays far less than a loss costs.</p></div><a class="btn sm ghost" href="' + esc(o.base || '') + 'cappers.html?q=SnowsPicks">Inspect SnowsPicks&rsquo; record &rarr;</a></div>' : '';
+      var closeBar = dm ? '<div class="bb-sell"><div><b>That was ' + esc(demoDate) + '&rsquo;s board. Imagine researching today&rsquo;s ' + (pub && pub.totals && pub.totals.games ? plural(pub.totals.games, 'upcoming game') : 'upcoming games') + ' before they start.</b><span>See who took each side before game time, plus every handicapper&rsquo;s full graded history and splits. $49.99/month or $499 once for lifetime.</span></div>' + cta('board_demo', 'Unlock Today\u2019s Live Board') + '</div>' : '';
+      return back('All games') + headHtml + rv + '<p class="bb-cap">Handicappers on each side. Spread and moneyline count together, once per handicapper.</p><div class="bb-qs">' + q + '</div><div class="bb-mks">' + mk + '</div><div class="bb-tablebox">' + table() + '</div>' + workedBox + closeBar;
     }
     function th(k, sort, act, cls) {
       var on = sort[0] === k;
@@ -296,11 +316,19 @@
     }
     function detail(p) {
       var a = p.all, r = p.r30, out = [];
-      if (a) out.push(['Overall record', plural(a.n, 'graded pick') + ' · ' + esc(a.rec) + ' · ' + signed(a.units) + 'u · ' + signed(a.roi, 1) + '% ROI']);
-      if (p.lg) out.push([esc(p.league) + ' record', esc(p.lg.rec) + ' · ' + plural(p.lg.n, 'graded pick')]);
+      if (a) out.push(['Overall record', plural(a.n, 'graded pick') + ' · ' + esc(a.rec) + ' · ' + signed(a.units) + 'u · ' + (a.roi == null ? 'ROI n/a' : signed(a.roi, 1) + '% ROI')]);
+      if (p.lg) out.push([esc(p.league) + ' record (before game)', esc(p.lg.rec) + ' · ' + plural(p.lg.n, 'graded pick') + (p.lg.priced != null ? ' (' + p.lg.priced + ' priced)' : '')]);
       if (a) out.push(['Last 30 days · all sports', r && r.picks ? plural(r.picks, 'graded pick') + ' · ' + r.w + '-' + r.l + (r.p ? '-' + r.p : '') + ' · ' + signed(r.net) + 'u' : 'No graded picks']);
-      out.push(['Posted', p.posted ? esc(when(p.posted, now)) : p.lead != null ? before(p.lead) : 'Not stated']);
-      return '<dl class="bb-detail">' + out.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl>' + who(p).replace('bb-who', 'bb-full').replace(/>[^<]*<\/a>$/, '>Open the full record</a>');
+      out.push(['Posted', p.posted ? esc(when(p.posted, now)) + (p.lead != null ? ' (' + before(p.lead) + ')' : '') : p.lead != null ? before(p.lead) : 'Not stated']);
+      var recentHtml = '';
+      if (p.recent && p.recent.length) {
+        recentHtml = '<div class="bb-recent-wagers"><b>Recent graded ' + esc(p.league) + ' wagers behind this record</b><ul>' + p.recent.map(function (rw) {
+          var cls = rw.r === 'W' ? 'pos' : rw.r === 'L' ? 'neg' : 'flat';
+          var resTxt = rw.r === 'W' ? 'Won' : rw.r === 'L' ? 'Lost' : 'Push';
+          return '<li><span class="dim">' + esc(rw.d) + '</span> <b>' + esc(rw.pk) + '</b> <span class="dim">(' + esc(rw.mk || '') + (rw.o != null ? ' · ' + odds(rw.o) : '') + ')</span> <span class="dim">' + esc(rw.m) + '</span> <b class="' + cls + '">' + resTxt + (rw.pl != null ? ' ' + signed(rw.pl) + 'u' : '') + '</b></li>';
+        }).join('') + '</ul></div>';
+      }
+      return '<dl class="bb-detail">' + out.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl>' + recentHtml + who(p).replace('bb-who', 'bb-full').replace(/>[^<]*<\/a>$/, '>Open complete tracked history &amp; breakdowns &rarr;</a>');
     }
 
     function people(list) {
@@ -384,11 +412,18 @@
       if (S.sealed != null || D.withheld) { tools.innerHTML = ''; return; }
       if (live && !g) out += chips('league', S.league, counted('league', function (p) { return p.league; }), 'All leagues');
       if (!g) out += dailyLeague();
-      if (!live && !g && S.tab === 'games' && pub && !o.embed) out += chips('league', S.league, pub.leagues.map(function (x) { return [x[0], x[0], x[1]]; }), 'All leagues') + '';
+      if (!live && !g && S.tab === 'games' && !o.embed) {
+        var lgCounts = {};
+        if (pub && Array.isArray(pub.leagues)) pub.leagues.forEach(function (x) { lgCounts[x[0]] = (lgCounts[x[0]] || 0) + x[1]; });
+        demoList.forEach(function (d) { if (d.league) lgCounts[d.league] = (lgCounts[d.league] || 0) + 1; });
+        var lgItems = Object.keys(lgCounts).sort(function (a, b) { return lgCounts[b] - lgCounts[a] || a.localeCompare(b); }).map(function (k) { return [k, k, lgCounts[k]]; });
+        if (lgItems.length > 1) out += chips('league', S.league, lgItems, 'All sports');
+      }
       if (live || g || S.tab !== 'games') {
         var sk = g ? { l: S.league } : null; if (g) S.league = '';
         out += '<div class="bb-row">' + (scope.some(function (p) { return p.src; }) ? chips('src', S.src, counted('src', function (p) { return p.src; }, scope), 'All sources') : '') +
           '<label class="bb-sel"><span>Wager</span><select data-act="wager" data-k="wager"><option value="">All wagers</option>' + counted('wager', function (p) { return p.wager; }, scope).map(function (x) { return '<option value="' + esc(x[0]) + '"' + (S.wager === x[0] ? ' selected' : '') + '>' + esc(x[0]) + ' (' + x[2] + ')</option>'; }).join('') + '</select></label>' +
+          (g ? '<button type="button" class="bb-pos-btn' + (S.posOnly ? ' on' : '') + '" data-act="posOnly" data-k="posOnly" aria-pressed="' + S.posOnly + '">Positive net units</button>' : '') +
           (S.tab === 'games' && !g ? '<label class="bb-sel"><span>Sort</span><select data-act="gsort" data-k="gsort">' + [['start', 'Start time'], ['picks', 'Most picks'], ['heads', 'Most handicappers']].map(function (x) { return '<option value="' + x[0] + '"' + (S.gsort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' : '') +
           '<label class="bb-search"><span class="sr">Search</span><input type="search" data-act="q" data-k="q" autocomplete="off" placeholder="' + (g ? 'Search handicapper or pick' : 'Search team, handicapper or pick') + '" value="' + esc(S.q) + '"></label></div>';
         if (sk) S.league = sk.l;
@@ -442,8 +477,9 @@
       league: function (id) { S.league = id; S.more = false; paint(); },
       src: function (id) { S.src = id; S.more = false; paint(); if (!live) stage('board_demo_use'); },
       side: function (id) { S.side = S.side === id ? '' : id; S.more = false; paint(); if (!live) stage('board_demo_use'); },
-      everyone: function () { S.side = S.wager = S.src = S.q = ''; paint(); },
-      clear: function () { S.league = S.wager = S.src = S.q = ''; paint(); },
+      posOnly: function () { S.posOnly = !S.posOnly; S.more = false; paint(); if (!live) stage('board_demo_use'); },
+      everyone: function () { S.side = S.wager = S.src = S.q = ''; S.posOnly = false; paint(); },
+      clear: function () { S.league = S.wager = S.src = S.q = ''; S.posOnly = false; paint(); },
       sort: function (id) { S.sort = S.sort[0] === id ? [id, -S.sort[1]] : [id, COLS[id][2]]; paint(); if (!live) stage('board_demo_use'); },
       lsort: function (id) { S.lsort = S.lsort[0] === id ? [id, -S.lsort[1]] : [id, COLS[id][2]]; paint(); },
       row: function (id) { S.open[id] = !S.open[id]; paint(); if (!live) stage('board_demo_use'); },

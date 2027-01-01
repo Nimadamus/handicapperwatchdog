@@ -35,26 +35,42 @@ def preview(board, baked_at, now=None):
     for p in board or ():
         if _stamp(p['start']) <= now:
             continue
-        by[(p['league'], p['matchup'], p['start'])] = by.get((p['league'], p['matchup'], p['start']), 0) + 1
+        k = (p['league'], p['matchup'], p['start'])
+        g = by.setdefault(k, {'picks': 0, 'accounts': set(), 'established': set()})
+        g['picks'] += 1
+        g['accounts'].add(p['id'])
+        if (p.get('cpicks') or 0) >= 100 or p.get('tier') == 'established':
+            g['established'].add(p['id'])
         accounts.add(p['id'])
     leagues = {}
-    for (league, _, _), n in by.items():
-        g = leagues.setdefault(league, [0, 0])
-        g[0] += 1
-        g[1] += n
+    for (league, _, _), g in by.items():
+        lg = leagues.setdefault(league, [0, 0])
+        lg[0] += 1
+        lg[1] += g['picks']
     games = sorted(by, key=lambda k: (_stamp(k[2]), k[0], k[1]))[:GAMES]
     return {'baked_at': baked_at if board else None,
-            'totals': {'picks': sum(by.values()), 'accounts': len(accounts), 'games': len(by)},
+            'totals': {'picks': sum(g['picks'] for g in by.values()), 'accounts': len(accounts), 'games': len(by)},
             'leagues': sorted(([k, v[0]] for k, v in leagues.items() if v[1] >= MIN_LEAGUE), key=lambda x: (-x[1], x[0])),
-            'games': [{'league': k[0], 'matchup': k[1], 'start': k[2], 'bucket': bucket(by[k])} for k in games]}
+            'games': [{'league': k[0], 'matchup': k[1], 'start': k[2], 'bucket': bucket(by[k]['picks']),
+                       'picks': by[k]['picks'], 'accounts': len(by[k]['accounts']),
+                       'established': len(by[k]['established'])} for k in games]}
 
 
-def write_data(here, site, board, baked_at, now=None):
+def write_data(here, site, board, baked_at, now=None, ledgers=None, index=None):
     out = preview(board, baked_at, now)
     os.makedirs(os.path.join(site, 'data'), exist_ok=True)
     with open(os.path.join(site, 'data', 'board-preview.json'), 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
-    shutil.copyfile(os.path.join(here, 'content', 'board-demo.json'), os.path.join(site, 'data', 'board-demo.json'))
+    demo_out = os.path.join(site, 'data', 'board-demo.json')
+    rolling = None
+    if ledgers and index:
+        from tools import make_board_demo
+        rolling = make_board_demo.build_rolling_slate(ledgers, index, now=now)
+    if rolling:
+        with open(demo_out, 'w', encoding='utf-8', newline='\n') as f:
+            json.dump(rolling, f, ensure_ascii=False, separators=(',', ':'))
+    else:
+        shutil.copyfile(os.path.join(here, 'content', 'board-demo.json'), demo_out)
     return out
 
 
@@ -91,14 +107,22 @@ def _when(iso, pt):
 
 
 def page(here, site, data, document, pt, schema):
-    with open(os.path.join(here, 'content', 'board-demo.json'), encoding='utf-8') as f:
+    demo_path = os.path.join(site, 'data', 'board-demo.json')
+    if not os.path.exists(demo_path):
+        demo_path = os.path.join(here, 'content', 'board-demo.json')
+    with open(demo_path, encoding='utf-8') as f:
         demo = json.load(f)
+    slate_intro = (
+        'Explore yesterday&rsquo;s completed games free below'
+        if demo.get('slate_is_yesterday')
+        else ('Explore the %s completed slate free below' % escape(demo['slate_date']) if demo.get('slate_date') else 'Explore a finished game free below')
+    )
     body = '''<script>try{if(localStorage.getItem('hwd_bb_member')==='1')document.documentElement.classList.add('bb-member')}catch(e){}</script>
 <div id="bbPublic">
 <p id="bbNotice" role="status" hidden></p>
-<div class="bb-hero"><div><h1>See who is on every game, and whether they win</h1>
-<p>Open the settled game below for free and reveal the results. With Pro, see upcoming picks beside each handicapper’s graded record and follow your favorites.</p></div>
-<div class="bb-buy"><a class="btn pro" data-offer="board_hero" href="pricing.html">Get Watchdog Pro</a><span><b>$49.99 a month.</b> Cancel any time.</span><span>Already a member? <a href="account.html?next=board">Sign in</a></span></div></div>
+<div class="bb-hero"><div><h1>See who the internet is betting on — and whether they actually win</h1>
+<p>%s: see both sides, inspect posted odds and check each handicapper&rsquo;s graded record before start time. Watchdog Pro unlocks today&rsquo;s upcoming picks before games start.</p></div>
+<div class="bb-buy"><a class="btn pro" data-offer="board_hero" href="pricing.html">Unlock Picks &amp; Records</a><span><b>$49.99/month</b> or <b>$499 once</b> for lifetime. Cancel anytime.</span><span>Already a member? <a href="account.html?next=board">Sign in</a></span></div></div>
 <div data-bb="page" data-base="">%s</div>
 <section class="bb-below" aria-label="About the board">
 <div><h2>Where the picks come from</h2><p>Picks are read from public posts on X, Covers, TheRX, Sportsbook Review, Reddit and Predictem, with the time each was posted. A pick is listed only while its game has not started.</p></div>
@@ -107,7 +131,7 @@ def page(here, site, data, document, pt, schema):
 </section></div>
 <section id="bbLive" aria-label="Your betting board"><h2>Betting board</h2><div id="bbWelcome" hidden></div><div id="bbBoard"><div class="bb-skel">Loading your board</div></div></section>
 <script src="pro.js"></script>
-<script src="betting-board.js"></script>''' % (_static(data, demo, pt),)
+<script src="betting-board.js"></script>''' % (slate_intro, _static(data, demo, pt),)
     html = document(0, 'betting-board.html', TITLE, DESC, URL, body)
     html = html.replace('</head>', '<link rel="stylesheet" href="betting-board.css">\n' + schema + '\n</head>', 1)
     with open(os.path.join(site, 'betting-board.html'), 'w', encoding='utf-8', newline='\n') as f:
