@@ -1538,7 +1538,12 @@ test('public counts: live totals with no side, market, price, stake or handicapp
   const d = await res.json();
   assert.deepEqual(Object.keys(d).sort(), ['baked_at', 'checked_at', 'games', 'leagues', 'totals']);
   assert.equal(d.totals.picks, 7); assert.equal(d.totals.accounts, 3); assert.deepEqual(d.leagues, [['NFL', d.totals.games]]);
-  for (const g of d.games) assert.deepEqual(Object.keys(g).sort(), ['bucket', 'league', 'matchup', 'start']);
+  for (const g of d.games) {
+    assert.deepEqual(Object.keys(g).sort(), ['accounts', 'bucket', 'established', 'league', 'matchup', 'picks', 'start']);
+    assert.equal(typeof g.accounts, 'number');
+    assert.equal(typeof g.established, 'number');
+    assert.equal(typeof g.picks, 'number');
+  }
   // ISO seconds and milliseconds can contain a mock betting line such as 3.5.
   // Validate timestamp fields strictly before checking the remaining data for leaks.
   const preview = JSON.stringify(d, (key, value) => {
