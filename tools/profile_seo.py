@@ -33,14 +33,19 @@ def mix(cid, slot, *parts, **kw):
 
 
 _CTX = {}
+_PLAT = {}
 
 
 def set_context(index):
-    """Tier medians over accounts with >= 20 graded picks (public index rows only)."""
+    """Tier and platform medians over accounts with >= 20 graded picks (public index rows only)."""
     by = {}
+    by_plat = {}
     for x in index:
-        if (x.get('picks') or 0) >= 20 and x.get('tier') and x.get('roi') is not None:
-            by.setdefault(x['tier'], []).append(x)
+        if (x.get('picks') or 0) >= 20 and x.get('roi') is not None:
+            if x.get('tier'):
+                by.setdefault(x['tier'], []).append(x)
+            if x.get('src'):
+                by_plat.setdefault(x['src'], []).append(x)
     def med(v):
         v = sorted(v)
         return v[len(v) // 2] if v else None
@@ -48,6 +53,10 @@ def set_context(index):
     for t, rows in by.items():
         _CTX[t] = {'n': len(rows), 'roi': med([x['roi'] for x in rows]), 'win': med([x['win_pct'] for x in rows if x.get('win_pct') is not None]),
                    'picks': med([x['picks'] for x in rows])}
+    _PLAT.clear()
+    for p, rows in by_plat.items():
+        _PLAT[p] = {'n': len(rows), 'roi': med([x['roi'] for x in rows]), 'up': sum(1 for x in rows if (x.get('units') or 0) > 0),
+                    'picks': med([x['picks'] for x in rows])}
 
 # Word level variation: each phrase is swapped per account and per occurrence (stable hash), always for an equal meaning.
 SYN = [
@@ -408,17 +417,48 @@ def extras(r, pub, name, f):
         fm.append(mix(cid, 'x7', ['Newest first, the last %(k)d graded results read %(s)s.', 'The most recent %(k)d results, newest first: %(s)s.', 'Reading back from the latest pick, the last %(k)d results are %(s)s.'],
                       ['That is %(w)d wins in %(k)d.', 'Wins make up %(w)d of those %(k)d.', '%(w)d of the %(k)d were wins.'], k=len(lr), s=' '.join(lr), w=wins))
     w = f['windows']
-    r90, r30 = w.get('r90') or {}, w.get('r30') or {}
+    r90, r30, r7 = w.get('r90') or {}, w.get('r30') or {}, w.get('r7') or {}
     if 20 <= r90.get('picks', 0) < n - 3 and r90.get('roi') is not None and roi is not None:
         d = r90['roi'] - roi
         verdict = 'running ahead of' if d >= 5 else 'running behind' if d <= -5 else 'close to'
         fm.append(mix(cid, 'x8', ['Over the last 90 days the account has run %(v)s its full record,', 'The 90 day view is %(v)s the lifetime figure,'],
                       ['%(r9)s ROI on %(n9)d graded picks (%(rc)s) against %(lr)s for all picks.', 'with %(r9)s from %(n9)d picks (%(rc)s) next to %(lr)s lifetime.'],
                       v=verdict, lr=sgn(roi, 1, '%'), r9=sgn(r90['roi'], 1, '%'), n9=r90['picks'], rc=rec(r90)))
+    elif r7.get('picks', 0) >= 5 and r30.get('picks', 0) >= 15 and r7.get('roi') is not None and r30.get('roi') is not None:
+        d = r7['roi'] - r30['roi']
+        pace = 'stronger than' if d >= 5 else 'weaker than' if d <= -5 else 'in line with'
+        fm.append(mix(cid, 'x8b', ['Short term form over the last 7 days (%(r7)s, %(n7)d picks, %(u7)s units)', 'Across the latest 7 day stretch (%(r7)s across %(n7)d graded picks, %(u7)s units)'],
+                      ['is %(p)s the 30 day pace of %(r30)s (%(u30)s units over %(n30)d picks).', 'tracks %(p)s the 30 day mark of %(r30)s (%(u30)s units on %(n30)d picks).'],
+                      r7=rec(r7), n7=r7['picks'], u7=sgn(r7.get('net')), p=pace, r30=rec(r30), u30=sgn(r30.get('net')), n30=r30['picks']))
+    led = [x for x in ((pub or {}).get('ledger') or []) if isinstance(x, dict) and x.get('r') in ('W', 'L', 'P')]
+    if len(led) >= 5:
+        lw = sum(1 for x in led if x['r'] == 'W')
+        ll = sum(1 for x in led if x['r'] == 'L')
+        lp = sum(1 for x in led if x['r'] == 'P')
+        lnet = sum(float(x.get('pl') or 0) for x in led)
+        lrec = '%d-%d%s' % (lw, ll, '-%d' % lp if lp else '')
+        lsports = []
+        for x in led:
+            sp = x.get('sp')
+            if sp and sp not in lsports:
+                lsports.append(sp)
+        priced = [x['o'] for x in led if isinstance(x.get('o'), (int, float))]
+        dogs = sum(1 for o in priced if o > 0)
+        favs = sum(1 for o in priced if o < 0)
+        sp_txt = ', '.join(lsports[:3]) if lsports else 'tracked leagues'
+        fm.append(mix(cid, 'x8c',
+                      ['Across the %(k)d most recent public graded picks shown on this page,', 'Looking at the latest %(k)d graded picks listed above,'],
+                      ['%(nm)s went %(rc)s for %(un)s units across %(sp)s.', 'the record is %(rc)s (%(un)s units) covering %(sp)s.'],
+                      k=len(led), nm=name, rc=lrec, un=sgn(lnet), sp=sp_txt))
+        if len(priced) >= 5:
+            fm.append(mix(cid, 'x8d',
+                          ['In that recent %(k)d pick slice,', 'Within those %(k)d priced picks,'],
+                          ['%(fv)d were favorites and %(dg)d were underdogs.', '%(dg)d carried plus money odds and %(fv)d were laid as favorites.'],
+                          k=len(priced), fv=favs, dg=dogs))
     if fm:
         out.append(' '.join(fm))
 
-    c = []  # tier comparison and peak/trough
+    c = []  # tier comparison, platform cohort, volatility and peak/trough
     cx = _CTX.get(r.get('tier') or '')
     if cx and cx['roi'] is not None and roi is not None and cx['n'] >= 10:
         d = roi - cx['roi']
@@ -426,8 +466,23 @@ def extras(r, pub, name, f):
                      ['the median ROI is %(m)s and this record sits %(g).1f points %(d)s it', "this account's %(r)s ROI is %(g).1f points %(d)s the tier median of %(m)s,"],
                      ['with %(p)d picks against a median sample of %(mp)d.', 'on a sample of %(p)d picks (tier median %(mp)d).'],
                      t=r['tier'], k=cx['n'], m=sgn(cx['roi'], 1, '%'), g=abs(d), d='above' if d >= 0 else 'below', r=sgn(roi, 1, '%'), p=n, mp=int(cx['picks'])))
-    cu, dt = (pub or {}).get('curve') or [], (pub or {}).get('curve_dates') or []
+    px = _PLAT.get(r.get('src') or '')
+    if px and px['roi'] is not None and roi is not None and px['n'] >= 10:
+        pd = roi - px['roi']
+        up_pct = round(100.0 * px['up'] / px['n'])
+        c.append(mix(cid, 'x9b',
+                     ['Among %(k)d tracked %(pl)s accounts with 20 or more picks,', 'On %(pl)s specifically (%(k)d accounts with 20 or more graded picks),'],
+                     ['%(up)d%% are ahead and the median ROI is %(m)s, putting %(nm)s %(g).1f points %(d)s the platform middle.',
+                      'the platform median ROI sits at %(m)s with %(up)d%% up money, leaving this record %(g).1f points %(d)s that mark.'],
+                     k=px['n'], pl=r['src'], up=up_pct, m=sgn(px['roi'], 1, '%'), nm=name, g=abs(pd), d='above' if pd >= 0 else 'below'))
     adv = f['adv']
+    if adv.get('volatility') is not None and adv.get('avg_stake'):
+        c.append(mix(cid, 'x9c',
+                     ['Per pick outcome volatility measures %(sd).2f units around an average risk of %(st).2f units,',
+                      'Standard deviation per graded pick is %(sd).2f units at an average stake of %(st).2f units,'],
+                     ['reflecting how widely individual results swing from pick to pick.', 'which sets the width of the 95%% confidence interval on ROI.'],
+                     sd=float(adv['volatility']), st=float(adv['avg_stake'])))
+    cu, dt = (pub or {}).get('curve') or [], (pub or {}).get('curve_dates') or []
     if len(cu) == n and len(dt) == n and adv.get('peak_units') is not None and abs(max(cu) - adv['peak_units']) < 0.02 and n >= 30:
         ip, it = cu.index(max(cu)), cu.index(min(cu))
         if day(dt[ip]) and day(dt[it]):

@@ -1314,12 +1314,18 @@ def _pending(meta):
     return '%s %s waiting on a result at the last snapshot. A pick waiting on a result is never counted in a record.' % (count, noun)
 
 
-def _itemlist(cappers, page_url, name):
+def _itemlist(cappers, page_url, name, link_ids=None):
+    from tools import capper_slugs
     rows = _established(cappers)
+    if link_ids is not None:
+        rows = [r for r in rows if r['id'] in link_ids] or rows
     items = []
     for i, r in enumerate(rows[:10], 1):
-        items.append({'@type': 'ListItem', 'position': i, 'name': '%s, %+.2f units, %d graded picks' % (
-            _who_long(r), float(r['units']), int(r.get('picks') or 0))})
+        entry = {'@type': 'ListItem', 'position': i, 'name': '%s, %+.2f units, %d graded picks' % (
+            _who_long(r), float(r['units']), int(r.get('picks') or 0))}
+        if r.get('profile') and (link_ids is None or r['id'] in link_ids):
+            entry['url'] = 'https://handicapperwatchdog.com/' + capper_slugs.path_of(r)
+        items.append(entry)
     data = {'@context': 'https://schema.org', '@type': 'ItemList', 'name': name, 'url': page_url, 'itemListElement': items}
     return '<script type="application/ld+json">%s</script>' % json.dumps(data, ensure_ascii=True).replace('<', '\\u003c')
 
@@ -1482,9 +1488,10 @@ def _write_sitemap(site, lastmod):
     if os.path.isdir(sport_dir):
         for name in sorted(os.listdir(sport_dir)):
             if name.endswith('.html'):
-                entries.append(('sports/' + name, 'https://handicapperwatchdog.com/sports/' + name, 'daily', '0.7'))
+                loc = 'https://handicapperwatchdog.com/sports/' if name == 'index.html' else 'https://handicapperwatchdog.com/sports/' + name
+                entries.append(('sports/' + name, loc, 'daily', '0.7'))
     for folder, freq, priority in (('reviews', 'weekly', '0.6'), ('sportsbooks', 'weekly', '0.6'), ('learn', 'weekly', '0.7'), ('research', 'daily', '0.7'),
-                                   ('handicappers', 'daily', '0.5')):
+                                   ('news', 'weekly', '0.7'), ('handicappers', 'daily', '0.5')):
         folder_dir = os.path.join(site, folder)
         if not os.path.isdir(folder_dir):
             continue
@@ -1493,8 +1500,8 @@ def _write_sitemap(site, lastmod):
             if name.endswith('.html') and os.path.isfile(path):
                 if folder == 'handicappers' and name != 'index.html' and not SEO_PREVIEW:  # HWD_PREVIEW_SEO lists the gated profiles (noindex ones are skipped below)
                     continue  # profile pages are templated records; only the directory goes in the sitemap
-                loc ='https://handicapperwatchdog.com/' + folder + '/' + name
-                if folder in ('reviews', 'sportsbooks', 'learn', 'research', 'handicappers') and name == 'index.html':
+                loc = 'https://handicapperwatchdog.com/' + folder + '/' + name
+                if folder in ('reviews', 'sportsbooks', 'learn', 'research', 'news', 'handicappers') and name == 'index.html':
                     loc = 'https://handicapperwatchdog.com/%s/' % folder
                 entries.append((folder + '/' + name, loc, freq, priority))
             elif (folder == 'sportsbooks' or folder == 'handicappers' and SEO_PREVIEW) and os.path.isfile(os.path.join(path, 'index.html')):
@@ -1702,6 +1709,7 @@ def _footer(depth):
         ('learn/what-bettors-say-about-handicappers.html', 'What bettors say'),
         ('handicappers/', 'Handicapper directory'),
         ('research/', 'Research'),
+        ('media.html', 'Media and citations'),
         ('luck-calculator.html', 'Lucky or good calculator'),
         ('the-board.html', 'The board'),
         ('how-we-grade.html', 'How we grade'),
@@ -1721,7 +1729,7 @@ def _footer(depth):
         'Held, duplicate and unreviewed picks are not counted.</p>'
         '%s'
         '<p>21+. Gambling problem? Call 1 800 GAMBLER.</p></div><div>%s</div></div></footer>'
-    ) % (('<p>Records by sport: %s</p>' % ' · '.join('<a href="%ssports/%s.html">%s</a>' % (prefix, s, _esc(n)) for s, n in FOOTER_SPORTS)) if FOOTER_SPORTS else '',
+    ) % (('<p>Records by sport: <a href="%ssports/">All sports</a> · %s</p>' % (prefix, ' · '.join('<a href="%ssports/%s.html">%s</a>' % (prefix, s, _esc(n)) for s, n in FOOTER_SPORTS))) if FOOTER_SPORTS else '',
          ''.join('<p><a href="%s%s">%s</a></p>' % (prefix, href, label) for href, label in links))
 
 
@@ -1895,6 +1903,17 @@ def _write_pending(site, meta):
     lock_row = ('<div class="lockrow"><i></i><i></i><i></i></div>')
     rows = lock_row * max(3, min(5, ready))
     url = 'https://handicapperwatchdog.com/pending-picks.html'
+    pending_faq = (
+        ('When does a pending pick enter a handicapper record?',
+         'Never while the game is still open. A pick is timestamped before the scheduled start, held in pending status until the final score is verified, and then graded as a win, loss or push.'),
+        ('Where do tracked pending picks come from?',
+         'Watchdog monitors public posts on X, Covers, Reddit, TheRX, Sportsbook Review and Predictem. Only straight bets posted publicly before game start qualify; private paid plays are not monitored.'),
+        ('Why are the live pending selections locked to Watchdog Pro?',
+         'Graded records, rankings, 7 and 30 day form and the 10 latest settled picks stay free on every profile. Watchdog Pro funds the live pre-game capture pipeline and opens active pending picks, full graded logs and breakdown splits.'),
+        ('Can a handicapper delete a losing pick after posting it?',
+         'No. Once a public post is captured before kickoff or tip-off, its timestamp, market and price are locked in the tracker. Deleting the original social post later does not erase the graded result.'),
+    )
+    faq_html = ''.join('<details class="faq"><summary>%s</summary><p>%s</p></details>' % (_esc(q), _esc(a)) for q, a in pending_faq)
     body = """<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Pending picks</span></nav>
 <div class="pagehead buyhead"><div><div class="eyebrow">Pending picks</div><h1>Picks waiting on a result</h1>
 <p class="muted">Picks posted in public by accounts we grade, on games that are not settled yet. The counts are free. The picks are in Watchdog Pro.</p></div></div>
@@ -1905,19 +1924,22 @@ def _write_pending(site, meta):
 <p class="lockcta"><a class="btn pro" id="pendingCta" data-offer="pending_main" href="pricing.html">Unlock Watchdog Pro</a> <span class="muted small">$49.99 a month, or $499 once for lifetime. Already a member? <a href="account.html">Sign in</a></span></p>
 <p><a href="betting-board.html">See the betting board with a settled game open</a></p>
 <p class="muted small">The bars above are placeholders and hold no pick data. %s</p></div></section>
-<section class="panel" style="margin-bottom:28px"><div class="pb prose"><h2>What happens to a pending pick</h2>
-<p>A pick counts only when it was posted before the game started. It stays out of the record until the final score is in, then it is graded as a win, a loss or a push. Losses stay in the record.</p>
-<p><a href="cappers.html">See the graded rankings</a> · <a href="how-we-grade.html">How a record is graded</a> · <a href="pricing.html">What Pro includes</a></p></div></section>
+<section class="panel" style="margin-bottom:18px"><div class="pb prose"><h2>How pre-game pending tracking works</h2>
+<p>A pick counts only when it was posted in public before the game started. It stays out of the record until the final score is in, then it is graded as a win, a loss or a push at the posted price (or a matched reference price when the post carried none). Losses stay on the record.</p>
+<p>Coverage spans NFL, NBA, MLB, NHL, college football, college basketball and other major leagues across six public platforms: X, Covers, Reddit, TheRX, Sportsbook Review and Predictem. Counts update automatically through the day as new posts are captured and completed games are settled.</p>
+<p><a href="cappers.html">See the graded rankings</a> · <a href="sports/">Records by sport</a> · <a href="how-we-grade.html">How a record is graded</a> · <a href="pricing.html">What Pro includes</a></p></div></section>
+<section class="panel edcard" style="margin-bottom:28px"><h2>Questions about pending picks</h2><div class="faqs">%s</div></section>
 <script src="pro.js"></script>
 <script src="ranked-pending.js"></script>
 <script>window.HWD&&HWD.ready.then(function(s){if(!s.pro||!s.signed_in)return;var a=document.getElementById('pendingCta');a.href='betting-board.html';a.textContent='Open the betting board';if(document.querySelector('script[src="ranked-pending.js"]'))document.querySelector('.lockpanel').hidden=true;});</script>""" % (
-        ''.join('<div class="kv"><b>%s</b><span>%s</span></div>' % t for t in tiles), _esc(status), rows, _esc(when))
+        ''.join('<div class="kv"><b>%s</b><span>%s</span></div>' % t for t in tiles), _esc(status), rows, _esc(when), faq_html)
     html = _document(0, 'pending-picks.html', 'Pending Picks From Tracked Handicappers | Watchdog',
                      'How many tracked handicapper picks are waiting on a result right now. Counts are free, and the picks open in Watchdog Pro.',
                      url, body)
     html = html.replace('</head>', _ld({'@context': 'https://schema.org', '@graph': [
         {'@type': 'WebPage', '@id': url + '#webpage', 'url': url, 'name': 'Pending Picks From Tracked Handicappers', 'publisher': publisher.ref()},
-        _crumb_ld('Pending picks', url)]}) + '\n</head>', 1)
+        _crumb_ld('Pending picks', url),
+        {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in pending_faq]}]}) + '\n</head>', 1)
     with open(os.path.join(site, 'pending-picks.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)
 
@@ -2075,7 +2097,7 @@ def _write_guides(site, meta, cappers):
             f.write(html)
 
 
-def _sport_table(cappers, sport):
+def _sport_table(cappers, sport, link_ids=None):
     rows = []
     for n, (units, r, raw) in enumerate(_sport_leaders(cappers, sport)[:_SPORT_PUBLIC_LIMIT], 1):
         picks = int(raw[0] or 0)
@@ -2084,7 +2106,7 @@ def _sport_table(cappers, sport):
         rec = raw[4] if len(raw) > 4 and isinstance(raw[4], str) and _REC.fullmatch(raw[4]) else ''
         win_html = 'n/a' if _num(win) is None else '%.1f%%' % float(win)
         rows.append('<tr><td class="l rk">%d</td><td class="l">%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
-            n, _cap_cell(r, '../'), f'{picks:,}', _esc(rec), win_html, _signed(units, 2), _signed(roi, 1, '%')))
+            n, _cap_cell(r, '../', link_ids=link_ids), f'{picks:,}', _esc(rec), win_html, _signed(units, 2), _signed(roi, 1, '%')))
     return ''.join(rows)
 
 
@@ -2138,7 +2160,7 @@ def _sport_analysis(cappers, sport):
     return '<section class="panel prose" style="margin-top:18px"><h2>What these %s records show</h2>%s</section>' % (_esc(sport), paras)
 
 
-def _sport_deep(cappers, sport, study):
+def _sport_deep(cappers, sport, study, link_ids=None):
     """Deeper sport page (30 Nov 2026): whole board context for the sport, the biggest samples, FAQ with FAQPage markup."""
     year = datetime.now(PT).year
     url = 'https://handicapperwatchdog.com/sports/%s.html' % _sport_slug(sport)
@@ -2171,7 +2193,7 @@ def _sport_deep(cappers, sport, study):
                  key=lambda x: -int(x[2][0]))[:8]
     if len(big) >= 4:
         trs = ''.join('<tr><td class="l">%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
-            _cap_cell(r, '../'), '{:,}'.format(int(raw[0])), _signed(u, 2), _signed(raw[2], 1, '%')) for u, r, raw in big)
+            _cap_cell(r, '../', link_ids=link_ids), '{:,}'.format(int(raw[0])), _signed(u, 2), _signed(raw[2], 1, '%')) for u, r, raw in big)
         out.append('<section class="panel"><div class="ph"><h2 style="font-size:18px">The biggest ' + _esc(sport) + ' samples</h2>'
                    '<span class="muted small">Most graded ' + _esc(sport) + ' picks, where luck explains the least</span></div>'
                    '<div class="tw"><table class="mini"><thead><tr><th class="l">Handicapper</th><th>Picks</th><th>Units</th><th>ROI</th></tr></thead><tbody>'
@@ -2192,20 +2214,38 @@ def _sport_deep(cappers, sport, study):
     faq.append(('How many %s picks before a record means anything?' % sport,
                 'Records under 100 picks swing widely on luck alone. This page lists accounts from %d picks, but treat anything under 100 as an early read '
                 'and weigh ROI on a large sample above a hot streak.' % _SPORT_MIN))
+    from tools import capper_slugs
+    graph = [
+        {'@type': 'CollectionPage', 'name': '%s Handicapper Records' % sport, 'url': url, 'publisher': publisher.ref(),
+         'isPartOf': {'@type': 'WebSite', 'name': 'Handicapper Watchdog', 'url': 'https://handicapperwatchdog.com/'}},
+        {'@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://handicapperwatchdog.com/'},
+            {'@type': 'ListItem', 'position': 2, 'name': 'Sports', 'item': 'https://handicapperwatchdog.com/sports/'},
+            {'@type': 'ListItem', 'position': 3, 'name': sport, 'item': url}]},
+    ]
+    if lead:
+        il = []
+        for idx_i, (u_i, r_i, raw_i) in enumerate(lead[:10], 1):
+            it = {'@type': 'ListItem', 'position': idx_i, 'name': '%s (%+.2f units, %d %s picks)' % (_who(r_i), u_i, int(raw_i[0] or 0), sport)}
+            if r_i.get('profile') and (link_ids is None or r_i['id'] in link_ids):
+                it['url'] = 'https://handicapperwatchdog.com/' + capper_slugs.path_of(r_i)
+            il.append(it)
+        graph.append({'@type': 'ItemList', 'name': 'Top %s handicappers by units' % sport, 'url': url, 'itemListElement': il})
     if faq:
         out.append('<section class="panel edcard"><h2>' + _esc(sport) + ' handicapper questions</h2><div class="prose">'
                    + ''.join('<h3 style="font-size:16px;margin:14px 0 4px">%s</h3><p>%s</p>' % (_esc(q), _esc(a)) for q, a in faq) + '</div></section>')
-        ld = json.dumps({'@context': 'https://schema.org', '@type': 'FAQPage', 'url': url, 'mainEntity': [
-            {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]}).replace('<', '\\u003c')
-        out.append('<script type="application/ld+json">' + ld + '</script>')
+        graph.append({'@type': 'FAQPage', 'url': url, 'mainEntity': [
+            {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in faq]})
+    ld = json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=True).replace('<', '\\u003c')
+    out.append('<script type="application/ld+json">' + ld + '</script>')
     others = [x for x in _sport_pages(cappers) if x != sport]
     if others:
-        out.append('<p class="muted small" style="margin:14px 0">Other sports: ' + ' &middot; '.join(
+        out.append('<p class="muted small" style="margin:14px 0">Other sports: <a href="./">All sports</a> &middot; ' + ' &middot; '.join(
             '<a href="%s.html">%s</a>' % (_sport_slug(x), _esc(x)) for x in others) + ' &middot; <a href="../research/">All research</a></p>')
     return '<div class="edstack" style="margin:18px 0">' + '\n'.join(out) + '</div>'
 
 
-def _sport_answer(cappers, sport, today=None):
+def _sport_answer(cappers, sport, today=None, link_ids=None):
     """Dated short answer at the top of a sport page. It names the units leader with 100 or more picks, so a short hot run
     (or one misread long price) cannot take the headline; the table below still ranks everyone."""
     lead = _sport_leaders(cappers, sport)
@@ -2214,7 +2254,7 @@ def _sport_answer(cappers, sport, today=None):
     d = today or datetime.now(PT).date()
     big = [x for x in lead if int(x[2][0]) >= 100]
     u, r, raw = (big or lead)[0]
-    who = '<a href="../handicappers/%s.html">%s</a>' % (r['id'], _esc(_who(r))) if r.get('profile') else _esc(_who(r))
+    who = '<a href="../handicappers/%s.html">%s</a>' % (r['id'], _esc(_who(r))) if r.get('profile') and (link_ids is None or r['id'] in link_ids) else _esc(_who(r))
     roi = ' (%+.1f%% ROI)' % float(raw[2]) if len(raw) > 2 and _num(raw[2]) is not None else ''
     nums = '%+.2f units on %s graded picks%s' % (u, f'{int(raw[0]):,}', roi)
     if big:
@@ -2226,20 +2266,26 @@ def _sport_answer(cappers, sport, today=None):
     return '<p class="sportanswer"><b>As of %s %d, %d:</b> %s</p>' % (d.strftime('%B'), d.day, d.year, text)
 
 
-def _write_sport_pages(site, cappers):
+def _write_sport_pages(site, cappers, link_ids=None):
     dest = os.path.join(site, 'sports')
     os.makedirs(dest, exist_ok=True)
-    keep = set()
+    keep = {'index.html'}
     study = sport_study(cappers)
-    for sport in _sport_pages(cappers):
+    study_by = {r['label']: r for r in study}
+    sports_list = _sport_pages(cappers)
+    year = datetime.now(PT).year
+    for sport in sports_list:
         slug = _sport_slug(sport)
         keep.add(slug + '.html')
         leaders = _sport_leaders(cappers, sport)
-        title = 'Top %s Handicappers %d: Graded Records Ranked by Units' % (sport, datetime.now(PT).year)
-        desc = ('Best %s handicappers ranked by units on independently graded public picks, %d or more %s picks each, '
-                'with how the whole board does in %s and the biggest samples.' % (sport, _SPORT_MIN, sport, sport))
+        title = 'Top %s Handicappers %d: Graded Records Ranked by Units' % (sport, year)
+        if len(title) > 65:
+            title = 'Top %s Handicappers %d: Graded Records | Watchdog' % (sport, year)
+        if len(title) > 65:
+            title = 'Top %s Handicappers %d | Watchdog' % (sport, year)
+        desc = ('Best %s handicappers ranked by units on independently graded public picks (%d+ picks), with board totals and largest samples.' % (sport, _SPORT_MIN))
         body = '''<div class="sportband s-%s" aria-hidden="true"></div>
-<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="../cappers.html">Rankings</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="./">Sports</a><span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>
 <div class="pagehead"><div><div class="eyebrow">%s records</div><h1>%s handicapper records</h1>
 <p class="muted">%d handicappers have at least %d graded %s picks. The table shows up to 25 %s leaders by net units. <a href="../how-we-grade.html">How records are graded</a>.</p>%s</div></div>
 <aside class="sportoffer" aria-label="Watchdog Pro"><p><b>What drove the record?</b> With Pro, filter by bet type, check the odds behind the results and follow accounts on your dashboard.</p>
@@ -2251,10 +2297,56 @@ def _write_sport_pages(site, cappers):
 <section class="proband" style="grid-template-columns:1fr auto"><div><span class="lock">Watchdog Pro</span><h2>Found an %s record worth following?</h2></div>
 <a class="btn pro" data-pro-entry data-offer="sport_table" href="../pricing.html">See watchlist plans</a></section>''' % (
             _sport_slug(sport), _esc(sport), _esc(sport), _esc(sport), len(leaders), _SPORT_MIN, _esc(sport), _esc(sport),
-            _sport_answer(cappers, sport), _sport_table(cappers, sport), _sport_analysis(cappers, sport), _sport_deep(cappers, sport, study), _esc(sport))
+            _sport_answer(cappers, sport, link_ids=link_ids), _sport_table(cappers, sport, link_ids=link_ids), _sport_analysis(cappers, sport), _sport_deep(cappers, sport, study, link_ids=link_ids), _esc(sport))
         html = _document(1, '', title, desc, 'https://handicapperwatchdog.com/sports/%s.html' % slug, body)
         with open(os.path.join(dest, slug + '.html'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(html)
+    # Hub page at /sports/ (prevents 404 on /sports/ and strengthens internal linking to every league page)
+    hub_url = 'https://handicapperwatchdog.com/sports/'
+    hub_cards = []
+    hub_rows = []
+    for sport in sports_list:
+        slug = _sport_slug(sport)
+        leaders = _sport_leaders(cappers, sport)
+        st = study_by.get(sport)
+        if st:
+            summary_txt = '%s graded picks, %.1f%% win rate, %+.1f%% ROI, %d accounts with %d+ picks.' % (
+                '{:,}'.format(st['n']), st['win'], st['roi'], len(leaders), _SPORT_MIN)
+            hub_rows.append('<tr><td class="l"><a href="%s.html"><b>%s</b></a></td><td>%s</td><td>%.1f%%</td><td>%s</td><td>%d</td></tr>' % (
+                slug, _esc(sport), '{:,}'.format(st['n']), st['win'], _signed(st['roi'], 1, '%'), len(leaders)))
+        else:
+            summary_txt = '%d handicappers with at least %d graded %s picks ranked by net units.' % (len(leaders), _SPORT_MIN, sport)
+            hub_rows.append('<tr><td class="l"><a href="%s.html"><b>%s</b></a></td><td>n/a</td><td>n/a</td><td>n/a</td><td>%d</td></tr>' % (
+                slug, _esc(sport), len(leaders)))
+        hub_cards.append('<a class="featcard" href="%s.html" style="text-decoration:none;color:inherit"><span class="arr" aria-hidden="true">&rarr;</span><p><b>%s handicapper records</b><br>%s</p></a>' % (
+            slug, _esc(sport), _esc(summary_txt)))
+    hub_ld = _ld({'@context': 'https://schema.org', '@graph': [
+        {'@type': 'CollectionPage', 'name': 'Handicapper Records by Sport', 'url': hub_url, 'publisher': publisher.ref(),
+         'isPartOf': {'@type': 'WebSite', 'name': 'Handicapper Watchdog', 'url': 'https://handicapperwatchdog.com/'}},
+        {'@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://handicapperwatchdog.com/'},
+            {'@type': 'ListItem', 'position': 2, 'name': 'Sports', 'item': hub_url}]},
+        {'@type': 'ItemList', 'name': 'Sports handicapper leaderboards', 'url': hub_url, 'itemListElement': [
+            {'@type': 'ListItem', 'position': i + 1, 'name': '%s handicapper records' % s,
+             'url': 'https://handicapperwatchdog.com/sports/%s.html' % _sport_slug(s)} for i, s in enumerate(sports_list)]}]})
+    hub_body = (
+        '<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><span aria-current="page">Sports</span></nav>\n'
+        '<div class="pagehead"><div><div class="eyebrow">Sports</div><h1>Handicapper records by sport</h1>\n'
+        '<p class="muted">Independently graded public pick leaderboards split by league. Every sport page lists accounts with at least %d graded picks in that sport, ranked by net units.</p></div></div>\n'
+        '<section class="featgrid" style="margin-bottom:18px">%s</section>\n'
+        '<section class="panel" style="margin-bottom:18px"><div class="ph"><h2 style="font-size:18px">Board totals by sport</h2></div>'
+        '<div class="tw"><table class="mini"><thead><tr><th class="l">Sport</th><th>Graded picks</th><th>Win %%</th><th>Board ROI</th><th>Qualified (%d+ picks)</th></tr></thead>'
+        '<tbody>%s</tbody></table></div></section>\n'
+        '<section class="panel edcard"><div class="prose"><h2>How to read sport leaderboards</h2>'
+        '<p>Public handicappers often post across several sports while making or losing money in only one. Checking league-specific results separates a specialist from a high-volume poster riding one hot week.</p>'
+        '<p>Compare whole-board returns in <a href="../research/sports.html">which sports handicappers win and lose money on</a>, review the <a href="../cappers.html">overall rankings</a>, or read <a href="../how-we-grade.html">how records are graded</a>.</p>'
+        '</div></section>\n%s'
+    ) % (_SPORT_MIN, ''.join(hub_cards), _SPORT_MIN, ''.join(hub_rows), hub_ld)
+    hub_html = _document(1, 'cappers.html', 'Handicapper Records by Sport: NFL, NBA, MLB, NHL | Watchdog',
+                         'Independently graded public sports handicapper leaderboards by league: NFL, NBA, MLB, NHL, NCAAF, NCAAB and soccer, ranked by units and ROI.',
+                         hub_url, hub_body)
+    with open(os.path.join(dest, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(hub_html)
     for name in os.listdir(dest):
         if name.endswith('.html') and name not in keep:
             os.remove(os.path.join(dest, name))
@@ -2338,10 +2430,14 @@ _RESEARCH_PICKS = (
 )
 
 
-def _research_paths(cappers, depth=1, kind='largest'):
+def _research_paths(cappers, depth=1, kind='largest', link_ids=None):
     """Pathways from a research page into profiles: each research page features a different slice of the board (20 Nov 2026)."""
     up = '../' * depth
     pool = [c for c in cappers if (c.get('picks') or 0) >= 100 and c.get('roi') is not None and c.get('profile') and not c.get('basic')]
+    if link_ids is not None:
+        idx_pool = [c for c in pool if c['id'] in link_ids]
+        if idx_pool:
+            pool = idx_pool
     big = [c for c in pool if c['picks'] >= 250] or pool
     order = {'largest': sorted(pool, key=lambda c: -c['picks']),
              'best': sorted(big, key=lambda c: -c['roi']),
@@ -2360,7 +2456,7 @@ def _research_paths(cappers, depth=1, kind='largest'):
             head, intro, cards, up, up)
 
 
-def _write_persist(site, meta, nice, org, cappers):
+def _write_persist(site, meta, nice, org, cappers, link_ids=None):
     """Do hot records stay hot? Each established record split in half by pick order; aggregate only, no ids."""
     pairs = [p for p in (meta.get('halves') or []) if isinstance(p, list) and len(p) == 2]
     if len(pairs) < 50:
@@ -2424,7 +2520,7 @@ def _write_persist(site, meta, nice, org, cappers):
         '<li><b>Uncertainty:</b> the 95% interval comes from 2,000 bootstrap resamples of the published pairs with a fixed seed, so anyone can reproduce it.</li>'
         '<li><b>Population:</b> accounts that post picks in public on the platforms Watchdog monitors. They are not a random sample of all bettors.</li>'
         '<li>Nothing here is betting advice.</li></ul></div></section>\n'
-        + _research_paths(cappers, kind='largest') +
+        + _research_paths(cappers, kind='largest', link_ids=link_ids) +
         '<section class="ctaband"><div><h2>See the long record, not the hot week</h2><p class="muted">The free rankings sort by sample size, units and ROI.</p></div><p><a class="btn" href="../cappers.html">Open the rankings</a> <a class="btn pro" href="../pricing.html">Watchdog Pro</a></p></section>\n'
         '</div>\n<p class="muted small">Updated ' + nice + '. 21+. Gambling problem? Call 1 800 GAMBLER.</p>\n'
         '<script type="application/ld+json">' + ldj + '</script>')
@@ -2554,7 +2650,9 @@ def _cid(i):
     return _esc(str(i)[:6].upper())
 
 
-def _plink(i, up='../'):
+def _plink(i, up='../', link_ids=None):
+    if link_ids is not None and i not in link_ids:
+        return _esc(_who(i))
     return '<a href="%shandicappers/%s.html">%s</a>' % (up, _esc(i), _esc(_who(i)))
 
 
@@ -2588,15 +2686,15 @@ def _mover_table(rows, cols):
             + '</tbody></table></div>')
 
 
-def _rank_moves(cur, old, n=5):
+def _rank_moves(cur, old, n=5, link_ids=None):
     moves = [m for m in _diff(cur, old) if m[3] and m[4] and m[3] != m[4]]
     ups = sorted(moves, key=lambda m: (m[3] - m[4], -m[2]))[:n]
     downs = sorted(moves, key=lambda m: (m[4] - m[3], m[2]))[:n]
-    fmt = lambda m: [_plink(m[0]), '%d to %d' % (m[4], m[3]), '{:,}'.format(m[1]), _sg(m[2])]
+    fmt = lambda m: [_plink(m[0], link_ids=link_ids), '%d to %d' % (m[4], m[3]), '{:,}'.format(m[1]), _sg(m[2])]
     return [fmt(m) for m in ups if m[3] < m[4]], [fmt(m) for m in downs if m[3] > m[4]]
 
 
-def _write_today(site, meta, cappers):
+def _write_today(site, meta, cappers, link_ids=None):
     """research/today.html: what changed on the board, rebuilt at every site update from real graded data."""
     snaps, man, now = _snapshots(site, meta, cappers)
     today = now.date().isoformat()
@@ -2608,6 +2706,7 @@ def _write_today(site, meta, cappers):
     stamp = now.strftime('%I:%M %p').lstrip('0') + (' PST' if now.utcoffset() == timedelta(hours=-8) else ' PDT')
     est = _established(cappers)
     rows = {r['id']: r for r in _public(cappers)}
+    pl = lambda cid: _plink(cid, link_ids=link_ids)
     sec = []
     # 1. since yesterday's close
     if yday:
@@ -2624,15 +2723,15 @@ def _write_today(site, meta, cappers):
             '<div class="kpi"><b>' + '{:,}'.format(len(active) + len(new_accts)) + '</b><span>Accounts with new grades</span></div>'
             '<div class="kpi"><b>' + _sg(crowd) + '</b><span>Units, all those picks combined</span></div>'
             '<div class="kpi"><b>' + '{:,}'.format(len(new_accts)) + '</b><span>New accounts on the board</span></div></div>'
-            + _mover_table([[_plink(m[0]), '{:,}'.format(m[1]), _sg(m[2]), '{:,}'.format(cur[m[0]][0])] for m in top_new],
+            + _mover_table([[pl(m[0]), '{:,}'.format(m[1]), _sg(m[2]), '{:,}'.format(cur[m[0]][0])] for m in top_new],
                            ['Most picks graded today', 'New picks', 'Units today', 'Record size'])
             + '<p class="muted small" style="margin:10px 0 0">One day of results is noise. These tables show activity, not skill.</p></section>')
-        ups, downs = _rank_moves(cur, snaps[yday])
+        ups, downs = _rank_moves(cur, snaps[yday], link_ids=link_ids)
         if ups or downs:
             sec.append('<section class="panel"><div class="ph"><h2 style="font-size:18px">Biggest ranking moves today</h2><span class="muted small">Established records, ranked by units</span></div>'
                        '<div class="g2" style="gap:12px">' + _mover_table(ups, ['Climbed', 'Rank', 'New picks', 'Units']) + _mover_table(downs, ['Dropped', 'Rank', 'New picks', 'Units']) + '</div></section>')
     if week:
-        ups, downs = _rank_moves(cur, snaps[week])
+        ups, downs = _rank_moves(cur, snaps[week], link_ids=link_ids)
         if ups or downs:
             sec.append('<section class="panel"><div class="ph"><h2 style="font-size:18px">Biggest ranking moves this week</h2><span class="muted small">Since ' + datetime.fromisoformat(week).strftime('%b %d').replace(' 0', ' ') + '</span></div>'
                        '<div class="g2" style="gap:12px">' + _mover_table(ups, ['Climbed', 'Rank', 'New picks', 'Units']) + _mover_table(downs, ['Dropped', 'Rank', 'New picks', 'Units']) + '</div></section>')
@@ -2641,7 +2740,7 @@ def _write_today(site, meta, cappers):
     if r7:
         best = sorted(r7, key=lambda x: -x[1]['net'])[:5]
         worst = sorted(r7, key=lambda x: x[1]['net'])[:5]
-        f7 = lambda x: [_plink(x[0]['id']), '{:,}'.format(x[1]['picks']), _sg(x[1]['net']), _sg(x[0]['units'])]
+        f7 = lambda x: [pl(x[0]['id']), '{:,}'.format(x[1]['picks']), _sg(x[1]['net']), _sg(x[0]['units'])]
         sec.append('<section class="panel"><div class="ph"><h2 style="font-size:18px">Biggest seven day swings</h2><span class="muted small">Established records, 10 or more picks in the last 7 days of verified history</span></div>'
                    '<div class="g2" style="gap:12px">' + _mover_table([f7(x) for x in best], ['Best week', 'Picks', '7 day units', 'Lifetime units'])
                    + _mover_table([f7(x) for x in worst], ['Worst week', 'Picks', '7 day units', 'Lifetime units']) + '</div>'
@@ -2656,7 +2755,7 @@ def _write_today(site, meta, cappers):
             w, l = int(r.get('w') or 0), int(r.get('l') or 0)
             p = w / (w + l) if w + l else 0.5
             e = _streak_chance(w + l, p if sign > 0 else 1 - p, k)
-            out.append([_plink(r['id']), ('W' if sign > 0 else 'L') + str(k), '{:,}'.format(r['picks']), '%.1f%%' % (r.get('win_pct') or 0),
+            out.append([pl(r['id']), ('W' if sign > 0 else 'L') + str(k), '{:,}'.format(r['picks']), '%.1f%%' % (r.get('win_pct') or 0),
                         'about %s' % ('%.1f' % e if e < 10 else '%d' % round(e)) if e is not None else 'n/a'])
         return out
     hot, cold = streak_rows(1), streak_rows(-1)
@@ -2671,7 +2770,7 @@ def _write_today(site, meta, cappers):
     busy = sorted((r for r in est if isinstance(r.get('r7'), dict) and r['r7'].get('picks')), key=lambda r: -r['r7']['picks'])[:8]
     sec.append('<section class="panel"><div class="ph"><h2 style="font-size:18px">Most active established accounts</h2><span class="muted small">'
                + '{:,}'.format(len(recent)) + ' established records had a graded game since ' + datetime.fromisoformat(cut).strftime('%A') + '</span></div>'
-               + _mover_table([[_plink(r['id']), '{:,}'.format(r['r7']['picks']), _sg(r['r7']['net']), '{:,}'.format(r['picks']), _sg(r['units']), '%+.1f%%' % r['roi']] for r in busy],
+               + _mover_table([[pl(r['id']), '{:,}'.format(r['r7']['picks']), _sg(r['r7']['net']), '{:,}'.format(r['picks']), _sg(r['units']), '%+.1f%%' % r['roi']] for r in busy],
                               ['Account', 'Picks last 7 days', '7 day units', 'Graded picks', 'Lifetime units', 'Lifetime ROI']) + '</section>')
     # 5. by league
     lg = []
@@ -2696,7 +2795,7 @@ def _write_today(site, meta, cappers):
         more = (' <a href="../sports/%s.html">%s research</a>' % (_sport_slug(sport), sport)) if os.path.isfile(page) else ''
         lg.append('<div class="featcard" style="grid-template-columns:1fr"><p><b>' + sport + '</b><br>' + '{:,}'.format(len(pool)) + ' accounts with 50 or more ' + sport + ' picks; '
                   + '%d%%' % round(100 * up / len(pool)) + ' are up in ' + sport + '.' + day + ' Leaders by units: '
-                  + ', '.join('%s (%s, %s picks)' % (_plink(r['id']), _sg(v[1]), '{:,}'.format(int(v[0]))) for r, v in lead) + '.' + more + '</p></div>')
+                  + ', '.join('%s (%s, %s picks)' % (pl(r['id']), _sg(v[1]), '{:,}'.format(int(v[0]))) for r, v in lead) + '.' + more + '</p></div>')
     if lg:
         sec.append('<section class="panel edcard"><h2>By league</h2><div class="featgrid" style="margin-top:10px">' + ''.join(lg) + '</div></section>')
     # the top of the page: four verified figures and one plain sentence
@@ -2708,7 +2807,7 @@ def _write_today(site, meta, cappers):
     if r7:
         b0 = best[0]
         lead_bits.append('The best week on the board: %s, %s units on %d picks, on a lifetime record of %s units.' % (
-            _plink(b0[0]['id']), _sg(b0[1]['net']), b0[1]['picks'], _sg(b0[0]['units'])))
+            pl(b0[0]['id']), _sg(b0[1]['net']), b0[1]['picks'], _sg(b0[0]['units'])))
     if hot:
         lead_bits.append('The longest active win streak is %s straight wins by %s. By chance alone, a record that size at that win rate would produce a run that long %s.' % (
             hot[0][1][1:], hot[0][0], hot[0][4] + ' time' + ('' if hot[0][4] in ('about 1', 'about 1.0') else 's')))
@@ -2888,7 +2987,7 @@ def _svg_roi(rows, aria='Return on investment by price band', W=640, left=128):
     return ''.join(g)
 
 
-def _write_odds_report(site, meta, nice, org, cappers):
+def _write_odds_report(site, meta, nice, org, cappers, link_ids=None):
     """Research: how the price a handicapper takes decides whether a win rate makes money. Aggregates only."""
     od = meta.get('odds_study') or {}
     bands = od.get('bands') or {}
@@ -2955,7 +3054,7 @@ def _write_odds_report(site, meta, nice, org, cappers):
         '<li>Price bands use the posted American odds, or the reference price when the post had none. Picks with no price at all, and prices between minus 100 and plus 100, are left out.</li>'
         + ('<li>Picks priced at plus 250 or longer (' + '{:,}'.format(tail['n']) + ' picks) are left out of the charts. An audit on November 3, 2026 compared every price of plus 150 or longer with the market price when it was posted and with the original post: 278 picks whose stored price did not match the bet (mostly player props, futures and combined bets read as a team moneyline) are now held out of every public record until reviewed, with their original posts and grades preserved. Many remaining long shots are in leagues with no market price to check against, so the band stays out until that check is complete.</li>' if tail else '')
         + '<li>These are accounts that post in public on the platforms Watchdog monitors, not all bettors. Results describe the past. They are not a prediction or betting advice.</li></ul></div></section>\n'
-        + _research_paths(cappers, kind='worst') +
+        + _research_paths(cappers, kind='worst', link_ids=link_ids) +
         '</div>\n<p class="muted small">Updated ' + nice + '. 21+. Gambling problem? Call 1 800 GAMBLER.</p>\n'
         '<script type="application/ld+json">' + ldj + '</script>')
     with open(os.path.join(site, 'research', 'odds-and-profit.html'), 'w', encoding='utf-8', newline='\n') as f:
@@ -2998,7 +3097,7 @@ def sport_study(cappers):
     return rows
 
 
-def _write_sport_report(site, meta, nice, org, cappers):
+def _write_sport_report(site, meta, nice, org, cappers, link_ids=None):
     """Research: which sports public handicappers make or lose money on. Aggregates only, no account named."""
     rows = sport_study(cappers)
     main = [r for r in rows if not r.get('other')]
@@ -3048,12 +3147,12 @@ def _write_sport_report(site, meta, nice, org, cappers):
         '<li>Picks were posted in public before the start and graded on the final score at the posted price, or a reference price when the post had none, one unit risked. ROI is units won divided by wins plus losses. Pushes are left out of win rates.</li>'
         '<li>Sports with fewer than 1,000 decided picks are combined as other leagues and left out of the chart.</li>'
         '<li>These are accounts that post in public on the platforms Watchdog monitors, not all bettors. Results describe the past. They are not a prediction or betting advice.</li></ul></div></section>\n'
-        + _research_paths(cappers, kind='largest') +
+        + _research_paths(cappers, kind='largest', link_ids=link_ids) +
         '</div>\n<p class="muted small">Updated ' + nice + '. 21+. Gambling problem? Call 1 800 GAMBLER.</p>\n'
         '<script type="application/ld+json">' + ldj + '</script>')
     with open(os.path.join(site, 'research', 'sports.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(_document(1, 'research/', 'Which Sports Do Handicappers Lose Money On? Results by Sport | Handicapper Watchdog',
-                          'Public handicapper results by sport: %s graded picks totaled for NFL, college football, NBA, NHL, MLB and college basketball, with ROI and the share of accounts up.' % '{:,}'.format(total),
+                          'Public handicapper results by sport: %s graded picks across NFL, NCAAF, NBA, NHL, MLB and NCAAB with ROI and share of accounts up.' % '{:,}'.format(total),
                           url, body))
     return True
 
@@ -3084,7 +3183,7 @@ def _luck_study(cappers):
     return {'mu': 100 * mu, 'band': band, 'est': len(est), 'above': len(above), 'below': len(below)}
 
 
-def _write_research(site, meta, cappers):
+def _write_research(site, meta, cappers, link_ids=None):
     """Original research rebuilt from the live board at every build, so every number is current and recountable."""
     st = _research_stats(cappers)
     if not st['rows']:
@@ -3130,7 +3229,7 @@ def _write_research(site, meta, cappers):
         '<li>A pick counts only if it was posted in public before the game started, graded against the final score at the odds posted. Held, duplicate and unreviewed picks are excluded.</li>'
         '<li>These are accounts that post picks in public on the platforms Watchdog monitors. They are not a random sample of all bettors, and accounts that stop posting keep their record in the data.</li>'
         '<li>Past results are not predictions. Nothing here is betting advice.</li></ul></div></section>\n'
-        + _research_paths(cappers, kind='busiest') +
+        + _research_paths(cappers, kind='busiest', link_ids=link_ids) +
         '<section class="ctaband"><div><h2>Check a record yourself</h2><p class="muted">Sort the free rankings by sample size, units and ROI.</p></div><p><a class="btn" href="../cappers.html">Open the rankings</a> <a class="btn pro" href="../pricing.html">Watchdog Pro</a></p></section>\n'
         '</div>\n<p class="muted small">Updated ' + nice + '. 21+. Gambling problem? Call 1 800 GAMBLER.</p>\n'
         '<script type="application/ld+json">' + ldj + '</script>')
@@ -3155,10 +3254,10 @@ def _write_research(site, meta, cappers):
     desc = 'How ROI spreads by sample size across %s independently graded handicapper accounts. Short records swing wildly. Updated from live data.' % '{:,}'.format(st['rows'])
     with open(os.path.join(folder, 'roi-and-sample-size.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(_document(1, 'research/', title, desc, url, body))
-    persisted = _write_persist(site, meta, nice, org, cappers)
-    man = _write_today(site, meta, cappers)
-    odds_ok = _write_odds_report(site, meta, nice, org, cappers)
-    sports_ok = _write_sport_report(site, meta, nice, org, cappers)
+    persisted = _write_persist(site, meta, nice, org, cappers, link_ids=link_ids)
+    man = _write_today(site, meta, cappers, link_ids=link_ids)
+    odds_ok = _write_odds_report(site, meta, nice, org, cappers, link_ids=link_ids)
+    sports_ok = _write_sport_report(site, meta, nice, org, cappers, link_ids=link_ids)
     weeks = sorted(man.get('weekly') or [], reverse=True)
     # RESEARCH_STATIC_1205: four dated research pages (Dec 5 2026 snapshot, method and limits on each page) shipped as files
     _rs = os.path.join(HERE, 'research_static')
@@ -3178,15 +3277,49 @@ def _write_research(site, meta, cappers):
                     out.write(html)
             else:
                 shutil.copy(src, dst)
-    tools_body = '''<div id="lab"><div class="eyebrow">Watchdog research</div>
+    tools_url = 'https://handicapperwatchdog.com/research/tools.html'
+    tools_faq = (
+        ('How do I calculate break-even win rate from American odds?',
+         'For negative American odds such as -110, divide the absolute odds by the odds plus 100 (110 / 210 = 52.38%). For positive odds such as +150, divide 100 by the odds plus 100 (100 / 250 = 40.0%).'),
+        ('How much do I need to bet to cover a pick service subscription fee?',
+         'Divide the monthly subscription fee by expected monthly profit in units. For example, a $100 monthly fee requires +2.0 units of net profit at $50 per unit just to break even before any edge of your own.'),
+        ('Why does a small winning sample not prove a handicapper has an edge?',
+         'At standard -110 pricing, binomial variance easily swings a 50 or 100 pick record by double digits in ROI. Check the 95% confidence interval and p-value before treating a short streak as skill.'),
+    )
+    tools_ld = _ld({'@context': 'https://schema.org', '@graph': [
+        {'@type': 'WebApplication', '@id': tools_url + '#app', 'name': 'Betting Research Tools', 'url': tools_url,
+         'description': 'Interactive sports betting calculators for implied probability, expected value, risk and drawdowns, sample size evidence and subscription fee break-even math.',
+         'applicationCategory': 'UtilitiesApplication', 'operatingSystem': 'Any', 'isAccessibleForFree': True,
+         'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'publisher': org},
+        {'@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://handicapperwatchdog.com/'},
+            {'@type': 'ListItem', 'position': 2, 'name': 'Research', 'item': 'https://handicapperwatchdog.com/research/'},
+            {'@type': 'ListItem', 'position': 3, 'name': 'Betting research tools', 'item': tools_url}]},
+        {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in tools_faq]}]})
+    tools_body = '''<nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span aria-hidden="true">/</span><a href="./">Research</a><span aria-hidden="true">/</span><span aria-current="page">Research tools</span></nav>
+<div id="lab"><div class="eyebrow">Watchdog research</div>
 <h1>Betting research tools</h1>
-<p class="muted">Explore prices, fees and risk. Examples are hypothetical. You can lose your entire stake.</p>
+<p class="muted">Interactive calculators to test prices, expected value, drawdowns, sample sizes and pick subscription fees. All examples are hypothetical. You can lose your entire stake.</p>
 <nav aria-label="Research tools"></nav><section aria-label="Selected tool"></section>
-<noscript>Enable JavaScript to calculate results. <a href="../learn/">Read the guides</a></noscript>
-</div><script src="../research_math.js"></script><script src="../research_tools.js"></script>'''
+<noscript><p>Enable JavaScript to run the interactive calculators above, or use the formulas and guides below. <a href="../learn/">Read all betting guides</a>.</p></noscript>
+</div>
+<div class="edstack" style="margin-top:24px">
+<section class="panel edcard" id="fees"><h2>What each calculator checks</h2><div class="prose">
+<ul>
+<li><b>Odds and break-even win rate:</b> Convert American, decimal and fractional odds into implied win probability and sportsbook hold (vig). Standard -110 lines on both sides carry a 4.55% hold and require a 52.38% win rate to break even. See <a href="../learn/break-even-win-rate.html">break-even win rate math</a>.</li>
+<li><b>Expected value (EV):</b> Compare your estimated win probability against the posted price to see whether a wager has positive or negative long-run expectation per unit risked.</li>
+<li><b>Variance, risk and drawdowns:</b> Even a genuinely profitable bettor experiences extended losing runs. Model expected peak-to-trough swings across a season before choosing a unit size. See <a href="../learn/variance-and-risk.html">how a winning record can hide a painful drawdown</a>.</li>
+<li><b>Sample size and statistical evidence:</b> Test whether a claimed win-loss record sits inside what random coin flips produce at 95% confidence, or open our standalone <a href="../luck-calculator.html">lucky or good calculator</a>.</li>
+<li><b>Subscription fee break-even (#fees):</b> Add a monthly pick service fee onto your real betting volume and unit size to see the true ROI needed just to pay back the subscription before earning a dollar. Compare real fee math in our <a href="state-of-sports-handicapping-2027.html">2027 State of Sports Handicapping study</a> and <a href="../reviews/compare-paid-pick-services.html">paid pick service comparison</a>.</li>
+</ul>
+<p>Looking for live graded numbers instead of hypotheticals? Explore the <a href="../cappers.html">established handicapper rankings</a>, <a href="roi-and-sample-size.html">ROI and sample size study</a>, <a href="favorites-vs-underdogs.html">favorites vs underdogs data</a> and <a href="../learn/sportsbook-restrictions.html">sportsbook limits guide</a>.</p>
+</div></section>
+<section class="panel edcard"><h2>Common questions</h2><div class="faqs">''' + ''.join(
+        '<details class="faq"><summary>%s</summary><p>%s</p></details>' % (_esc(q), _esc(a)) for q, a in tools_faq) + '''</div></section>
+</div>''' + tools_ld + '''<script src="../research_math.js"></script><script src="../research_tools.js"></script>'''
     tools_page = _document(1, 'research/', 'Betting Research Tools | Handicapper Watchdog',
-                           'Compare prices, historical records, expected value, risk, drawdowns, statistical evidence and subscription fees.',
-                           'https://handicapperwatchdog.com/research/tools.html', tools_body)
+                           'Interactive calculators to test betting odds, expected value, drawdowns, statistical sample sizes and pick subscription fee break-even math.',
+                           tools_url, tools_body)
     tools_page = tools_page.replace('</head>', '<link rel="stylesheet" href="../research_tools.css"></head>')
     with open(os.path.join(folder, 'tools.html'), 'w', encoding='utf-8') as f:
         f.write(tools_page)
@@ -3328,8 +3461,12 @@ def _write_learn(site, meta, cappers):
 <section class="featgrid" style="margin-bottom:18px">%s</section>
 <p class="muted small">Also read: <a href="../how-we-grade.html">How we grade</a> · <a href="../the-board.html">How many handicappers are up</a> · <a href="../reviews/">Handicapper reviews</a> · <a href="../sportsbooks/">Sportsbook research</a></p>
 %s''' % (_esc(hub['h1']), _esc(fill(hub['dek'])), cards, ld({
-        '@context': 'https://schema.org', '@type': 'CollectionPage', 'name': 'Handicapper Watchdog guides', 'url': base,
-        'hasPart': [{'@type': 'Article', 'headline': fill(a['h1']), 'url': base + a['slug'] + '.html'} for a in arts]}))
+        '@context': 'https://schema.org', '@graph': [
+            {'@type': 'CollectionPage', 'name': 'Handicapper Watchdog guides', 'url': base, 'publisher': org,
+             'hasPart': [{'@type': 'Article', 'headline': fill(a['h1']), 'url': base + a['slug'] + '.html'} for a in arts]},
+            {'@type': 'BreadcrumbList', 'itemListElement': [
+                {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://handicapperwatchdog.com/'},
+                {'@type': 'ListItem', 'position': 2, 'name': 'Guides', 'item': base}]}]}))
     body = body.replace('<section class="featgrid"', tasks + '<h2>All guides</h2><section class="featgrid"', 1)
     html = _document(1, 'learn/', hub['title'], fill(hub['description']), base, body)
     with open(os.path.join(folder, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
@@ -3980,7 +4117,7 @@ def _write_sportsbook_pages(site, written):
         '<p>Source numbers open the corresponding entry in each review. Regulatory lists establish only the named jurisdiction. A published processing window is a policy statement. Consumer checkpoints are Watchdog advice.</p>'
         '<p>No operator pays for a higher score. A later sponsorship would be labeled on the page and would not move these weights. There is no referral link in this edition. Promotions are quoted only when the operator\'s own terms were read on the check date, and they are the operator\'s offer, not Watchdog\'s.</p>'
         '<p>This is separate from the <a href="../../reviews/how-we-rate.html">handicapper rating</a>, and from <a href="../../how-we-grade.html">how a handicapper record is graded</a>. A book is not a handicapper. The handicapper pages stay unrated for their own reasons.</p>'
-        '<p><a href="../">Sportsbook research</a> · <a href="../comparison/">Compare the books</a> · <a href="../../reviews/">Handicapper reviews</a> · <a href="../../cappers.html">Rankings</a></p>'
+        '<p><a href="../">Sportsbook research</a> · <a href="../comparison/">Compare the books</a> · <a href="../espn-bet/">ESPN BET status</a> · <a href="../../learn/sportsbook-restrictions.html">Sportsbook restrictions guide</a> · <a href="../../learn/consumer-disputes.html">Documenting a dispute</a> · <a href="../../reviews/">Handicapper reviews</a> · <a href="../../cappers.html">Rankings</a></p>'
         '</div></section>'
     ) % (_esc(checked), weight_rows)
     save('how-we-score',
@@ -4348,14 +4485,14 @@ def stamp_public_pages(site):
         'index.html': {
             'coverage': _home_coverage(cappers), 'live': _live(meta), 'board': _ranked(cappers, RANK_FIRST, link_ids=home_link_ids), 'sports': _sports(cappers),
             'reality': _reality(meta, cappers), 'pending': _esc(_pending(meta)),
-            'jsonld': _itemlist(cappers, 'https://handicapperwatchdog.com/', 'Top established handicappers by units'),
+            'jsonld': _itemlist(cappers, 'https://handicapperwatchdog.com/', 'Top established handicappers by units', link_ids=home_link_ids),
             'top': _home_top(cappers, link_ids=home_link_ids), 'books': _home_books(), 'bookdate': _home_book_date(), 'recent': _home_reviews(), 'stats': _home_stats(meta, cappers),
             'top3': _home_top3(cappers, link_ids=home_link_ids), 'books3': _home_books3(), 'bookchk': _home_book_date().strip().rstrip('.'), 'sportbar': _home_sportbar(cappers),
         },
         'cappers.html': {
-            'fresh': _fresh(meta), 'rows': _ranked(cappers, 100000), 'pending': _esc(_pending(meta)),
+            'fresh': _fresh(meta), 'rows': _ranked(cappers, 100000, link_ids=home_link_ids), 'pending': _esc(_pending(meta)),
             'sportnav': _sport_nav(cappers), 'alerts': _rank_alerts(),
-            'jsonld': _itemlist(cappers, 'https://handicapperwatchdog.com/cappers.html', 'Established handicapper rankings'),
+            'jsonld': _itemlist(cappers, 'https://handicapperwatchdog.com/cappers.html', 'Established handicapper rankings', link_ids=home_link_ids),
         },
     }
     for filename, slots in pages.items():
@@ -4376,8 +4513,8 @@ def stamp_public_pages(site):
     _write_pending(site, meta)
     _write_board(site)
     _write_learn(site, meta, cappers)
-    _write_research(site, meta, cappers)
-    _write_sport_pages(site, cappers)
+    _write_research(site, meta, cappers, link_ids=home_link_ids)
+    _write_sport_pages(site, cappers, link_ids=home_link_ids)
     _write_editorial(site, cappers)
     _write_legal(site, meta)
     import newsroom
@@ -4483,6 +4620,7 @@ def _seo_plan(site, index):
             state = json.load(f)
     except (OSError, ValueError):
         state = {}
+    profile_seo.set_context(index)
     plan = profile_quality.plan(index, lambda cid: FULL.get(cid) or _public_profile(site, cid), _who, today, state)
     if os.environ.get('HWD_SEO_SAVE_STATE') == '1':
         os.makedirs(os.path.dirname(state_path), exist_ok=True)
@@ -4822,6 +4960,8 @@ SEO_TITLES = {
     'index.html': 'Verify a Handicapper Before You Pay for Picks | Watchdog',
     'learn/index.html': 'Sports Betting Guides: Judging Handicappers | Watchdog',
     'learn/closing-line-value.html': 'Closing Line Value (CLV): The Best Test of a Bettor',
+    'learn/consumer-disputes.html': 'How to Document a Sportsbook Dispute | Watchdog',
+    'learn/variance-and-risk.html': 'Betting Variance and Drawdown Explained | Watchdog',
     'learn/verified-handicapper-records.html': 'What a Verified Handicapper Record Should Really Mean',
     'learn/what-bettors-say-about-handicappers.html': 'What Bettors Say About Online Handicappers: 165 Reviews',
     'research/odds-and-profit.html': 'Why a 70% Win Rate Can Lose Money: Odds and ROI Data',
@@ -4833,10 +4973,14 @@ SEO_TITLES = {
 }
 SEO_DESCRIPTIONS = {
     'index.html': 'Before you pay for picks, verify the record. Handicapper Watchdog captures public picks before games start, grades them and keeps the full history.',
-    'cappers.html': 'Handicapper rankings by units won, ROI, win rate and recent form. Records show a public name when available, otherwise a Watchdog ID. Filter by sport, timeframe and sample size.',
-    'pricing.html': 'Watchdog Pro is $49.99 a month or $499 once for lifetime access: complete graded pick logs, eligible pending picks from tracked accounts, filters, comparisons and a daily watchlist.',
+    'cappers.html': 'Independently graded handicapper rankings by units, ROI, win rate and form. Public names where available. Filter by sport, timeframe and sample size.',
+    'pricing.html': 'Watchdog Pro is $49.99/mo or $499 once for lifetime access: complete graded pick logs, eligible pending picks, filters, comparisons and a daily watchlist.',
     'learn/index.html': 'Plain guides to judging a sports handicapper: break even win rates, units and ROI, sample size, closing line value, verified records and scam red flags.',
+    'learn/consumer-disputes.html': 'How to document and escalate a sportsbook dispute: preserve the ticket and house rules, submit a written complaint and follow regulator procedures.',
+    'learn/sportsbook-restrictions.html': 'Why a sportsbook rejects or limits a bet: tell refused wagers, personal limits, verification holds and settlement disputes apart with clear records.',
+    'learn/variance-and-risk.html': 'How a winning betting record can still hide a painful drawdown. Understand variance, bankroll swings and why final profit omits the path.',
     'reviews/index.html': 'Reviews of named handicappers and pick marketplaces: what they advertise, prices we could read, what customers say, and why Watchdog has not scored them.',
+    'reviews/otl-sports.html': 'OTL Sports review: Lock Club and Investment packages, buyer reports on releases and pricing, and why Watchdog has not verified a full record.',
     'sportsbooks/index.html': 'Original sportsbook research for DraftKings, FanDuel, bet365, Fanatics and BetMGM. Findings only where a source was checked. No scores and no signup links.',
     'sportsbooks/justbet.html': 'JustBet sportsbook review from pages JustBet publishes. Dated quotations only. Registration is off, and quoted bonuses are not a Watchdog offer.',
     'sportsbooks/bet365-review/index.html': "The 18 states and D.C. on bet365's U.S. state page, what it says about live betting and a new customer offer, and what was not measured. Checked 27 Oct 2026.",
@@ -4846,12 +4990,12 @@ SEO_DESCRIPTIONS = {
 if os.environ.get('HWD_OPEN_PICKS') == '0':
     SEO_DESCRIPTIONS['pricing.html'] = SEO_DESCRIPTIONS['pricing.html'].replace('open contest picks and consensus, ', '')
 SEO_PAGE_TYPES = {'about.html': 'AboutPage', 'contact.html': 'ContactPage', 'research/index.html': 'CollectionPage', 'sportsbooks/index.html': 'CollectionPage',
-                  'reviews/index.html': 'CollectionPage', 'the-board.html': 'CollectionPage', 'picks.html': 'CollectionPage'}
-SEO_SECTIONS = {'reviews': 'Reviews', 'learn': 'Guides', 'research': 'Research', 'sports': 'Sports', 'sportsbooks': 'Sportsbooks'}
+                  'reviews/index.html': 'CollectionPage', 'the-board.html': 'CollectionPage', 'picks.html': 'CollectionPage', 'sports/index.html': 'CollectionPage', 'news/index.html': 'CollectionPage'}
+SEO_SECTIONS = {'reviews': 'Reviews', 'learn': 'Guides', 'research': 'Research', 'sports': 'Sports', 'sportsbooks': 'Sportsbooks', 'news': 'News'}
 
 
 def _seo_finish(site):
-    """Last pass over every indexable page: length limits on titles and descriptions, article og type, and schema where a page has none."""
+    """Last pass over every indexable page: length limits on titles and descriptions, article og type, and complete JSON-LD."""
     root = 'https://handicapperwatchdog.com/'
     org = publisher.ref()
     for folder, _dirs, names in os.walk(site):
@@ -4872,6 +5016,8 @@ def _seo_finish(site):
             article = len(parts) > 1 and parts[0] in ('reviews', 'learn', 'research', 'sportsbooks') and parts[-1] != 'index.html' or rel.endswith('-review/index.html')
             if article:
                 html = html.replace('<meta property="og:type" content="website">', '<meta property="og:type" content="article">', 1)
+            og_img_m = re.search(r'<meta property="og:image" content="([^"]+)"', html)
+            page_img = og_img_m.group(1) if og_img_m else (root + 'og-card.png')
             if 'application/ld+json' not in html:
                 t = re.search(r'<title>(.*?)</title>', html, re.S)
                 d = re.search(r'<meta name="description" content="([^"]*)"', html)
@@ -4899,6 +5045,43 @@ def _seo_finish(site):
                     tag = '<script type="application/ld+json">%s</script>' % json.dumps(
                         {'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=True).replace('<', '\\u003c')
                     html = html.replace('</head>', tag + '\n</head>', 1)
+            else:
+                # Ensure every Article node carries image and datePublished, and every non-home page carries BreadcrumbList.
+                has_crumb = '"BreadcrumbList"' in html
+                def _enrich_ld(m):
+                    raw = m.group(1)
+                    try:
+                        doc = json.loads(raw)
+                    except ValueError:
+                        return m.group(0)
+                    nodes = doc.get('@graph', [doc]) if isinstance(doc, dict) else doc
+                    changed = False
+                    for node in nodes:
+                        if isinstance(node, dict) and node.get('@type') == 'Article':
+                            if not node.get('image'):
+                                node['image'] = page_img
+                                changed = True
+                            if not node.get('datePublished') and node.get('dateModified'):
+                                node['datePublished'] = node['dateModified']
+                                changed = True
+                    if not changed:
+                        return m.group(0)
+                    return '<script type="application/ld+json">%s</script>' % json.dumps(doc, ensure_ascii=True).replace('<', '\\u003c')
+                html = re.sub(r'<script type="application/ld\+json">(.*?)</script>', _enrich_ld, html, flags=re.S)
+                if not has_crumb and rel != 'index.html':
+                    t = re.search(r'<title>(.*?)</title>', html, re.S)
+                    c = re.search(r'<link rel="canonical" href="([^"]*)"', html)
+                    if t and c:
+                        name_ = unescape(t.group(1)).split(' | ')[0]
+                        crumbs = [('Home', root)]
+                        if parts[0] in SEO_SECTIONS and rel != parts[0] + '/index.html':
+                            crumbs.append((SEO_SECTIONS[parts[0]], root + parts[0] + '/'))
+                        crumbs.append((name_, c.group(1)))
+                        crumb_tag = '<script type="application/ld+json">%s</script>' % json.dumps(
+                            {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+                                {'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': u} for i, (n, u) in enumerate(crumbs)]},
+                            ensure_ascii=True).replace('<', '\\u003c')
+                        html = html.replace('</head>', crumb_tag + '\n</head>', 1)
             with open(path, 'w', encoding='utf-8', newline='') as f:
                 f.write(html)
 

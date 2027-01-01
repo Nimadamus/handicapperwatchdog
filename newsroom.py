@@ -59,7 +59,8 @@ def write(site, document, root=ROOT):
     channel = ET.Element('rss', version='2.0')
     feed = ET.SubElement(channel, 'channel')
     title = 'Industry news and consumer alerts'
-    desc = 'Watchdog reporting on sports betting, enforcement and consumer protection.'
+    seo_title = 'Sports Betting News & Consumer Alerts | Watchdog'
+    desc = 'Watchdog reporting on sports betting enforcement, regulator actions and consumer protection, sourced directly from official public records.'
     for key, value in [('title', 'Handicapper Watchdog | ' + title), ('link', BASE), ('description', desc)]:
         ET.SubElement(feed, key).text = value
     cards = []
@@ -121,8 +122,20 @@ def write(site, document, root=ROOT):
       reveal();
     }})();
     </script>"""
-    page = document(1, 'news/', title, desc, BASE, body)
-    page = page.replace('</head>', '<link rel="alternate" type="application/rss+xml" href="feed.xml"></head>')
+    import publisher
+    newest = max(r['published'] for r in rows)
+    ld = json.dumps({'@context': 'https://schema.org', '@graph': [
+        {'@type': 'CollectionPage', 'name': seo_title.split(' | ')[0], 'url': BASE, 'description': desc,
+         'dateModified': newest, 'publisher': publisher.ref(),
+         'isPartOf': {'@type': 'WebSite', 'name': 'Handicapper Watchdog', 'url': 'https://handicapperwatchdog.com/'}},
+        {'@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://handicapperwatchdog.com/'},
+            {'@type': 'ListItem', 'position': 2, 'name': 'News', 'item': BASE}]},
+        {'@type': 'ItemList', 'name': title, 'itemListElement': [
+            {'@type': 'ListItem', 'position': i + 1, 'name': r['title'], 'url': BASE + '#' + r['id']}
+            for i, r in enumerate(rows)]}]}, ensure_ascii=True).replace('<', '\\u003c')
+    page = document(1, 'news/', seo_title, desc, BASE, body)
+    page = page.replace('</head>', '<link rel="alternate" type="application/rss+xml" href="feed.xml">\n<script type="application/ld+json">' + ld + '</script>\n</head>')
     (folder / 'index.html').write_text(page, encoding='utf8')
     ET.ElementTree(channel).write(folder / 'feed.xml', encoding='utf-8', xml_declaration=True)
     home = Path(site) / 'index.html'

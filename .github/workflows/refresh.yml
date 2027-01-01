@@ -53,6 +53,8 @@ jobs:
         run: python tools/audit_profiles.py --live
         env:
           HWD_MASK_KEY: ${{ secrets.HWD_MASK_KEY }}
+      - name: SEO indexing safeguards (broken canonicals, sitemap gaps, noindex bleed or orphan pages block deploy)
+        run: python tools/seo_site_check.py _site
       - name: Save profile cache
         if: always()
         uses: actions/cache/save@v4

@@ -97,5 +97,7 @@ jobs:
           python tests/test_cx_sprint12.py
           python tests/test_send_daily.py
           python tests/test_send_digest.py
+          python -m unittest tests/test_seo_recovery.py
+          python tests/test_seo_safeguards.py
       - name: Desktop and mobile Playwright checkout regression (Monthly, Lifetime, Annual)
         run: python tests/checkout_regression.py

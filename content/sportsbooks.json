@@ -1130,7 +1130,7 @@
       "mark": "EB",
       "kind": "status",
       "title": "What Happened to ESPN BET | Handicapper Watchdog",
-      "description": "ESPN BET transition to theScore Bet and account continuity.",
+      "description": "What happened to ESPN BET: December 1, 2025 rebrand to theScore Bet, account and wallet continuity, Pennsylvania regulator listing and support checks.",
       "dek": "ESPN dates the US sportsbook rebrand to 1 December 2025.",
       "status": "Sportsbook rebranded",
       "filters": [
@@ -1201,10 +1201,25 @@
         }
       ],
       "related": [
-        "draftkings-review"
+        "draftkings-review",
+        "fanduel-review",
+        "betmgm-review"
       ],
       "checked": "13 Dec 2026",
-      "faq": [],
+      "faq": [
+        {
+          "q": "When did ESPN BET rebrand to theScore Bet?",
+          "a": "ESPN support states that the US sportsbook became theScore Bet on 1 December 2025, while ESPN BET continued as a content brand."
+        },
+        {
+          "q": "Did existing ESPN BET accounts and balances carry over?",
+          "a": "The successor operator's rebrand help page states that credentials, open wagers, wallet balances and account settings carried over. Watchdog did not inspect individual balances."
+        },
+        {
+          "q": "What should I do if a past ESPN BET wager or balance record is missing?",
+          "a": "Keep your wager ID and a dated account statement, then contact theScore Bet through its official help center. Pennsylvania Gaming Control Board lists theScore Bet among licensed online sports wagering operators."
+        }
+      ],
       "checked_iso": "2026-12-13"
     }
   ]

@@ -1,8 +1,19 @@
-"""Whole site check for a built folder.  python tools/seo_site_check.py <site> [--before <older build>]
-Fails on: a noindex or missing URL in the sitemap, a broken internal link, anchor or asset, invalid or missing JSON-LD on a template page,
-a canonical that is not the page itself, an old /reviews/index.html address, a review without its verification box or its 4 to 6 related
-reviews plus 2 to 3 guides, a head to head page without its table, schema, sitemap entry or links both ways, a data study without its
-1200x630 share card and cite box, a duplicate title, or (with --before) an address that existed before and is gone."""
+"""Whole site SEO & indexing safeguard check for a built folder.
+  python tools/seo_site_check.py <site> [--before <older build>]
+
+Fails on:
+- A noindex, stub/refresh, duplicate, non-canonical or missing URL in sitemap.xml
+- An indexable HTML page omitted from sitemap.xml
+- Accidental noindex on any core indexable page
+- Blanket disallow or missing Sitemap directive in robots.txt
+- Broken internal links, anchors or assets
+- Noindex profile link bleed from hub pages (index, cappers, sports/*, research/today)
+- Orphan indexable pages (0 inbound links from indexable pages)
+- Invalid JSON-LD, missing BreadcrumbList on non-home pages, incomplete Article/Dataset/ProfilePage schema
+- Canonical mismatch, multiple canonicals, bad H1 count, missing/extreme meta description, or duplicate title
+- Review verification box / related section / head-to-head / buyer guide / study card regressions
+- With --before: an address that existed before and is gone
+"""
 import collections
 import json
 import os
@@ -23,6 +34,12 @@ STUDIES = {'learn/are-sports-handicappers-legit.html': 'study-legit', 'research/
 VERSUS_PAGES = 16
 BUYER_GUIDES = ('learn/free-sports-picks-vs-paid-picks.html', 'learn/sports-handicapper-guarantees-explained.html', 'learn/how-to-verify-a-handicapper-record.html')
 SCRIPT_ANCHORS = {('research/tools.html', 'fees')}
+CORE_INDEXABLE = (
+    'index.html', 'cappers.html', 'the-board.html', 'betting-board.html', 'how-we-grade.html',
+    'pricing.html', 'about.html', 'reviews/index.html', 'learn/index.html', 'research/index.html',
+    'sports/index.html', 'sportsbooks/index.html', 'news/index.html', 'handicappers/index.html',
+)
+ISO_DT = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$')
 
 
 class Page(HTMLParser):
@@ -30,7 +47,7 @@ class Page(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.base = None
         self.ids, self.links, self.assets, self.ld, self.canon = set(), [], [], [], []
-        self.noindex, self.h1, self.title, self._in, self.refresh = False, 0, '', None, False
+        self.noindex, self.h1, self.title, self.desc, self._in, self.refresh = False, 0, '', None, None, False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -48,8 +65,10 @@ class Page(HTMLParser):
             self.assets.append(a['href'])
         elif tag in ('script', 'img', 'source', 'iframe') and a.get('src'):
             self.assets.append(a['src'])
-        elif tag == 'meta' and a.get('name') == 'robots' and 'noindex' in (a.get('content') or ''):
+        elif tag == 'meta' and (a.get('name') or '').lower() == 'robots' and 'noindex' in (a.get('content') or '').lower():
             self.noindex = True
+        elif tag == 'meta' and (a.get('name') or '').lower() == 'description' and self.desc is None:
+            self.desc = a.get('content') or ''
         elif tag == 'meta' and a.get('property') == 'og:image':
             self.assets.append(a.get('content') or '')
         elif tag == 'meta' and (a.get('http-equiv') or '').lower() == 'refresh':
@@ -92,6 +111,10 @@ def resolve(url, files):
     return None
 
 
+def _is_crawl_hub(rel):
+    return rel in ('index.html', 'cappers.html', 'research/today.html') or rel.startswith('sports/')
+
+
 def check(site, before=None):
     files = files_of(site)
     pages, bad = {}, collections.defaultdict(list)
@@ -99,10 +122,32 @@ def check(site, before=None):
         pages[rel] = p = Page()
         with open(os.path.join(site, rel), encoding='utf-8') as f:
             p.feed(f.read())
+
+    # 1. robots.txt guard
+    robots_path = os.path.join(site, 'robots.txt')
+    if not os.path.isfile(robots_path):
+        bad['robots.txt'].append('missing robots.txt')
+    else:
+        with open(robots_path, encoding='utf-8') as rf:
+            rtxt = rf.read()
+        if re.search(r'(?m)^\s*Disallow:\s*/\s*$', rtxt):
+            bad['robots.txt'].append('blanket Disallow: / found')
+        if 'Sitemap: ' + ROOT + 'sitemap.xml' not in rtxt:
+            bad['robots.txt'].append('missing Sitemap reference')
+
+    # 2. Core indexable pages must exist and must never be accidentally noindexed
+    for core in CORE_INDEXABLE:
+        if core not in pages:
+            bad['core page missing'].append(core)
+        elif pages[core].noindex or pages[core].refresh:
+            bad['accidental noindex on core page'].append(core)
+
     n_links = n_ld = 0
     notes = []
+    inbound = collections.defaultdict(set)
     for rel, p in pages.items():
         here = urljoin(address(rel), p.base) if p.base else address(rel)
+        indexable_src = not p.noindex and not p.refresh
         for href, asset in [(h, False) for h in p.links] + [(h, True) for h in p.assets]:
             u = urlsplit(urljoin(here, href.strip()))
             if u.scheme not in ('http', 'https') or u.netloc != HOST:
@@ -113,10 +158,17 @@ def check(site, before=None):
                 notes.append('%s -> %s' % (rel, href))
             elif to is None:
                 bad['broken link'].append('%s -> %s' % (rel, href))
-            elif not asset and u.fragment and to in pages and '=' not in u.fragment and unquote(u.fragment) not in pages[to].ids and (to, u.fragment) not in SCRIPT_ANCHORS:
-                bad['anchor not in the HTML'].append('%s -> %s' % (rel, href))
+            else:
+                if not asset and indexable_src and to in pages and to != rel:
+                    inbound[to].add(rel)
+                if not asset and _is_crawl_hub(rel) and to in pages and to.startswith('handicappers/') and to != 'handicappers/index.html' and pages[to].noindex:
+                    bad['noindex profile link bleed'].append('%s -> %s' % (rel, to))
+                if not asset and u.fragment and to in pages and '=' not in u.fragment and unquote(u.fragment) not in pages[to].ids and (to, u.fragment) not in SCRIPT_ANCHORS:
+                    bad['anchor not in the HTML'].append('%s -> %s' % (rel, href))
             if u.path == '/reviews/index.html':
                 bad['old reviews address'].append(rel)
+
+        ld_types = set()
         for raw in p.ld:
             n_ld += 1
             try:
@@ -125,12 +177,29 @@ def check(site, before=None):
                 bad['invalid JSON-LD'].append('%s: %s' % (rel, e))
                 continue
             for node in doc.get('@graph', [doc]) if isinstance(doc, dict) else doc:
-                if not node.get('@type') or 'schema.org' not in str(doc.get('@context') if isinstance(doc, dict) else ''):
+                if not isinstance(node, dict):
+                    continue
+                t = node.get('@type')
+                if isinstance(t, list):
+                    ld_types.update(t)
+                elif t:
+                    ld_types.add(t)
+                if not t or 'schema.org' not in str(doc.get('@context') if isinstance(doc, dict) else ''):
                     bad['invalid JSON-LD'].append('%s: no type or context' % rel)
-                if node.get('@type') == 'Article':
-                    lack = [k for k in ('headline', 'author', 'publisher') if not node.get(k)]
+                if t == 'Article':
+                    lack = [k for k in ('headline', 'author', 'publisher', 'image', 'datePublished', 'dateModified') if not node.get(k)]
                     if lack:
                         bad['invalid JSON-LD'].append('%s: Article without %s' % (rel, ', '.join(lack)))
+                if t == 'Dataset':
+                    lack = [k for k in ('name', 'description', 'license', 'creator') if not node.get(k)]
+                    if lack:
+                        bad['invalid JSON-LD'].append('%s: Dataset without %s' % (rel, ', '.join(lack)))
+                if t == 'ProfilePage':
+                    for dk in ('dateModified', 'dateCreated'):
+                        val = node.get(dk)
+                        if val and not ISO_DT.match(str(val)):
+                            bad['invalid JSON-LD'].append('%s: ProfilePage %s not ISO datetime (%s)' % (rel, dk, val))
+
         if len(p.canon) > 1:
             bad['canonical'].append('%s has %d' % (rel, len(p.canon)))
         if not p.noindex and not p.refresh:
@@ -138,8 +207,21 @@ def check(site, before=None):
                 bad['canonical'].append('%s -> %s' % (rel, p.canon))
             if p.h1 != 1:
                 bad['h1 count'].append('%s has %d' % (rel, p.h1))
-        if (rel == 'index.html' or rel.split('/')[0] in ('reviews', 'learn', 'research', 'sports', 'handicappers')) and not p.noindex and not p.refresh and not p.ld:
+            if not p.desc or not (50 <= len(p.desc.strip()) <= 165):
+                bad['meta description'].append('%s (len=%d)' % (rel, len((p.desc or '').strip())))
+            if rel != 'index.html' and 'BreadcrumbList' not in ld_types:
+                bad['missing BreadcrumbList'].append(rel)
+        if (rel == 'index.html' or rel.split('/')[0] in ('reviews', 'learn', 'research', 'sports', 'sportsbooks', 'news', 'handicappers')) and not p.noindex and not p.refresh and not p.ld:
             bad['no JSON-LD'].append(rel)
+
+    # 3. Orphan check across indexable pages
+    for rel, p in pages.items():
+        if rel == 'index.html' or p.noindex or p.refresh:
+            continue
+        if not inbound.get(rel):
+            bad['orphan indexable page'].append(rel)
+
+    # 4. Sitemap check
     with open(os.path.join(site, 'sitemap.xml'), encoding='utf-8') as f:
         xml = f.read()
     locs = [unescape(x) for x in re.findall(r'<loc>(.*?)</loc>', xml)]
@@ -148,18 +230,22 @@ def check(site, before=None):
         to = resolve(loc, files)
         if to is None:
             bad['sitemap URL without a page'].append(loc)
-        elif pages[to].noindex:
+        elif pages[to].noindex or pages[to].refresh:
             bad['noindex URL in sitemap'].append(loc)
         elif pages[to].canon != [loc]:
             bad['sitemap URL is not the canonical'].append(loc)
     if len(set(locs)) != len(locs):
         bad['sitemap duplicates'].append(str(len(locs) - len(set(locs))))
     left = [r for r, p in pages.items() if not p.noindex and not p.refresh and address(r) not in set(locs)]
+    if left:
+        bad['indexable page missing from sitemap'].extend(left)
+
     seen = collections.defaultdict(list)
     for rel, p in pages.items():
         if not p.noindex and not p.refresh:
             seen[p.title.strip()].append(rel)
     bad['duplicate title'] += ['%s: %s' % (t, ', '.join(r)) for t, r in seen.items() if len(r) > 1]
+
     reviews = 0
     for rel in pages:
         if not rel.startswith('reviews/') or rel in ('reviews/index.html', 'reviews/compare-paid-pick-services.html', 'reviews/how-we-rate.html',
@@ -210,6 +296,9 @@ def check(site, before=None):
             if not ok:
                 bad['buyer guide'].append('%s: %s' % (rel, what))
     for rel, card in STUDIES.items():
+        if rel not in pages:
+            bad['study card'].append('%s is missing' % rel)
+            continue
         png, url = os.path.join(site, 'og', card + '.png'), '%sog/%s.png' % (ROOT, card)
         with open(os.path.join(site, rel), encoding='utf-8') as f:
             html = f.read()
