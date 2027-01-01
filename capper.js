@@ -354,6 +354,10 @@
     };
 
     h += '<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><a href="cappers.html">Rankings</a><span aria-hidden="true">/</span><span aria-current="page">' + esc(w) + '</span></nav>';
+    if (p.sync_lag) {
+      var asOfTxt = p.as_of ? day(p.as_of) : 'the previous update';
+      h += '<div class="disclosure" role="status" style="margin:10px 0 14px;border-color:rgba(245,197,66,.38)"><b>Sync notice</b> <span class="muted">' + esc(p.sync_note || ('Showing last reconciled record as of ' + asOfTxt + ' while the latest update synchronizes.')) + '</span></div>';
+    }
     h += '<section class="phero"><div><div class="pid"><div class="pav">' + esc((w.replace(/^u\//, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || c.slice(0, 2)).toUpperCase()) + '</div><div><div class="eyebrow">' + (s.src ? 'Tracked on ' + esc(s.src) : 'Watchdog ID') + '</div>' +
       '<h1 class="idc">' + esc(w) + '</h1>' + (s.link && s.src ? '<p class="muted small" style="margin:6px 0 0">Public account: <a href="' + esc(s.link) + '" rel="nofollow noopener" target="_blank">' + esc(w) + ' on ' + esc(s.src) + '</a></p>' : '<p class="muted small">' + (s.name ? 'Public source link unavailable.' : 'Public source name and link unavailable. Use the Watchdog ID for this record.') + '</p>') +
       '<div class="pmeta"><span class="badge ' + t[0] + '" title="' + t[2] + '">' + t[1] + '</span>' +

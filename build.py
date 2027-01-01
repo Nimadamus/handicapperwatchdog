@@ -104,20 +104,67 @@ def seal_daily(label, obj, gz=False):
     return day + '.' + seal(label + '-' + day, obj, gz)
 
 
-def fetch_research(slug):
+RESEARCH_FETCH_STATS = {'attempts': 0, 'downloaded_ok': 0, 'empty': 0, 'api_errors': 0, 'retries': 0, 'error_codes': {}}
+_RESEARCH_ERR_LOGGED = 0
+_TRANSIENT_HTTP = {429, 500, 502, 503, 504}
+
+
+def fetch_research(slug, retries=3, backoff=(0.5, 1.5), sleep_fn=time.sleep):
     """One account's research object. Public profile pages stopped carrying it on Nov 2, 2026, so the Watchdog serves it to this
-    build behind the derived export token (/api/hwd/research); the public page is only a fallback."""
+    build behind the derived export token (/api/hwd/research); retries transient failures and reports actual errors."""
+    global _RESEARCH_ERR_LOGGED
     if EXPORT_TOKEN and not EXPORT_URL.startswith('file:'):
-        try:
-            url = EXPORT_URL.rsplit('/api/', 1)[0] + '/api/hwd/research?slug=' + quote(slug)
-            req = urllib.request.Request(url, headers={'x-watchdog-token': EXPORT_TOKEN, 'User-Agent': 'HandicapperWatchdog/1.0'})
-            with urllib.request.urlopen(req, timeout=120) as r:
-                d = json.loads(r.read().decode('utf-8'))
-            if isinstance(d, dict) and d.get('history') is not None:
-                return d
-        except Exception:
-            pass
+        url = EXPORT_URL.rsplit('/api/', 1)[0] + '/api/hwd/research?slug=' + quote(slug)
+        for attempt in range(1, max(1, retries) + 1):
+            RESEARCH_FETCH_STATS['attempts'] += 1
+            try:
+                req = urllib.request.Request(url, headers={'x-watchdog-token': EXPORT_TOKEN, 'User-Agent': 'HandicapperWatchdog/1.0'})
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    d = json.loads(r.read().decode('utf-8'))
+                if isinstance(d, dict) and d.get('history') is not None:
+                    RESEARCH_FETCH_STATS['downloaded_ok'] += 1
+                    return d
+                RESEARCH_FETCH_STATS['empty'] += 1
+                break
+            except Exception as e:
+                code = getattr(e, 'code', None)
+                key = str(code) if code is not None else type(e).__name__
+                transient = (code in _TRANSIENT_HTTP) or (code is None)
+                if transient and attempt < retries:
+                    RESEARCH_FETCH_STATS['retries'] += 1
+                    sleep_fn(backoff[min(attempt - 1, len(backoff) - 1)])
+                    continue
+                RESEARCH_FETCH_STATS['api_errors'] += 1
+                RESEARCH_FETCH_STATS['error_codes'][key] = RESEARCH_FETCH_STATS['error_codes'].get(key, 0) + 1
+                if _RESEARCH_ERR_LOGGED < 10:
+                    _RESEARCH_ERR_LOGGED += 1
+                    print('research export API error (%s) on attempt %d' % (key, attempt), file=sys.stderr)
+                break
     return extract(get(BASE + slug + '/'), '__WD_RESEARCH')
+
+
+def sync_direction(overview, s):
+    """Distinguish exact match vs research_ahead (atw-board.json stale) vs research_behind vs record_mismatch."""
+    if describes(overview, s):
+        return 'match'
+    ov = overview or {}
+    ov_p = int(ov.get('picks') or 0)
+    s_p = int(s.get('picks') or 0)
+    if ov_p > s_p:
+        return 'research_ahead'
+    if ov_p < s_p:
+        return 'research_behind'
+    return 'record_mismatch'
+
+
+def _lkg_snapshot(s, research):
+    """Compact last-known-good reconciled state stored inside private .cache/profiles/<ckey>.json."""
+    keep_s = ('id', 'source', 'w', 'l', 'p', 'picks', 'win_pct', 'units', 'roi', 'streak', 'sports', 'last_pick', 'name', 'src', 'link')
+    return {
+        'as_of': research.get('generated_at') or BUILD_AT.isoformat(timespec='seconds'),
+        's': {k: s[k] for k in keep_s if k in s},
+        'research': research,
+    }
 
 
 def fetch_pending():
@@ -5247,6 +5294,7 @@ def main():
 
     now = time.time()
     fetched = failed = published = unreconciled = behind = 0
+    research_ahead = research_behind = record_mismatch = lkg_preserved = 0
     # Cache invalidation: a profile is refetched whenever the tracker's record for that account changed (a late grade
     # changes it without a new post), and otherwise once a day. Changed records go first and get their own larger budget,
     # so a busy grading night never leaves them behind routine refreshes. A small sidecar holds each entry's signature.
@@ -5295,7 +5343,10 @@ def main():
             try:
                 research = fetch_research(x['slug'])
                 if research:
+                    prev_lkg = cached.get('lkg') if isinstance(cached, dict) else None
                     cached = {'last_pick_at': x.get('last_pick_at'), 'sig': sig, 'fetched': now, 'research': research}
+                    if prev_lkg:
+                        cached['lkg'] = prev_lkg
                     with open(cpath, 'w', encoding='utf-8') as f:
                         json.dump(cached, f, separators=(',', ':'))
                     sigs[ckey(x)] = [sig, now]
@@ -5310,17 +5361,57 @@ def main():
             ov = cached['research'].get('overview') or {}
             # One account, one record: rankings, profile, charts, sport and bet type tables, dashboard windows and watchlists are
             # all published from the same graded history, or no breakdown is published for that account until they agree.
-            current = describes(ov, s)
+            direction = sync_direction(ov, s)
+            current = direction == 'match'
+            use_lkg = False
+            lkg_as_of = None
             # The ranked record is authoritative. It never takes numbers from a history file: an older copy would undo a void or regrade.
             if prof['reconciled'] and not current:
                 behind += 1
-            if prof['reconciled'] and current:
-                reconcile_display(s, prof, hist)
-                prof['summary'] = {k: v for k, v in s.items() if k not in ('by_sport', 'source', 'handle', 'slug')}
-                prof['summary']['tier'] = tier(s['picks'])
-                s.update({k: v for k, v in prof.pop('extra').items()})
-                prof['summary'].update({k: s[k] for k in ('r7', 'r30', 'r90', 'r365', 'first_pick', 'months', 'months_up', 'unpriced')})
+                if direction == 'research_ahead':
+                    research_ahead += 1
+                elif direction == 'research_behind':
+                    research_behind += 1
+                else:
+                    record_mismatch += 1
+                # SYNC_RESILIENCE_20270101: Preserve last-known-good reconciled profile & compatible sealed Pro history
+                # during transient synchronization lag, clearly labeled with its actual as_of timestamp.
+                lkg = cached.get('lkg') if isinstance(cached, dict) else None
+                if lkg and isinstance(lkg.get('research'), dict) and isinstance(lkg.get('s'), dict):
+                    lkg_prof = build_profile(x, lkg['research'])
+                    lkg_hist = lkg_prof.pop('_hist')
+                    if lkg_prof['reconciled'] and describes(lkg['research'].get('overview'), lkg['s']):
+                        prof, hist = lkg_prof, lkg_hist
+                        s_for_prof = dict(s)
+                        s_for_prof.update(lkg['s'])
+                        use_lkg = True
+                        lkg_as_of = lkg.get('as_of')
+                        lkg_preserved += 1
+            if (prof['reconciled'] and current) or use_lkg:
+                if current and not use_lkg:
+                    # Update durable last-known-good reconciled snapshot inside private cache
+                    if isinstance(cached, dict) and (not cached.get('lkg') or cached['lkg'].get('as_of') != cached['research'].get('generated_at')):
+                        cached['lkg'] = _lkg_snapshot(s, cached['research'])
+                        try:
+                            with open(cpath, 'w', encoding='utf-8') as f:
+                                json.dump(cached, f, separators=(',', ':'))
+                        except OSError:
+                            pass
+                active_s = s_for_prof if use_lkg else s
+                reconcile_display(active_s, prof, hist)
+                prof['summary'] = {k: v for k, v in active_s.items() if k not in ('by_sport', 'source', 'handle', 'slug')}
+                prof['summary']['tier'] = tier(active_s['picks'])
+                extra_vals = prof.pop('extra')
+                if not use_lkg:
+                    s.update({k: v for k, v in extra_vals.items()})
+                prof['summary'].update({k: extra_vals[k] for k in ('r7', 'r30', 'r90', 'r365', 'first_pick', 'months', 'months_up', 'unpriced') if k in extra_vals})
                 prof['detail'] = True
+                if use_lkg:
+                    prof['sync_lag'] = True
+                    prof['sync_direction'] = direction
+                    prof['as_of'] = lkg_as_of
+                    prof['sync_note'] = 'Showing last reconciled record as of %s while the latest update synchronizes.' % (lkg_as_of or 'the previous sync')
+                    s['sync_lag'] = 1
                 acct = [0, 0, 0, 0.0, 0.0, 0.0]  # decided, wins, priced decided, implied sum, risk, pl
                 for h in hist:
                     band = price_band(h.get('odds'))
@@ -5447,6 +5538,18 @@ def main():
             'odds_study': {'bands': {k: [v[0], v[1], v[2], round(v[3], 3), round(v[4], 2), round(v[5], 2)] for k, v in odds_study.items()},
                            'accts': sorted(odds_accts)},
             'live': live_stats(),
+            'sync_health': {
+                'downloaded_ok': RESEARCH_FETCH_STATS['downloaded_ok'],
+                'api_errors': RESEARCH_FETCH_STATS['api_errors'],
+                'retries': RESEARCH_FETCH_STATS['retries'],
+                'error_codes': dict(RESEARCH_FETCH_STATS['error_codes']),
+                'reconciled_current': published - lkg_preserved,
+                'lkg_preserved': lkg_preserved,
+                'research_ahead': research_ahead,
+                'research_behind': research_behind,
+                'record_mismatch': record_mismatch,
+                'unreconciled': unreconciled,
+            },
             'pro': {'ledgers': sealed, 'pending_feed': pend is not None,
                     'pending_count': sum(len(v) for v in pend['by_id'].values()) if pend else None,
                     'pending_baked_at': pend['board_baked_at'] if pend else None}}
@@ -5548,7 +5651,9 @@ def main():
     no_page = [s['id'] for s in index if not os.path.exists(os.path.join(SITE, 'data', 'p', s['id'] + '.json'))]
     if no_page:
         sys.exit('%d accounts have no profile page: refusing to publish' % len(no_page))
-    print('accounts %d, graded %d, fetched %d, failed %d, detailed %d, unreconciled %d, behind %d' % (len(index), meta['tracked'], fetched, failed, published, unreconciled, behind))
+    print('accounts %d, graded %d, fetched %d, downloaded_ok %d, api_errors %d, failed %d, detailed %d (lkg %d), unreconciled %d, behind %d (ahead %d, behind_res %d, mismatch %d)' % (
+        len(index), meta['tracked'], fetched, RESEARCH_FETCH_STATS['downloaded_ok'], RESEARCH_FETCH_STATS['api_errors'],
+        failed, published, lkg_preserved, unreconciled, behind, research_ahead, research_behind, record_mismatch))
 
 
 if __name__ == '__main__':
