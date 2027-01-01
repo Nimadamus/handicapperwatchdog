@@ -123,7 +123,7 @@ def page(here, site, data, document, pt, schema):
 <div class="bb-hero"><div><h1>See who the internet is betting on — and whether they actually win</h1>
 <p>%s: see both sides, inspect posted odds and check each handicapper&rsquo;s graded record before start time. Watchdog Pro unlocks today&rsquo;s upcoming picks before games start.</p></div>
 <div class="bb-buy"><a class="btn pro" data-offer="board_hero" href="pricing.html">Unlock Picks &amp; Records</a><span><b>$49.99/month</b> or <b>$499 once</b> for lifetime. Cancel anytime.</span><span>Already a member? <a href="account.html?next=board">Sign in</a></span></div></div>
-<div data-bb="page" data-base="">%s</div>
+<div id="example" data-bb="page" data-base="">%s</div>
 <section class="bb-below" aria-label="About the board">
 <div><h2>Where the picks come from</h2><p>Picks are read from public posts on X, Covers, TheRX, Sportsbook Review, Reddit and Predictem, with the time each was posted. A pick is listed only while its game has not started.</p></div>
 <div><h2>What the records mean</h2><p>Every record is graded on final scores and losses stay in. The board shows the handicapper’s record in that league, so a strong NFL record is never lent to an NBA pick. <a href="how-we-grade.html">How we grade</a></p></div>
