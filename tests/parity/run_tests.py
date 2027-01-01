@@ -41,11 +41,12 @@ def ref(rows_newest_first):
 def summ(rows):
     w = sum(1 for x in rows if x['r'] == 'W'); l = sum(1 for x in rows if x['r'] == 'L'); p = sum(1 for x in rows if x['r'] == 'P')
     pls = [x['pl'] for x in rows if x['u'] > 0]
-    net = sum(x['pl'] for x in rows if x['r'] in 'WLP'); risked = sum(1 for x in rows if x['u'] > 0 and x['r'] in 'WL')
+    net = sum(x['pl'] for x in rows if x['r'] in 'WLP'); risked = sum(x['u'] for x in rows if x['u'] > 0)
     gw = sum(x['pl'] for x in rows if x['pl'] > 0); gl = -sum(x['pl'] for x in rows if x['pl'] < 0)
     od = [x['o'] for x in rows if x['o'] is not None]
+    thin = bool(risked) and risked < len(rows) and (risked < 5 or risked * 2 < len(rows))
     return dict(picks=len(rows), w=w, l=l, p=p, net=net, gw=gw, gl=gl, od=od,
-                roi=(100 * net / (w + l) if (w + l) else None), win=(100 * w / (w + l) if (w + l) else None),
+                roi=(100 * net / risked if (risked and not thin) else None), win=(100 * w / (w + l) if (w + l) else None),
                 pf=(gw / gl if gl > 0 else None), big_win=max([x['pl'] for x in rows if x['r'] == 'W' and x['u'] > 0], default=None),
                 big_loss=min([x['pl'] for x in rows if x['r'] == 'L' and x['u'] > 0], default=None))
 
@@ -107,7 +108,7 @@ def main():
         chk('no_negative_sample', all(v >= 0 for v in (f['picks'], f['w'], f['l'], f['p'], f['unpriced'])) and all(g['picks'] >= 0 for g in x['full']['sport']), c['id'])
         chk('partition', sum(g['picks'] for g in x['full']['sport']) == len(asc) and sum(g['picks'] for g in x['full']['market']) == len(asc), c['id'])
         chk('stake_null', f['stake'] is None, c['id'])
-        if not c['priced']: chk('unpriced_roi_units', f['net'] == 0 and f['avg_odds'] is None, c['id'])
+        if not c['priced']: chk('unpriced_roi_units', f['net'] == 0 and f['avg_odds'] is None and f['roi'] is None, c['id'])
     # 6 "not posted" appears in explore.js and capper.js sources / headline
     src = open(os.path.join(ROOT, 'explore.js'), encoding='utf-8').read(); cap = open(os.path.join(ROOT, 'capper.js'), encoding='utf-8').read()
     chk('not_posted_explore', src.count('Not posted') >= 2, 'src'); chk('not_posted_capper', 'Not posted' in cap, 'src')

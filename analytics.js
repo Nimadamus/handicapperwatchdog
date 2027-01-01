@@ -1,6 +1,6 @@
 /* Handicapper Watchdog: ledger analytics (parity with the TrustMyRecord Watchdog Pro board).
  * Pure functions on the graded pick ledger, no DOM. Used by explore.js in the browser and by tests/parity in node.
- * Formulas match build.py (agg, streaks, drawdown, odds_bucket, roi_from = net units / (W + L) x 100, pushes excluded) and the
+ * Formulas match build.py (agg, streaks, drawdown, odds_bucket, roi_from = net units / priced risked units x 100, unpriced picks excluded from ROI with thin-price guard) and the
  * TMR board (anStreaks, equity minus running peak). Stake is never inferred: a ledger row carries u (units risked) only when
  * the post gave a price, and the profile reports average stake as "not posted".
  * Ledger row: {d:'YYYY-MM-DD' (Pacific game date), sp, m (matchup), pk, mk, o (American odds or null), u (units risked), r:'W'|'L'|'P', pl (units)}
@@ -64,9 +64,11 @@
       if (num(x.u) > 0) { s.plN++; s.plSum += pl; s.plSq += pl * pl; }
     });
     var dec = s.w + s.l;
+    var thinPrice = s.risked > 0 && s.risked < s.picks && (s.risked < 5 || s.risked * 2 < s.picks);
     return {
       picks: s.picks, w: s.w, l: s.l, p: s.p, net: r2(s.net), risked: r2(s.risked),
-      roi: dec ? r2(100 * s.net / dec) : null,
+      priced: s.priced,
+      roi: (s.risked > 0 && !thinPrice) ? r2(100 * s.net / s.risked) : null,
       win_pct: dec ? Math.round(1000 * s.w / dec) / 10 : null,
       avg_odds: meanOdds(s.oddsSum, s.oddsN),
       avg_odds_win: meanOdds(s.winOddsSum, s.winOddsN),

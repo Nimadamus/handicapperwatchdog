@@ -12,7 +12,15 @@
   var units = function (v, d) { return '<span class="' + cls(v) + '">' + sg(v, d == null ? 2 : d, 'u') + '</span>'; };
   var pct = function (v) { return v == null || isNaN(v) ? 'n/a' : (+v).toFixed(1) + '%'; };
   var rec = function (w, l, p) { return num(w) + '-' + num(l) + (p ? '-' + num(p) : ''); };
-  var roi = function (w, l, u) { return w + l ? 100 * u / (w + l) : null; };   // the published rule: units / (wins + losses)
+  var roi = function (w, l, u, risked, picks) {
+    if (u == null) return null;
+    if (risked != null) {
+      if (risked <= 0) return null;
+      if (picks && risked < picks && (risked < 5 || risked * 2 < picks)) return null;
+      return 100 * u / risked;
+    }
+    return w + l ? 100 * u / (w + l) : null;
+  };   // unified priced-risk rule: units / priced units risked (matches TMR Watchdog)
   var odds = function (o) { return o == null ? '<span class="dim">n/a</span>' : (o > 0 ? '+' : '&minus;') + Math.abs(o); };
   var pday = function (ms) { return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }); };
   // first game date inside an n day window: the build's own boundary, so every view counts exactly the same games
@@ -169,7 +177,7 @@
   };
 
   // ---------- data helpers ----------
-  function tally(rows) { var t = { w: 0, l: 0, p: 0, net: 0, n: 0 }; rows.forEach(function (r) { if (r.result === 'W') t.w++; else if (r.result === 'L') t.l++; else if (r.result === 'P') t.p++; else return; t.n++; t.net += r.pl || 0; }); return t; }
+  function tally(rows) { var t = { w: 0, l: 0, p: 0, net: 0, n: 0, risked: 0 }; rows.forEach(function (r) { if (r.result === 'W') t.w++; else if (r.result === 'L') t.l++; else if (r.result === 'P') t.p++; else return; t.n++; t.net += r.pl || 0; t.risked += Number(r.stake != null ? r.stake : (r.u != null ? r.u : 0)) || 0; }); return t; }
   function since(rows, days) { var from = back(days), end = asOfDay(); return rows.filter(function (r) { return r.date && r.date >= from && r.date <= end; }); }
   function daily(rows) {   // running units by game date
     var by = {}; rows.forEach(function (r) { if (!r.date) return; var d = by[r.date] = by[r.date] || { net: 0, w: 0, l: 0, p: 0 }; d.net += r.pl || 0; d[r.result.toLowerCase()]++; });
@@ -418,7 +426,7 @@
   }
   var sect = function (title, sub, kind) { return '<div class="sect ' + kind + '"><h2>' + title + '</h2><p>' + sub + '</p></div>'; };
   var fact = function (label, value, c) { return '<div><span>' + label + '</span><b class="' + (c || '') + '">' + value + '</b></div>'; };
-  var line30 = function (t) { return rec(t.w, t.l, t.p) + ' &middot; ROI ' + sg(roi(t.w, t.l, t.net), 1, '%'); };
+  var line30 = function (t) { return rec(t.w, t.l, t.p) + ' &middot; ROI ' + sg(roi(t.w, t.l, t.net, t.risked, t.n), 1, '%'); };
   // running units chart plus the period's own numbers underneath
   function perfBlock(id, rows, days, attr, title, sub) {
     var used = since(rows, days), series = daily(used), t = tally(used);
@@ -428,7 +436,7 @@
     var peak = 0, dd = 0, best = 0, worst = 0, won = 0;
     series.forEach(function (x) { peak = Math.max(peak, x.run); dd = Math.min(dd, x.run - peak); best = Math.max(best, x.day.net); worst = Math.min(worst, x.day.net); if (x.day.net > 0) won++; });
     var strip = series.length > 1 ? '<div class="facts">' + fact('Record', rec(t.w, t.l, t.p)) + fact('Winning days', won + ' of ' + series.length) + fact('Best day', sg(best, 2, 'u'), cls(best)) + fact('Worst day', sg(worst, 2, 'u'), cls(worst)) + fact('Max drawdown', sg(dd, 2, 'u'), cls(dd)) + '</div>' : '';
-    return card(title, sub + ', last ' + days + ' days by game date', '<div class="headline"><b class="' + cls(t.net) + '">' + sg(t.net, 2, 'u') + '</b><span>ROI ' + sg(roi(t.w, t.l, t.net), 1, '%') + '</span></div>' + body + strip,
+    return card(title, sub + ', last ' + days + ' days by game date', '<div class="headline"><b class="' + cls(t.net) + '">' + sg(t.net, 2, 'u') + '</b><span>ROI ' + sg(roi(t.w, t.l, t.net, t.risked, t.n), 1, '%') + '</span></div>' + body + strip,
       seg(attr, days, [[7, '7D'], [14, '14D'], [30, '30D'], [90, '90D']], 'Chart period'));
   }
   // every followed account at a glance: last 7, last 30, current form
@@ -564,7 +572,7 @@
       if (t === all && rows.some(function (c) { return c.picks && c.units == null; })) {
         return kpi(label, 'n/a', rec(t.w, t.l, t.p) + ' &middot; units unavailable');
       }
-      return kpi(label, sg(t.net, 2, 'u'), rec(t.w, t.l, t.p) + ' &middot; ROI ' + sg(roi(t.w, t.l, t.net), 1, '%'), '', '', cls(t.net)); };
+      return kpi(label, sg(t.net, 2, 'u'), rec(t.w, t.l, t.p) + ' &middot; ROI ' + sg(roi(t.w, t.l, t.net, t.risked, t.n), 1, '%'), '', '', cls(t.net)); };
     var table = '<div class="tscroll"><table class="tbl cards"><thead><tr><th class="l">Account</th><th>Last 7 days</th><th>Last 30 days</th><th>All time</th><th>ROI</th><th>Last 10</th><th>Streak</th><th>30 day trend</th><th>Analytics</th><th>Follow</th></tr></thead><tbody>' + rows.map(function (c) {
       var win = function (r) { return r && r.picks ? rec(r.w, r.l, r.p) + ' ' + units(r.net) : '<span class="dim">' + (!r && rebuilding(c) ? 'updating' : 'none') + '</span>'; }, st = +c.streak || 0;
       return '<tr><td class="l head">' + who(c) + '</td><td data-l="Last 7 days">' + win(windowOf(c, 7)) + '</td><td data-l="Last 30 days">' + win(windowOf(c, 30)) + '</td><td data-l="All time">' + rec(c.w, c.l, c.p) + ' ' + units(c.units) + '</td><td data-l="ROI">' + sg(c.roi, 1, '%') + '</td><td data-l="Last 10">' + formBars((S.data.cube[c.id] || {}).f) + '</td><td data-l="Streak">' + (st ? (st > 0 ? 'W' : 'L') + Math.abs(st) : 'n/a') + '</td><td data-l="30 day trend">' + (spark(runOf(c.id, 30), 120, 32) || '<span class="dim">n/a</span>') + '</td><td data-l="Analytics"><button type="button" class="link" data-analyze="' + esc(c.id) + '">Open &rarr;</button></td><td class="act">' + star(c) + '</td></tr>';
@@ -883,7 +891,7 @@
     var streak = scoped ? sd.overall.streaks : !sd && p.overview.streaks ? p.overview.streaks : null;
     // recent form: the same date cuts as everywhere else, from this account's pick log
     var log = (p.ledger || []).filter(function (r) { return (r.r === 'W' || r.r === 'L' || r.r === 'P') && (!a.sp || r.sp === a.sp) && (!a.mk || r.mk === a.mk); }).map(norm);
-    var win = function (label, t, none) { return '<div class="win"><span>' + label + '</span>' + (t && (t.w + t.l + t.p) ? '<b class="' + cls(t.net) + '">' + sg(t.net, 2, 'u') + '</b><small>' + rec(t.w, t.l, t.p) + ' &middot; ROI ' + sg(roi(t.w, t.l, t.net), 1, '%') + '</small>' : '<b class="dim">n/a</b><small>' + (!t && !p.full ? 'history unavailable' : none) + '</small>') + '</div>'; };
+    var win = function (label, t, none) { return '<div class="win"><span>' + label + '</span>' + (t && (t.w + t.l + t.p) ? '<b class="' + cls(t.net) + '">' + sg(t.net, 2, 'u') + '</b><small>' + rec(t.w, t.l, t.p) + ' &middot; ROI ' + sg(roi(t.w, t.l, t.net, t.risked, t.n), 1, '%') + '</small>' : '<b class="dim">n/a</b><small>' + (!t && !p.full ? 'history unavailable' : none) + '</small>') + '</div>'; };
     // A public preview is not a complete date window.
     var recentTally = function (d) {
       if (p.full) return tally(since(log, d));
@@ -951,7 +959,7 @@
     var held = heldFollows().length, allHeld = held > 0 && held === S.follows.filter(function (id) { return S.by[id]; }).length;
     summary(S.loading ? 'Loading your pick logs.' : S.failed ? 'Showing verified picks only.' : allHeld ? 'Grades on your followed accounts changed. Their pick logs return once the breakdowns match.' : S.follows.length ? 'Graded results from your watchlist. ' + (sn.n ? 'Since ' + nice(from) + ': <b>' + rec(sn.w, sn.l, sn.p) + '</b>, ' + units(sn.net) + '.' : 'Nothing new since ' + nice(from) + '.') + (held ? heldNote(held) : '') : 'Follow accounts and their graded results collect here.');
     var run = daily(rows);
-    $('dview').innerHTML = (S.follows.length && S.loading ? '<div class="grid g4">' + '<div class="card kp"><div class="skel"></div></div>'.repeat(4) + '</div>' : S.follows.length && !allHeld && !S.failed ? '<div class="grid g4">' + kpi('Record', rec(t.w, t.l, t.p), num(rows.length) + ' graded picks') + kpi('Net units', sg(t.net, 2, 'u'), 'for these filters', spark(run.map(function (x) { return x.run; }), 76, 30), '', cls(t.net)) + kpi('ROI', sg(roi(t.w, t.l, t.net), 1, '%'), 'units over decided picks', '', '', cls(t.net)) + kpi('Win rate', pct(t.w + t.l ? 100 * t.w / (t.w + t.l) : null), 'pushes excluded') + '</div>' : '') +
+    $('dview').innerHTML = (S.follows.length && S.loading ? '<div class="grid g4">' + '<div class="card kp"><div class="skel"></div></div>'.repeat(4) + '</div>' : S.follows.length && !allHeld && !S.failed ? '<div class="grid g4">' + kpi('Record', rec(t.w, t.l, t.p), num(rows.length) + ' graded picks') + kpi('Net units', sg(t.net, 2, 'u'), 'for these filters', spark(run.map(function (x) { return x.run; }), 76, 30), '', cls(t.net)) + kpi('ROI', sg(roi(t.w, t.l, t.net, t.risked, t.n), 1, '%'), 'units over priced picks risked', '', '', cls(t.net)) + kpi('Win rate', pct(t.w + t.l ? 100 * t.w / (t.w + t.l) : null), 'pushes excluded') + '</div>' : '') +
       '<div class="grid"><section class="card"><header><div><h2>Results</h2><p>Games are listed by date</p></div><div style="display:flex;gap:8px"><button type="button" class="btn sm ghost ftoggle" data-ftoggle="f" aria-expanded="' + f.open + '">Filters</button><button type="button" class="btn sm ghost" data-csv' + (rows.length && !S.loading && !S.failed ? '' : ' disabled') + '>Download CSV</button></div></header>' +
       '<div class="filters' + (f.open ? ' open' : '') + '">' + sel('id', 'Account', [['', 'All followed']].concat(S.follows.filter(function (id) { return S.by[id]; }).map(function (id) { return [id, name(S.by[id])]; }))) + sel('sp', 'Sport', [['', 'All sports']].concat(uniq('sport').map(pair))) +
       sel('mk', 'Bet type', [['', 'All types']].concat(uniq('market').map(pair))) + sel('res', 'Result', [['', 'All results'], ['W', 'Won'], ['L', 'Lost'], ['P', 'Push']]) + sel('days', 'Period', [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last year'], [0, 'All time']]) +

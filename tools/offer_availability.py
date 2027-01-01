@@ -16,9 +16,9 @@ def apply_availability(site,ranked):
             s=s.replace('<script src="ranked-pending.js"></script>','')
         if not contest:
             for old,new in (
-                ('Open contest picks are listed by contest rank and record, without usernames.', 'Covers contest picks are currently unavailable.'),
+                ('Open contest picks are listed by contest rank and record, without usernames.', 'Covers contest picks are currently unavailable. These are separate from tracked forum posts.'),
                 ('Open picks from the top 100 of each sport&rsquo;s public Covers King of Covers contest leaderboard, refreshed about every 30 minutes.', 'Covers contest entries appear only when the source is available.'),
-                ('Open picks and consensus from Covers contest leaders','Covers contest picks are currently unavailable'),
+                ('Open picks and consensus from Covers contest leaders','Live pre-game betting board from tracked accounts'),
                 ('open contest picks and consensus, ',''),
                 ('Pro opens the dashboard, open contest picks, ','Pro opens the dashboard, '),
                 ('complete pick logs, open contest picks and a daily dashboard','complete pick logs and a daily dashboard'),
@@ -27,12 +27,12 @@ def apply_availability(site,ranked):
                 (' has the open contest picks, your watchlist and its results.', ' has your watchlist and its results.'),
                 ('Open contest picks</a>', 'Contest availability</a>'),
                 ('<b>Open contest picks</b>', '<b>Covers contest picks currently unavailable</b>'),
-                ('Open contest picks depend on Covers availability.', 'Covers contest picks are currently unavailable.'),
-                ('Contest picks depend on Covers availability.', 'Covers contest picks are currently unavailable.'),
+                ('Open contest picks depend on Covers availability.', 'Covers contest picks are currently unavailable. These are separate from tracked forum posts.'),
+                ('Contest picks depend on Covers availability.', 'Covers contest picks are currently unavailable. These are separate from tracked forum posts.'),
                 ('Open picks and consensus from the top 100 of each Covers contest leaderboard</td><td>No</td><td>Yes</td>', 'Covers contest picks and consensus</td><td>No</td><td>Unavailable</td>'),
                 ('4. Open contest picks and your dashboard','4. Your dashboard'),
-                ('Open picks from the top 100 of each sport&rsquo;s public Covers King of Covers leaderboard, and how many agree on each side.', 'Covers contest picks are currently unavailable.'),
-                ('Open picks from the top 100 of each sport&rsquo;s public Covers King of Covers contest leaderboard, and where they agree. Refreshed about every 30 minutes.', 'Covers contest picks are currently unavailable.'),
+                ('Open picks from the top 100 of each sport&rsquo;s public Covers King of Covers leaderboard, and how many agree on each side.', 'Covers contest picks are currently unavailable. These are separate from tracked forum posts.'),
+                ('Open picks from the top 100 of each sport&rsquo;s public Covers King of Covers contest leaderboard, and where they agree. Refreshed about every 30 minutes.', 'Covers contest picks are currently unavailable. These are separate from tracked forum posts.'),
                 ('Sign in to a Watchdog Pro account to see the top handicapper picks.', 'Sign in to check your Pro account.'),
                 ('Top handicapper picks are part of Watchdog Pro.', 'Review a sample of the contest view below.'),
                 ('See plans from $49.99/month','See graded history plans'),
