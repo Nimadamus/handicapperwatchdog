@@ -32,16 +32,37 @@ def bad(kind, pid, detail=''):
 
 
 def valid_roi(overview, newest_first):
-    # Net and ROI are independently rounded to two decimals from the same returns.
-    n = overview['w'] + overview['l']
+    # ROI_PRICED_RISK_20261231: canonical priced-risk ROI (net / risked * 100)
+    # with minimum price-coverage guard (<5 priced or <50% priced -> None).
     roi = overview.get('roi')
+    has_priced_meta = ('risked' in overview) or ('unpriced' in overview)
     if newest_first is not None:
+        has_priced_rows = any(h.get('odds') is not None or h.get('risk') is not None or h.get('units') is not None for h in newest_first)
+        if has_priced_meta or has_priced_rows:
+            total = int(overview.get('picks') or (int(overview.get('w') or 0) + int(overview.get('l') or 0) + int(overview.get('p') or 0)))
+            priced_rows = [h for h in newest_first if h.get('odds') is not None or (h.get('pl') is not None and float(h.get('risk') or h.get('units') or 0) > 0)]
+            p_n = len(priced_rows)
+            net = sum(float(h.get('pl') or 0) for h in priced_rows)
+            r_sum = sum(float(h.get('risk') or h.get('units') or 1.0) for h in priced_rows)
+            thin = p_n <= 0 or (p_n < total and (p_n < 5 or p_n * 2 < total))
+            expected = None if (thin or r_sum <= 0) else round(100.0 * net / r_sum, 1)
+            return (round(net, 2) == round(float(overview.get('net') or 0), 2)
+                    and (roi == expected or (roi is not None and expected is not None and abs(float(roi) - expected) <= 0.15)))
+        n = int(overview.get('w') or 0) + int(overview.get('l') or 0)
         net = sum(float(h.get('pl') or 0) for h in reversed(newest_first))
-        return (round(net, 2) == overview['net']
-                and roi == (round(100 * net / n, 2) if n else None))
+        return round(net, 2) == overview['net'] and roi == (round(100 * net / n, 2) if n else None)
+    if has_priced_meta:
+        total = int(overview.get('picks') or (int(overview.get('w') or 0) + int(overview.get('l') or 0) + int(overview.get('p') or 0)))
+        unpriced = int(overview.get('unpriced') or 0)
+        priced = max(0, total - unpriced)
+        risked = float(overview.get('risked') or 0)
+        thin = priced <= 0 or (priced < total and (priced < 5 or priced * 2 < total))
+        if thin or risked <= 0:
+            return roi is None
+        return roi is not None and abs(100.0 * float(overview.get('net') or 0) / risked - float(roi)) <= 0.25
+    n = int(overview.get('w') or 0) + int(overview.get('l') or 0)
     if not n:
         return roi is None
-    # Offline public files expose only rounded net. Bound both rounding errors.
     return roi is not None and abs(100 * overview['net'] - roi * n) <= .5 + .005 * n + 1e-9
 
 
@@ -312,14 +333,62 @@ def main():
             bad('privacy_leak', os.path.relpath(path, SITE), m.group(0))
         stats['files_scanned'] += 1
 
+    # Production-scale & profile-detail coverage guards: block deploy if a live production build ever contains
+    # a tiny fixture/stub index, leaks future games in board-demo.json, or suffers widespread missing profile
+    # details (detail:false / reason:updating) across established or graded handicappers.
+    if '--live' in sys.argv:
+        min_live_records = int(os.environ.get('HWD_MIN_LIVE_RECORDS', '1000'))
+        if len(by_id) < min_live_records:
+            bad('production_scale_floor', 'index.json', 'only %d cappers (min %d required for live deploy)' % (len(by_id), min_live_records))
+        if index.get('meta', {}).get('staging_fixture'):
+            bad('production_scale_floor', 'index.json', 'staging_fixture flag present in live build')
+        min_est_ratio = float(os.environ.get('HWD_MIN_ESTABLISHED_DETAIL_RATIO', '0.85'))
+        min_graded_ratio = float(os.environ.get('HWD_MIN_GRADED_DETAIL_RATIO', '0.85'))
+        est_ids = [pid for pid, row in by_id.items() if (row.get('tier') == 'established') or int(row.get('picks') or 0) >= 100]
+        graded_ids = [pid for pid, row in by_id.items() if int(row.get('picks') or 0) > 0]
+        est_detailed = 0
+        graded_detailed = 0
+        for pid in graded_ids:
+            pp = os.path.join(SITE, 'data', 'p', pid + '.json')
+            if os.path.isfile(pp):
+                with open(pp, encoding='utf-8') as pf:
+                    pd = json.load(pf)
+                if pd.get('detail') is True and len(pd.get('ledger') or []) > 0:
+                    graded_detailed += 1
+                    if pid in est_ids:
+                        est_detailed += 1
+        stats['established_total'] = len(est_ids)
+        stats['established_detailed'] = est_detailed
+        stats['graded_total'] = len(graded_ids)
+        stats['graded_detailed'] = graded_detailed
+        if est_ids and (est_detailed / len(est_ids)) < min_est_ratio:
+            bad('established_detail_coverage', 'data/p',
+                'only %d/%d (%.1f%%) established profiles have detail:true with ledger (min %.0f%% required)' % (
+                    est_detailed, len(est_ids), 100.0 * est_detailed / len(est_ids), 100.0 * min_est_ratio))
+        if graded_ids and (graded_detailed / len(graded_ids)) < min_graded_ratio:
+            bad('graded_detail_coverage', 'data/p',
+                'only %d/%d (%.1f%%) graded profiles have detail:true with ledger (min %.0f%% required)' % (
+                    graded_detailed, len(graded_ids), 100.0 * graded_detailed / len(graded_ids), 100.0 * min_graded_ratio))
+        demo_path = os.path.join(SITE, 'data', 'board-demo.json')
+        if os.path.isfile(demo_path):
+            with open(demo_path, encoding='utf-8') as df:
+                demo_doc = json.load(df)
+            today_iso = day.isoformat()
+            for g in (demo_doc.get('demos') or [demo_doc]):
+                if (g.get('day') or '') >= today_iso:
+                    bad('demo_safety', 'board-demo.json', 'non-historical demo day %s >= %s' % (g.get('day'), today_iso))
+
     print(json.dumps(dict(stats), indent=1))
     for k, v in fails.items():
         print('FAIL %s: %d  e.g. %s' % (k, len(v), v[:3]))
     if upstream:
         print('UPSTREAM candidates for review (same game, matchup, pick and market label; the public history has no period, so full game vs first 5 pairs also appear): %d accounts, %d extra picks: %s' % (len(upstream), sum(n for _, n in upstream), upstream[:20]))
     print('RESULT', 'FAIL' if fails else 'PASS')
-    # Broken profile destinations or a privacy leak always block the deploy; statistics failures block only with --strict (a stale site is worse than a flagged one).
-    broken_pages = any(fails.get(k) for k in ('directory_index_mismatch', 'missing_profile_destination', 'profile_page_incomplete'))
+    # Broken profile destinations, privacy leaks, fixture floor, demo safety, or widespread missing profile details always block the deploy.
+    broken_pages = any(fails.get(k) for k in (
+        'directory_index_mismatch', 'missing_profile_destination', 'profile_page_incomplete',
+        'production_scale_floor', 'demo_safety', 'established_detail_coverage', 'graded_detail_coverage'
+    ))
     sys.exit(1 if broken_pages or fails.get('privacy_leak') or ('--strict' in sys.argv and fails) else 0)
 
 

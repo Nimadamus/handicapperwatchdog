@@ -39,7 +39,9 @@ class BoardPreview(unittest.TestCase):
             raw = Path(d, 'data', 'board-preview.json').read_text(encoding='utf-8')
         self.assertEqual(set(out), {'baked_at', 'totals', 'leagues', 'games'})
         for g in out['games']:
-            self.assertEqual(set(g), {'league', 'matchup', 'start', 'bucket'})
+            self.assertEqual(set(g), {'league', 'matchup', 'start', 'bucket', 'picks', 'accounts', 'established'})
+            self.assertGreaterEqual(g['picks'], g['accounts'])
+            self.assertLessEqual(g['established'], g['accounts'])
         self.assertEqual(out['leagues'], [['NFL', 1]])      # a league under 5 picks is not broken out
         self.assertFalse(re.search(r'zq|-1234|77\.77|x0000|side|over|under', raw, re.I), raw)
 

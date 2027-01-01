@@ -104,9 +104,13 @@ def seal_daily(label, obj, gz=False):
     return day + '.' + seal(label + '-' + day, obj, gz)
 
 
+_RESEARCH_ERR_LOGGED = 0
+
+
 def fetch_research(slug):
     """One account's research object. Public profile pages stopped carrying it on Nov 2, 2026, so the Watchdog serves it to this
     build behind the derived export token (/api/hwd/research); the public page is only a fallback."""
+    global _RESEARCH_ERR_LOGGED
     if EXPORT_TOKEN and not EXPORT_URL.startswith('file:'):
         try:
             url = EXPORT_URL.rsplit('/api/', 1)[0] + '/api/hwd/research?slug=' + quote(slug)
@@ -115,8 +119,11 @@ def fetch_research(slug):
                 d = json.loads(r.read().decode('utf-8'))
             if isinstance(d, dict) and d.get('history') is not None:
                 return d
-        except Exception:
-            pass
+        except Exception as e:
+            if _RESEARCH_ERR_LOGGED < 5:
+                _RESEARCH_ERR_LOGGED += 1
+                code = getattr(e, 'code', type(e).__name__)
+                print('research export fetch error (%s)' % code, file=sys.stderr)
     return extract(get(BASE + slug + '/'), '__WD_RESEARCH')
 
 
@@ -243,18 +250,32 @@ def rec(r):
 
 # ---------- per sport breakdowns computed from the pick history ----------
 
-def roi_from(w, l, units):
-    """ROI_ONE_SOURCE_20261129, same as TrustMyRecord (be c712c8c): units won / (W + L) x 100, pushes excluded,
-    so record, units and ROI can never disagree. The upstream profile ROI (priced picks only) is not used."""
-    risked = int(w or 0) + int(l or 0)
-    if not risked or units is None:
+def roi_from(w, l, units, risked=None, picks=None):
+    """ROI_PRICED_RISK_20261231: unified with TrustMyRecord Watchdog (atw_research.py / build_profiles.py):
+    units won / risked units on priced picks x 100 (posted price or TMR Reference Odds; unpriced picks have
+    risk = 0 and stay in the W-L record without diluting ROI). Hides ROI (None) when risked == 0 or when
+    fewer than 5 picks / fewer than half of the picks in the row carry a price (thin-price safeguard).
+    Falls back to (W + L) only when risked is omitted by a legacy caller."""
+    if units is None:
         return None
-    return round(100 * float(units) / risked, 2)
+    if risked is not None:
+        r = float(risked)
+        if r <= 0:
+            return None
+        if picks is not None:
+            n = int(picks)
+            if n > 0 and r < n and (r < 5 or r * 2 < n):
+                return None
+        return round(100 * float(units) / r, 2)
+    dec = int(w or 0) + int(l or 0)
+    if not dec:
+        return None
+    return round(100 * float(units) / dec, 2)
 
 
-def _roi_rec(record, units):
+def _roi_rec(record, units, risked=None, picks=None):
     w, l, _ = rec(record) if record else (0, 0, 0)
-    return roi_from(w, l, units)
+    return roi_from(w, l, units, risked=risked, picks=picks)
 
 
 def mean_odds(prices):
@@ -275,7 +296,8 @@ def agg(rows):
     net = sum(float(r.get('pl') or 0) for r in rows)
     priced = [r['odds'] for r in rows if r.get('odds') is not None]
     return {'picks': len(rows), 'w': w, 'l': l, 'p': p, 'net': round(net, 2), 'risked': round(risked, 2),
-            'roi': roi_from(w, l, net),
+            'priced': len(priced),
+            'roi': roi_from(w, l, net, risked=risked, picks=len(rows)),
             'win_pct': round(100 * w / (w + l), 1) if w + l else None,
             'avg_odds': mean_odds(priced)}
 
@@ -423,14 +445,15 @@ def strip_items(v):
 
 
 def _roi_fix(v):
-    """TMR research rows arrive with ROI = units / all picks (pushes in); restate every row as units / (W + L) so
-    each figure on HWD matches roi_from and the grading page (ROI_ONE_SOURCE_20261129)."""
+    """Ensure every TMR research row uses the unified priced-risk ROI rule (units / risked, with thin-price guard)."""
     if isinstance(v, list):
         return [_roi_fix(x) for x in v]
     if isinstance(v, dict):
         v = {k: _roi_fix(x) for k, x in v.items()}
         if 'roi' in v and 'w' in v and 'l' in v and ('net' in v or 'units' in v):
-            v['roi'] = roi_from(v['w'], v['l'], v.get('net', v.get('units')))
+            risked = v.get('risked') if 'risked' in v else v.get('unit_picks')
+            picks = v.get('picks') if 'picks' in v else (int(v.get('w') or 0) + int(v.get('l') or 0) + int(v.get('p') or 0))
+            v['roi'] = roi_from(v['w'], v['l'], v.get('net', v.get('units')), risked=risked, picks=picks)
     return v
 
 
@@ -620,12 +643,12 @@ def profile_extras(hist, research):
     out['avg_risk'] = round(sum(float(h['risk']) for h in priced) / len(priced), 2) if priced else None
     out['streaks'] = streaks(hist)
     # cumulative ROI and rolling win rate for the charts (sampled so a profile file stays small)
-    cum_pl, decided = 0.0, 0
+    cum_pl, cum_risk = 0.0, 0.0
     roi_pts, dates = [], []
     for h in hist:
         cum_pl += float(h.get('pl') or 0)
-        decided += h.get('result') in ('won', 'lost')  # same rule as roi_from: units / (W + L)
-        roi_pts.append(round(100 * cum_pl / decided, 1) if decided >= 10 else None)
+        cum_risk += float(h.get('risk') or 0)
+        roi_pts.append(round(100 * cum_pl / cum_risk, 1) if cum_risk >= 10 else None)
         g = _ts(h.get('game'))
         dates.append(g.astimezone(PT).strftime('%Y-%m-%d') if g else None)
     out['roi_curve'] = _series(roi_pts, 200)
@@ -777,9 +800,12 @@ def exact_roi(s, hist):
         a = agg(rows)
         w, l, p = record
         net = sum(float(r.get('pl') or 0) for r in rows)
+        risked = sum(float(r.get('risk') or 0) for r in rows)
         if (a['w'], a['l'], a['p']) == (w, l, p) and units is not None and abs(net - float(units)) < 0.06:
             target['units'] = a['net']
-            target['roi'] = roi_from(w, l, net)
+            target['priced'] = a['priced']
+            target['risked'] = a['risked']
+            target['roi'] = roi_from(w, l, net, risked=risked, picks=len(rows))
     apply(s, hist, (s['w'], s['l'], s['p']), s.get('units'))
     for sport, v in (s.get('by_sport') or {}).items():
         if v.get('record'):
@@ -802,10 +828,19 @@ def summary(x):
     sports = sorted((x.get('by_sport') or {}).items(), key=lambda kv: -int(kv[1].get('graded') or 0))
     lp = x.get('last_pick_at') or ''
     SLUG_IDS[x['slug']] = mask(x['slug'])
+    unit_picks = x.get('unit_picks') if x.get('unit_picks') is not None else x.get('priced')
+    graded_n = int(x['graded'])
     out = {'id': mask(x['slug']), 'source': x.get('source_label') or x['source'], 'w': w, 'l': l, 'p': p,
-            'picks': int(x['graded']), 'win_pct': x.get('win_rate'), 'units': None if x.get('units') is None else round(float(x['units']), 2),
-            'roi': roi_from(w, l, x.get('units')), 'streak': int(x.get('streak') or 0), 'sports': [k for k, _ in sports],
-            'by_sport': {k: {'record': v.get('record'), 'picks': v.get('graded'), 'units': v.get('units'), 'roi': _roi_rec(v.get('record'), v.get('units')),
+            'picks': graded_n, 'priced': int(unit_picks) if unit_picks is not None else None,
+            'win_pct': x.get('win_rate'), 'units': None if x.get('units') is None else round(float(x['units']), 2),
+            'roi': roi_from(w, l, x.get('units'), risked=unit_picks, picks=graded_n),
+            'streak': int(x.get('streak') or 0), 'sports': [k for k, _ in sports],
+            'by_sport': {k: {'record': v.get('record'), 'picks': v.get('graded'),
+                             'priced': v.get('unit_picks') if v.get('unit_picks') is not None else v.get('priced'),
+                             'units': None if (v.get('unit_picks') == 0 or (v.get('unit_picks') is None and v.get('priced') == 0)) else v.get('units'),
+                             'roi': _roi_rec(v.get('record'), v.get('units'),
+                                             risked=v.get('unit_picks') if v.get('unit_picks') is not None else v.get('priced'),
+                                             picks=v.get('graded')),
                              'win_pct': v.get('win_rate')} for k, v in sports},
             'last_pick': pt_day(lp)}
     nm = name_for(x['slug'])
@@ -1574,10 +1609,11 @@ _CARET = ('<svg class="car" width="10" height="6" viewBox="0 0 10 6" aria-hidden
           'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>')
 # One navigation for every page. (href, label, submenu); a submenu href starting with '#' is an anchor on the homepage.
 NAV_ITEMS = (
+    ('betting-board.html', 'Betting Board', ()),
+    ('pending-picks.html', 'Pending Picks', ()),
     ('cappers.html', 'Rankings', (('handicappers/', 'Handicapper directory'), ('compare.html', 'Compare records'),
                                   ('the-board.html', 'The board'), ('how-we-grade.html', 'How we grade'),
                                   ('about.html#standards', 'Standards'))),
-    ('betting-board.html', 'Betting Board', (('pending-picks.html', 'Pending picks'),)),
     ('reviews/', 'Reviews', (('reviews/#communities', 'Betting communities'),
                                        ('reviews/compare-paid-pick-services.html', 'Compare pick services'),
                                        ('reviews/how-we-rate.html', 'How we rate'),
@@ -1826,7 +1862,7 @@ def _pricing_faq(pending):
     ]
     if os.environ.get('HWD_OPEN_PICKS') != '0':
         faq.insert(2, ('Are Covers contest picks included?',
-                       'They are a separate extra. Open contest picks depend on Covers availability.'))
+                       'Covers contest picks are currently unavailable. These are separate from tracked forum posts.'))
     return faq
 
 
@@ -1897,9 +1933,9 @@ def _write_pending(site, meta):
         t = built.astimezone(PT)
         when = 'Counts from the update on %s %d, %d at %d:%02d %s PT.' % (
             t.strftime('%B'), t.day, t.year, t.hour % 12 or 12, t.minute, 'AM' if t.hour < 12 else 'PM')
-    status = ('%s upcoming %s from tracked accounts %s listed for members at the last update.' % (
+    status = ('%s upcoming %s from tracked accounts %s listed for members at the last update. See who took each side before game time and investigate their complete graded betting history.' % (
         f'{ready:,}', 'pick' if ready == 1 else 'picks', 'was' if ready == 1 else 'were') if ready
-        else 'No upcoming picks from tracked accounts were listed at the last update. New ones appear as soon as they are posted for a game that has not started.')
+        else 'No upcoming picks are available right now. Explore a finished game and see exactly how we track and grade public picks.')
     lock_row = ('<div class="lockrow"><i></i><i></i><i></i></div>')
     rows = lock_row * max(3, min(5, ready))
     url = 'https://handicapperwatchdog.com/pending-picks.html'
@@ -1921,9 +1957,8 @@ def _write_pending(site, meta):
 <section class="panel pb" id="rankedPending" hidden></section>
 <section class="panel lockpanel" aria-labelledby="lockedHeading"><div class="ph"><h2 id="lockedHeading" style="font-size:15px">Upcoming picks from tracked accounts</h2><span class="lock">Watchdog Pro</span></div>
 <div class="pb"><p>%s</p><div class="lockrows" aria-hidden="true">%s</div>
-<p class="lockcta"><a class="btn pro" id="pendingCta" data-offer="pending_main" href="pricing.html">Unlock Watchdog Pro</a> <span class="muted small">$49.99 a month, or $499 once for lifetime. Already a member? <a href="account.html">Sign in</a></span></p>
-<p><a href="betting-board.html">See the betting board with a settled game open</a></p>
-<p class="muted small">The bars above are placeholders and hold no pick data. %s</p></div></section>
+<p class="lockcta"><a class="btn pro" id="pendingCta" data-offer="pending_main" href="pricing.html">Unlock Picks &amp; Records</a> <a class="btn ghost" href="betting-board.html#example">Explore a Finished Game Free</a> <span class="muted small">$49.99/month or $499 once for lifetime. Already a member? <a href="account.html">Sign in</a></span></p>
+<p class="muted small">Safe aggregate counts only — upcoming selections are never sent to logged-out browsers. %s</p></div></section>
 <section class="panel" style="margin-bottom:18px"><div class="pb prose"><h2>How pre-game pending tracking works</h2>
 <p>A pick counts only when it was posted in public before the game started. It stays out of the record until the final score is in, then it is graded as a win, a loss or a push at the posted price (or a matched reference price when the post carried none). Losses stay on the record.</p>
 <p>Coverage spans NFL, NBA, MLB, NHL, college football, college basketball and other major leagues across six public platforms: X, Covers, Reddit, TheRX, Sportsbook Review and Predictem. Counts update automatically through the day as new posts are captured and completed games are settled.</p>
@@ -1961,12 +1996,12 @@ def _write_guides(site, meta, cappers):
                       'How public handicapper picks are captured, graded on the final score, and ranked. Records show a public name when available, otherwise a Watchdog ID.',
                       'https://handicapperwatchdog.com/how-we-grade.html',
                       '''<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">How we grade</span></nav>
-<div class="pagehead"><div><div class="eyebrow">Methodology</div><h1>How a record gets graded</h1>
-<p class="muted">Every number on this site comes from a pick that was posted in public before the game started. A handicapper does not send us a record. We grade the posts ourselves.</p></div></div>
+<div class="pagehead"><div><div class="eyebrow">Methodology</div><h1>Anyone can show you their winners. We show you their losses too.</h1>
+<p class="muted">Every number on this site comes from a public pick posted before the game started. Handicappers do not submit their own winning percentages — we grade qualifying picks ourselves and keep every loss on the record.</p></div></div>
 <div class="how">
-<div class="panel pb"><span class="n">01</span><b>Captured from public posts</b><p>Picks are read from public posts on X, Covers, Reddit, TheRX, Sportsbook Review and Predictem, with the time each one was posted. A pick posted after the game starts is not counted.</p></div>
-<div class="panel pb"><span class="n">02</span><b>Graded on the final score</b><p>Straight bets are graded against the final score. One unit is risked on each pick at the posted price. When a post has no price, a reference price is used where one exists. A pick with no price at all still counts as a win or a loss but adds no units, and each profile shows how many such picks it has. Pushes are pushes. ROI is units won divided by graded wins plus losses, pushes left out, so the record, the units and the ROI always agree. Held, duplicate and unreviewed posts are left out.</p></div>
-<div class="panel pb"><span class="n">03</span><b>Sample size is part of the record</b><p>Under 20 picks is a small sample. From 20 to 99 is developing. 100 or more is established. The free homepage and the rankings open on established records, because a short hot streak is not a career.</p></div>
+<div class="panel pb"><span class="n">01</span><b>We Monitor</b><p>We monitor public handicappers across X, Covers, Reddit, TheRX, Sportsbook Review and Predictem. A pick posted after the game starts is not counted.</p></div>
+<div class="panel pb"><span class="n">02</span><b>We Record &amp; Grade</b><p>Qualifying straight bets are recorded with their posting time, line and price where available, then settled against the final score. ROI equals net units divided by actual priced units risked (1 unit per priced Watchdog pick, or verified stake sizes where present), using the posted price or a matched TMR Reference Odds price when available. Priced pushes return 0.00u on their risked stake; unpriced pushes and picks with no price stay in W-L-P and sample size without entering units or ROI. Rows with fewer than 5 priced picks or under 50%% price coverage display n/a for ROI. Held, duplicate and unreviewed posts are left out.</p></div>
+<div class="panel pb"><span class="n">03</span><b>You Investigate</b><p>Under 20 picks is a small sample. From 20 to 99 is developing. 100 or more is established. Explore complete records, sample sizes, price coverage, and individual wagers behind supported statistics.</p></div>
 </div>
 <section class="panel" style="margin-bottom:18px"><div class="pb">
 <h2>What the free board shows</h2>
@@ -1982,7 +2017,8 @@ def _write_guides(site, meta, cappers):
 <p>A record is only as good as the reading of each post. When a check finds picks whose stored bet does not match the post, they are held out of every public record until reviewed. The post, the price and the grade are kept exactly as they were, and nothing is regraded without review.</p>
 <ul>
 <li><b>November 3, 2026.</b> Every price of plus 150 or longer was compared with the market price when it was posted and with the original post. 278 picks were held, mostly player props, futures and combined bets that had been read as a team moneyline (a post like &ldquo;Darnell Washington +300&rdquo; is a player bet, not the Washington Huskies). The same check recomputed the long shot grades from final scores: every one that could be recomputed was correct under the grading rules. The problem was reading the post, not grading it.</li>
-<li><b>November 28 and 29, 2026.</b> A moneyline and a spread on the same team in the same game now count as one pick, the earliest one posted, and the same side posted again at a new line counts once. Sportsbook odds boards, bet percentage reports, other people&rsquo;s picks being reposted, parlay legs and results recaps that had been read as new picks were held out. College basketball cards tagged #NCAAB or #CBB that had been read as football were moved to the right sport. ROI now uses one formula everywhere: units won divided by wins plus losses.</li>
+<li><b>November 28 and 29, 2026.</b> A moneyline and a spread on the same team in the same game now count as one pick, the earliest one posted, and the same side posted again at a new line counts once. Sportsbook odds boards, bet percentage reports, other people&rsquo;s picks being reposted, parlay legs and results recaps that had been read as new picks were held out. College basketball cards tagged #NCAAB or #CBB that had been read as football were moved to the right sport.</li>
+<li><b>December 31, 2026.</b> ROI across Handicapper Watchdog and TrustMyRecord now uses one shared priced-risk definition: net units divided by actual priced units risked (posted price or matched TMR Reference Odds; variable verified stakes where present, otherwise 1 unit per priced pick). Priced pushes return 0.00u on their risked stake; unpriced picks and unpriced pushes stay in the win-loss-push record and sample size without diluting ROI. Rows with fewer than 5 priced picks or under 50%% price coverage display n/a for ROI.</li>
 </ul>
 <p><a href="research/odds-and-profit.html">How the price decides profit</a></p>
 </div></section>''' % (pending, f'{tracked:,}', f'{graded:,}', f'{up:,}', f'{est:,}'))
@@ -2020,18 +2056,33 @@ def _write_guides(site, meta, cappers):
                       'Watchdog Pro is $49.99 a month or $499 once for lifetime access: complete graded pick logs, eligible pending picks from tracked accounts, filters, comparisons and a daily watchlist.',
                       'https://handicapperwatchdog.com/pricing.html',
                       '''<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span aria-current="page">Pricing</span></nav>
-<div class="pagehead buyhead"><div><div class="eyebrow">Watchdog Pro</div><h1 id="proTitle">See the picks behind each record</h1>
-<p class="muted"><b>$49.99 monthly or $499 once for lifetime access.</b> Filter %s by sport, odds and bet type. See %s.</p>
-<p class="bb-herocta"><a class="btn ghost" href="#boardPreview">Preview the live betting board &darr;</a></p></div></div>
+<div class="pagehead buyhead"><div><div class="eyebrow">Watchdog Pro &middot; Thousands of tracked handicappers. One subscription.</div><h1 id="proTitle">See Today&rsquo;s Picks. Check the Record Behind Every Name.</h1>
+<p class="muted"><b>$49.99 monthly or $499 once for lifetime access.</b> See upcoming picks across X, Reddit, Covers and betting forums before game time, then inspect %s — independently graded, wins and losses included.</p>
+<p class="bb-herocta"><a class="btn ghost" href="#boardPreview">Try a finished game free first &darr;</a> <a class="btn ghost" href="cappers.html">Browse free graded standings</a></p></div></div>
+<section class="panel" style="margin:0 0 18px" aria-label="How Watchdog Pro works"><div class="pb">
+<div class="eyebrow">How it works in 3 steps</div>
+<div class="how" style="margin-top:10px">
+<div class="panel pb"><span class="n">STEP 1</span><b>Choose a matchup and see who took each side</b>
+<div style="margin:8px 0;padding:9px 11px;border-radius:8px;background:#071728;border:1px solid #173a5c;font-size:12px"><div style="display:flex;justify-content:space-between;color:#e6f3ff;font-weight:700"><span>Chicago Bears <b style="color:#4fd4ff">89</b></span><span>Detroit Lions <b style="color:#ffd758">60</b></span></div><div style="height:5px;border-radius:99px;background:#ffd758;overflow:hidden;margin:5px 0"><div style="width:59.7%%;height:100%%;background:#4fd4ff"></div></div><div style="color:#96b8d8;font-size:11px">Over 21 &middot; Under 15 &middot; 171 handicappers before kickoff</div></div>
+<p>See every tracked handicapper on tonight&rsquo;s game before tip-off, grouped by side and total, across X, Reddit, Covers, TheRX, Sportsbook Review and Predictem.</p></div>
+<div class="panel pb"><span class="n">STEP 2</span><b>Open a handicapper&rsquo;s complete tracked history</b>
+<div style="margin:8px 0;padding:9px 11px;border-radius:8px;background:#071728;border:1px solid #173a5c;font-size:12px"><div style="display:flex;justify-content:space-between;color:#e6f3ff;font-weight:700"><span>@SnowsPicks &middot; X</span><span style="color:#28ff89">+54.64u (+9.2%% ROI)</span></div><div style="color:#96b8d8;font-size:11px;margin-top:4px">478-203-1 &middot; 593 of 682 priced (87%%) &middot; Losses stay in</div></div>
+<p>Check their full independently graded record, net units, ROI, price coverage, streaks and drawdown — losses included.</p></div>
+<div class="panel pb"><span class="n">STEP 3</span><b>Investigate the individual wagers behind their performance</b>
+<div style="margin:8px 0;padding:9px 11px;border-radius:8px;background:#071728;border:1px solid #173a5c;font-size:12px"><div style="display:flex;justify-content:space-between;font-weight:700"><span style="color:#e6f3ff">NBA: 81-37</span><span style="color:#28ff89">+8.09u (+7.3%%)</span></div><div style="display:flex;justify-content:space-between;font-weight:700;margin-top:3px"><span style="color:#e6f3ff">MLB: 27-22</span><span style="color:#ff7178">&minus;4.99u (&minus;10.4%%)</span></div></div>
+<p>Filter by sport, league, bet type, odds range and timeframe, and click supported stat rows to see the exact picks behind the numbers.</p></div>
+</div>
+<p class="muted small" style="margin:10px 0 0"><b>We grade the losses, too:</b> Of %s established accounts with at least 100 graded picks, only %s (%d%%) are currently profitable. <a href="cappers.html?sort=worst">See the full standings, including losing records</a> &middot; <a href="how-we-grade.html">How we grade</a>.</p>
+</div></section>
 <p class="disclosure" id="notice" role="status" tabindex="-1" hidden></p>
 <div class="liveAvail" id="liveAvailBar" hidden></div>
 <section class="plans" id="plans" aria-label="Plans">
 <div class="plan best"><div class="eyebrow">Monthly</div><div class="amt"><b>$49.99</b><span>a month</span></div>
-<p>See full records and upcoming picks. Cancel renewal anytime.</p>
-<button class="btn pro full" type="button" data-plan="monthly">Subscribe monthly, $49.99</button></div>
+<p>Upcoming picks before game time, complete graded histories and full breakdowns. Renews monthly until canceled.</p>
+<button class="btn pro full" type="button" data-plan="monthly">Start Watchdog Pro monthly, $49.99</button></div>
 <div class="plan"><div class="eyebrow">Lifetime</div><div class="amt"><b>$499</b><span>once</span></div>
 <p>Full access with one payment. No renewal. Save $100.88 compared with 12 monthly payments of $49.99.</p>
-<button class="btn ghost full" type="button" data-plan="lifetime">Get lifetime access, $499</button></div>
+<button class="btn ghost full" type="button" data-plan="lifetime">Get lifetime Watchdog Pro, $499</button></div>
 </section>
 <div class="planfoot"><p class="pcnote"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span><span id="guestNote" hidden> No password needed to start.</span></p>
 <p class="muted small">Monthly renews automatically. Lifetime is one payment with no renewal. Turn off monthly renewal in <a href="account.html">your account</a> or <a href="contact.html">get billing help</a>. Already a member? <a href="account.html?next=pricing">Sign in</a>.</p></div>
@@ -2087,7 +2138,7 @@ def _write_guides(site, meta, cappers):
 </div></section>
 <script src="pro.js"></script>
 <script src="betting-board.js"></script>
-<script src="pricing.js"></script>''' % (graded_txt, pending_txt, pending,
+<script src="pricing.js"></script>''' % (graded_txt, f'{est:,}', f'{up:,}', est_pct, pending,
                  '\n'.join('<h3>%s</h3><p>%s</p>' % (_esc(q), _esc(a)) for q, a in faq)))
     price = price.replace('</head>', '<link rel="stylesheet" href="betting-board.css">\n' + _pricing_schema(faq) + '\n</head>', 1)
     if os.environ.get('HWD_OPEN_PICKS') == '0':
@@ -2997,7 +3048,8 @@ def _write_odds_report(site, meta, nice, org, cappers, link_ids=None):
         if not v or v[1] + v[2] < 100:
             continue
         dec = v[1] + v[2]
-        r = {'label': label, 'n': v[0], 'dec': dec, 'win': 100 * v[1] / dec, 'need': 100 * v[3] / dec, 'roi': 100 * v[5] / dec}
+        risked = float(v[4]) if len(v) > 4 and v[4] else float(dec)
+        r = {'label': label, 'n': v[0], 'dec': dec, 'win': 100 * v[1] / dec, 'need': 100 * v[3] / dec, 'roi': 100 * v[5] / risked}
         if label == '+250 or longer':
             tail = r
             continue
@@ -3037,7 +3089,7 @@ def _write_odds_report(site, meta, nice, org, cappers, link_ids=None):
         '<section class="panel"><div class="ph"><h2 style="font-size:18px">Win rate against the win rate the price required</h2></div><div class="pb">'
         '<div class="chartkey"><span><i style="background:' + _C_ACT + '"></i>Actual win rate</span><span><i style="background:' + _C_NEED + '"></i>Needed to break even</span></div>'
         + '<div class="chartwrap">' + _svg_winrate(rows) + '</div>' + '<p class="muted small" style="margin:8px 0 0">Pushes are left out of win rates. Needed win rate is the average break even rate implied by each price used.</p></div></section>\n'
-        '<section class="panel"><div class="ph"><h2 style="font-size:18px">Return on investment by price</h2><span class="muted small">Units won divided by wins plus losses</span></div><div class="pb">'
+        '<section class="panel"><div class="ph"><h2 style="font-size:18px">Return on investment by price</h2><span class="muted small">Units won divided by priced units risked</span></div><div class="pb">'
         + '<div class="chartwrap">' + _svg_roi(rows) + '</div>' + '</div></section>\n'
         '<section class="panel"><div class="ph"><h2 style="font-size:18px">The numbers</h2></div><div class="tw"><table class="mini"><thead><tr><th class="l">Price taken</th><th>Picks</th><th>Won</th><th>Needed</th><th>Edge</th><th>ROI</th></tr></thead><tbody>'
         + trows + '</tbody></table></div></section>\n'
@@ -3848,6 +3900,7 @@ def _write_editorial(site, cappers=None):
 <p id="revcount" role="status">%s</p>
 <details class="disclosure revwhy" id="why-no-rating"><summary>Why there is no numerical rating</summary><p class="muted">%s</p><p class="muted">Customer reports describe first-hand experiences. We count entries, and cannot independently confirm every purchase. A graded sample may cover only public picks.</p></details>
 <div class="revgrid" id="revgrid">%s</div>
+<section class="proband" style="margin:18px 0;grid-template-columns:1fr auto"><div><span class="lock">Handicapper Watchdog Pro</span><h2>Skip the sales claims. Inspect the graded receipts.</h2><p class="muted" style="margin:0">See who thousands of tracked handicappers across X, Reddit, Covers and betting forums are taking before games start — alongside their complete independently graded history, losses included.</p></div><div style="display:flex;flex-wrap:wrap;gap:8px"><a class="btn pro" data-pro-entry data-offer="reviews_index" href="../betting-board.html">Explore a Finished Game Free</a><a class="btn ghost" data-offer="reviews_pricing" href="../pricing.html">Watchdog Pro ($49.99/mo)</a></div></section>
 %s
 <p class="muted"><a href="compare-paid-pick-services.html">Paid pick services compared</a>: price, refund terms and public record, side by side.</p>
 <p class="muted"><a href="../learn/what-bettors-say-about-handicappers.html">What bettors say about online handicappers</a>: our November 2026 study of 165 customer reviews of 11 services.</p>
@@ -5235,7 +5288,7 @@ def main():
         no_contest_js(SITE)
     # HWD_BOARD=1 publishes the Pro board (staging until the owner approves it for production). Off by default.
     with_board = os.environ.get('HWD_BOARD') == '1'
-    board_public, board_pro = {}, {}
+    board_public, board_pro, demo_ledgers = {}, {}, {}
     dash_cube, dash_through = {}, ''  # dashboard rankings: per account totals by sport|bet type and timeframe
     dash_cuts = [window_cut(d) for d in (90, 30, 7)]
     board_cut = window_cut(BOARD_DAYS)
@@ -5396,6 +5449,8 @@ def main():
                         recent = [r for r in (ledger_row(h) for h in hist[::-1]) if r['d'] and board_cut <= r['d'] <= BUILD_DAY.isoformat() and r['r'] in ('W', 'L', 'P')]
                         if recent:
                             board_pro[s['id']] = recent
+                if os.environ.get('HWD_ROLLING_DEMO') == '1' and hist:
+                    demo_ledgers[s['id']] = [r for r in (ledger_row(h) for h in hist[::-1]) if r['d'] and r['d'] < BUILD_DAY.isoformat() and r['r'] in ('W', 'L', 'P')]
                 if s['picks'] >= FULL_MIN:
                     FULL[s['id']] = dict(prof)
                 gate_public(prof)
@@ -5455,7 +5510,9 @@ def main():
         meta['pro']['pending_source'] = pend['source']
         board = pending_board(pend, index)  # every tracked account with a pick that has not started
         from tools import board_preview
-        board_preview.write_data(HERE, SITE, board, pend['board_baked_at'])  # counts only; the picks go in the sealed file below
+        board_preview.write_data(HERE, SITE, board, pend['board_baked_at'],
+                                 ledgers=demo_ledgers if os.environ.get('HWD_ROLLING_DEMO') == '1' else None,
+                                 index={'cappers': index} if os.environ.get('HWD_ROLLING_DEMO') == '1' else None)  # counts + settled demo only; live picks go in the sealed file below
         counts = pending_counts(board)
         meta['pro']['pending_count'] = len(board)  # only picks tied to a tracked ID are published
         with open(os.path.join(SITE, 'data', 'x', 'pending.bin'), 'w') as f:

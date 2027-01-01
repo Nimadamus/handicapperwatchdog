@@ -159,6 +159,7 @@
   }, true);
   HWDT.stage('journey_visit');
   if (/^\/pricing(?:\.html)?\/?$/.test(location.pathname)) HWDT.stage('pricing_visit');
+  if (/^\/handicappers\/[^/]+/.test(location.pathname)) HWDT.stage('profile_view');
   // Free Monday email box: one quiet block above the footer on content pages, for visitors who are not signed in. No popup.
   // Pages with their own follow or account controls (profiles, pricing, account, dashboard, legal) do not get it.
   if (/^\/(index|cappers)$|^\/(reviews|learn|research|sports)\//.test(page)) (function () {
@@ -234,5 +235,29 @@
         change.addedNodes.forEach(function (n) { scan(n, watch); });
       });
     }).observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:['href']});
+  }
+  // Track clicks on Watchdog marketing CTAs (hero, selling-point pillars, demo links) without sending personal data or duplicating pricing clicks.
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('[data-track-click]');
+    if (!a || isPricingLink(a)) return;
+    var k = String(a.getAttribute('data-track-click') || '').slice(0, 48);
+    if (!k) return;
+    put('sessionStorage', 'hwd_slot', page + '|' + k);
+    if (once('hwd_pclk_' + k)) send('promo_click', { s: visit.s, l: visit.l, slot: k });
+    if (window.gtag) {
+      try { gtag('event', 'select_promotion', { promotion_id: 'watchdog_marketing', promotion_name: 'Handicapper Watchdog', creative_slot: k, originating_site: 'handicapperwatchdog.com' }); } catch (_) {}
+    }
+  });
+  var pillarsEl = document.querySelector('.hwd-pillars');
+  if (pillarsEl && 'IntersectionObserver' in window) {
+    var pio = new IntersectionObserver(function (es) {
+      es.forEach(function (x) {
+        if (!x.isIntersecting) return;
+        pio.unobserve(pillarsEl);
+        if (once('hwd_imp_home_pillars')) send('offer_impression', { s: visit.s, l: visit.l, slot: 'home_pillars' });
+        if (window.gtag) { try { gtag('event', 'view_promotion', { promotion_id: 'watchdog_marketing', promotion_name: 'Handicapper Watchdog', creative_slot: 'home_pillars', originating_site: 'handicapperwatchdog.com' }); } catch (_) {} }
+      });
+    }, { threshold: 0.35 });
+    pio.observe(pillarsEl);
   }
 })();

@@ -160,3 +160,22 @@ html.bb-member main.wrap{max-width:1560px}
 @media (prefers-reduced-motion:reduce){.bb-card{transition:none}}
 .bb-embed{margin-bottom:26px}#plans{scroll-margin-top:170px}#boardPreview{scroll-margin-top:60px}
 .bb-below p a{color:var(--accent2);text-decoration:underline;text-underline-offset:3px}
+.bb-agg{padding:11px 13px;border-radius:10px;background:rgba(8,26,48,.78);border:1px solid rgba(90,196,255,.22);margin:8px 0 4px}
+.bb-agg p{margin:0;font-size:13.5px;line-height:1.45;color:#e6f2ff}
+.bb-agg p+p{margin-top:5px}
+.bb-agg-sub{font-size:12.5px!important;color:#9fc0de!important}
+.bb-agg-sub small{display:block;margin-top:3px;color:#7ca0c2}
+.bb-pos-btn{padding:7px 12px;border-radius:999px;border:1px solid rgba(79,210,255,.35);background:rgba(8,26,48,.8);color:#d6e9fb;font:700 12.5px/1 Manrope,sans-serif;cursor:pointer;white-space:nowrap}
+.bb-pos-btn.on{background:#18c97e;border-color:#18c97e;color:#031c12}
+.bb-worked{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px;margin:18px 0 14px;padding:16px 18px;border-radius:14px;background:linear-gradient(135deg,rgba(255,215,88,.11),rgba(10,30,56,.92));border:1px solid rgba(255,215,88,.35)}
+.bb-worked h3{margin:6px 0 6px;font-size:17px;color:#fff}
+.bb-worked p{margin:0;font-size:13.5px;line-height:1.5;color:#d6e6f6;max-width:68ch}
+.bb-slate-banner{margin:0 0 14px;padding:14px 16px;border-radius:12px;border:1px solid rgba(255,215,88,.38);background:linear-gradient(120deg,rgba(255,215,88,.12),rgba(8,26,46,.92));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.bb-slate-banner>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.bb-slate-banner b{font-size:15px;color:#fff}
+.bb-slate-banner span:last-child{font-size:13px;color:#b8d1ea;flex-basis:100%}
+.bb-recent-wagers{margin:12px 0 10px;padding:10px 12px;border-radius:8px;background:rgba(4,16,30,.72);border:1px solid #183a59}
+.bb-recent-wagers>b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#7fd4ff;margin-bottom:6px}
+.bb-recent-wagers ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px}
+.bb-recent-wagers li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;padding:3px 0;border-bottom:1px solid rgba(24,58,89,.5)}
+.bb-recent-wagers li:last-child{border-bottom:0}

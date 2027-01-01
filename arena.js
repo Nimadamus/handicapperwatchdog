@@ -76,6 +76,13 @@
       if (!meta || !Array.isArray(cappers)) throw Error('Incomplete snapshot');
       el('graded').textContent=meta.graded_picks.toLocaleString('en-US');
       el('est').textContent=meta.established.toLocaleString('en-US');
+      const lv = meta.live || {};
+      const setN = (id, v) => { const n = el(id); if (n && v != null) n.textContent = Number(v).toLocaleString('en-US'); };
+      setN('hwdMonitored', lv.accounts_monitored ?? meta.monitored);
+      setN('hwdWithRecord', lv.with_record ?? meta.tracked);
+      setN('hwdPostsCaptured', lv.posts_captured);
+      setN('hwdUpcomingPicks', lv.pending_picks ?? meta.pro?.pending_count);
+      setN('hwdPlatforms', lv.platforms ?? 6);
       const sports = new Set(cappers.flatMap(r=>Object.keys(r.bs||{}).filter(sp=>r.bs[sp][0]>=30)));
       league.length=1;
       [...sports].sort().forEach(s=>league.add(new Option(s,s)));
