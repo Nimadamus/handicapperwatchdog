@@ -104,9 +104,13 @@ def seal_daily(label, obj, gz=False):
     return day + '.' + seal(label + '-' + day, obj, gz)
 
 
+_RESEARCH_ERR_LOGGED = 0
+
+
 def fetch_research(slug):
     """One account's research object. Public profile pages stopped carrying it on Nov 2, 2026, so the Watchdog serves it to this
     build behind the derived export token (/api/hwd/research); the public page is only a fallback."""
+    global _RESEARCH_ERR_LOGGED
     if EXPORT_TOKEN and not EXPORT_URL.startswith('file:'):
         try:
             url = EXPORT_URL.rsplit('/api/', 1)[0] + '/api/hwd/research?slug=' + quote(slug)
@@ -115,8 +119,11 @@ def fetch_research(slug):
                 d = json.loads(r.read().decode('utf-8'))
             if isinstance(d, dict) and d.get('history') is not None:
                 return d
-        except Exception:
-            pass
+        except Exception as e:
+            if _RESEARCH_ERR_LOGGED < 5:
+                _RESEARCH_ERR_LOGGED += 1
+                code = getattr(e, 'code', type(e).__name__)
+                print('research export fetch error (%s)' % code, file=sys.stderr)
     return extract(get(BASE + slug + '/'), '__WD_RESEARCH')
 
 

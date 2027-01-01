@@ -333,14 +333,42 @@ def main():
             bad('privacy_leak', os.path.relpath(path, SITE), m.group(0))
         stats['files_scanned'] += 1
 
-    # Production-scale guard: block deploy if a live production build ever contains
-    # a tiny fixture/stub index instead of real TrackMyRecord records, or leaks future games in board-demo.json.
+    # Production-scale & profile-detail coverage guards: block deploy if a live production build ever contains
+    # a tiny fixture/stub index, leaks future games in board-demo.json, or suffers widespread missing profile
+    # details (detail:false / reason:updating) across established or graded handicappers.
     if '--live' in sys.argv:
         min_live_records = int(os.environ.get('HWD_MIN_LIVE_RECORDS', '1000'))
         if len(by_id) < min_live_records:
             bad('production_scale_floor', 'index.json', 'only %d cappers (min %d required for live deploy)' % (len(by_id), min_live_records))
         if index.get('meta', {}).get('staging_fixture'):
             bad('production_scale_floor', 'index.json', 'staging_fixture flag present in live build')
+        min_est_ratio = float(os.environ.get('HWD_MIN_ESTABLISHED_DETAIL_RATIO', '0.85'))
+        min_graded_ratio = float(os.environ.get('HWD_MIN_GRADED_DETAIL_RATIO', '0.85'))
+        est_ids = [pid for pid, row in by_id.items() if (row.get('tier') == 'established') or int(row.get('picks') or 0) >= 100]
+        graded_ids = [pid for pid, row in by_id.items() if int(row.get('picks') or 0) > 0]
+        est_detailed = 0
+        graded_detailed = 0
+        for pid in graded_ids:
+            pp = os.path.join(SITE, 'data', 'p', pid + '.json')
+            if os.path.isfile(pp):
+                with open(pp, encoding='utf-8') as pf:
+                    pd = json.load(pf)
+                if pd.get('detail') is True and len(pd.get('ledger') or []) > 0:
+                    graded_detailed += 1
+                    if pid in est_ids:
+                        est_detailed += 1
+        stats['established_total'] = len(est_ids)
+        stats['established_detailed'] = est_detailed
+        stats['graded_total'] = len(graded_ids)
+        stats['graded_detailed'] = graded_detailed
+        if est_ids and (est_detailed / len(est_ids)) < min_est_ratio:
+            bad('established_detail_coverage', 'data/p',
+                'only %d/%d (%.1f%%) established profiles have detail:true with ledger (min %.0f%% required)' % (
+                    est_detailed, len(est_ids), 100.0 * est_detailed / len(est_ids), 100.0 * min_est_ratio))
+        if graded_ids and (graded_detailed / len(graded_ids)) < min_graded_ratio:
+            bad('graded_detail_coverage', 'data/p',
+                'only %d/%d (%.1f%%) graded profiles have detail:true with ledger (min %.0f%% required)' % (
+                    graded_detailed, len(graded_ids), 100.0 * graded_detailed / len(graded_ids), 100.0 * min_graded_ratio))
         demo_path = os.path.join(SITE, 'data', 'board-demo.json')
         if os.path.isfile(demo_path):
             with open(demo_path, encoding='utf-8') as df:
@@ -356,8 +384,11 @@ def main():
     if upstream:
         print('UPSTREAM candidates for review (same game, matchup, pick and market label; the public history has no period, so full game vs first 5 pairs also appear): %d accounts, %d extra picks: %s' % (len(upstream), sum(n for _, n in upstream), upstream[:20]))
     print('RESULT', 'FAIL' if fails else 'PASS')
-    # Broken profile destinations, privacy leaks, or production-scale fixture failures always block the deploy; statistics failures block only with --strict.
-    broken_pages = any(fails.get(k) for k in ('directory_index_mismatch', 'missing_profile_destination', 'profile_page_incomplete', 'production_scale_floor', 'demo_safety'))
+    # Broken profile destinations, privacy leaks, fixture floor, demo safety, or widespread missing profile details always block the deploy.
+    broken_pages = any(fails.get(k) for k in (
+        'directory_index_mismatch', 'missing_profile_destination', 'profile_page_incomplete',
+        'production_scale_floor', 'demo_safety', 'established_detail_coverage', 'graded_detail_coverage'
+    ))
     sys.exit(1 if broken_pages or fails.get('privacy_leak') or ('--strict' in sys.argv and fails) else 0)
 
 
