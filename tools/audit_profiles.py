@@ -35,23 +35,35 @@ def valid_roi(overview, newest_first):
     # ROI_PRICED_RISK_20261231: canonical priced-risk ROI (net / risked * 100)
     # with minimum price-coverage guard (<5 priced or <50% priced -> None).
     roi = overview.get('roi')
-    total = int(overview.get('picks') or (int(overview.get('w') or 0) + int(overview.get('l') or 0) + int(overview.get('p') or 0)))
-    unpriced = int(overview.get('unpriced') or 0)
-    priced = max(0, total - unpriced)
-    risked = float(overview.get('risked') or 0)
+    has_priced_meta = ('risked' in overview) or ('unpriced' in overview)
     if newest_first is not None:
-        priced_rows = [h for h in newest_first if h.get('odds') is not None or (h.get('pl') is not None and float(h.get('risk') or h.get('units') or 0) > 0)]
-        p_n = len(priced_rows)
-        net = sum(float(h.get('pl') or 0) for h in priced_rows)
-        r_sum = sum(float(h.get('risk') or h.get('units') or 1.0) for h in priced_rows)
-        thin = p_n <= 0 or (p_n < total and (p_n < 5 or p_n * 2 < total))
-        expected = None if (thin or r_sum <= 0) else round(100.0 * net / r_sum, 1)
-        return (round(net, 2) == round(float(overview.get('net') or 0), 2)
-                and (roi == expected or (roi is not None and expected is not None and abs(float(roi) - expected) <= 0.15)))
-    thin = priced <= 0 or (priced < total and (priced < 5 or priced * 2 < total))
-    if thin or risked <= 0:
+        has_priced_rows = any(h.get('odds') is not None or h.get('risk') is not None or h.get('units') is not None for h in newest_first)
+        if has_priced_meta or has_priced_rows:
+            total = int(overview.get('picks') or (int(overview.get('w') or 0) + int(overview.get('l') or 0) + int(overview.get('p') or 0)))
+            priced_rows = [h for h in newest_first if h.get('odds') is not None or (h.get('pl') is not None and float(h.get('risk') or h.get('units') or 0) > 0)]
+            p_n = len(priced_rows)
+            net = sum(float(h.get('pl') or 0) for h in priced_rows)
+            r_sum = sum(float(h.get('risk') or h.get('units') or 1.0) for h in priced_rows)
+            thin = p_n <= 0 or (p_n < total and (p_n < 5 or p_n * 2 < total))
+            expected = None if (thin or r_sum <= 0) else round(100.0 * net / r_sum, 1)
+            return (round(net, 2) == round(float(overview.get('net') or 0), 2)
+                    and (roi == expected or (roi is not None and expected is not None and abs(float(roi) - expected) <= 0.15)))
+        n = int(overview.get('w') or 0) + int(overview.get('l') or 0)
+        net = sum(float(h.get('pl') or 0) for h in reversed(newest_first))
+        return round(net, 2) == overview['net'] and roi == (round(100 * net / n, 2) if n else None)
+    if has_priced_meta:
+        total = int(overview.get('picks') or (int(overview.get('w') or 0) + int(overview.get('l') or 0) + int(overview.get('p') or 0)))
+        unpriced = int(overview.get('unpriced') or 0)
+        priced = max(0, total - unpriced)
+        risked = float(overview.get('risked') or 0)
+        thin = priced <= 0 or (priced < total and (priced < 5 or priced * 2 < total))
+        if thin or risked <= 0:
+            return roi is None
+        return roi is not None and abs(100.0 * float(overview.get('net') or 0) / risked - float(roi)) <= 0.25
+    n = int(overview.get('w') or 0) + int(overview.get('l') or 0)
+    if not n:
         return roi is None
-    return roi is not None and abs(100.0 * float(overview.get('net') or 0) / risked - float(roi)) <= 0.25
+    return roi is not None and abs(100 * overview['net'] - roi * n) <= .5 + .005 * n + 1e-9
 
 
 def check_sample(sample, public, history=None):
