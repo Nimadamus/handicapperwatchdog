@@ -260,7 +260,18 @@
       var stamp = $('liveAt');
       if (stamp) stamp.textContent = 'External accounts, counted separately from TMR members and member pick makers. ' +
         trackerSummary(L) + ' ' + boardSummary(M);
+      if ($('hwdMonitored') && L.accounts_monitored != null) $('hwdMonitored').textContent = fmt(L.accounts_monitored);
+      if ($('hwdWithRecord')) $('hwdWithRecord').textContent = fmt(L.with_record != null ? L.with_record : M.tracked);
+      if ($('hwdPostsCaptured') && L.posts_captured != null) $('hwdPostsCaptured').textContent = fmt(L.posts_captured);
+      if ($('hwdUpcomingPicks') && L.pending_picks != null) $('hwdUpcomingPicks').textContent = fmt(L.pending_picks);
+      if ($('hwdPlatforms') && L.platforms != null) $('hwdPlatforms').textContent = fmt(L.platforms);
       var estAll = all.filter(function (r) { return r.picks >= 100 && r.units != null; });
+      var upAll = estAll.filter(function (r) { return r.units > 0; }).length;
+      if ($('honestProofHeadline') && estAll.length) {
+        var upPct = Math.round(100 * upAll / estAll.length);
+        $('honestProofHeadline').textContent = 'Of ' + fmt(estAll.length) + ' established accounts with at least 100 graded picks, only ' + fmt(upAll) + ' (' + upPct + '%) are currently profitable.';
+        if ($('honestProofSub')) $('honestProofSub').textContent = 'Snapshot ' + pt(L.generated_at || M.built_at) + '. Past results don\'t predict future outcomes. See the full standings, including losing records.';
+      }
       var firsts = [M.first_pick].filter(Boolean);
       var sinceTxt = firsts[0] ? new Date(firsts[0] + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
       if (sinceTxt) document.querySelectorAll('.tsince').forEach(function (el) { el.textContent = sinceTxt; });
