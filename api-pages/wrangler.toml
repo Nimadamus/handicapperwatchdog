@@ -13,6 +13,7 @@ SITE_URL = "https://handicapperwatchdog.com"
 STRIPE_API_VERSION = "2025-03-31.basil"
 BUYER_REPORTS = "on"   # Buyer Reports and Request a Review: "off" plus a deploy removes every route. Also needs the REPORTS_KEY and MODERATOR_KEY secrets
 PRO_MORNING = "default"   # Pro morning email: "off" stops it for everybody, "default" = Pro members who never said no
+HWD_CONV_EMAILS = "on"    # Zero-discount 3-step abandoned-checkout recovery (1h, 24h, 72h). Set to "off" + redeploy to disable cleanly
 PARTNERS_ENABLED = "on"   # Creator Partner program (/partners/): set to "off" + redeploy to disable cleanly
 
 [[d1_databases]]

@@ -1,0 +1,53 @@
+# Zero-discount 3-step Watchdog Pro abandoned-checkout recovery (1h, 24h, 72h).
+# Controlled server-side by HWD_CONV_EMAILS="on" on Cloudflare Pages hwd-api.
+# Public logs: never prints email addresses or PII.
+name: Abandoned Checkout Recovery
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run only (1 = preview without sending, 0 = normal live run)'
+        required: false
+        default: '0'
+        type: choice
+        options:
+          - '0'
+          - '1'
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: hwd-conv-emails
+  cancel-in-progress: false
+jobs:
+  run-recovery:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Trigger HWD conversion recovery tick
+        env:
+          ALERTS_TOKEN: ${{ secrets.HWD_ALERTS_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run || '0' }}
+        run: |
+          URL="https://api.handicapperwatchdog.com/api/conv-emails/run"
+          if [ "$DRY_RUN" = "1" ]; then
+            URL="${URL}?dry_run=1"
+          fi
+          RESP=$(curl -fsS -X POST -H "x-alerts-token: $ALERTS_TOKEN" "$URL")
+          python3 -c '
+          import json, sys
+          d = json.loads(sys.argv[1])
+          print(json.dumps({
+            "ok": d.get("ok"),
+            "enabled": d.get("enabled"),
+            "dryRun": d.get("dryRun"),
+            "eligible": len(d.get("eligible") or []),
+            "sent": len(d.get("sent") or []),
+            "skipped": len(d.get("skipped") or []),
+            "errors": len(d.get("errors") or []),
+          }))
+          if not d.get("ok"):
+            sys.exit(1)
+          ' "$RESP"
