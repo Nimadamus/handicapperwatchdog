@@ -109,6 +109,11 @@ body[data-page=home]{background:#020f1f}
 .hwd-pillar h2{font:italic 800 1.42em/1.12 Arial,sans-serif;text-transform:uppercase;letter-spacing:-.02em;color:#fff}
 .hwd-pillar p{font-size:.92em;line-height:1.48;color:#cce1f5;flex:1}
 .hwd-pillar a{font-size:.88em;font-weight:700;color:#ffd758;margin-top:.2em}
+.hwd-mini-ui{padding:8px 10px;border-radius:8px;background:rgba(3,14,28,.85);border:1px solid rgba(79,212,255,.22);font-size:.78em}
+.hwd-mu-row{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#e8f4ff;font-weight:700}
+.hwd-mu-bar{height:4px;border-radius:99px;background:#ffd758;overflow:hidden;margin:5px 0}
+.hwd-mu-bar i{display:block;height:100%;background:#4fd4ff}
+.hwd-mini-ui small{display:block;margin-top:4px;color:#93b8d9;font-size:.9em}
 .hwd-steps4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0 16px}
 .hwd-step{padding:16px;border-radius:12px;background:rgba(9,25,46,.85);border:1px solid rgba(79,210,255,.22)}
 .hwd-step span{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;color:#4fd2ff;margin-bottom:6px}
