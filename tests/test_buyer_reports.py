@@ -122,6 +122,16 @@ class Apply(unittest.TestCase):
                 self.assertEqual(br.apply(d, document, {'alpha': 'Alpha', 'beta': 'Beta'}), 0)
                 self.assertEqual({str(p.relative_to(d)): p.read_bytes() for p in Path(d).rglob('*') if p.is_file()}, before)
 
+    def test_preserve_sportsbook_search(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, HWD_BUYER_REPORTS='1'), mock.patch.object(br, 'load', return_value={}):
+            self.site(d)
+            path = Path(d) / 'data' / 'services.json'
+            path.parent.mkdir()
+            book = {'name': 'Book', 'page': 'sportsbooks/book/', 'kind': 'Sportsbook review'}
+            path.write_text(json.dumps([{'name': 'Alpha', 'page': 'reviews/alpha.html'}, book]))
+            br.apply(d, document, {'alpha': 'Alpha'})
+            self.assertEqual(json.loads(path.read_text()), {'services': [['alpha', 'Alpha']], 'sportsbooks': [book]})
+
     def test_switch_on(self):
         with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as f:
             before = self.site(d)

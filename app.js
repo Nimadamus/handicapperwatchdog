@@ -260,11 +260,7 @@
       var stamp = $('liveAt');
       if (stamp) stamp.textContent = 'External accounts, counted separately from TMR members and member pick makers. ' +
         trackerSummary(L) + ' ' + boardSummary(M);
-      if ($('hwdMonitored') && L.accounts_monitored != null) $('hwdMonitored').textContent = fmt(L.accounts_monitored);
-      if ($('hwdWithRecord')) $('hwdWithRecord').textContent = fmt(L.with_record != null ? L.with_record : M.tracked);
-      if ($('hwdPostsCaptured') && L.posts_captured != null) $('hwdPostsCaptured').textContent = fmt(L.posts_captured);
-      if ($('hwdUpcomingPicks') && L.pending_picks != null) $('hwdUpcomingPicks').textContent = fmt(L.pending_picks);
-      if ($('hwdPlatforms') && L.platforms != null) $('hwdPlatforms').textContent = fmt(L.platforms);
+      // arena.js owns all six strip values so the leaderboard and counts share one snapshot.
       var estAll = all.filter(function (r) { return r.picks >= 100 && r.units != null; });
       var upAll = estAll.filter(function (r) { return r.units > 0; }).length;
       if ($('honestProofHeadline') && estAll.length) {

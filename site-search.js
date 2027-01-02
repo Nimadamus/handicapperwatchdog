@@ -125,8 +125,15 @@
   }
   if (window.HWD) connectAccount();
   else window.addEventListener('hwd-account-ready', connectAccount, {once:true});
+  // Buyer reports use slug/name pairs. Older builds publish a flat review index.
+  function reviewRows(data) {
+    if (Array.isArray(data)) return data;
+    return data.services.map(([slug, name]) => ({
+      name, page: 'reviews/' + encodeURIComponent(slug) + '.html'
+    })).concat(data.sportsbooks || []);
+  }
   const feeds = [
-    {file: 'services', label: 'Reviews', parse: rows => rows.map(r =>
+    {file: 'services', label: 'Reviews', parse: rows => reviewRows(rows).map(r =>
       entry(r.name, r.page, r.name === 'ESPN BET' ? 'Status note' : r.kind || 'Review · Pick service',
         r.name === 'ESPN BET' ? 'theScore Bet' : r.kind ? 'sportsbook review' : 'pick service review'))},
     {file: 'ids', label: 'Records', parse: data => ({

@@ -26,6 +26,8 @@
     if (!points || points.length < 2 || !points.every(Number.isFinite)) return wrap;
     const low = Math.min(...points), range = Math.max(...points)-low || 1;
     const path = points.map((n,j) => [j*80/(points.length-1),28-26*(n-low)/range].join(',')).join(' ');
+    wrap.setAttribute('role','img');
+    wrap.setAttribute('aria-label','All-time cumulative units, from '+points[0]+' to '+points.at(-1)+', low '+low+', high '+Math.max(...points));
     wrap.classList.add(points.at(-1)<0?'loss':'gain');
     wrap.innerHTML = `<svg viewBox="0 0 80 31" aria-hidden="true"><defs><linearGradient id="area${i}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".4"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><polygon fill="url(#area${i})" points="0,31 ${path} 80,31"/><polyline points="${path}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
     return wrap;
@@ -42,6 +44,7 @@
   }
   function render(records) {
     const min = league.value?30:({all:100,r30:10,r7:5})[period.value];
+    el('criteria').textContent = 'Minimum '+min+' graded picks · Trends show all-time units. Sport and rolling filters apply separately.';
     const key = order.value;
     const ranked = records.map(r=>({r,x:metric(r)})).filter(({x})=>x && x.picks>=min)
       .sort((a,b)=>(Number.isFinite(b.x[key])?b.x[key]:-Infinity)-(Number.isFinite(a.x[key])?a.x[key]:-Infinity));
@@ -63,9 +66,23 @@
       if (r.profile) a.href='handicappers/'+(r.u?r.u+'/':encodeURIComponent(r.id)+'.html');
       const name = node('span',null,'player');
       const title = r.name || '#'+r.id.slice(0,6).toUpperCase();
-      name.append(node('b',title),node('small',min===100?'Established':x.picks+' picks'));
+      const avatar = node('span',Array.from(title.replace(/^[@#]/,'')).slice(0,2).join('').toUpperCase(),'avatar');
+      avatar.setAttribute('aria-hidden','true');
+      // Keep the same profile color when filters or rankings change.
+      const hue = parseInt(r.id.slice(0,4),16) % 360;
+      if (Number.isFinite(hue)) avatar.style.setProperty('--hue', hue);
+      name.append(avatar,node('b',title),node('small',min===100?'Established':x.picks+' picks'));
+      a.setAttribute('aria-label', [
+        'Rank '+(i+1), title, x.record+' wins, losses and pushes',
+        Number.isFinite(x.win_pct) ? x.win_pct+'% wins' : '',
+        Number.isFinite(x.units) ? x.units+' units' : '',
+        Number.isFinite(x.roi) ? x.roi+'% ROI' : '',
+        r.profile ? 'View profile' : ''
+      ].filter(Boolean).join(', '));
       a.title = title+' · '+x.picks+' graded picks';
-      a.append(node('b',i+1),name,node('span',x.record),node('span',Number.isFinite(x.win_pct)?x.win_pct.toFixed(1)+'%':'—'),delta(x.units),delta(x.roi,true),trend(r.spark,i),node('span',r.profile?'View profile  →':'','visit'));
+      const chart = trend(r.spark,i);
+      if (chart.hasAttribute('aria-label')) a.setAttribute('aria-description',chart.getAttribute('aria-label'));
+      a.append(node('b',i+1),name,node('span',x.record),node('span',Number.isFinite(x.win_pct)?x.win_pct.toFixed(1)+'%':'—'),delta(x.units),delta(x.roi,true),chart,node('span',r.profile?'View profile  →':'','visit'));
       list.append(a);
     });
   }
@@ -74,19 +91,33 @@
     filters.forEach(control=>control.disabled=true);
     get('index').then(({meta,cappers})=>{
       if (!meta || !Array.isArray(cappers)) throw Error('Incomplete snapshot');
-      el('graded').textContent=meta.graded_picks.toLocaleString('en-US');
-      el('est').textContent=meta.established.toLocaleString('en-US');
+
+      const count = v => Number.isFinite(v) ? v.toLocaleString('en-US') : '—';
+      el('est').textContent=count(meta.established);
       const lv = meta.live || {};
-      const setN = (id, v) => { const n = el(id); if (n && v != null) n.textContent = Number(v).toLocaleString('en-US'); };
+      const setN = (id, v) => { el(id).textContent = count(v); };
+      setN('graded',lv.graded_picks ?? meta.graded_picks);
       setN('hwdMonitored', lv.accounts_monitored ?? meta.monitored);
       setN('hwdWithRecord', lv.with_record ?? meta.tracked);
       setN('hwdPostsCaptured', lv.posts_captured);
       setN('hwdUpcomingPicks', lv.pending_picks ?? meta.pro?.pending_count);
-      setN('hwdPlatforms', lv.platforms ?? 6);
+      setN('hwdPlatforms', lv.platforms ?? lv.sources?.length ?? meta.by_platform?.length);
+      if (Array.isArray(lv.sources) && lv.sources.length) {
+        const counts = el('sourceCounts');
+        counts.replaceChildren();
+        for (const src of lv.sources) {
+          if (!src?.label) continue;
+          const tile = node('div');
+          tile.append(node('b',src.label),node('span',count(src.accounts_monitored)+' monitored'),
+            node('span',count(src.graded_picks)+' graded'),node('span',count(src.pending_picks)+' pending'));
+          counts.append(tile);
+        }
+        document.querySelector('.hwd-src-pills').hidden=counts.childElementCount > 0;
+      }
       const sports = new Set(cappers.flatMap(r=>Object.keys(r.bs||{}).filter(sp=>r.bs[sp][0]>=30)));
       league.length=1;
       [...sports].sort().forEach(s=>league.add(new Option(s,s)));
-      league.title='Top 25 by net units · minimum 30 graded picks';
+      league.title='Sport rankings · minimum 30 graded picks';
       period.title='Rolling periods use all sports';
       // Restore the preview on Back without adding a navigation step per change.
       const saved = history.state?.watchdogPreview;
@@ -112,7 +143,7 @@
       render(cappers);
       filters.forEach(control=>control.disabled=false);
     }).catch(()=>{
-      el('graded').textContent=el('est').textContent='—';
+      document.querySelectorAll('.strip b,#est').forEach(n=>n.textContent='—');
       const retry=node('button','Try again');
       retry.type='button';
       retry.onclick=()=>{retry.disabled=true;retry.textContent='Loading…';refreshBoard()};
@@ -121,13 +152,23 @@
       el('standings').replaceChildren(message);
     });
   }
+  function revealAnchor() {
+    const fold = document.getElementById(location.hash.slice(1))?.closest('details.fold');
+    if (fold && !fold.open) {
+      fold.open = true;
+      fold.scrollIntoView();
+    }
+  }
+  revealAnchor();
+  window.addEventListener('hashchange',revealAnchor);
   refreshBoard();
   window.HWD?.ready.then(state=>{
+    if (state.signed_in) document.querySelector('#sitenav .mobonly').textContent='Account';
     if (!state.pro || !state.signed_in) return;
     document.querySelector('.cost').textContent='Your Pro access is active';
     document.querySelector('.offer .ice').firstChild.textContent='Open the betting board ';
     document.querySelector('.showcase').setAttribute('aria-label','Open the betting board');
-    document.querySelector('.offer li').textContent='View pending picks';
+    document.querySelector('.offer li span').textContent='View pending picks';
     document.querySelectorAll('.arena [data-pro-entry]').forEach(a=>a.href='betting-board.html');
   });
 })();

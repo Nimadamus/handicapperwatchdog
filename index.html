@@ -22,13 +22,13 @@
 <meta name="theme-color" content="#070d17">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" as="image" href="watchdog-gold.webp" type="image/webp" fetchpriority="high"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,700;0,800;1,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,700;0,800;0,900;1,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="home.css?v=conv1">
-<link rel="stylesheet" href="arena.css?v=g1229"><script defer src="arena.js?v=g1229"></script>
+<link rel="stylesheet" href="arena.css?v=home2"><script defer src="arena.js?v=home2"></script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-SC607ZYK1F"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-SC607ZYK1F');</script>
-<script defer src="site-search.js?v=g1229"></script>
+<script defer src="site-search.js?v=home2"></script>
 </head>
 <body data-page="home" class="lay-a">
 <a class="skip" href="#main">Skip to content</a>
@@ -36,65 +36,39 @@
 <main id="main" tabindex="-1">
 
   <div class="arena">
-    <section class="stadium hwd-hero-v2" aria-labelledby="heroH">
-      <p class="kicker">They post the picks. <em>We keep the receipts.</em></p>
-      <h1 id="heroH">See Who the Internet Is Betting On. <em>See Their Entire Tracked Record.</em></h1>
-      <p class="hero-sub">We monitor thousands of handicappers across X, Reddit, Covers and major betting forums. See their picks before the games start, then investigate their complete tracked betting history — independently graded by us, including every recorded win, loss and push.</p>
-      <div class="actions">
-        <a class="ice" href="betting-board.html" data-track-click="home_hero_board">See Today&rsquo;s Betting Board <span>→</span></a>
-        <a class="gold" href="betting-board.html#example" data-track-click="home_hero_demo">Explore a Real Game Free <span>→</span></a>
-        <a class="hero-ghost" href="cappers.html" data-track-click="home_hero_records">Search Graded Records →</a>
-      </div>
+    <section class="stadium" aria-labelledby="heroH">
+      <picture aria-hidden="true">
+        <source media="(max-width: 680px)" srcset="husky-sm.webp">
+        <img src="husky.webp" fetchpriority="high" alt="" width="1208" height="736">
+      </picture>
+      <p class="kicker">Independent handicapper tracking</p>
+      <h1 id="heroH">They post the picks. <em>We keep the receipts.</em></h1>
+      <p class="hero-sub">Check a handicapper’s record before you follow a pick. We track public picks and grade wins, losses and pushes.</p>
       <form class="vsearch" id="vsearch" action="cappers.html" role="search" autocomplete="off">
         <label for="vq">Search records, reviews, guides and tools</label>
         <div class="vrow">
           <div class="vfield"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/></svg>
-            <input id="vq" name="q" type="search" placeholder="Search a handicapper or pick service" role="combobox" aria-expanded="false" aria-controls="vlist" aria-autocomplete="list"></div>
-          <button class="vgo" type="submit" aria-label="Search"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/></svg></button>
+            <input id="vq" name="q" type="search" placeholder="Find a handicapper" role="combobox" aria-expanded="false" aria-controls="vlist" aria-autocomplete="list"></div>
+          <button class="vgo" type="submit" aria-label="Search">Search</button>
         </div>
         <ul class="vlist" id="vlist" role="listbox" hidden></ul>
       </form>
-      <p class="popRev"><span>Popular<i> reviews</i></span> <a href="reviews/stu-feiner.html">Stu Feiner</a> <a href="reviews/the-jewish-sharp.html">The Jewish Sharp</a> <a href="reviews/leans-ai.html">Leans AI</a> <a href="reviews/">All reviews</a></p>
+      <div class="actions">
+        <a href="betting-board.html" data-track-click="home_hero_board">Today’s betting board <span>→</span></a>
+        <a href="betting-board.html#example" data-track-click="home_hero_demo">Try a free example <span>→</span></a>
+      </div>
     </section>
     <div class="strip hwd-live-strip" aria-label="Live database statistics">
       <a href="#records"><b id="hwdMonitored">…</b><span>Monitored accounts</span></a>
-      <a href="cappers.html"><b id="hwdWithRecord">…</b><span>Graded records</span></a>
+      <a data-track-click="home_pillar_records" href="cappers.html"><b id="hwdWithRecord">…</b><span>Graded records</span></a>
       <a href="#records"><b id="graded">…</b><span>Graded picks</span></a>
       <a href="#records"><b id="hwdPostsCaptured">…</b><span>Public posts captured</span></a>
-      <a href="betting-board.html"><b id="hwdUpcomingPicks">…</b><span>Upcoming picks</span></a>
-      <a href="how-we-grade.html"><b id="hwdPlatforms">6</b><span>Monitored platforms</span></a>
+      <a data-track-click="home_pillar_board" href="betting-board.html"><b id="hwdUpcomingPicks">…</b><span>Upcoming picks</span></a>
+      <a href="how-we-grade.html"><b id="hwdPlatforms">…</b><span>Monitored platforms</span></a>
     </div>
-    <div class="hwd-sources-bar" aria-label="Monitored platforms">
-      <span class="hwd-src-lbl">Tracked sources</span>
-      <span class="hwd-src-pills"><span>X</span><span>Reddit</span><span>Covers</span><span>TheRX</span><span>Sportsbook Review</span><span>Predictem</span></span>
-      <span class="hwd-src-est" id="hwdEstStat"><b id="est">…</b> established (100+ graded picks)</span>
-    </div>
-    <section class="hwd-pillars" aria-label="How Handicapper Watchdog works">
-      <article class="hwd-pillar">
-        <span class="hwd-pnum">01 · Who is the internet betting on?</span>
-        <h2>See Who They&rsquo;re Taking</h2>
-        <div class="hwd-mini-ui" aria-hidden="true"><div class="hwd-mu-row"><span>Chicago Bears <b style="color:#4fd4ff">89</b></span><span>Detroit Lions <b style="color:#ffd758">60</b></span></div><div class="hwd-mu-bar"><i style="width:59.7%"></i></div><small>Over 21 &middot; Under 15 &middot; 171 tracked accounts before kickoff</small></div>
-        <p>Thousands of tracked handicappers across the internet. One organized betting board showing their upcoming selections before game time.</p>
-        <a href="betting-board.html" data-track-click="home_pillar_board">Open Today&rsquo;s Betting Board →</a>
-      </article>
-      <article class="hwd-pillar">
-        <span class="hwd-pnum">02 · Do these people actually win?</span>
-        <h2>See If They Actually Win</h2>
-        <div class="hwd-mini-ui" aria-hidden="true"><div class="hwd-mu-row"><span>@SnowsPicks &middot; X</span><b style="color:#28ff89">+54.64u (+9.2%)</b></div><small>478-203-1 &middot; 593/682 priced (87%) &middot; Every loss graded</small></div>
-        <p>Explore their complete tracked history. Every qualifying graded selection, including losses, odds, units, winning percentage and ROI.</p>
-        <a href="cappers.html" data-track-click="home_pillar_records">Search Graded Records →</a>
-      </article>
-      <article class="hwd-pillar">
-        <span class="hwd-pnum">03 · Can you prove it?</span>
-        <h2>Find Out What They&rsquo;re Good At</h2>
-        <div class="hwd-mini-ui" aria-hidden="true"><div class="hwd-mu-row"><span>NBA: 81-37</span><b style="color:#28ff89">+8.09u (+7.3%)</b></div><div class="hwd-mu-row" style="margin-top:3px"><span>MLB: 27-22</span><b style="color:#ff7178">&minus;4.99u (&minus;10.4%)</b></div></div>
-        <p>Break down performance by supported categories including sport, league, team, bet type, spreads, totals, moneylines, favorites, underdogs, odds ranges and historical periods.</p>
-        <a href="betting-board.html#example" data-track-click="home_pillar_demo">Try a Finished Game Free →</a>
-      </article>
-    </section>
     <div class="pitch">
-      <section id="rankings" aria-labelledby="ranksH">
-        <div class="scoreTitle"><h2 id="ranksH">Handicapper leaderboard</h2><a href="cappers.html">Full standings ↗</a></div>
+      <section id="rankings" aria-labelledby="ranksH" aria-describedby="criteria">
+        <div class="scoreTitle"><h2 id="ranksH">Handicapper leaderboard</h2><a data-track-click="home_hero_records" href="cappers.html">Full standings ↗</a></div>
         <div class="controls">
           <div id="windows"><button value="all" aria-pressed="true">Overall</button><button value="r30">Last 30 days</button><button value="r7">Last 7 days</button></div>
           <select id="league" aria-label="Sport breakdown"><option value="">All sports</option></select>
@@ -104,29 +78,32 @@
           <div class="line headings"><span>#</span><span>Handicapper</span><span>Record</span><span>Win %</span><span>Units</span><span>ROI</span><span>Trend</span></div>
           <div id="standings" aria-live="polite"><a href="#board">See full standings</a></div>
         </div>
+        <p class="criteria" id="criteria">Overall rankings require 100 graded picks. Trends show all-time units.</p>
       </section>
       <aside class="offer" aria-labelledby="offerTitle">
         <div class="offerMark"><i class="crown"></i>Watchdog <b>Pro</b></div>
-        <h2 id="offerTitle">Go from today&rsquo;s picks to the <span>record behind each one.</span></h2>
+        <h2 id="offerTitle">See the record behind every pick.</h2>
         <a href="pricing.html" data-pro-entry data-offer="leaderboard_preview" class="showcase" aria-label="Explore Watchdog Pro plans"></a>
         <ul>
-          <li>See upcoming picks before games start</li>
-          <li>Complete graded pick log — losses included</li>
-          <li>Performance by sport, team, odds &amp; bet type</li>
+          <li><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg><span>See upcoming picks before games start</span></li>
+          <li><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span>Complete graded pick log — losses included</span></li>
+          <li><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 3v18h18M8 16V9m5 7V5m5 11V2"/></svg><span>Performance by sport, team, odds &amp; bet type</span></li>
         </ul>
         <div class="cost"><b>$49.99</b> / month <small style="display:block;font-size:.72em;opacity:.85;font-weight:600">or $499 once for lifetime access</small></div>
         <a class="ice" data-pro-entry data-offer="leaderboard_unlock" href="pricing.html">See Watchdog Pro Plans <span aria-hidden="true">→</span></a>
-        <a class="inside" href="betting-board.html#example">Try a finished game free</a>
+        <a class="inside" data-track-click="home_pillar_demo" href="betting-board.html#example">Try a finished game free</a>
       </aside>
     </div>
     <div class="shortcuts">
-      <a href="compare.html"><i></i><div><strong>Compare records</strong>Side-by-side performance, records, and trends.</div><span>→</span></a>
-      <a href="research/"><i></i><div><strong>Research &amp; reviews</strong>In-depth write-ups, analysis, and handicapper reviews.</div><span>→</span></a>
+      <a href="pending-picks.html"><div><strong>Upcoming picks</strong>See what’s pending on today’s betting board.</div><span>→</span></a>
+      <a href="compare.html"><div><strong>Compare records</strong>Compare up to four records, prices and trends.</div><span>→</span></a>
+      <a href="research/"><div><strong>Research &amp; reviews</strong>Investigate pick sellers and explore the data.</div><span>→</span></a>
     </div>
   </div>
   <nav class="moreTools" aria-label="More tools"><a href="reviews/">Handicapper reviews</a><a href="sportsbooks/comparison/">Compare sportsbooks</a><a href="learn/">Guides</a><a href="research/tools.html">Research tools</a><a href="luck-calculator.html">Lucky or good calculator</a><a href="#calculator">Subscription calculator</a><a href="about.html#standards">Standards</a></nav>
-  <!--seo:coverage--><!--/seo:coverage-->
   <div class="wirelead"><a href="news/">Industry news and consumer alerts</a></div>
+  <details class="fold"><summary>Explore the full standings by sport and time period</summary>
+  <!--seo:coverage--><!--/seo:coverage-->
   <section class="band ranks" id="allRanks" aria-labelledby="allH">
     <div class="in">
       <div class="sechead row"><h2 id="allH">Full standings</h2><a class="herolink" href="cappers.html">Filter and search <span aria-hidden="true">&rarr;</span></a></div>
@@ -139,7 +116,8 @@
     </div>
   </section>
 
-  <section class="trio duo" aria-label="Sportsbook reviews and Watchdog Pro">
+  </details>
+  <section class="trio duo" aria-label="Independent reviews">
     <div class="trin">
       <section class="tp tprev" aria-labelledby="b3H">
         <header class="tph"><svg class="tpi" width="30" height="34" viewBox="0 0 30 34" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round" aria-hidden="true"><path d="M4 2h15l7 7v23H4z"/><path d="M19 2v7h7M9 16h12M9 21h12M9 26h8" stroke-linecap="round"/></svg>
@@ -147,39 +125,28 @@
           <a class="tpall" href="sportsbooks/">All sportsbooks <span aria-hidden="true">&rarr;</span></a></header>
         <ul class="b3"><!--seo:books3--><li><div class="skel"></div></li><!--/seo:books3--></ul>
       </section>
-      <section class="tp tppro" aria-labelledby="p3H">
-        <svg class="p3chart" viewBox="0 0 220 150" aria-hidden="true"><defs><linearGradient id="p3g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fd2ff"/><stop offset="1" stop-color="#1e6dff" stop-opacity=".15"/></linearGradient></defs><g fill="url(#p3g)"><rect x="8" y="112" width="16" height="38" rx="2"/><rect x="34" y="100" width="16" height="50" rx="2"/><rect x="60" y="104" width="16" height="46" rx="2"/><rect x="86" y="84" width="16" height="66" rx="2"/><rect x="112" y="70" width="16" height="80" rx="2"/><rect x="138" y="52" width="16" height="98" rx="2"/><rect x="164" y="34" width="16" height="116" rx="2"/><rect x="190" y="14" width="16" height="136" rx="2"/></g><path d="M4 104 42 88l28 6 34-24 26-12 26-18 28-14 28-20" fill="none" stroke="#9fe6ff" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <header class="tph"><svg class="tpi crown" width="36" height="29" viewBox="0 0 24 19" fill="currentColor" aria-hidden="true"><path d="M2 15 0 4l6.500 5L12 0l5.500 9L24 4l-2 11zM2 16.500h20V19H2z"/></svg><div><h2 id="p3H">Watchdog Pro</h2></div></header>
-        <ul class="p3">
-          <li><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m6 10.300 2.700 2.700L14.200 7.200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Live pre-game betting board (upcoming picks before start)</li>
-          <li><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m6 10.300 2.700 2.700L14.200 7.200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Complete graded pick log — wins, losses &amp; pushes</li>
-          <li><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m6 10.300 2.700 2.700L14.200 7.200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>The exact picks behind supported stats</li>
-          <li><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m6 10.300 2.700 2.700L14.200 7.200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Performance splits by sport, team, odds &amp; bet type</li>
-          <li><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m6 10.300 2.700 2.700L14.200 7.200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Compare up to four records side by side</li>
-        </ul>
-        <a class="p3go" data-pro-entry data-offer="home_duo" href="pricing.html">See Pro plans from $49.99/month <span aria-hidden="true">&rarr;</span></a>
-        <p class="p3price">$49.99 a month or $499 once for lifetime access. Names stay free.</p>
-      </section>
-    </div>
-    <nav class="sbar" aria-label="Records by sport"><div class="sbin"><div class="sbl"><!--seo:sportbar--><!--/seo:sportbar--></div><a class="sball" href="cappers.html">Explore All Sports <span aria-hidden="true">&rarr;</span></a></div></nav>
-  </section>
-
-  <section class="xsec" id="explore" aria-labelledby="recentH">
-    <div class="in exin">
-      <section class="xr" aria-labelledby="recentH">
+      <section id="explore" class="xr" aria-labelledby="recentH">
         <header class="xph"><h2 id="recentH">Pick service reviews</h2><a class="xall" href="reviews/">Read all reviews <span aria-hidden="true">&rarr;</span></a></header>
         <ul class="revs"><!--seo:recent--><li><div class="skel"></div></li><!--/seo:recent--></ul>
+        <p class="popRev"><span>Popular<i> reviews</i></span> <a href="reviews/stu-feiner.html">Stu Feiner</a> <a href="reviews/the-jewish-sharp.html">The Jewish Sharp</a> <a href="reviews/leans-ai.html">Leans AI</a> <a href="reviews/">All reviews</a></p>
       </section>
       <p class="xnote xfoot">A service stays Not verified until Watchdog has graded a full, time stamped record for it. <a href="reviews/how-we-rate.html">How we rate</a></p>
     </div>
-    <div class="ticker" aria-hidden="true"><div class="ltick" id="ticker"></div></div>
+    <nav class="sbar" aria-label="Records by sport"><div class="sbin"><div class="sbl"><!--seo:sportbar--><!--/seo:sportbar--></div><a class="sball" href="cappers.html">Explore All Sports <span aria-hidden="true">&rarr;</span></a></div></nav>
   </section>
 
   <section class="band stats" id="records" aria-labelledby="statsH">
     <div class="in">
       <div class="eyebrow">Independent grading &middot; No self-reported records</div>
-      <h2 id="statsH">Anyone Can Show You Their Winners. We Show You Their Losses Too.</h2>
+      <h2 id="statsH">Anyone can show you their winners. We show you their losses too.</h2>
       <p class="mlead">Handicapper Watchdog monitors public handicappers across X, Reddit, Covers, TheRX, Sportsbook Review and Predictem, documents qualifying selections before game time, and settles them independently on final scores. Graded picks go back to <span class="tsince">September 2026</span>. Held and duplicate picks are left out, and losing picks stay on the record.</p>
+    <div class="hwd-sources-bar" aria-label="Monitored platforms">
+      <span class="hwd-src-lbl">Tracked sources</span>
+      <span class="hwd-src-pills"><span>X</span><span>Reddit</span><span>Covers</span><span>TheRX</span><span>Sportsbook Review</span><span>Predictem</span></span>
+      <span class="hwd-src-est" id="hwdEstStat"><b id="est">…</b> established (100+ graded picks)</span>
+    </div>
+      <div id="sourceCounts"></div>
+      <details class="process"><summary>How we capture and grade each pick</summary>
       <div class="hwd-steps4" aria-label="How independent grading works">
         <div class="hwd-step"><span>01 — WE MONITOR</span><b>Public social &amp; forum accounts</b><p>We monitor public handicappers across social media and major betting forums.</p></div>
         <div class="hwd-step"><span>02 — WE RECORD</span><b>Timestamped lines &amp; prices</b><p>We document qualifying public selections, posting times, lines and prices where available.</p></div>
@@ -194,6 +161,7 @@
         <li>Handicappers cannot pay for higher rankings or verified labels</li>
         <li>Supported statistical breakdowns trace directly to individual graded picks</li>
       </ul>
+      </details>
       <div class="hwd-honest-proof" id="honestProof">
         <b id="honestProofHeadline">Loading verified profitability rate…</b>
         <span id="honestProofSub">See the full standings — including losing records.</span>
@@ -205,6 +173,7 @@
     </div>
   </section>
 
+  <details class="fold"><summary>Compare advertised results with our graded records</summary>
   <section class="band claims" id="trust" aria-labelledby="trustH">
     <div class="in">
       <h2 id="trustH">Their Claims. Our Records. You Decide.</h2>
@@ -213,6 +182,7 @@
     </div>
   </section>
 
+  </details>
   <section class="band calc" id="calculator" aria-labelledby="calcH">
     <div class="in calcgrid">
       <div>
@@ -226,6 +196,7 @@
     </div>
   </section>
 
+  <details class="fold"><summary>Five questions to ask before paying a handicapper</summary>
   <section class="band five" id="before-you-buy" aria-labelledby="fiveH">
     <div class="in fivegrid">
       <div><h2 id="fiveH">Five Questions to Ask Before Paying Any Handicapper</h2>
@@ -236,6 +207,7 @@
     </div>
   </section>
 
+  </details>
   <section class="band pro2" id="pro" aria-labelledby="proH">
     <div class="in progrid">
       <div class="protext">
@@ -261,13 +233,15 @@
         <p class="mockfoot" id="sampleSource"></p>
       </div>
     </div>
-    <div class="in prosample" id="sample">
+    <details class="fold" id="sample"><summary>Explore one account’s performance by period, price and sport</summary>
+    <div class="in prosample">
       <div class="eyebrow">What Pro opens on every profile</div>
       <h3 class="sampleh" id="sampleH">Every tracked pick tells a story. This is one account.</h3>
       <p class="lead3">Here is one real account, fully opened. Full logs are available when the graded history matches the published record.</p>
       <div class="sdash" id="sdash"><div class="skel"></div></div>
       <p class="fine">Real data from one account on today&rsquo;s board. Past results are not predictions or guarantees.</p>
     </div>
+    </details>
   </section>
 
   <section class="band faq2" id="faq" aria-labelledby="faqH">
