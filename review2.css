@@ -416,3 +416,5 @@ table.vs tbody th{grid-column:1/-1;border-bottom:0;padding:12px 14px 0;color:var
 .recordsCta p{margin:0}.recordsCta a{display:inline-flex;align-items:center;gap:.35em;min-height:44px;color:var(--pro);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .recordsCta .recordsPro{font-weight:600;font-size:14px}
 @media (max-width:760px){.recordsCta{padding:9px 14px 4px;gap:0 18px}.recordsCta p b{display:block}.recordsCta p a{min-height:44px;display:inline-block;padding:6px 0 4px}}
+
+@media(max-width:420px){.rhead .pendbadge{box-sizing:border-box;white-space:normal}.rhead .pendbadge b,.rhead .pendbadge span{min-width:0;white-space:normal;overflow-wrap:anywhere}.rlayout .pcAct{flex-wrap:wrap}}

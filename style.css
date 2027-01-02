@@ -1333,3 +1333,9 @@ table.gtab td[data-l]::before{content:attr(data-l);float:left;width:116px;margin
 .unl-lead-row .btn{min-height:40px;white-space:nowrap}
 .unl-lead-msg{display:block;margin-top:5px}
 @media(max-width:640px){.unl{padding:15px 14px}.unl .btn.full{min-height:48px;font-size:15px}.liveAvail{padding:10px 12px;font-size:13px}.settled-strip{padding:12px}.settled-mini-grid{grid-template-columns:1fr}.leadbox{padding:14px}.hwdsu,.unl-lead-row{flex-direction:column}.hwdsu .btn,.unl-lead-row .btn{width:100%}}
+
+/* The review directory's inline two-column layout crowds the action on phones. */
+@media (max-width: 720px) {
+  #pick-services .proband { grid-template-columns: minmax(0, 1fr) !important; }
+  #pick-services .proband .btn { max-width: 100%; white-space: normal; text-align: center; }
+}

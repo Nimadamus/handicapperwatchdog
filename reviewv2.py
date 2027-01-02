@@ -523,6 +523,13 @@ def buyer_check(rev):
 
 
 def render(rev, st, names, document, ctx=None):
+    from tools import review_notes
+    if rev['slug'] in review_notes.NOTES:
+        rev = dict(rev, updated_iso=max(rev['updated_iso'], '2027-01-02'),
+                   dek=review_notes.NOTES[rev['slug']]['background'],
+                   title=rev['name']+' Review | '+review_notes.NOTES[rev['slug']]['headline'],
+                   description=review_notes.NOTES[rev['slug']]['cost'].split('. ')[0].rstrip('.')+'.',
+                   pricing_intro='Historical listing from '+rev['checked']+'. See the offer check above for the latest review. '+rev['pricing_intro'])
     ctx = ctx or {}
     logos, labels = ctx.get('logos') or {}, ctx.get('labels') or {}
     url = 'https://handicapperwatchdog.com/reviews/%s.html' % rev['slug']
@@ -631,6 +638,7 @@ def render(rev, st, names, document, ctx=None):
     side = ('<aside class="rside"><nav class="rtoc" aria-label="On this page"><p class="plate-k">On this page</p>%s</nav>'
             '<div class="sidepro"><p class="plate-k">Watchdog Pro</p><p>Is a hot streak typical? Compare recent form against the full history of a tracked account.</p>'
             '<a class="btn pro" data-pro-entry data-offer="review_side" href="../pricing.html">Pro from $49.99/month</a><p style="margin:12px 0 0"><a href="../betting-board.html" style="color:var(--accent2);text-decoration:underline;text-underline-offset:3px">See the betting board</a></p></div></aside>') % ''.join('<a href="#%s">%s</a>' % (a, E(b)) for a, b in toc)
+    brief = review_notes.update(rev) + brief
     body = hero + '<div class="rlayout">' + side + '<article class="rmain">' + brief + checkbox + answer + offer_mid + verdict + perf_section(rev, pf) + record + prices + guar + claims + customers + conf + check + ALERTS + faq + rel + offer_end + sources + standards + '</article></div>'
     org = publisher.ref()
     # A review-only analysis does not refresh seller facts used on comparison pages.
@@ -644,7 +652,7 @@ def render(rev, st, names, document, ctx=None):
          'datePublished': rev['checked_iso'], 'dateModified': modified, 'author': org, 'publisher': org,
          'image': 'https://handicapperwatchdog.com/og-card.png',
          'about': {'@type': 'Thing', 'name': rev['name']},
-         'citation': list(dict.fromkeys(s['url'] for s in src))}]}
+         'citation': list(dict.fromkeys([s['url'] for s in src] + review_notes.NOTES.get(rev['slug'], {}).get('links', [])))}]}
     if rev.get('faq'):   # the same questions and answers shown in the "Common questions" section, word for word
         ld['@graph'].append({'@type': 'FAQPage', 'mainEntity': [
             {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in rev['faq']]})

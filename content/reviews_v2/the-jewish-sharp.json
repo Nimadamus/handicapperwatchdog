@@ -7,17 +7,17 @@
   "checked_iso": "2026-11-20",
   "updated_iso": "2026-12-07",
   "buyer_check": {
-    "date": "2026-12-28",
-    "question": "Why does the weekly price need a second look?",
-    "cost": "The Jewish Sharp listed a $39.95 day pass and a $795.95 week. Seven times the day price is $279.65, a difference of $516.30. The store also listed a one-per-customer limit. That calculation compares prices only. It does not establish that seven separate purchases are available or include the same plays.",
-    "terms": "Before paying, ask which selections are exclusive to the week and how delivery is documented. The November 20 terms ruled out refunds, and the store said picks would arrive outside the account page.",
-    "limits": "Our November 22 review graded four public plays from September 23 through November 10 at 3–1 and +1.44 units. Those four plays cannot verify a paid month or the seller’s spreadsheet totals.",
-    "comparison": "Watchdog Pro shows full histories for accounts we track. It cannot fill in the missing days of this seller’s private feed."
+    "date": "2027-01-02",
+    "question": "What does a week cost per day?",
+    "cost": "On January 2, the storefront listed $39.95 for a day pass, $795.95 for seven days and $2,995 for the basic 30-day plan. That works out to $113.71 per day for the week and $99.83 per day for the month. The store limits purchases to one per customer. Seven separate day passes may not be available or cover the same selections.",
+    "terms": "The seller directs buyers to email for access. The published terms rule out refunds after payment. We could not confirm automatic renewal or a self-service cancellation option. Ask which selections the weekly plan includes before paying.",
+    "limits": "From September 23 through November 10, 2026, four public selections went 3–1 for +1.44 units on four units risked. Only one selection showed odds. The other three used an assumed −110. That small sample cannot verify the seller’s spreadsheets or paid results.",
+    "comparison": "Watchdog Pro cannot verify the seller’s private releases. A fair comparison needs a time-stamped list of every release, including losses, with the price available to subscribers and the stake risked."
   },
-  "title": "The Jewish Sharp Review 2026: Pricing, Record, Worth It?",
-  "description": "The Jewish Sharp review, checked 20 Nov 2026: $39.95 to $19,995 packages, a no refund rule, seller made spreadsheets and split Reddit buyer reports.",
+  "title": "The Jewish Sharp Review | Pricing, Refunds and Four Graded Picks",
+  "description": "The Jewish Sharp lists a $39.95 day pass and a $795.95 week. Compare costs, refund terms and what four publicly tracked picks can establish.",
   "h1": "The Jewish Sharp review",
-  "dek": "A pick seller built on X and Instagram that sells a $39.95 day pass, a $795.95 week, and monthly packages from $2,995 to $9,995. Its records are half month spreadsheets and winning tickets it publishes itself. On 20 Nov 2026 its terms said only that \"refunds are not available for any reason\"; the 30 day money back wording we quoted on 7 Nov was gone.",
+  "dek": "The Jewish Sharp sells sports betting analysis by the day, week and month. We checked its prices and refund terms on January 2, 2027. Our four graded public selections cannot establish the performance of a paid subscription.",
   "status": {
     "label": "Not verified",
     "note": "Watchdog has not graded a full, time stamped record for The Jewish Sharp."
@@ -37,11 +37,11 @@
     ],
     [
       "Price range seen",
-      "$39.95 for a day to $19,995 for a hockey season"
+      "January 2 examples include a $39.95 day pass, a $795.95 week and a $2,995 basic 30-day plan"
     ],
     [
       "Refunds",
-      "Terms on 20 Nov 2026: \"refunds are not available for any reason\""
+      "On January 2, the published terms said purchases were final."
     ],
     [
       "Full public record",
@@ -65,7 +65,7 @@
     "Whether the picks win is not something we could check. The seller posts half month spreadsheets with records such as \"28-4\" and \"24-4\" and calls them \"100% transparency\", but these are its own documents. Several Reddit buyers describe months that do not match them, such as 17 wins and 20 losses in January 2025, and some say losing picks were deleted or changed after the fact. We could not verify any of those accounts either.",
     "Prices are high for the category: a week costs $795.95 and most monthly packages cost $2,995 or more. On 7 Nov 2026 the terms offered a conditional 30 day money back guarantee next to a no refund rule; on 20 Nov only the no refund rule remained. If you buy, keep every message and every ticket from day one."
   ],
-  "pricing_intro": "Prices below were shown on The Jewish Sharp homepage on 20 Nov 2026. Every package carries the same notes: \"Excludes special promotions\", \"Limit 1 per customer\", payment by PayPal or card, email jewishsharp@yahoo.com for access, and the picks \"will not show up on your account page.\" Two listings we saw on 7 Nov, a $34.95 single game play and a $2,995 monthly prop package, were no longer shown on 20 Nov.",
+  "pricing_intro": "Historical package list from November 20, 2026. Some offers have changed. The January 2 buyer check above covers the day pass, week and basic 30-day plan. The older hockey season offer was absent on January 2.",
   "pricing": [
     [
       "Day pass, \"DAILY ANALYSIS\"",
@@ -340,14 +340,14 @@
   ],
   "sources": [
     {
-      "title": "The Jewish Sharp homepage (packages, prices, delivery note)",
+      "title": "The Jewish Sharp storefront, day pass, week, basic monthly price and delivery instructions",
       "url": "https://thejsharp.com/",
-      "accessed": "20 Nov 2026"
+      "accessed": "2 Jan 2027"
     },
     {
-      "title": "The Jewish Sharp terms and conditions (no refunds; 30 day wording present 7 Nov, gone 20 Nov)",
+      "title": "The Jewish Sharp terms and conditions, refund policy",
       "url": "https://thejsharp.com/terms-and-conditions",
-      "accessed": "20 Nov 2026"
+      "accessed": "2 Jan 2027"
     },
     {
       "title": "The Jewish Sharp About Us page (team, client claims)",

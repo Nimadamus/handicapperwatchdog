@@ -681,15 +681,24 @@ def apply(site):
     for path in _targets(site):
         with open(path, encoding='utf-8', newline='') as f:
             html = f.read()
-        if 'property="og:image" content="%s"' % shared not in html:
-            continue  # it already has its own study card, or it is a moved address
         rel = os.path.relpath(path, site).replace(os.sep, '/')
+        # Carried weekly HTML may refer to a card from a previous output tree.
+        png = 'a-%s.png' % rel[:-5].replace('/', '-')
+        previous = ROOT + 'og/' + png
+        repair = (rel.startswith('research/weekly-') and previous in html
+                  and not os.path.isfile(os.path.join(site, 'og', png)))
+        if repair:
+            html = html.replace(previous, shared)
+        if 'property="og:image" content="%s"' % shared not in html:
+            continue
         try:
             _p, c, alt = draw(path, site)
-            png = 'a-%s.png' % rel[:-5].replace('/', '-')
             c.save(os.path.join(site, 'og', png))
         except Exception as e:  # the page still ships, with the site card
             print('article card skipped for %s: %s' % (rel, e))
+            if repair:
+                with open(path, 'w', encoding='utf-8', newline='') as f:
+                    f.write(html)
             left.append(rel)
             continue
         html = html.replace(shared, ROOT + 'og/' + png)
