@@ -2076,6 +2076,7 @@ def _write_guides(site, meta, cappers):
 </div></section>
 <p class="disclosure" id="notice" role="status" tabindex="-1" hidden></p>
 <div class="liveAvail" id="liveAvailBar" hidden></div>
+<section class="settled-strip" id="settledProofStrip" aria-label="Recent settled board receipts" hidden></section>
 <section class="plans" id="plans" aria-label="Plans">
 <div class="plan best"><div class="eyebrow">Monthly</div><div class="amt"><b>$49.99</b><span>a month</span></div>
 <p>Upcoming picks before game time, complete graded histories and full breakdowns. Renews monthly until canceled.</p>
@@ -2086,6 +2087,7 @@ def _write_guides(site, meta, cappers):
 </section>
 <div class="planfoot"><p class="pcnote"><span class="statusdot"></span><span id="planNote">Secure checkout by Stripe.</span><span id="guestNote" hidden> No password needed to start.</span></p>
 <p class="muted small">Monthly renews automatically. Lifetime is one payment with no renewal. Turn off monthly renewal in <a href="account.html">your account</a> or <a href="contact.html">get billing help</a>. Already a member? <a href="account.html?next=pricing">Sign in</a>.</p></div>
+<section class="leadbox" id="pricingLeadBox" aria-label="Free weekly graded recap" hidden></section>
 <section id="boardPreview" aria-labelledby="boardHeading"><div class="bb-lead-in"><div><h2 id="boardHeading">This is the board you get</h2>
 <p>Every upcoming tracked pick, sorted by game, with the graded record of the handicapper who posted it. Open the settled game to use the full view: filters, records and results, losses included.</p></div>
 <a class="btn sm ghost" href="betting-board.html">Open it full page</a></div>
@@ -5524,6 +5526,8 @@ def main():
         with open(os.path.join(SITE, 'data', 'x', 'board.bin'), 'w') as f:
             f.write(seal_daily('board', {'days': BOARD_DAYS, 'ledgers': board_pro, 'cube': dash_cube, 'through': dash_through, 'cuts': dict(zip((90, 30, 7), dash_cuts))}, gz=True))
         print('dashboard: %d accounts with filterable records, graded through %s' % (len(dash_cube), dash_through))
+    from tools import board_preview as _bp_settled
+    _bp_settled.write_settled_proof(SITE, index, board_pro, meta['built_at'], today_iso=BUILD_DAY.isoformat())
     if with_board:
         meta['pro']['board_days'] = BOARD_DAYS
         with open(os.path.join(SITE, 'data', 'ledgers_public.json'), 'w', encoding='utf-8') as f:
