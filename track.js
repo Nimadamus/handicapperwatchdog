@@ -31,7 +31,13 @@
   var visit = get('sessionStorage', 'hwd_v');
   if (!visit) {   // first page of this visit: where it came from and where it landed
     var src = source();
-    visit = { s: src === 'internal' ? get('sessionStorage', 'hwd_s404') || src : src, l: page };
+    var q0 = new URLSearchParams(location.search);
+    visit = {
+      s: src === 'internal' ? get('sessionStorage', 'hwd_s404') || src : src,
+      l: page,
+      um: (q0.get('utm_medium') || '').slice(0, 40),
+      uc: (q0.get('utm_campaign') || '').slice(0, 60)
+    };
     put('sessionStorage', 'hwd_v', visit);
     if (!get('localStorage', 'hwd_ft')) put('localStorage', 'hwd_ft', visit);
     send('land', { s: visit.s, l: visit.l });
@@ -69,7 +75,10 @@
     if (ref && Date.now()-ref.at < 86400000) parts.push(ref.tag);
     if (review && Date.now()-review.at < 86400000) parts.push('r_'+review.slug);
     parts.push(slot || 'none');
-    return { s: ft.s, l: ft.l, slot: parts.join('|').slice(0,60) };
+    var out = { s: ft.s, l: ft.l, slot: parts.join('|').slice(0,60) };
+    if (ft.um) out.um = ft.um;
+    if (ft.uc) out.uc = ft.uc;
+    return out;
   }
   // Human signal: one 'engaged' beacon per visit on the first real interaction, or after 2 s of the tab actually visible.
   // Bots that never run JS send nothing; headless runs that load but never interact stay 'unengaged' on the server.
@@ -155,11 +164,14 @@
     put('sessionStorage', 'hwd_slot', k);
     HWDT.stage('offer_visit');
     if (once('hwd_clk_' + k)) send('offer_click', { s: visit.s, l: visit.l, slot: k });
-    if (window.gtag) gtag('event', 'select_promotion', { promotion_id: 'watchdog_pro', promotion_name: 'Watchdog Pro', creative_slot: k });
+    if (window.gtag) gtag('event', 'select_promotion', { promotion_id: 'watchdog_pro', promotion_name: 'Watchdog Pro', creative_slot: k, transport_type: 'beacon' });
   }, true);
   HWDT.stage('journey_visit');
   if (/^\/pricing(?:\.html)?\/?$/.test(location.pathname)) HWDT.stage('pricing_visit');
   if (/^\/handicappers\/[^/]+/.test(location.pathname)) HWDT.stage('profile_view');
+  if (/^\/reviews\/[^/]+/.test(location.pathname)) HWDT.stage('review_engaged');
+  if (/^\/sportsbooks\/[^/]+/.test(location.pathname)) HWDT.stage('sportsbook_engaged');
+  if (/^\/compare(?:\.html)?\/?$/.test(location.pathname)) HWDT.stage('compare_used');
   // Free Monday email box: one quiet block above the footer on content pages, for visitors who are not signed in. No popup.
   // Pages with their own follow or account controls (profiles, pricing, account, dashboard, legal) do not get it.
   if (/^\/(index|cappers)$|^\/(reviews|learn|research|sports)\//.test(page)) (function () {
@@ -245,10 +257,10 @@
     put('sessionStorage', 'hwd_slot', page + '|' + k);
     if (once('hwd_pclk_' + k)) send('promo_click', { s: visit.s, l: visit.l, slot: k });
     if (window.gtag) {
-      try { gtag('event', 'select_promotion', { promotion_id: 'watchdog_marketing', promotion_name: 'Handicapper Watchdog', creative_slot: k, originating_site: 'handicapperwatchdog.com' }); } catch (_) {}
+      try { gtag('event', 'select_promotion', { promotion_id: 'watchdog_marketing', promotion_name: 'Handicapper Watchdog', creative_slot: k, originating_site: 'handicapperwatchdog.com', transport_type: 'beacon' }); } catch (_) {}
     }
   });
-  var pillarsEl = document.querySelector('.hwd-pillars');
+  var pillarsEl = document.querySelector('.hwd-pillars, .pitch, .shortcuts');
   if (pillarsEl && 'IntersectionObserver' in window) {
     var pio = new IntersectionObserver(function (es) {
       es.forEach(function (x) {
@@ -260,4 +272,11 @@
     }, { threshold: 0.35 });
     pio.observe(pillarsEl);
   }
+  // Structured, PII-free leaderboard filter tracking (never records raw search text)
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el && el.matches && el.matches('#sport, #period, #sort, #minp, select[data-filter]')) {
+      HWDT.stage('leaderboard_filter');
+    }
+  }, true);
 })();

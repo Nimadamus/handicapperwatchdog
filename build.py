@@ -1654,7 +1654,7 @@ _OLD_FONT_LINK = re.compile(r'<link href="https://fonts\.googleapis\.com/css2\?f
 _NEW_FONT_LINK = ('<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,700;0,800;1,800&family=Manrope:wght@400;500;600;700;800'
                   '&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'">')
 _ANALYTICS_TAGS = ('<script async src="https://www.googletagmanager.com/gtag/js?id=G-SC607ZYK1F"></script>\n'
-                   "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-SC607ZYK1F');</script>\n"
+                   "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());if(!navigator.webdriver&&/^(www\.)?handicapperwatchdog\.com$/.test(location.hostname))gtag('config','G-SC607ZYK1F',{transport_type:'beacon'});</script>\n"
                    '<script src="%strack.js" defer></script>\n')
 
 
@@ -1799,7 +1799,7 @@ def _document(depth, current, title, description, canonical, body, robots=''):
 <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,700;0,800;1,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="%sstyle.css">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-SC607ZYK1F"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-SC607ZYK1F');</script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());if(!navigator.webdriver&&/^(www\.)?handicapperwatchdog\.com$/.test(location.hostname))gtag('config','G-SC607ZYK1F',{transport_type:'beacon'});</script>
 <script src="%strack.js" defer></script>
 </head>
 <body>

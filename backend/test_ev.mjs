@@ -90,3 +90,14 @@ test('offer impressions and clicks by placement leave out bots, our addresses an
   const day = Object.values((await summary(e)).days)[0];
   assert.deepEqual(day, { ['offer_click google.com ' + slot]: 1 });
 });
+
+test('Stage 4: profile_view, promo_click, and feature journey events are accepted and never silently dropped', async () => {
+  const e = env(), saved = new Map();
+  e.KV.put = async (name, value, options) => { saved.set(name, { name, metadata: options.metadata }); };
+  for (const ev of ['profile_view', 'promo_click', 'search_executed', 'search_zero_results', 'compare_used', 'leaderboard_filter', 'review_engaged', 'sportsbook_engaged']) {
+    const res = await post(e, { e: ev, s: 'google.com', l: '/handicappers/snowspicks', slot: 'test_slot' }, CH);
+    const j = await res.json();
+    assert.equal(j.ok, true, `expected ${ev} to be accepted`);
+  }
+  assert.equal(saved.size, 8);
+});

@@ -125,7 +125,7 @@
       }).catch(function () { retry('Checkout did not open. Check your connection and try again.'); });
       try {
         T('checkout');
-        if (window.gtag) gtag('event', 'begin_checkout', { currency: 'USD', value: val, creative_slot: (attr && attr.slot) || 'none', landing_page: (attr && attr.l) || '', profile_id: profile || '', items: [{ item_id: 'watchdog_pro_' + plan, item_name: 'Watchdog Pro ' + plan, price: val, quantity: 1 }] });
+        if (window.gtag) gtag('event', 'begin_checkout', { currency: 'USD', value: val, creative_slot: (attr && attr.slot) || 'none', landing_page: (attr && attr.l) || '', profile_id: profile || '', transport_type: 'beacon', items: [{ item_id: 'watchdog_pro_' + plan, item_name: 'Watchdog Pro ' + plan, price: val, quantity: 1 }] });
       } catch (_) {}
     };
 

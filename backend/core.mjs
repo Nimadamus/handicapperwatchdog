@@ -102,13 +102,18 @@ async function feedbackReport(env, days, includeNotes) {
 // Aggregate daily counts only, keyed by Pacific date, kept 120 days. Read back with GET /api/ev/summary (alerts token).
 const EVENTS = new Set(['land', 'pricing', 'offer_click', 'checkout', 'cancel', 'engaged']);
 const JOURNEY = new Set(['journey_visit', 'history_error', 'offer_impression', 'offer_visit', 'pricing_visit', 'preview_open', 'email_invalid', 'plan_monthly', 'plan_annual', 'plan_lifetime', 'checkout_created', 'checkout_error', 'activation_ok', 'activation_help', 'dashboard_ready', 'dashboard_error', 'welcome_seen', 'watch_saved', 'history_open', 'history_ready',
-  'board_preview', 'board_demo_open', 'board_demo_use', 'board_demo_reveal', 'board_cta', 'board_ready', 'board_first_lt1m', 'board_first_1to5m', 'board_first_5mto24h']);
+  'board_preview', 'board_demo_open', 'board_demo_use', 'board_demo_reveal', 'board_cta', 'board_ready', 'board_first_lt1m', 'board_first_1to5m', 'board_first_5mto24h',
+  'profile_view', 'promo_click', 'search_executed', 'search_zero_results', 'compare_used', 'leaderboard_filter', 'review_engaged', 'sportsbook_engaged']);
 const BOTS = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|embedly|monitor/i;
 const tag = (v, n) => String(v || '').toLowerCase().replace(/[^a-z0-9./|_-]/g, '').slice(0, n);
 const ptDate = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
 export function attribution(a) {
   a = a && typeof a === 'object' ? a : {};
-  return { src: tag(a.s, 40) || 'unknown', landing: tag(a.l, 60) || 'unknown', slot: tag(a.slot, 90) || 'none' };
+  const out = { src: tag(a.s, 40) || 'unknown', landing: tag(a.l, 60) || 'unknown', slot: tag(a.slot, 90) || 'none' };
+  const um = tag(a.um, 40), uc = tag(a.uc, 60);
+  if (um) out.utm_medium = um;
+  if (uc) out.utm_campaign = uc;
+  return out;
 }
 // ---------- visit classes (human / bot / ai-fetcher / internal) kept in a PARALLEL record 'evc:<date>' ----------
 // The legacy 'ev:' record above is unchanged. 'evc:' keys are "<event> <class> <source group>" where class is one of
@@ -1148,15 +1153,24 @@ async function route(req, env, deps) {
         }
       }
       const at = attribution(body.attr);
+      const recordServerCheckout = async () => {
+        try {
+          await countEvent(env, { e: 'checkout_created', s: at.src, l: at.landing, slot: at.slot }, req.headers.get('user-agent'), req.headers.get('cf-connecting-ip'));
+        } catch {}
+      };
       if (lifetime) {
-        const s = await stripe(env, deps, 'POST', 'checkout/sessions', {
+        const lifePayload = {
           'metadata[src]': at.src, 'metadata[landing]': at.landing, 'metadata[slot]': at.slot, 'metadata[app]': 'hwd', 'metadata[plan]': 'lifetime',
           'payment_intent_data[metadata][app]': 'hwd', 'payment_intent_data[metadata][plan]': 'lifetime',
           mode: 'payment', 'line_items[0][price]': price, 'line_items[0][quantity]': 1,
           success_url: site + '/account.html?session_id={CHECKOUT_SESSION_ID}', cancel_url: site + '/pricing.html?canceled=1',
           'branding_settings[display_name]': 'Handicapper Watchdog', 'branding_settings[background_color]': '#0b1220', 'branding_settings[button_color]': '#e7c675',
           customer: customerId || undefined, customer_email: !customerId && email ? email : undefined, customer_creation: customerId ? undefined : 'always',
-          client_reference_id: acct ? 'hwd_' + acct.id : undefined });
+          client_reference_id: acct ? 'hwd_' + acct.id : undefined };
+        if (at.utm_medium) lifePayload['metadata[utm_medium]'] = at.utm_medium;
+        if (at.utm_campaign) lifePayload['metadata[utm_campaign]'] = at.utm_campaign;
+        const s = await stripe(env, deps, 'POST', 'checkout/sessions', lifePayload);
+        await recordServerCheckout();
         if (email) {
           await kvPut(env, 'openchk:' + email, { id: s.id, url: s.url, plan }, 30 * 60);
           await recordCheckoutIntent(env, { email, plan, sessionId: s.id, src: at.src });
@@ -1175,6 +1189,8 @@ async function route(req, env, deps) {
         'branding_settings[display_name]': 'Handicapper Watchdog', 'branding_settings[background_color]': '#0b1220', 'branding_settings[button_color]': '#e7c675', 'subscription_data[metadata][app]': 'hwd',
         customer: customerId || undefined, customer_email: !customerId && email ? email : undefined,
         client_reference_id: acct ? 'hwd_' + acct.id : undefined };
+      if (at.utm_medium) { subPayload['metadata[utm_medium]'] = at.utm_medium; subPayload['subscription_data[metadata][utm_medium]'] = at.utm_medium; }
+      if (at.utm_campaign) { subPayload['metadata[utm_campaign]'] = at.utm_campaign; subPayload['subscription_data[metadata][utm_campaign]'] = at.utm_campaign; }
       if (partnerAttr) {
         subPayload['metadata[partner_id]'] = partnerAttr.partner_id;
         subPayload['metadata[partner_code]'] = partnerAttr.code;
@@ -1187,6 +1203,7 @@ async function route(req, env, deps) {
       }
       // Partner attribution runs via signed 60-day ?ref=CODE cookie (or explicit body.creator_code) without adding a distracting code box to Stripe Checkout.
       const s = await stripe(env, deps, 'POST', 'checkout/sessions', subPayload);
+      await recordServerCheckout();
       if (email) {
         await kvPut(env, 'openchk:' + email, { id: s.id, url: s.url, plan }, 30 * 60);
         await recordCheckoutIntent(env, { email, plan, sessionId: s.id, src: at.src });
