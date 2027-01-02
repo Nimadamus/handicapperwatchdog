@@ -46,7 +46,8 @@ class RecoveryTests(unittest.TestCase):
         gated = '<meta name="robots" content="noindex,follow">' + self.html
         self.target.write_text(gated)
         routes.retire_excluded_aliases(self.site, self.slugs)
-        self.assertFalse(self.alias.exists())
+        self.assertIn('content="noindex,follow"', self.alias.read_text())
+        self.assertIn('0;url=/handicappers/fourthandlucky/', self.alias.read_text())
         self.assertEqual(self.target.read_text(), gated)
         self.target.write_text(self.html)
         routes.write_stubs(self.site, self.slugs, {})

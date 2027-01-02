@@ -4737,20 +4737,12 @@ def _profile_read(r, c, rec_s, units_s, roi_s, board=None):
         pace = n / weeks
         out.append('%s has %s graded pick%s over about %d week%s, roughly %s a week%s.' % (
             c, f'{n:,}', '' if n == 1 else 's', round(weeks), '' if round(weeks) == 1 else 's', ('%.0f' % pace) if pace >= 2 else ('%.1f' % pace),
-            ', a heavy volume that leaves little room for being selective' if pace >= 40 else
+            ', including all qualifying wins and losses in the tracked sample' if pace >= 40 else
             ', a light card where every pick moves the record' if pace < 5 else ''))
     if wp is not None and roi is not None:
-        gap = wp - 52.4
-        if gap >= 0 and roi < 0:
-            out.append('The win rate of %.1f%% clears the 52.4%% needed at -110, yet ROI is %s: the winners came at short prices '
-                       'and the losers cost more than the wins paid.' % (wp, roi_s))
-        elif gap < 0 and roi > 0:
-            out.append('Only %.1f%% of picks won, under the 52.4%% line for -110 bets, but ROI is still %s because many winners '
-                       'were plus money.' % (wp, roi_s))
-        elif roi >= 0:
-            out.append('A %.1f%% win rate and %s ROI point the same way: this record has beaten the price, %.1f points of win rate over the -110 line.' % (wp, roi_s, gap))
-        else:
-            out.append('A %.1f%% win rate and %s ROI point the same way: this record has lost to the price, %.1f points under the -110 line.' % (wp, roi_s, -gap))
+        out.append('The win rate is %.1f%% across %s decisions. Pushes do not enter that percentage. '
+                   'The return on priced stakes is %s. A single break-even threshold only applies when every selection has the same odds.' %
+                   (wp, format(r['w'] + r['l'], ','), roi_s))
     if board and board.get('n') and r.get('units') is not None and roi is not None and n >= PROFILE_INDEX_MIN:
         rank = board['by_units'].get(r['id'])
         if rank:
@@ -4908,7 +4900,7 @@ def _write_profile_pages(site, index):
         peers = [indexable[(start + k) % len(indexable)] for k in range(1, 7)]
         peers = [p for p in peers if p['id'] != cid]
         kpis = ''.join('<div class="kv"><b>%s</b><span>%s</span></div>' % (_esc(a), b) for a, b in (
-            (record(r), 'Record'), (units(r), 'Units won'), (roi(r), 'ROI'), (f"{r['picks']:,}", 'Graded picks')))
+            (record(r), 'Record'), (units(r), 'Net units'), (roi(r), 'ROI'), (f"{r['picks']:,}", 'Graded picks')))
         body = ('<nav class="crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><a href="handicappers/">Handicappers</a>'
                 '<span aria-hidden="true">/</span><span aria-current="page">%s</span></nav>'
                 '<div class="pagehead"><div><div class="eyebrow">%s</div><h1 class="idc">%s</h1><p class="muted">%s</p>%s</div></div>'
@@ -4920,6 +4912,21 @@ def _write_profile_pages(site, index):
         pub = _public_profile(site, cid)
         body += _profile_recent(pub, _esc(w))  # inside #prof: capper.js replaces it with the same public ledger when scripts run
         facts = _profile_facts(r, pub, _esc(w), sport_slugs) + _profile_read(r, _esc(wl), record(r), units(r), roi(r), board)
+        # Retain a numerical explanation outside the client-replaced #prof.
+        summary = (pub or {}).get('summary') or {}
+        risk = summary.get('risked')
+        priced = summary.get('priced')
+        if (summary.get('id') == cid and summary.get('picks') == r['picks']
+                and summary.get('units') == r.get('units') and r.get('roi') is not None
+                and isinstance(priced, int) and 0 < priced <= r['picks']
+                and isinstance(risk, (int, float)) and risk > 0 and r.get('units') is not None
+                and abs(r['units'] / risk * 100 - r['roi']) <= .0051 + .51 / risk):
+            facts += ('<section class="edsec"><h2>How this return was calculated</h2>'
+                      '<p>Prices were available for %s of %s grades. The other %s count toward the record only. '
+                      'Watchdog divides %s net units by %.2f units risked to calculate %s ROI. '
+                      'Displayed amounts are rounded. A priced push returns its stake.</p>'
+                      '<p><a href="how-we-grade.html">Check the grading and reference price rules</a></p></section>') % (
+                          f'{priced:,}', f"{r['picks']:,}", f"{r['picks'] - priced:,}", units(r), risk, roi(r))
         seo_blk = None
         if SEO_PREVIEW and graded and pub and r.get('picks', 0) >= 20:  # HWD_PREVIEW_SEO: server-rendered unique stats + FAQ + related profiles
             seo_blk = seo_gen.block(r, pub, w)
@@ -5051,6 +5058,8 @@ SEO_SECTIONS = {'reviews': 'Reviews', 'learn': 'Guides', 'research': 'Research',
 
 def _seo_finish(site):
     """Last pass over every indexable page: length limits on titles and descriptions, article og type, and complete JSON-LD."""
+    from tools import editorial_paths
+    editorial_paths.apply(site)
     root = 'https://handicapperwatchdog.com/'
     org = publisher.ref()
     for folder, _dirs, names in os.walk(site):

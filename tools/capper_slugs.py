@@ -200,6 +200,12 @@ def retire_excluded_aliases(site, slugs):
                 raise ValueError('Invalid profile destination for ' + cid)
             if '<meta name="robots" content="noindex,follow">' not in target:
                 continue
+            # Preserve the documented subscriber bookmark only while identity matches.
+            # Keep both endpoints excluded from search. Never redirect a missing identity.
+            if cid == '866aee123f' and slug == 'fourthandlucky':
+                with open(alias, 'w', encoding='utf-8', newline='\n') as f:
+                    f.write(stub.replace('<title>Moved</title>', '<meta name="robots" content="noindex,follow"><title>Moved</title>'))
+                continue
         os.remove(alias)
 
 

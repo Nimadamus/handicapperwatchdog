@@ -50,7 +50,7 @@ TITLE_EXACT = {
     'platinum-vip-sports-picks': 'Platinum VIP Sports Picks Review 2026: Prices & Reports',
     'your-best-handicapper': 'Your Best Handicapper Review 2026: Prices & Buyer Reports',
     'wayne-allyn-root-winningedge': 'Is Wayne Allyn Root Legit? Record, Price & Complaints (2026)',
-    'the-jewish-sharp': 'Is The Jewish Sharp Legit? Record, Price & Complaints (2026)',
+    'the-jewish-sharp': 'The Jewish Sharp Review | Prices, Refunds and Four Picks',
     'the-cashman-wins': 'Is The Cashman Wins Legit? Record, Price & Complaints (2026)',
     'scott-rickenbach': 'Is Scott Rickenbach Legit? Record, Price & Complaints (2026)',
     'gianni-the-greek': 'Is Gianni the Greek Legit? Record, Price & Complaints (2026)',

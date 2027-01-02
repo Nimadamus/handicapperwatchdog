@@ -8,6 +8,7 @@ from datetime import timedelta, timezone
 from pathlib import Path
 import copy
 import glob
+import math
 import hashlib
 import json
 import os
@@ -42,11 +43,14 @@ def valid_roi(overview, newest_first):
             total = int(overview.get('picks') or (int(overview.get('w') or 0) + int(overview.get('l') or 0) + int(overview.get('p') or 0)))
             priced_rows = [h for h in newest_first if h.get('odds') is not None or (h.get('pl') is not None and float(h.get('risk') or h.get('units') or 0) > 0)]
             p_n = len(priced_rows)
-            net = sum(float(h.get('pl') or 0) for h in priced_rows)
+            net = math.fsum(float(h.get('pl') or 0) for h in priced_rows)
             r_sum = sum(float(h.get('risk') or h.get('units') or 1.0) for h in priced_rows)
             thin = p_n <= 0 or (p_n < total and (p_n < 5 or p_n * 2 < total))
             expected = None if (thin or r_sum <= 0) else round(100.0 * net / r_sum, 1)
-            return (round(net, 2) == round(float(overview.get('net') or 0), 2)
+            # A displayed cent may round either way at a half-cent boundary.
+            # Require the ledger risk to match before comparing its return.
+            return (abs(net - float(overview.get('net') or 0)) <= .0050000001
+                    and ('risked' not in overview or abs(float(overview['risked'] or 0) - r_sum) < 1e-8)
                     and (roi == expected or (roi is not None and expected is not None and abs(float(roi) - expected) <= 0.15)))
         n = int(overview.get('w') or 0) + int(overview.get('l') or 0)
         net = sum(float(h.get('pl') or 0) for h in reversed(newest_first))
@@ -123,8 +127,24 @@ def check_public_pages(site, by_id):
         page = site / 'handicappers' / (slug + '/index.html' if slug else pid + '.html')
         if slug:  # the old address must still land on the same record
             old = site / 'handicappers' / (pid + '.html')
-            if not old.is_file() or old.read_text(encoding='utf8') != capper_slugs.stub_html(slug):
-                bad('old_address_lost', pid)
+            target = page.read_text(encoding='utf8') if page.is_file() else ''
+            excluded = pid in capper_slugs.AUDITED_IDS and '<meta name="robots" content="noindex,follow">' in target
+            bookmark = pid == '866aee123f' and slug == 'fourthandlucky' and old.is_file()
+            if excluded and not bookmark:
+                if old.exists():
+                    bad('retired_alias_present', pid)
+                else:
+                    stats['retired_aliases_checked'] += 1
+            else:
+                expected = capper_slugs.stub_html(slug)
+                if excluded and bookmark:
+                    expected = expected.replace('<title>Moved</title>', '<meta name="robots" content="noindex,follow"><title>Moved</title>')
+                # Only accept the exact security metadata emitted by build._security_meta.
+                protected = expected.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="%s">\n<meta name="referrer" content="strict-origin-when-cross-origin">' % build.CSP, 1)
+                if not old.is_file() or old.read_text(encoding='utf8') not in (expected, protected):
+                    bad('old_address_lost', pid)
+                else:
+                    stats['preserved_aliases_checked'] += 1
         if not page.is_file() or not (site / 'data/p' / (pid + '.json')).is_file():
             bad('missing_profile_destination', pid)
             continue

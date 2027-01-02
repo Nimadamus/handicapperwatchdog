@@ -1,0 +1,75 @@
+{
+  "pickswise": {
+    "headline": "How to evaluate a free pick archive",
+    "background": "Pickswise publishes sports previews and betting opinions from multiple contributors. Its football pages include game markets and props. The site also carries commercial offers, which are separate from the evidence behind a selection.",
+    "cost": "The public articles reviewed required no pick subscription. Track a fixed writer, league and publication cutoff. Record the line at publication and whether the number was still available when the reader arrived.",
+    "terms": "There is no purchase to cancel for the open articles. An external promotion creates its own relationship with the advertised operator. Check that operator’s conditions separately. Of 36 one-unit bets, 30 used the tracker’s default of -110 because the original price was missing. Net units use unrounded payouts. This is a sample of public posts, including reposts, and may differ from subscriber results.",
+    "question": "Why does the existing review mention two sample sizes?",
+    "answer": "The NBA best-bet check and the separately dated Watchdog sample have different scopes. They may overlap. Adding them together would risk counting a pick twice.",
+    "verdict": "The bylines and dated game analysis are useful for an audit. Our limited cross-sport sample finished below zero. It does not describe every writer or measure the value of a partner promotion.",
+    "sample": {
+      "n": 36,
+      "push": 0,
+      "start": "21 Sep 2026",
+      "end": "18 Nov 2026",
+      "w": 17,
+      "l": 19,
+      "net": "-3.69"
+    },
+    "links": [
+      "https://www.pickswise.com/",
+      "https://www.pickswise.com/nfl/picks/"
+    ]
+  },
+  "sportsline": {
+    "headline": "What the annual discount leaves out",
+    "background": "SportsLine sells expert analysis and simulation-driven predictions under the same subscription. Football results for one named writer should be examined separately from model-generated basketball picks.",
+    "cost": "The join page listed $13.99 monthly, $39.99 for three months and $139.99 annually before applicable taxes. The quarter saves $1.98 against three monthly payments. The annual offer saves $27.89 against twelve monthly payments.",
+    "terms": "The terms provide for renewal unless canceled. Our review found no general right to a refund on renewal. Confirm the renewal date, account and billing provider before buying. All listed selections had odds. Net units use unrounded payouts. This is a sample of public posts, including reposts, and may differ from subscriber results.",
+    "question": "Why did seven wins and seven losses finish below zero?",
+    "answer": "A one-unit loss costs more than a win at negative American odds returns. The 14-play sample lost 0.67 units in total. A tied count does not imply a flat balance.",
+    "verdict": "Compare plans over the season you actually follow. The public results provide an example of price sensitivity, without validating any particular paid model.",
+    "sample": {
+      "n": 14,
+      "push": 0,
+      "start": "11 Oct 2026",
+      "end": "21 Nov 2026",
+      "w": 7,
+      "l": 7,
+      "net": "-0.67"
+    },
+    "links": [
+      "https://www.sportsline.com/join/",
+      "https://legal.paramount.com/us/en/cbsi/sportsline-terms-of-use"
+    ]
+  },
+  "dimers": {
+    "headline": "The first month is a poor guide to a season",
+    "background": "Dimers combines simulated game forecasts, prop tools and betting suggestions. A model probability measures the forecast at a point in time. The value of the selection also depends on the line still being available.",
+    "cost": "With the NEWYEAR20 introductory offer, month one was $23.99 and renewal was $29.99. Six monthly payments would total $173.94. A separate six-month offer was $119.99 upfront, a difference of $53.95. The six-month renewal was listed at $149.99. Check eligibility before purchase.",
+    "terms": "The pricing page offers cancellation or a pause. The terms describe payments as nonrefundable. Check the next renewal amount because the advertised discount applies to an introductory purchase.",
+    "question": "How could a reader verify the model?",
+    "answer": "Save every recommendation above a fixed threshold before the games. Compare forecast probabilities with actual frequencies and record the price available when the alert arrived. Removing stale or losing alerts after settlement biases the test.",
+    "verdict": "The explicit renewal amount makes the time commitment easy to price. The public results do not establish how frequently a subscriber could get the advertised line. That is the gap a trial should test.",
+    "sample": null,
+    "links": [
+      "https://www.dimers.com/subscription",
+      "https://www.dimers.com/terms-of-service",
+      "https://www.dimers.com/best-bets"
+    ]
+  },
+  "linemate": {
+    "headline": "How much is a trend finder worth?",
+    "background": "Linemate presents player trends and tools for building selections, including parlays. A displayed hit rate summarizes a chosen historical window. It does not incorporate the price of the next offer.",
+    "cost": "The US pricing page displayed $14.99 monthly and a discounted $59.99 annual price. Four monthly payments total $59.96. Confirm eligibility, renewal amount and billing platform before choosing the annual option.",
+    "terms": "The separate iOS Year-End Sale terms for returning US and Canadian customers specify immediate billing without a trial and automatic renewal at the regular annual rate unless canceled before renewal. We could not verify identical conditions or a refund guarantee for the web offer.",
+    "question": "Can a recent streak establish a profitable prop?",
+    "answer": "If a line moved after those games, the historical sample may describe a different threshold. Replay the same line against all games, including misses.",
+    "verdict": "The free tier gives readers a way to inspect the filters. The annual discount is meaningful only if the tool remains useful beyond four months. Treat the advertised promotion as provisional.",
+    "sample": null,
+    "links": [
+      "https://linemate.io/pricing",
+      "https://linemate.io/terms"
+    ]
+  }
+}

@@ -42,6 +42,11 @@ for f in build.STATIC:
         dst = os.path.join(site, f)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy(src, dst)
+# Mirror the static partner route copied by build.main before the SEO check.
+partner = os.path.join(a.root, 'partners', 'index.html')
+if a.prod and os.path.isfile(partner):
+    os.makedirs(os.path.join(site, 'partners'), exist_ok=True)
+    shutil.copyfile(partner, os.path.join(site, 'partners', 'index.html'))
 for r in rows:
     if r.get('name'):
         build.NAME_BY_ID[r['id']] = r['name']
