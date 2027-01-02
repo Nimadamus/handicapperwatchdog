@@ -97,6 +97,71 @@
           liveBar.hidden = false;
         }).catch(function () {});
     }
+    // Phase 3: Recent settled board receipts right above #plans (wins & losses shown equally; zero live leaks).
+    var proofStrip = document.getElementById('settledProofStrip');
+    if (proofStrip && !s.pro) {
+      fetch('data/settled-proof.json', { credentials: 'omit', cache: 'no-cache' })
+        .then(function (r) { if (!r.ok) throw Error('proof'); return r.json(); })
+        .then(function (d) {
+          var recs = (d && Array.isArray(d.receipts) ? d.receipts : []).filter(function (x) { return x && (x.result === 'W' || x.result === 'L' || x.result === 'P'); }).slice(0, 4);
+          var hasW = recs.some(function (x) { return x.result === 'W'; });
+          var hasL = recs.some(function (x) { return x.result === 'L'; });
+          if (!recs.length || !hasW || !hasL) return;
+          var s7 = d.summary_7d || {};
+          var hEsc = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+          var oFmt = function (v) { return v == null ? '' : ' (' + (Number(v) > 0 ? '+' : '') + Number(v) + ')'; };
+          var cards = recs.map(function (x) {
+            var cls = x.result === 'W' ? 'pos' : x.result === 'L' ? 'neg' : 'dim';
+            var tag = x.result === 'W' ? 'WIN' : x.result === 'L' ? 'LOSS' : 'PUSH';
+            return '<article class="settled-mini"><div class="settled-mini-top"><strong class="' + cls + '">' + tag + '</strong><span>' + hEsc(x.sport || '') + ' &middot; ' + hEsc(x.date || '') + '</span></div>'
+              + '<div class="settled-mini-pick">' + hEsc(x.selection) + hEsc(oFmt(x.odds)) + '</div>'
+              + '<div class="settled-mini-meta">' + hEsc(x.matchup) + '</div>'
+              + '<div class="settled-mini-who">' + hEsc(x.name) + (x.capper_record ? ' &middot; ' + hEsc(x.capper_record) : '') + '</div></article>';
+          }).join('');
+          var sumLine = s7.graded_picks_7d > 0
+            ? 'Last 7 days graded across established accounts: <b>' + Number(s7.graded_picks_7d).toLocaleString('en-US') + ' picks</b> (' + Number(s7.profitable_7d || 0) + ' of ' + Number(s7.active_7d || 0) + ' active accounts finished positive).'
+            : 'Settled results from established tracked accounts, graded on final scores.';
+          proofStrip.innerHTML = '<div class="settled-strip-head"><b>Recent settled board receipts</b><span>Wins &amp; losses shown equally &middot; zero live picks leaked</span></div>'
+            + '<p class="small muted" style="margin:0 0 10px">' + sumLine + '</p>'
+            + '<div class="settled-mini-grid">' + cards + '</div>'
+            + '<p class="small muted" style="margin:8px 0 0">Past settled results only &mdash; not predictions or a guarantee of future profit.</p>';
+          proofStrip.hidden = false;
+        }).catch(function () {});
+    }
+    // Phase 4: Non-buyer 1-field free weekly graded recap capture (hidden for Pro members).
+    var leadBox = document.getElementById('pricingLeadBox');
+    if (leadBox && !s.pro && s.api) {
+      var leadDone = false;
+      try { leadDone = localStorage.getItem('hwd_free_recap_done') === '1'; } catch (_) {}
+      if (!leadDone) {
+        leadBox.innerHTML = '<div class="leadbox-h"><b>Not ready for Pro yet? Get the free Monday graded recap</b><p class="small muted">Best and worst verified 7-day records + new pick-seller reviews by email. Graded results only, never pending picks. Unsubscribe anytime.</p></div>'
+          + '<form class="hwdsu leadbox-form" id="hwdPricingLeadForm" novalidate>'
+          + '<input type="email" name="email" autocomplete="email" placeholder="you@example.com" aria-label="Email for free weekly graded recap" required>'
+          + '<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">'
+          + '<button class="btn ghost" type="submit">Send free weekly recap</button>'
+          + '</form><p class="small muted" id="hwdPricingLeadMsg" role="status" aria-live="polite" style="margin:8px 0 0"></p>';
+        leadBox.hidden = false;
+        var lf = document.getElementById('hwdPricingLeadForm'), lm = document.getElementById('hwdPricingLeadMsg');
+        lf.addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          var em = String(lf.elements.email.value || '').trim();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { lm.textContent = 'Enter a valid email address.'; return; }
+          var sb = lf.querySelector('button[type="submit"]'); sb.disabled = true; lm.textContent = 'Sending confirmation link...';
+          fetch((window.HWD && HWD.api ? HWD.api : '') + '/api/signup', {
+            method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ email: em, follow: profile || '', reviews: true, website: lf.elements.website.value || '' })
+          }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, b: b }; }); })
+            .then(function (res) {
+              if (res.ok) {
+                try { localStorage.setItem('hwd_free_recap_done', '1'); } catch (_) {}
+                lf.hidden = true;
+                lm.textContent = res.b.message || 'Check your inbox for a one-tap confirmation link.';
+                try { if (window.gtag) gtag('event', 'hwd_lead_signup', { placement: 'pricing_recap', profile_id: profile || '' }); } catch (_) {}
+              } else { sb.disabled = false; lm.textContent = res.b.error || 'Could not save your email. Try again in a moment.'; }
+            }).catch(function () { sb.disabled = false; lm.textContent = 'Could not reach the server. Try again in a moment.'; });
+        });
+      }
+    }
     // The lifetime button works only while the server offers it; otherwise it says so and the monthly plan stays open.
     btns.forEach(function (b) { if (b.getAttribute('data-plan') === 'lifetime' && !s.lifetime_offer) { b.setAttribute('data-off', '1'); } });
     btns.forEach(function (b) { var off = b.getAttribute('data-off') === '1'; b.disabled = off; b.textContent = off ? 'Unavailable right now' : (label[b.getAttribute('data-plan')] || 'Subscribe'); });

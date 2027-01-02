@@ -77,6 +77,13 @@
       '</ul>' +
       '<a class="btn pro full" data-offer="profile_history" href="' + proUrl('profile_history') + '">' + ctaText + '</a>' +
       '<p class="small"><b>$49.99/month</b> (cancel anytime) or <b>$499 lifetime</b>. <a href="betting-board.html" style="color:var(--pro,#5cc8ff);text-decoration:underline">Preview the betting board</a></p>' +
+      '<form class="unl-lead" id="hwdFreeCapperAlert" data-cid="' + esc(p.summary.id || '') + '" novalidate>' +
+        '<span class="unl-lead-t">Not ready for Pro? Get ' + label + '\'s verified weekly results free:</span>' +
+        '<div class="unl-lead-row"><input type="email" name="email" autocomplete="email" placeholder="you@example.com" aria-label="Email for free weekly graded results" required>' +
+        '<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">' +
+        '<button type="submit" class="btn sm ghost">Track free</button></div>' +
+        '<span class="unl-lead-msg small muted" role="status" aria-live="polite"></span>' +
+      '</form>' +
       compareWindows(p.summary) +
       (rows.length ? '<details class="proSample" data-sample="profile"><summary>Try filtering ' + rows.length + ' public results</summary><div class="sampleTabs"><button type="button" data-outcome="all" aria-pressed="true">All</button><button type="button" data-outcome="W" aria-pressed="false">Wins</button><button type="button" data-outcome="L" aria-pressed="false">Losses</button></div><div class="sampleRows">' +
         rows.map(function (r) { return '<div data-result="' + esc(r.r) + '"><span>' + esc(r.sp || '') + ' · ' + esc(r.pk || r.m || '') + '</span><strong>' + esc(r.r) + '</strong></div>'; }).join('') +
@@ -503,7 +510,32 @@ convUnl(p, o, p.ledger || []) + '</section>';
     var a = document.createElement('a'); a.id = 'cbtn'; a.className = 'btn sm ghost'; a.style.margin = '10px 0 0 8px'; a.href = 'compare.html?ids=' + id; a.textContent = 'Compare with others (Pro)';
     host.appendChild(a);
   }
-  function afterRender(p) { if (p.locked) lockDeep(p); pendBadge(p, false); gradedBadge(p); loadLiveBoardCounts(); }
+  function wireFreeCapperLead() {
+    var form = document.getElementById('hwdFreeCapperAlert');
+    if (!form || PRO_ON) { if (form && PRO_ON) form.hidden = true; return; }
+    try { if (localStorage.getItem('hwd_free_recap_done') === '1') { form.hidden = true; return; } } catch (_) {}
+    var msg = form.querySelector('.unl-lead-msg'), cid = form.getAttribute('data-cid') || '';
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var em = String(form.elements.email.value || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { msg.textContent = 'Enter a valid email address.'; return; }
+      var btn = form.querySelector('button[type="submit"]'); btn.disabled = true; msg.textContent = 'Sending confirmation link...';
+      var base = (window.HWD && HWD.api) || '';
+      fetch(base + '/api/signup', {
+        method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: em, follow: cid, reviews: true, website: form.elements.website.value || '' })
+      }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, b: b }; }); })
+        .then(function (res) {
+          if (res.ok) {
+            try { localStorage.setItem('hwd_free_recap_done', '1'); } catch (_) {}
+            form.querySelector('.unl-lead-row').hidden = true;
+            msg.textContent = res.b.message || 'Check your inbox to confirm your free weekly alerts.';
+            try { if (window.gtag) gtag('event', 'hwd_lead_signup', { placement: 'profile_paywall', profile_id: cid }); } catch (_) {}
+          } else { btn.disabled = false; msg.textContent = res.b.error || 'Could not save your email. Try again.'; }
+        }).catch(function () { btn.disabled = false; msg.textContent = 'Could not reach the server. Try again.'; });
+    });
+  }
+  function afterRender(p) { if (p.locked) lockDeep(p); pendBadge(p, false); gradedBadge(p); loadLiveBoardCounts(); wireFreeCapperLead(); }
   // Real count of this account's tracked picks on games that have not started. The count is public, the picks are Pro.
   function pendBadge(p, pro) {
     var was = root.querySelector('.pendbadge'); if (was) was.remove();

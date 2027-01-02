@@ -127,6 +127,16 @@ def run():
             'leagues': [['NBA', 8], ['NFL', 6], ['NHL', 5]],
             'games': [],
         }), encoding='utf-8')
+        (site / 'data' / 'settled-proof.json').write_text(json.dumps({
+            'built_at': now_iso,
+            'settled_only': True,
+            'summary_7d': {'established_total': 142, 'active_7d': 88, 'profitable_7d': 39, 'graded_picks_7d': 1840},
+            'top_risers_7d': [{'id': cid_pend, 'name': 'SharpTester', 'src': 'X', 'w7': 11, 'l': 4, 'net7': 6.4, 'picks': 248}],
+            'receipts': [
+                {'id': cid_pend, 'name': 'SharpTester', 'src': 'X', 'date': '2026-12-30', 'sport': 'NBA', 'matchup': 'BOS @ LAL', 'selection': 'BOS -3.5', 'odds': -110, 'result': 'W', 'capper_record': '140-105'},
+                {'id': cid_zero, 'name': 'ArchiveOnly', 'src': 'Covers', 'date': '2026-12-30', 'sport': 'NHL', 'matchup': 'NYR @ FLA', 'selection': 'NYR +120', 'odds': 120, 'result': 'L', 'capper_record': '95-102'},
+            ],
+        }), encoding='utf-8')
 
         with sync_playwright() as pw:
             browser = launch_browser(pw)
@@ -134,6 +144,7 @@ def run():
                 for vp_name, vp in [('desktop', {'width': 1440, 'height': 900}), ('mobile', {'width': 390, 'height': 844})]:
                     checkouts = []
                     events = []
+                    signups = []
                     ctx = browser.new_context(viewport=vp, service_workers='block')
                     page = ctx.new_page()
                     page.set_default_timeout(10000)
@@ -152,6 +163,9 @@ def run():
                             except Exception:
                                 pass
                             return r.fulfill(json={'ok': True}, headers=CORS)
+                        if q.url.startswith(API + '/api/signup') and q.method == 'POST':
+                            signups.append(json.loads(q.post_data or '{}'))
+                            return r.fulfill(json={'ok': True, 'message': 'Check your inbox for a confirmation link.'}, headers=CORS)
                         if q.url.startswith(API + '/api/checkout') and q.method == 'POST':
                             checkouts.append(json.loads(q.post_data or '{}'))
                             return r.fulfill(json={'url': BASE + '/stripe-mock'}, headers=CORS)
@@ -189,6 +203,17 @@ def run():
                     check(f'HWD {vp_name} pricing: #liveAvailBar displays accurate live board counts',
                           '186 eligible pending picks' in page.locator('#liveAvailBar').inner_text() and '19 upcoming games' in page.locator('#liveAvailBar').inner_text(),
                           page.locator('#liveAvailBar').inner_text())
+                    page.wait_for_function('() => { var s = document.getElementById("settledProofStrip"); return s && !s.hidden; }', timeout=6000)
+                    proof_txt = page.locator('#settledProofStrip').inner_text()
+                    check(f'HWD {vp_name} pricing: #settledProofStrip renders balanced W & L settled receipts above #plans',
+                          'BOS -3.5' in proof_txt and 'NYR +120' in proof_txt and 'WIN' in proof_txt and 'LOSS' in proof_txt, proof_txt[:220])
+                    page.wait_for_function('() => { var b = document.getElementById("pricingLeadBox"); return b && !b.hidden; }', timeout=6000)
+                    page.locator('#hwdPricingLeadForm input[name="email"]').fill('bettor@gmail.com')
+                    page.locator('#hwdPricingLeadForm button[type="submit"]').click()
+                    page.wait_for_function('() => { var m = document.getElementById("hwdPricingLeadMsg"); return m && m.textContent.includes("inbox"); }', timeout=5000)
+                    p_overflow = page.evaluate('document.documentElement.scrollWidth > window.innerWidth + 1')
+                    check(f'HWD {vp_name} pricing: free weekly recap capture submits email + follow profile with zero overflow',
+                          len(signups) >= 1 and signups[-1].get('email') == 'bettor@gmail.com' and signups[-1].get('follow') == cid_pend and not p_overflow, str(signups))
                     if shot_dir and vp_name == 'mobile':
                         page.screenshot(path=str(pathlib.Path(shot_dir) / 'hwd_pricing_mobile.png'))
                     page.locator('[data-plan="monthly"]').click()

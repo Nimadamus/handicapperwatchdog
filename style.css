@@ -1311,4 +1311,25 @@ table.gtab td[data-l]::before{content:attr(data-l);float:left;width:116px;margin
 .liveAvail b{color:var(--ink)}
 .liveAvail .liveLeagues{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:4px}
 .liveAvail .liveLeagues span{padding:2px 8px;border-radius:999px;background:rgba(92,200,255,.12);border:1px solid rgba(92,200,255,.32);color:#9ee0ff;font-size:12px;font-weight:700}
-@media(max-width:640px){.unl{padding:15px 14px}.unl .btn.full{min-height:48px;font-size:15px}.liveAvail{padding:10px 12px;font-size:13px}}
+/* Phase 3 & 4: Settled proof strip & non-buyer email capture (2026-12-31) */
+.settled-strip{margin:0 0 18px;padding:14px 16px;border-radius:14px;border:1px solid var(--line2);background:var(--s1)}
+.settled-strip-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px;margin-bottom:6px}
+.settled-strip-head b{font-size:15px;color:var(--ink)}
+.settled-strip-head span{font-size:12px;color:var(--muted)}
+.settled-mini-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.settled-mini{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(8,14,24,.7);font-size:13px;line-height:1.4}
+.settled-mini-top{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.settled-mini-pick{font-weight:700;color:var(--ink)}
+.settled-mini-meta{color:var(--ink2);font-size:12.5px}
+.settled-mini-who{color:var(--muted);font-size:11.5px;margin-top:3px}
+.leadbox{margin:16px 0 22px;padding:16px 18px;border-radius:14px;border:1px solid var(--line2);background:rgba(9,18,32,.75)}
+.leadbox-h b{display:block;font-size:15px;color:var(--ink);margin-bottom:4px}
+.leadbox-h p{margin:0 0 10px}
+.leadbox-form{max-width:540px}
+.unl-lead{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+.unl-lead-t{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:6px}
+.unl-lead-row{display:flex;gap:8px}
+.unl-lead-row input[type=email]{flex:1;min-width:0;min-height:40px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:#071a30;color:var(--ink);font:inherit;font-size:13.5px}
+.unl-lead-row .btn{min-height:40px;white-space:nowrap}
+.unl-lead-msg{display:block;margin-top:5px}
+@media(max-width:640px){.unl{padding:15px 14px}.unl .btn.full{min-height:48px;font-size:15px}.liveAvail{padding:10px 12px;font-size:13px}.settled-strip{padding:12px}.settled-mini-grid{grid-template-columns:1fr}.leadbox{padding:14px}.hwdsu,.unl-lead-row{flex-direction:column}.hwdsu .btn,.unl-lead-row .btn{width:100%}}

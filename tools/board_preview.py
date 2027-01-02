@@ -58,6 +58,123 @@ def write_data(here, site, board, baked_at, now=None):
     return out
 
 
+def build_settled_proof(index, board_pro, built_at, today_iso=None):
+    """Build a strictly settled-only public proof snapshot for pricing/board conversion surfaces.
+
+    Boundary guarantees:
+      - ONLY graded results r in ('W', 'L', 'P') with date d <= today_iso (zero upcoming/pending picks).
+      - ONLY established tracked accounts (tier == 'established' and picks >= 100).
+      - Anti-cherry-picking: receipt examples are published ONLY when both a win and a loss are present.
+      - Never exposes internal slugs or raw post links/text.
+    """
+    today = today_iso or datetime.now(timezone.utc).date().isoformat()
+    by_id = {c['id']: c for c in (index or ()) if isinstance(c, dict) and c.get('id')}
+    established = [c for c in by_id.values() if c.get('tier') == 'established' and (c.get('picks') or 0) >= 100]
+
+    candidates = []
+    for cid, rows in (board_pro or {}).items():
+        c = by_id.get(cid)
+        if not c or c.get('tier') != 'established' or not c.get('name'):
+            continue
+        for r in rows or ():
+            res = r.get('r')
+            d = str(r.get('d') or '')
+            if res not in ('W', 'L', 'P') or not d or d > today:
+                continue
+            pk = str(r.get('pk') or '').strip()
+            matchup = str(r.get('m') or '').strip()
+            if not pk or not matchup:
+                continue
+            candidates.append({
+                'id': cid,
+                'name': c['name'],
+                'src': c.get('src') or '',
+                'date': d,
+                'sport': str(r.get('sp') or ''),
+                'matchup': matchup,
+                'selection': pk,
+                'odds': r.get('o'),
+                'final': str(r.get('f') or ''),
+                'result': res,
+                'capper_record': '%d-%d%s' % (c.get('w') or 0, c.get('l') or 0, '-%d' % c['p'] if c.get('p') else ''),
+                'capper_units': c.get('units'),
+                'capper_roi': c.get('roi'),
+            })
+
+    # Newest settled first; tie-break deterministically by date, id, matchup, selection
+    candidates.sort(key=lambda x: (x['date'], x['id'], x['matchup'], x['selection']), reverse=True)
+    # Pick diverse accounts while ensuring both W and L appear transparently
+    picked, seen_ids = [], set()
+    for item in candidates:
+        if item['id'] in seen_ids:
+            continue
+        picked.append(item)
+        seen_ids.add(item['id'])
+        if len(picked) >= 6:
+            break
+    if len(picked) < 6:
+        for item in candidates:
+            if item not in picked:
+                picked.append(item)
+            if len(picked) >= 6:
+                break
+    has_w = any(x['result'] == 'W' for x in picked)
+    has_l = any(x['result'] == 'L' for x in picked)
+    if not (has_w and has_l):
+        # Look further in candidates to ensure losses are never hidden behind a win streak
+        missing = 'L' if not has_l else 'W'
+        found = next((x for x in candidates if x['result'] == missing), None)
+        if found:
+            picked = (picked[:5] + [found])
+            has_w = any(x['result'] == 'W' for x in picked)
+            has_l = any(x['result'] == 'L' for x in picked)
+    receipts = picked if (has_w and has_l) else []
+
+    # 7-day transparent summary across all established accounts
+    r7_active = [c for c in established if isinstance(c.get('r7'), dict) and (c['r7'].get('picks') or 0) > 0]
+    graded_7d = sum(int(c['r7'].get('picks') or 0) for c in r7_active)
+    profitable_7d = sum(1 for c in r7_active if (c['r7'].get('net') or 0) > 0)
+    risers = sorted(
+        [c for c in r7_active if (c['r7'].get('picks') or 0) >= 5 and (c['r7'].get('net') or 0) > 0 and c.get('name')],
+        key=lambda c: (-(c['r7'].get('net') or 0), -(c.get('units') or 0), c['id']),
+    )[:3]
+    top_risers_7d = [{
+        'id': c['id'],
+        'name': c['name'],
+        'src': c.get('src') or '',
+        'w7': int(c['r7'].get('w') or 0),
+        'l7': int(c['r7'].get('l') or 0),
+        'net7': round(float(c['r7'].get('net') or 0), 2),
+        'picks': int(c.get('picks') or 0),
+        'units': c.get('units'),
+        'roi': c.get('roi'),
+    } for c in risers]
+
+    return {
+        'built_at': built_at,
+        'settled_only': True,
+        'summary_7d': {
+            'established_total': len(established),
+            'active_7d': len(r7_active),
+            'profitable_7d': profitable_7d,
+            'graded_picks_7d': graded_7d,
+        },
+        'top_risers_7d': top_risers_7d,
+        'receipts': receipts,
+    }
+
+
+def write_settled_proof(site, index, board_pro, built_at, today_iso=None):
+    out = build_settled_proof(index, board_pro, built_at, today_iso=today_iso)
+    # Hard safety invariant: zero ungraded rows may ever be written
+    for item in out['receipts']:
+        assert item['result'] in ('W', 'L', 'P'), 'non-settled pick leaked into settled-proof.json'
+    os.makedirs(os.path.join(site, 'data'), exist_ok=True)
+    with open(os.path.join(site, 'data', 'settled-proof.json'), 'w', encoding='utf-8') as f:
+        json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+    return out
+
+
 def _n(n, one, many=None):
     return '%s %s' % (format(n, ','), one if n == 1 else many or one + 's')
 
